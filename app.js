@@ -1764,6 +1764,7 @@
       highlightActiveTab(b, b.dataset.type === newType);
     });
     renderColorsForType();
+    updateDoorPreviewImage();
     recalculate();
   }
 
@@ -2720,14 +2721,32 @@
       });
     }
 
+    const isEnamelCoating = (c) => {
+      if (!c) return false;
+      if (c.price_key === 'enamel') return true;
+      const t = String(c.type || '').toLowerCase();
+      const s = String(c.series || '').toLowerCase();
+      const cn = String(c.color || '').toLowerCase();
+      return t.includes('эмаль') || s.includes('эмаль') || s === 'ral' || s.includes('ral') || cn.includes('эмаль') || /\bral\b/i.test(cn);
+    };
+
     let filtered = (DB.coatings || []).filter(c => {
       if (state.coatingType === 'grunt') return c.price_key === 'grunt' || normKey(c.color).includes('грунт');
-      if (state.coatingType === 'enamel') return c.color.toLowerCase().includes('эмаль') || c.type === 'Тип 3';
-      return c.price_key === state.coatingType && !c.color.toLowerCase().includes('эмаль') && c.price_key !== 'grunt';
+      if (state.coatingType === 'enamel') return isEnamelCoating(c);
+      return c.price_key === state.coatingType && !isEnamelCoating(c) && c.price_key !== 'grunt';
     });
 
     if (!filtered.length && state.coatingType === 'grunt') {
       filtered = [{ id: 'c_grunt_fallback', type: 'Грунт', price_key: 'grunt', series: 'Под покраску', color: 'Грунт под эмаль', rules: {} }];
+    }
+    if (!filtered.length && state.coatingType === 'enamel') {
+      filtered = [
+        { id: 'c_enamel_9003', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Белый (RAL 9003)', rules: {} },
+        { id: 'c_enamel_7038', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Агат (RAL 7038)', rules: {} },
+        { id: 'c_enamel_9010', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Белый тёплый (RAL 9010)', rules: {} },
+        { id: 'c_enamel_alt', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Цветная эмаль (7044/7006/7035/7047/9001/7016/5008/9005 и др.)', rules: {} },
+        { id: 'c_enamel_ton', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'RAL Тон', rules: {} }
+      ];
     }
 
     colorSel.innerHTML = '';
