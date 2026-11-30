@@ -1597,32 +1597,154 @@
     return item.allowed_colors.some(c => String(c).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim() === filmNorm);
   }
 
+  function isBoxCompatibleWithModelAndHeight(boxItem, col, model, h) {
+    if (!boxItem || state.factory !== 'weststyle') return true;
+    const name = String(boxItem.name || '').toLowerCase();
+    const colName = String(col?.name || '').toLowerCase();
+    const mCode = String(model?.code || '').toLowerCase().trim();
+    const mTitle = (mCode + ' ' + String(model?.full_title || '')).toLowerCase();
+
+    const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт');
+    const isIndustrial = colName === 'industrial' || mCode.startsWith('in') && !isHiddenModel;
+    const isReverseModel = mTitle.includes('реверс') || mTitle.includes('reverse');
+    const isRelish = colName === 'relish' || colName === 'neorelish' || mCode.startsWith('re');
+
+    const isInvisibleBox = name.includes('invisible');
+    const isBoxIn = /короб\s*in|коробка\s*in/.test(name);
+    const isCoplanarInd = name.includes('компланарн') && name.includes('industrial');
+    const isReverseBox = name.includes('reverse') || name.includes('реверс');
+    const isCoplanar38 = name.includes('компланарн') && !name.includes('industrial') && !isReverseBox;
+    const isBoxRE = /короб.*re/.test(name);
+    const isTelescopNS = name.includes('телескоп');
+
+    if (isHiddenModel) {
+      return isInvisibleBox || isBoxIn;
+    }
+    if (isIndustrial) {
+      return isCoplanarInd;
+    }
+    if (isReverseModel) {
+      return isReverseBox || isCoplanar38;
+    }
+    if (isRelish) {
+      return isBoxRE || isTelescopNS;
+    }
+
+    // Standard collections: exclude hidden/invisible/industrial/reverse/RE boxes
+    if (isInvisibleBox || isBoxIn || isCoplanarInd || isReverseBox || isBoxRE) {
+      return false;
+    }
+
+    const heightMatches = name.match(/\b(2100|2400|2750|3000)\b/g);
+    if (heightMatches && heightMatches.length > 0) {
+      const needH = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
+      const dims = name.match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×*]*\s*(\d*)/);
+      const itemH = dims ? dims[3] : heightMatches[heightMatches.length - 1];
+      if (itemH && ['2100', '2400', '2750', '3000'].includes(itemH) && itemH !== needH) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function isCasingCompatibleWithHeight(casItem, h) {
+    if (!casItem) return true;
+    const name = String(casItem.name || '').toLowerCase();
+    const minLen = h > 2200 ? 2400 : (h > 2000 ? 2150 : 2070);
+    const lenMatches = name.match(/\b(2070|2150|2185|2200|2400|2500)\b/g);
+    if (lenMatches && lenMatches.length > 0) {
+      const maxItemLen = Math.max(...lenMatches.map(Number));
+      if (maxItemLen < minLen) return false;
+    }
+    return true;
+  }
+
+  function ensureCoplanarSecondCasingUi() {
+    const casSel = document.getElementById('casingSelect');
+    if (!casSel) return null;
+    let wrap = document.getElementById('coplanarSecondCasingBox');
+    if (wrap) return wrap;
+
+    const firstRow = casSel.closest('.field-row, .grid-2, div') || casSel.parentElement;
+    wrap = document.createElement('div');
+    wrap.id = 'coplanarSecondCasingBox';
+    wrap.className = 'hidden';
+    wrap.style.cssText = 'margin-top:10px;padding:10px;border-radius:10px;border:1px dashed #3b82f6;background:rgba(59,130,246,0.06);';
+    wrap.innerHTML = `
+      <div class="field-label" style="margin-bottom:6px;color:#93c5fd;">Вторая сторона компланарного короба (обычный наличник)</div>
+      <div class="grid-2">
+        <div class="field-row">
+          <label class="field-label">Наличник (обычный)</label>
+          <select id="coplanarStdCasingSelect" class="select-control"></select>
+        </div>
+        <div class="field-row">
+          <label class="field-label">Кол-во наличников, шт.</label>
+          <input type="number" id="coplanarStdCasingQty" class="input-control" step="0.5" min="0" max="20" value="5" />
+        </div>
+      </div>
+    `;
+    if (firstRow && firstRow.parentNode) {
+      firstRow.parentNode.insertBefore(wrap, firstRow.nextSibling);
+    } else if (casSel.parentNode) {
+      casSel.parentNode.appendChild(wrap);
+    }
+
+    document.getElementById('coplanarStdCasingSelect')?.addEventListener('change', recalculate);
+    document.getElementById('coplanarStdCasingQty')?.addEventListener('input', recalculate);
+    document.getElementById('coplanarStdCasingQty')?.addEventListener('change', recalculate);
+    return wrap;
+  }
+
   function populateCasingsForSelectedBox() {
     const boxSel = document.getElementById('boxSelect');
     const casSel = document.getElementById('casingSelect');
     if (!casSel) return;
 
+    const h = Number(document.getElementById('heightInput')?.value) || 2000;
     const selectedBoxText = (boxSel?.selectedOptions?.[0]?.textContent || '').toLowerCase();
     const isCoplanarBox = selectedBoxText.includes('компланарн');
     const prevCasId = casSel.value;
 
-    casSel.innerHTML = '';
-    const casings = (DB.pogonazh || []).filter(item => {
+    const allCasings = (DB.pogonazh || []).filter(item => {
       if (item.category !== 'casing') return false;
       if (!isPogonazhAllowedForCurrentColor(item)) return false;
-      const isCoplanarCasing = item.name.toLowerCase().includes('компланарн');
-      return isCoplanarCasing ? isCoplanarBox : true;
+      if (!isCasingCompatibleWithHeight(item, h)) return false;
+      return true;
     });
 
-    casings.forEach(item => {
+    const coplanarCasings = allCasings.filter(c => c.name.toLowerCase().includes('компланарн'));
+    const standardCasings = allCasings.filter(c => !c.name.toLowerCase().includes('компланарн'));
+
+    const primaryList = isCoplanarBox && coplanarCasings.length > 0 ? coplanarCasings : (standardCasings.length > 0 ? standardCasings : allCasings);
+    casSel.innerHTML = '';
+    primaryList.forEach(item => {
       const opt = document.createElement('option');
       opt.value = item.id;
       opt.textContent = item.name;
       casSel.appendChild(opt);
     });
 
-    if (prevCasId && casings.some(c => c.id === prevCasId)) casSel.value = prevCasId;
-    else if (casings[0]) casSel.value = casings[0].id;
+    if (prevCasId && primaryList.some(c => c.id === prevCasId)) casSel.value = prevCasId;
+    else if (primaryList[0]) casSel.value = primaryList[0].id;
+
+    const secWrap = ensureCoplanarSecondCasingUi();
+    const secSel = document.getElementById('coplanarStdCasingSelect');
+    if (secWrap && secSel) {
+      const showSecond = isCoplanarBox && standardCasings.length > 0;
+      secWrap.classList.toggle('hidden', !showSecond);
+      if (showSecond) {
+        const prevSec = secSel.value;
+        secSel.innerHTML = '';
+        standardCasings.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = item.name;
+          secSel.appendChild(opt);
+        });
+        if (prevSec && standardCasings.some(c => c.id === prevSec)) secSel.value = prevSec;
+        else if (standardCasings[0]) secSel.value = standardCasings[0].id;
+      }
+    }
   }
 
   function refreshPogonazhSelects() {
@@ -1630,6 +1752,10 @@
     const casSel = document.getElementById('casingSelect');
     const extSel = document.getElementById('extSelect');
     if (!boxSel || !casSel || !extSel) return;
+
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const h = Number(document.getElementById('heightInput')?.value) || 2000;
 
     const prevBoxId = boxSel.value;
     const prevExtId = extSel.value;
@@ -1641,6 +1767,7 @@
     const exts = [];
     (DB.pogonazh || []).forEach(item => {
       if (!isPogonazhAllowedForCurrentColor(item)) return;
+      if (item.category === 'box' && !isBoxCompatibleWithModelAndHeight(item, col, model, h)) return;
       const opt = document.createElement('option');
       opt.value = item.id;
       opt.textContent = item.name;
@@ -1691,7 +1818,6 @@
       return;
     }
 
-    // WestStyle auto-selection
     const heightTag = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
     const pickOpt = (preds) => {
       for (const pred of preds) {
@@ -1702,29 +1828,30 @@
     };
 
     let targetId = '';
-    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('iflin')) {
-      // Скрытые двери WestStyle -> короб In / Invisible
+    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт')) {
       targetId = pickOpt([
         s => s.includes('комплект') && s.includes('короб in') && s.includes(heightTag),
         s => s.includes('комплект') && s.includes('короб in'),
         s => s.includes('invisible')
       ]);
-    } else if (colName === 'industrial') {
-      // Industrial -> компланарный короб Industrial 42 мм (или комплект компланарный)
+    } else if (colName === 'industrial' || (mCode.startsWith('in') && !mCode.startsWith('ifl'))) {
       targetId = pickOpt([
         s => s.includes('компланарн') && s.includes('industrial'),
         s => s.includes('комплект') && s.includes('компланарн') && s.includes(heightTag),
         s => s.includes('компланарн')
       ]);
+    } else if (mTitle.includes('реверс') || mTitle.includes('reverse')) {
+      targetId = pickOpt([
+        s => s.includes('reverse') || s.includes('реверс'),
+        s => s.includes('компланарн')
+      ]);
     } else if (colName === 'relish' || colName === 'neorelish' || mCode.startsWith('re')) {
-      // Серия Relish / модели RE -> коробка RE
       targetId = pickOpt([
         s => s.includes('комплект') && /\bre\b/.test(s) && s.includes(heightTag),
         s => s.includes('комплект') && /\bre\b/.test(s),
         s => /\bre\b/.test(s)
       ]);
     } else {
-      // Стандартные коллекции -> Комплект короб Телескоп NS по высоте
       targetId = pickOpt([
         s => s.includes('комплект') && s.includes('телескоп ns') && s.includes(heightTag),
         s => s.includes('комплект') && s.includes('телескоп ns'),
@@ -2527,12 +2654,27 @@
 
       const casItem = (DB.pogonazh || []).find(p => p.id === document.getElementById('casingSelect')?.value);
       const casRes = resolvePogonazhUnitPrice(casItem);
-      if (!casRes.available) {
+      const casQty = Math.max(0, Number(document.getElementById('casingQty')?.value) || 0);
+      if (casItem && !casRes.available) {
         pogWarnings.push(`Наличник «${casItem?.name || ''}» недоступен в выбранном покрытии/цвете`);
-      } else {
-        const casQty = Math.max(0, Number(document.getElementById('casingQty')?.value) || 0);
-        factoryCasings = casRes.price * casQty;
+      } else if (casItem) {
+        factoryCasings += casRes.price * casQty;
         casingsLabel = `Наличники (${casQty} шт.)`;
+      }
+
+      const secBoxEl = document.getElementById('coplanarSecondCasingBox');
+      if (secBoxEl && !secBoxEl.classList.contains('hidden')) {
+        const secItem = (DB.pogonazh || []).find(p => p.id === document.getElementById('coplanarStdCasingSelect')?.value);
+        const secRes = resolvePogonazhUnitPrice(secItem);
+        const secQty = Math.max(0, Number(document.getElementById('coplanarStdCasingQty')?.value) || 0);
+        if (secItem && !secRes.available) {
+          pogWarnings.push(`Обычный наличник «${secItem?.name || ''}» недоступен в выбранном покрытии/цвете`);
+        } else if (secItem && secQty > 0) {
+          factoryCasings += secRes.price * secQty;
+          casingsLabel = casingsLabel
+            ? `${casingsLabel} + обычные наличники (${secQty} шт.)`
+            : `Обычные наличники (${secQty} шт.)`;
+        }
       }
 
       const extItem = (DB.pogonazh || []).find(p => p.id === document.getElementById('extSelect')?.value);
@@ -2840,9 +2982,8 @@
     });
 
     document.getElementById('heightInput')?.addEventListener('change', () => {
-      autoSelectMatchingBox();
-      populateCasingsForSelectedBox();
-      updateBoxQtyVisibility();
+      refreshPogonazhSelects();
+      recalculate();
     });
 
     ['ralModeSelect', 'twoToneEnamelChk', 'widthInput', 'heightInput',
