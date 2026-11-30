@@ -604,32 +604,58 @@
           gap: 16px;
         }
         .price-tag-card {
+          width: 95mm;
+          height: 140mm;
+          box-sizing: border-box;
+          margin: 0 auto;
           background: #ffffff;
           color: #000000;
-          border: 1.5px solid #222222;
+          border: 1px solid #222222;
           border-radius: 0px;
-          padding: 22px 24px 18px;
+          padding: 4.5mm 5mm 3.5mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          overflow: hidden;
           font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
         }
         .pt-logo-slot {
-          min-height: 28px;
-          margin-bottom: 12px;
+          height: 12mm;
+          min-height: 12mm;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 2mm;
+          flex-shrink: 0;
+        }
+        .pt-logo-slot svg, .pt-logo-slot img {
+          max-height: 10mm !important;
+          max-width: 82mm !important;
+          width: auto !important;
+          height: auto !important;
+        }
+        .pt-body {
+          flex: 1 1 auto;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-evenly;
+          min-height: 0;
         }
         .pt-row {
           display: flex;
           justify-content: flex-start;
           align-items: center;
-          gap: 14px;
-          margin-bottom: 12px;
-          font-size: 13px;
-          line-height: 1.25;
+          gap: 3mm;
+          margin-bottom: 1.5mm;
+          font-size: 11px;
+          line-height: 1.15;
         }
         .pt-lbl {
           color: #111111;
-          font-size: 13px;
+          font-size: 10.5px;
           font-weight: 400;
-          line-height: 1.15;
-          flex: 0 0 112px;
+          line-height: 1.12;
+          flex: 0 0 24mm;
           text-align: left;
         }
         .pt-val {
@@ -637,45 +663,56 @@
           color: #000000;
           text-align: left;
           flex: 1;
+          min-width: 0;
+          word-break: break-word;
         }
         .pt-model-val {
-          font-size: 28px;
+          font-size: 19px;
           font-weight: 700;
-          line-height: 1.08;
+          line-height: 1.06;
           text-decoration: underline;
         }
+        .pt-model-val span {
+          font-size: 14px !important;
+          line-height: 1.08;
+        }
         .pt-sub-val {
-          font-size: 20px;
+          font-size: 14px;
           font-weight: 700;
-          line-height: 1.15;
+          line-height: 1.12;
           text-decoration: underline;
         }
         .pt-leaf-price {
-          font-size: 44px;
+          font-size: 32px;
           font-weight: 700;
-          line-height: 1.05;
+          line-height: 1.02;
           color: #c80000;
-          border-bottom: 4px solid #c80000;
-          padding-bottom: 2px;
+          border-bottom: 3px solid #c80000;
+          padding-bottom: 1px;
           display: inline-block;
         }
         .pt-total-price {
-          font-size: 40px;
+          font-size: 29px;
           font-weight: 700;
-          line-height: 1.05;
+          line-height: 1.02;
           color: #000000;
-          border-bottom: 4px solid #000000;
-          padding-bottom: 2px;
+          border-bottom: 3px solid #000000;
+          padding-bottom: 1px;
           display: inline-block;
         }
         .pt-country {
-          margin-top: 22px;
+          margin-top: 2mm;
           text-align: center;
-          font-size: 13px;
+          font-size: 10px;
           font-weight: 400;
           color: #222222;
+          flex-shrink: 0;
         }
         @media print {
+          @page {
+            size: A4 portrait;
+            margin: 6mm;
+          }
           body > *:not(#printTagModal) { display: none !important; }
           #printTagModal {
             position: static !important;
@@ -693,13 +730,21 @@
             overflow: visible !important;
           }
           .price-tag-toolbar { display: none !important; }
-          .price-tag-cards { gap: 0 !important; }
+          .price-tag-cards {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 4mm !important;
+            justify-content: flex-start !important;
+          }
           .price-tag-card {
+            width: 95mm !important;
+            height: 140mm !important;
+            margin: 0 !important;
             border: 1px solid #111827 !important;
             border-radius: 0 !important;
             page-break-inside: avoid;
             break-inside: avoid;
-            margin-bottom: 12mm;
           }
         }
       `;
@@ -887,33 +932,35 @@
     const singleCardHtml = `
       <div class="price-tag-card">
         <div class="pt-logo-slot">${q.factory === 'doorline' ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 18" style="height:24px;width:auto;display:block;" fill="none" aria-label="Дверная Линия"><g clip-path="url(#clip0_797_117)"><path fill-rule="evenodd" clip-rule="evenodd" d="M0.00585938 17.9118H1.6831V15.7959H11.9054V17.9118H13.5827V14.1208H11.9054V3.29437H3.36034L2.21276 13.2392C2.14214 13.7682 1.87731 14.0503 1.40062 14.1208H0.00585938V17.9118ZM10.2282 14.1208H3.69577C3.74874 13.9445 3.78405 13.7505 3.8017 13.5389L4.77274 4.8813H10.2282V14.1208ZM15.5307 3.3649V15.7959H22.222C25.0468 15.7959 25.9296 14.3324 25.9296 13.0276C25.9296 12.2165 25.5941 11.3525 24.6761 10.8059C25.6118 9.95951 25.9296 8.76049 25.9296 7.61437C25.9296 5.58661 24.9409 3.3649 21.3039 3.3649H15.5307ZM21.4275 10.2769H17.2079V4.95183H21.4275C23.6874 4.95183 24.2524 6.32718 24.2524 7.61437C24.2524 8.90155 23.6874 10.2769 21.4275 10.2769ZM22.3632 14.1208H17.2079V11.8638H22.3632C23.5815 11.8638 24.2524 12.2341 24.2524 13.0276C24.2524 13.8211 23.5815 14.1208 22.3632 14.1208ZM38.3858 3.3649H28.3927V15.7959H38.4564V14.209H30.07V11.758H38.1916V10.1711H30.07V4.95183H38.3858V3.3649ZM40.9274 15.7959H42.6046V12.7102H46.065C50.0727 12.7102 51.238 10.2593 51.238 8.03755C51.238 5.81583 50.0727 3.3649 46.065 3.3649H40.9274V15.7959ZM42.6046 4.95183H46.2063C48.6956 4.95183 49.5254 6.75036 49.4725 8.03755C49.4195 9.32473 48.6956 11.1233 46.2063 11.1233H42.6046V4.95183ZM61.4857 12.7102V15.7959H63.163V3.3649H61.4857V11.1233H54.7767V3.3649H53.0995V15.7959H54.7767V12.7102H61.4857ZM69.8451 3.3649L64.7604 15.7959H66.5259L66.6002 15.6122H66.5752L70.8051 4.95918L70.8753 5.12879L70.9044 5.05763L73.7469 12.0225H73.7314L74.3824 13.5935V13.5918L74.4314 13.7118L75.2189 15.6122H75.2078L75.2829 15.7959H77.0484L71.9637 3.3649H69.8451ZM78.0161 15.7959H80.0818L82.8536 12.6926C83.0655 12.7102 83.2773 12.7102 83.5069 12.7102H86.9673V15.7959H88.6445V3.3649H83.5069C79.4991 3.3649 78.3339 5.81583 78.3339 8.03755C78.3339 9.73028 79.0048 11.5641 81.1058 12.3399L78.0161 15.7959ZM83.3656 4.95183H86.9673V11.1233H83.3656C80.8762 11.1233 80.1524 9.32473 80.0994 8.03755C80.0464 6.75036 80.8762 4.95183 83.3656 4.95183ZM94.9886 15.7959H96.5599C97.5839 15.7959 98.555 15.1259 98.7139 13.6095L99.6849 4.95183H105.14V15.7959H106.818V3.3649H98.2725L97.1249 13.2039C97.0366 13.8211 96.7012 14.1032 96.0656 14.1032H94.9886V15.7959ZM118.533 15.7959H120.21V3.3649H117.738L111.064 13.9798L111.135 3.3649H109.458V15.7959H111.929L118.603 5.18106L118.533 15.7959ZM131.589 12.7102V15.7959H133.266V3.3649H131.589V11.1233H124.88V3.3649H123.203V15.7959H124.88V12.7102H131.589ZM144.998 15.7959H146.675V3.3649H144.204L137.53 13.9798L137.6 3.3649H135.923V15.7959H138.395L145.069 5.18106L144.998 15.7959ZM149.051 15.7959H151.116L153.888 12.6926C154.1 12.7102 154.312 12.7102 154.541 12.7102H158.002V15.7959H159.679V3.3649H154.541C150.534 3.3649 149.368 5.81583 149.368 8.03755C149.368 9.73028 150.039 11.5641 152.14 12.3399L149.051 15.7959ZM154.4 4.95183H158.002V11.1233H154.4C151.911 11.1233 151.187 9.32473 151.134 8.03755C151.081 6.75036 151.911 4.95183 154.4 4.95183Z" fill="#111111"></path><path d="M66.2069 0.551025H75.4023" stroke="#111111" stroke-width="3"></path></g><defs><clipPath id="clip0_797_117"><rect width="160" height="18" fill="white"></rect></clipPath></defs></svg>` : ''}</div>
-        <div class="pt-row">
-          <span class="pt-lbl">Модель:</span>
-          <span class="pt-val pt-model-val">${q.modelName}</span>
-        </div>
-        <div class="pt-row">
-          <span class="pt-lbl">Цвет:</span>
-          <span class="pt-val pt-sub-val">${q.colorName}</span>
-        </div>
-        <div class="pt-row">
-          <span class="pt-lbl">Покрытие:</span>
-          <span class="pt-val pt-sub-val">${q.coatingDesc}</span>
-        </div>
-        <div class="pt-row">
-          <span class="pt-lbl">Цена дверного<br/>полотна:</span>
-          <span class="pt-val"><span class="pt-leaf-price">${q.leafPriceStr}</span></span>
-        </div>
-        <div class="pt-row">
-          <span class="pt-lbl">Коробка:</span>
-          <span class="pt-val pt-sub-val">${q.boxPriceStr}</span>
-        </div>
-        <div class="pt-row">
-          <span class="pt-lbl">Наличник:</span>
-          <span class="pt-val pt-sub-val">${q.casingPriceStr}</span>
-        </div>
-        <div class="pt-row" style="margin-top:8px;">
-          <span class="pt-lbl">стоимость<br/>комплекта*:<br/>без фурнитуры</span>
-          <span class="pt-val"><span class="pt-total-price">${q.setPriceStr}</span></span>
+        <div class="pt-body">
+          <div class="pt-row">
+            <span class="pt-lbl">Модель:</span>
+            <span class="pt-val pt-model-val">${q.modelName}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Цвет:</span>
+            <span class="pt-val pt-sub-val">${q.colorName}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Покрытие:</span>
+            <span class="pt-val pt-sub-val">${q.coatingDesc}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Цена дверного<br/>полотна:</span>
+            <span class="pt-val"><span class="pt-leaf-price">${q.leafPriceStr}</span></span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Коробка:</span>
+            <span class="pt-val pt-sub-val">${q.boxPriceStr}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Наличник:</span>
+            <span class="pt-val pt-sub-val">${q.casingPriceStr}</span>
+          </div>
+          <div class="pt-row" style="margin-top:1mm;">
+            <span class="pt-lbl">стоимость<br/>комплекта*:<br/>без фурнитуры</span>
+            <span class="pt-val"><span class="pt-total-price">${q.setPriceStr}</span></span>
+          </div>
         </div>
         <div class="pt-country">Страна производитель: Россия</div>
       </div>
