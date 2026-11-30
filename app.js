@@ -1457,6 +1457,31 @@
         prices: { type1: 360, type2: 475, type3: 570, enamel: 980, enamel_alt: 1080, enamel_ton: 930 }
       });
     }
+    if (state.factory === 'weststyle') {
+      const hasBoxRE = DB.pogonazh.some(p => /короб.*\bre\b/i.test(p.name));
+      if (!hasBoxRE) {
+        DB.pogonazh.push(
+          {
+            id: 'box_re_kit_2100',
+            category: 'box',
+            name: 'Комплект короб RE 2100 (комплект 2,5 шт. с врезкой под петли)',
+            prices: { type1: 2350, type2: 2490, type3: 2980, enamel: 3750, enamel_alt: 4125, enamel_ton: 3565, grunt: 2350 }
+          },
+          {
+            id: 'box_re_kit_2400',
+            category: 'box',
+            name: 'Комплект короб RE 2400 (комплект 2,5 шт. с врезкой под петли)',
+            prices: { type1: 2820, type2: 2990, type3: 3575, enamel: 4500, enamel_alt: 4950, enamel_ton: 4275, grunt: 2820 }
+          },
+          {
+            id: 'box_re_single_2100',
+            category: 'box',
+            name: 'Короб RE (без врезки) 36*75*2100',
+            prices: { type1: 850, type2: 900, type3: 1080, enamel: 1360, enamel_alt: 1495, enamel_ton: 1290, grunt: 850 }
+          }
+        );
+      }
+    }
 
     const cleaned = [];
     const seenNames = new Set();
@@ -1593,27 +1618,75 @@
   }
 
   function autoSelectMatchingBox() {
-    if (state.factory !== 'doorline') return;
     const boxSel = document.getElementById('boxSelect');
     if (!boxSel || boxSel.options.length === 0) return;
 
     const col = getCurrentCollection();
     const model = getCurrentModel();
     const colName = (col?.name || '').toLowerCase();
-    const mTitle = ((model?.code || '') + ' ' + (model?.full_title || '')).toLowerCase();
+    const mCode = (model?.code || '').toLowerCase().trim();
+    const mTitle = (mCode + ' ' + (model?.full_title || '')).toLowerCase();
     const h = Number(document.getElementById('heightInput')?.value) || 2000;
+    const opts = Array.from(boxSel.options);
 
-    let targetBoxId = '';
-    if (colName.includes('скрыт')) {
-      if (mTitle.includes('золот')) targetBoxId = 'dl_sk_box_21';
-      else if (mTitle.includes('черн') || mTitle.includes('чёрн')) targetBoxId = 'dl_sk_box_20';
-      else targetBoxId = 'dl_sk_box_19';
-    } else {
-      targetBoxId = h > 2000 ? 'dl_pog_pvh_16' : 'dl_pog_pvh_15';
+    if (state.factory === 'doorline') {
+      let targetBoxId = '';
+      if (colName.includes('скрыт')) {
+        if (mTitle.includes('золот')) targetBoxId = 'dl_sk_box_21';
+        else if (mTitle.includes('черн') || mTitle.includes('чёрн')) targetBoxId = 'dl_sk_box_20';
+        else targetBoxId = 'dl_sk_box_19';
+      } else {
+        targetBoxId = h > 2000 ? 'dl_pog_pvh_16' : 'dl_pog_pvh_15';
+      }
+      if (targetBoxId && opts.some(o => o.value === targetBoxId)) {
+        boxSel.value = targetBoxId;
+      }
+      return;
     }
 
-    if (targetBoxId && Array.from(boxSel.options).some(o => o.value === targetBoxId)) {
-      boxSel.value = targetBoxId;
+    // WestStyle auto-selection
+    const heightTag = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
+    const pickOpt = (preds) => {
+      for (const pred of preds) {
+        const hit = opts.find(o => pred(o.textContent.toLowerCase()));
+        if (hit) return hit.value;
+      }
+      return '';
+    };
+
+    let targetId = '';
+    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('iflin')) {
+      // Скрытые двери WestStyle -> короб In / Invisible
+      targetId = pickOpt([
+        s => s.includes('комплект') && s.includes('короб in') && s.includes(heightTag),
+        s => s.includes('комплект') && s.includes('короб in'),
+        s => s.includes('invisible')
+      ]);
+    } else if (colName === 'industrial') {
+      // Industrial -> компланарный короб Industrial 42 мм (или комплект компланарный)
+      targetId = pickOpt([
+        s => s.includes('компланарн') && s.includes('industrial'),
+        s => s.includes('комплект') && s.includes('компланарн') && s.includes(heightTag),
+        s => s.includes('компланарн')
+      ]);
+    } else if (colName === 'relish' || colName === 'neorelish' || mCode.startsWith('re')) {
+      // Серия Relish / модели RE -> коробка RE
+      targetId = pickOpt([
+        s => s.includes('комплект') && /\bre\b/.test(s) && s.includes(heightTag),
+        s => s.includes('комплект') && /\bre\b/.test(s),
+        s => /\bre\b/.test(s)
+      ]);
+    } else {
+      // Стандартные коллекции -> Комплект короб Телескоп NS по высоте
+      targetId = pickOpt([
+        s => s.includes('комплект') && s.includes('телескоп ns') && s.includes(heightTag),
+        s => s.includes('комплект') && s.includes('телескоп ns'),
+        s => s.includes('телескоп ns') && s.includes(heightTag)
+      ]);
+    }
+
+    if (targetId) {
+      boxSel.value = targetId;
     }
   }
 
@@ -1701,6 +1774,9 @@
       });
     }
 
+    autoSelectMatchingBox();
+    populateCasingsForSelectedBox();
+    updateBoxQtyVisibility();
     syncThicknessForFactoryAndBox();
     syncEdgeFieldVisibility(col);
     renderModelDetails();
