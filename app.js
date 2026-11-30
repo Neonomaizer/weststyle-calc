@@ -1689,22 +1689,40 @@
       if (!hasBoxRE) {
         DB.pogonazh.push(
           {
-            id: 'box_re_kit_2100',
+            id: 'box_re70_kit_2100',
             category: 'box',
-            name: 'Комплект короб RE 2100 (комплект 2,5 шт. с врезкой под петли)',
+            name: 'Комплект короб тел-п RE 70 2100 (комплект 2,5 шт. с врезкой под петли)',
             prices: { type1: 2350, type2: 2490, type3: 2980, enamel: 3750, enamel_alt: 4125, enamel_ton: 3565, grunt: 2350 }
           },
           {
-            id: 'box_re_kit_2400',
+            id: 'box_re70_kit_2400',
             category: 'box',
-            name: 'Комплект короб RE 2400 (комплект 2,5 шт. с врезкой под петли)',
+            name: 'Комплект короб тел-п RE 70 2400 (комплект 2,5 шт. с врезкой под петли)',
             prices: { type1: 2820, type2: 2990, type3: 3575, enamel: 4500, enamel_alt: 4950, enamel_ton: 4275, grunt: 2820 }
           },
           {
-            id: 'box_re_single_2100',
+            id: 'box_re70_single_2100',
             category: 'box',
-            name: 'Короб RE (без врезки) 36*75*2100',
+            name: 'Короб тел-п RE 70 (без врезки) 2100',
             prices: { type1: 850, type2: 900, type3: 1080, enamel: 1360, enamel_alt: 1495, enamel_ton: 1290, grunt: 850 }
+          },
+          {
+            id: 'box_re100_kit_2100',
+            category: 'box',
+            name: 'Комплект короб тел-п RE 100 2100 (комплект 2,5 шт. с врезкой под петли)',
+            prices: { type1: 2790, type2: 2950, type3: 3540, enamel: 4450, enamel_alt: 4895, enamel_ton: 4230, grunt: 2790 }
+          },
+          {
+            id: 'box_re100_kit_2400',
+            category: 'box',
+            name: 'Комплект короб тел-п RE 100 2400 (комплект 2,5 шт. с врезкой под петли)',
+            prices: { type1: 3350, type2: 3540, type3: 4250, enamel: 5340, enamel_alt: 5875, enamel_ton: 5075, grunt: 3350 }
+          },
+          {
+            id: 'box_re100_single_2100',
+            category: 'box',
+            name: 'Короб тел-п RE 100 (без врезки) 2100',
+            prices: { type1: 1020, type2: 1080, type3: 1295, enamel: 1625, enamel_alt: 1790, enamel_ton: 1545, grunt: 1020 }
           }
         );
       }
@@ -1787,67 +1805,40 @@
     const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт');
     const isIndustrial = colName === 'industrial' || (mCode.startsWith('in') && !isHiddenModel);
     const isReverseModel = Boolean(state.reverseMode) || mTitle.includes('реверс') || mTitle.includes('reverse');
-    const isRelish = colName === 'relish' || colName === 'neorelish' || mCode.startsWith('re');
 
     const isInvisibleBox = name.includes('invisible');
     const isBoxIn = /короб\s*in\b|коробка\s*in\b/.test(name);
     const isCoplanarInd = name.includes('компланарн') && name.includes('industrial');
     const isReverseBox = name.includes('reverse') || name.includes('реверс');
-    const isCoplanar38 = name.includes('компланарн') && !name.includes('industrial') && !isReverseBox;
     const isBoxRE = /короб.*\bre\b/.test(name);
-    const isTelescopNS = name.includes('телескоп');
 
-    if (isHiddenModel) {
-      return isInvisibleBox || isBoxIn;
-    }
-    if (isReverseModel) {
-      if (!isReverseBox) return false;
+    const matchesHeight = () => {
       const heightMatches = name.match(/\b(2100|2400|2750|3000)\b/g);
-      if (heightMatches && heightMatches.length > 0) {
-        const needH = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
-        const dims = name.match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×*]*\s*(\d*)/);
-        const itemH = dims ? dims[3] : heightMatches[heightMatches.length - 1];
-        if (itemH && ['2100', '2400', '2750', '3000'].includes(itemH) && itemH !== needH) {
-          return false;
-        }
-      }
-      return true;
-    }
-    if (isIndustrial) {
-      if (!isCoplanarInd && !isBoxIn) return false;
-      const heightMatches = name.match(/\b(2100|2400|2750|3000)\b/g);
-      if (heightMatches && heightMatches.length > 0) {
-        const needH = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
-        const dims = name.match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×*]*\s*(\d*)/);
-        const itemH = dims ? dims[3] : heightMatches[heightMatches.length - 1];
-        if (itemH && ['2100', '2400', '2750', '3000'].includes(itemH) && itemH !== needH) {
-          return false;
-        }
-      }
-      return true;
-    }
-    if (isReverseModel) {
-      return isReverseBox || isCoplanar38;
-    }
-    if (isRelish) {
-      return isBoxRE || isTelescopNS;
-    }
-
-    // Standard collections (Enigma, Venezia, Moderno, etc.): exclude hidden/invisible/industrial/reverse/RE boxes
-    if (isInvisibleBox || isBoxIn || isCoplanarInd || isReverseBox || isBoxRE) {
-      return false;
-    }
-
-    const heightMatches = name.match(/\b(2100|2400|2750|3000)\b/g);
-    if (heightMatches && heightMatches.length > 0) {
+      if (!heightMatches || heightMatches.length === 0) return true;
       const needH = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
       const dims = name.match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×*]*\s*(\d*)/);
       const itemH = dims ? dims[3] : heightMatches[heightMatches.length - 1];
       if (itemH && ['2100', '2400', '2750', '3000'].includes(itemH) && itemH !== needH) {
         return false;
       }
+      return true;
+    };
+
+    if (isHiddenModel) {
+      return (isInvisibleBox || isBoxIn) && matchesHeight();
     }
-    return true;
+    if (isReverseModel) {
+      return isReverseBox && matchesHeight();
+    }
+    if (isIndustrial) {
+      return (isCoplanarInd || isBoxIn || isBoxRE) && matchesHeight();
+    }
+
+    // Standard collections: Telescop NS, RE 70 / RE 100, Coplanar 38
+    if (isInvisibleBox || isBoxIn || isCoplanarInd || isReverseBox) {
+      return false;
+    }
+    return matchesHeight();
   }
 
   function isCasingCompatibleWithHeight(casItem, h) {
@@ -2007,7 +1998,6 @@
       extSel.appendChild(opt);
       exts.push(item);
     });
-
     if (prevBoxId && boxes.some(b => b.id === prevBoxId)) boxSel.value = prevBoxId;
     else if (boxes[0]) boxSel.value = boxes[0].id;
 
