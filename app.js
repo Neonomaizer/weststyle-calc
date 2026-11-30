@@ -1510,18 +1510,91 @@
     recalculate();
   }
 
+  let DEFAULT_WESTSTYLE_EDGE_HTML = null;
+
+  const DOORLINE_ABS_EDGES = [
+    { value: 'abs_white', label: 'АБС Белая (0 ₽)', price: 0 },
+    { value: 'abs_chrome', label: 'АБС Хром (0 ₽)', price: 0 },
+    { value: 'abs_black', label: 'АБС Чёрная (0 ₽)', price: 0 },
+    { value: 'abs_beige', label: 'АБС Бежевая / Капучино (0 ₽)', price: 0 },
+    { value: 'abs_emerald', label: 'АБС Изумруд (0 ₽)', price: 0 },
+    { value: 'abs_sage', label: 'АБС Шалфей (0 ₽)', price: 0 }
+  ];
+
+  const DOORLINE_ALU_EDGES = [
+    { value: 'alu_chrome_2', label: 'Алюминий Хром 2 стороны (базовая, 0 ₽)', price: 0 },
+    { value: 'alu_chrome_3', label: 'Алюминий Хром 3 стороны (+500 ₽)', price: 500 },
+    { value: 'alu_chrome_4', label: 'Алюминий Хром 4 стороны (+750 ₽)', price: 750 },
+    { value: 'alu_black_2', label: 'Алюминий Чёрная 2 стороны (+500 ₽)', price: 500 },
+    { value: 'alu_black_3', label: 'Алюминий Чёрная 3 стороны (+750 ₽)', price: 750 },
+    { value: 'alu_black_4', label: 'Алюминий Чёрная 4 стороны (+1 000 ₽)', price: 1000 },
+    { value: 'alu_bronze_2', label: 'Алюминий Бронза 2 стороны (+750 ₽)', price: 750 },
+    { value: 'alu_bronze_3', label: 'Алюминий Бронза 3 стороны (+1 250 ₽)', price: 1250 },
+    { value: 'alu_bronze_4', label: 'Алюминий Бронза 4 стороны (+1 750 ₽)', price: 1750 },
+    { value: 'alu_gold_2', label: 'Алюминий Золото 2 стороны (+750 ₽)', price: 750 },
+    { value: 'alu_gold_3', label: 'Алюминий Золото 3 стороны (+1 250 ₽)', price: 1250 },
+    { value: 'alu_gold_4', label: 'Алюминий Золото 4 стороны (+1 750 ₽)', price: 1750 },
+    { value: 'alu_champagne_2', label: 'Алюминий Шампань 2 стороны (+750 ₽)', price: 750 },
+    { value: 'alu_champagne_3', label: 'Алюминий Шампань 3 стороны (+1 250 ₽)', price: 1250 },
+    { value: 'alu_champagne_4', label: 'Алюминий Шампань 4 стороны (+1 750 ₽)', price: 1750 }
+  ];
+
+  function populateCustomEdgeSelect(edgeSel, modeKey, items) {
+    if (edgeSel.dataset.edgeModeKey === modeKey) return;
+    const prev = edgeSel.value;
+    edgeSel.innerHTML = '';
+    items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.value;
+      opt.textContent = item.label;
+      opt.dataset.price = String(item.price || 0);
+      edgeSel.appendChild(opt);
+    });
+    edgeSel.dataset.edgeModeKey = modeKey;
+    if (prev && items.some(i => i.value === prev)) edgeSel.value = prev;
+    else if (items[0]) edgeSel.value = items[0].value;
+  }
+
   function syncEdgeFieldVisibility(col) {
     const edgeWrap = document.getElementById('edgeFieldWrap');
     const edgeSel = document.getElementById('edgeSelect');
+    if (!edgeWrap || !edgeSel) return;
+
+    if (DEFAULT_WESTSTYLE_EDGE_HTML === null) {
+      DEFAULT_WESTSTYLE_EDGE_HTML = edgeSel.innerHTML;
+    }
+
+    if (state.factory === 'doorline') {
+      const colName = (col?.name || '').toLowerCase();
+      if (colName.includes('авс') || colName.includes('abs') || colName.includes('400')) {
+        edgeWrap.classList.remove('hidden');
+        populateCustomEdgeSelect(edgeSel, 'dl_abs', DOORLINE_ABS_EDGES);
+        state.edgeMode = edgeSel.value;
+      } else if (colName.includes('модерн') || colName.includes('500')) {
+        edgeWrap.classList.remove('hidden');
+        populateCustomEdgeSelect(edgeSel, 'dl_alu', DOORLINE_ALU_EDGES);
+        state.edgeMode = edgeSel.value;
+      } else {
+        edgeWrap.classList.add('hidden');
+        state.edgeMode = 'none';
+      }
+      return;
+    }
+
+    if (edgeSel.dataset.edgeModeKey && edgeSel.dataset.edgeModeKey !== 'weststyle') {
+      edgeSel.innerHTML = DEFAULT_WESTSTYLE_EDGE_HTML;
+      edgeSel.dataset.edgeModeKey = 'weststyle';
+      edgeSel.value = 'base';
+    }
+
     const tMode = document.getElementById('thicknessSelect')?.value || 'base';
     const hasEdge = (col?.has_default_edge !== false) || (tMode !== 'base');
 
-    if (!edgeWrap || !edgeSel) return;
     edgeWrap.classList.toggle('hidden', !hasEdge);
     if (!hasEdge) {
       state.edgeMode = 'none';
       edgeSel.value = 'none';
-    } else if (state.edgeMode === 'none') {
+    } else if (state.edgeMode === 'none' || !edgeSel.value) {
       state.edgeMode = 'base';
       edgeSel.value = 'base';
     }
@@ -2022,8 +2095,15 @@
     const eMode = edgeSel?.value || (hasEdge ? 'base' : 'none');
     let edgeText = 'нет (кромка не предусмотрена)';
     if (hasEdge) {
-      edgeText = eMode === 'none' ? 'без кромки' : (edgeSel?.selectedOptions?.[0]?.textContent || eMode);
-      if (eMode !== 'none' && eMode !== 'base') {
+      const selOpt = edgeSel?.selectedOptions?.[0];
+      edgeText = eMode === 'none' ? 'без кромки' : (selOpt?.textContent || eMode);
+      if (state.factory === 'doorline') {
+        const eAdd = Number(selOpt?.dataset?.price) || 0;
+        if (eAdd > 0) {
+          leafExtra += eAdd;
+          leafSubLines.push({ name: `Кромка (${selOpt?.textContent || eMode})`, val: eAdd });
+        }
+      } else if (eMode !== 'none' && eMode !== 'base') {
         const eMap = col.edge_surcharges || {};
         const eAdd = eMap[eMode] ?? (eMode === 'black' ? 285 : (eMode === 'ral' ? 1690 : 565));
         leafExtra += eAdd;
