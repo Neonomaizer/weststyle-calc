@@ -736,6 +736,145 @@
     }
   }
 
+  const DOORLINE_HW_CODES = {
+    'dl_hw_5': '/1',
+    'dl_hw_6': '/2',
+    'dl_hw_7': '/3',
+    'dl_hw_8': '/3',
+    'dl_hw_9': '/33',
+    'dl_hw_10': '/14',
+    'dl_hw_11': '/21',
+    'dl_hw_12': '/25',
+    'dl_hw_13': '/18',
+    'dl_hw_14': '/500',
+    'dl_hw_16': '/5',
+    'dl_hw_18': '/9',
+    'dl_hw_19': '/6(3)/9',
+    'dl_hw_20': '/6/9',
+    'dl_hw_21': '/22',
+    'dl_hw_22': '/6(3)/22',
+    'dl_hw_23': '/6/22',
+    'dl_hw_24': '/6(3)',
+    'dl_hw_25': '/6',
+    'dl_hw_26': '/8',
+    'dl_hw_27': '/6(3)/8',
+    'dl_hw_28': '/6/8',
+    'dl_hw_29': '/24',
+    'dl_hw_30': '/6(3)/24',
+    'dl_hw_31': '/6/24',
+    'dl_hw_41': '/34',
+    'dl_hw_42': '/13',
+    'dl_hw_43': '/23',
+    'dl_hw_44': '/10',
+    'dl_hw_45': '/19',
+    'dl_hw_46': '/35',
+    'dl_hw_47': '/28',
+    'dl_hw_48': '/28',
+    'dl_hw_49': '/27',
+    'dl_hw_50': '/27',
+    'dl_hw_51': '/23',
+    'dl_hw_52': '/38',
+    'dl_hw_53': '/37',
+    'dl_hw_55': '/36',
+    'dl_hw_56': '/31',
+    'dl_hw_57': '/31',
+    'dl_hw_58': '/30',
+    'dl_hw_59': '/30',
+    'dl_hw_62': '/7',
+    'dl_hw_66': '/ФАЦ',
+    'dl_hw_67': '/Ш',
+    'dl_hw_68': '/47мм',
+    'dl_hw_69': '/Ш 47мм',
+    'dl_hw_70': '/П'
+  };
+
+  const DOORLINE_EDGE_CODES = {
+    'abs_white': '/32',
+    'abs_chrome': '/6',
+    'abs_black': '/8',
+    'abs_beige': '/40',
+    'alu_chrome_2': '',
+    'alu_chrome_3': '/6(3)',
+    'alu_chrome_4': '/6',
+    'alu_black_2': '/8',
+    'alu_black_3': '/6(3)/8',
+    'alu_black_4': '/6/8',
+    'alu_bronze_2': '/9',
+    'alu_bronze_3': '/6(3)/9',
+    'alu_bronze_4': '/6/9',
+    'alu_gold_2': '/22',
+    'alu_gold_3': '/6(3)/22',
+    'alu_gold_4': '/6/22',
+    'alu_champagne_2': '/24',
+    'alu_champagne_3': '/6(3)/24',
+    'alu_champagne_4': '/6/24'
+  };
+
+  function getDoorlineSeriesCode(colName) {
+    const low = String(colName || '').toLowerCase();
+    if (low.includes('400') || low.includes('авс')) return '/400';
+    if (low.includes('500') || low.includes('модерн')) return '/500';
+    return '';
+  }
+
+  function getTagCoatingTypeLabel(selectedCoating) {
+    if (state.factory === 'doorline') {
+      const fn = String(state.doorlineFilmName || selectedCoating?.color || '').toLowerCase();
+      if (fn.includes('грунт')) return 'Грунт';
+      if (fn.includes('пэт')) return 'ПЭТ';
+      return 'ПВХ';
+    }
+    if (state.coatingType === 'grunt') return 'Грунт';
+    if (state.coatingType === 'enamel') return 'Эмаль';
+    const raw = `${selectedCoating?.series || ''} ${selectedCoating?.color || ''}`.toLowerCase();
+    if (raw.includes('emlayer') || raw.includes('емлеер') || raw.includes('эмлеер')) return 'EMLAYER';
+    if (raw.includes('coverflex') || raw.includes('коверфлекс')) return 'КОВЕРФЛЕКС';
+    if (raw.includes('soft') || raw.includes('софт') || raw.includes('тач') || raw.includes('touch')) return 'СОФТ ТАЧ';
+    return (selectedCoating?.series || 'ПВХ').toUpperCase();
+  }
+
+  let DEFAULT_WESTSTYLE_THICK_HTML = null;
+
+  function syncThicknessForFactoryAndBox() {
+    const tSel = document.getElementById('thicknessSelect');
+    if (!tSel) return;
+    if (DEFAULT_WESTSTYLE_THICK_HTML === null) {
+      DEFAULT_WESTSTYLE_THICK_HTML = tSel.innerHTML;
+    }
+
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const boxText = (document.getElementById('boxSelect')?.selectedOptions?.[0]?.textContent || '').toLowerCase();
+    const isCoplanar = boxText.includes('компланар');
+    const isReverse = boxText.includes('реверс') || boxText.includes('обратн');
+
+    if (state.factory === 'doorline') {
+      const baseThick = col?.default_thickness || 38;
+      const curVal = tSel.value;
+      tSel.innerHTML = `
+        <option value="base">По умолчанию (${baseThick} мм)</option>
+        <option value="dl_47">47 мм (увеличение толщины полотна до 47 мм, +4 750 ₽)</option>
+      `;
+      if (curVal === 'dl_47') tSel.value = 'dl_47';
+      else tSel.value = 'base';
+      return;
+    }
+
+    if (tSel.innerHTML !== DEFAULT_WESTSTYLE_THICK_HTML) {
+      const prev = tSel.value;
+      tSel.innerHTML = DEFAULT_WESTSTYLE_THICK_HTML;
+      if (Array.from(tSel.options).some(o => o.value === prev)) tSel.value = prev;
+    }
+
+    const colLow = (col?.name || '').toLowerCase();
+    const mCodeLow = (model?.code || '').toLowerCase();
+    if (isCoplanar || isReverse || colLow.includes('inferrable') || mCodeLow.includes('in9')) {
+      if (tSel.value === 'base' && Array.from(tSel.options).some(o => o.value === '42')) {
+        tSel.value = '42';
+      }
+    }
+  }
+
   function renderAndOpenPrintTags() {
     ensurePrintTagModalAndStyles();
     const q = window.__LAST_TAG_DATA;
@@ -747,7 +886,7 @@
     const count = Math.max(1, Number(q.setsQty) || 1);
     const singleCardHtml = `
       <div class="price-tag-card">
-        <div class="pt-logo-slot"></div>
+        <div class="pt-logo-slot">${q.factory === 'doorline' ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 18" style="height:24px;width:auto;display:block;" fill="none" aria-label="Дверная Линия"><g clip-path="url(#clip0_797_117)"><path fill-rule="evenodd" clip-rule="evenodd" d="M0.00585938 17.9118H1.6831V15.7959H11.9054V17.9118H13.5827V14.1208H11.9054V3.29437H3.36034L2.21276 13.2392C2.14214 13.7682 1.87731 14.0503 1.40062 14.1208H0.00585938V17.9118ZM10.2282 14.1208H3.69577C3.74874 13.9445 3.78405 13.7505 3.8017 13.5389L4.77274 4.8813H10.2282V14.1208ZM15.5307 3.3649V15.7959H22.222C25.0468 15.7959 25.9296 14.3324 25.9296 13.0276C25.9296 12.2165 25.5941 11.3525 24.6761 10.8059C25.6118 9.95951 25.9296 8.76049 25.9296 7.61437C25.9296 5.58661 24.9409 3.3649 21.3039 3.3649H15.5307ZM21.4275 10.2769H17.2079V4.95183H21.4275C23.6874 4.95183 24.2524 6.32718 24.2524 7.61437C24.2524 8.90155 23.6874 10.2769 21.4275 10.2769ZM22.3632 14.1208H17.2079V11.8638H22.3632C23.5815 11.8638 24.2524 12.2341 24.2524 13.0276C24.2524 13.8211 23.5815 14.1208 22.3632 14.1208ZM38.3858 3.3649H28.3927V15.7959H38.4564V14.209H30.07V11.758H38.1916V10.1711H30.07V4.95183H38.3858V3.3649ZM40.9274 15.7959H42.6046V12.7102H46.065C50.0727 12.7102 51.238 10.2593 51.238 8.03755C51.238 5.81583 50.0727 3.3649 46.065 3.3649H40.9274V15.7959ZM42.6046 4.95183H46.2063C48.6956 4.95183 49.5254 6.75036 49.4725 8.03755C49.4195 9.32473 48.6956 11.1233 46.2063 11.1233H42.6046V4.95183ZM61.4857 12.7102V15.7959H63.163V3.3649H61.4857V11.1233H54.7767V3.3649H53.0995V15.7959H54.7767V12.7102H61.4857ZM69.8451 3.3649L64.7604 15.7959H66.5259L66.6002 15.6122H66.5752L70.8051 4.95918L70.8753 5.12879L70.9044 5.05763L73.7469 12.0225H73.7314L74.3824 13.5935V13.5918L74.4314 13.7118L75.2189 15.6122H75.2078L75.2829 15.7959H77.0484L71.9637 3.3649H69.8451ZM78.0161 15.7959H80.0818L82.8536 12.6926C83.0655 12.7102 83.2773 12.7102 83.5069 12.7102H86.9673V15.7959H88.6445V3.3649H83.5069C79.4991 3.3649 78.3339 5.81583 78.3339 8.03755C78.3339 9.73028 79.0048 11.5641 81.1058 12.3399L78.0161 15.7959ZM83.3656 4.95183H86.9673V11.1233H83.3656C80.8762 11.1233 80.1524 9.32473 80.0994 8.03755C80.0464 6.75036 80.8762 4.95183 83.3656 4.95183ZM94.9886 15.7959H96.5599C97.5839 15.7959 98.555 15.1259 98.7139 13.6095L99.6849 4.95183H105.14V15.7959H106.818V3.3649H98.2725L97.1249 13.2039C97.0366 13.8211 96.7012 14.1032 96.0656 14.1032H94.9886V15.7959ZM118.533 15.7959H120.21V3.3649H117.738L111.064 13.9798L111.135 3.3649H109.458V15.7959H111.929L118.603 5.18106L118.533 15.7959ZM131.589 12.7102V15.7959H133.266V3.3649H131.589V11.1233H124.88V3.3649H123.203V15.7959H124.88V12.7102H131.589ZM144.998 15.7959H146.675V3.3649H144.204L137.53 13.9798L137.6 3.3649H135.923V15.7959H138.395L145.069 5.18106L144.998 15.7959ZM149.051 15.7959H151.116L153.888 12.6926C154.1 12.7102 154.312 12.7102 154.541 12.7102H158.002V15.7959H159.679V3.3649H154.541C150.534 3.3649 149.368 5.81583 149.368 8.03755C149.368 9.73028 150.039 11.5641 152.14 12.3399L149.051 15.7959ZM154.4 4.95183H158.002V11.1233H154.4C151.911 11.1233 151.187 9.32473 151.134 8.03755C151.081 6.75036 151.911 4.95183 154.4 4.95183Z" fill="#111111"></path><path d="M66.2069 0.551025H75.4023" stroke="#111111" stroke-width="3"></path></g><defs><clipPath id="clip0_797_117"><rect width="160" height="18" fill="white"></rect></clipPath></defs></svg>` : ''}</div>
         <div class="pt-row">
           <span class="pt-lbl">Модель:</span>
           <span class="pt-val pt-model-val">${q.modelName}</span>
@@ -1562,6 +1701,7 @@
       });
     }
 
+    syncThicknessForFactoryAndBox();
     syncEdgeFieldVisibility(col);
     renderModelDetails();
     syncSmartThresholdState();
@@ -2140,6 +2280,9 @@
     } else if (tMode === '58_nb') {
       thickAdd = col.thick_surcharges?.['58_nb'] ?? 7875;
       leafSubLines.push({ name: 'Толщина 58 мм + Noise Block', val: thickAdd });
+    } else if (tMode === 'dl_47') {
+      thickAdd = 4750;
+      leafSubLines.push({ name: 'Полотно 47 мм (увеличение толщины)', val: thickAdd });
     }
     leafExtra += thickAdd;
 
@@ -2391,10 +2534,43 @@
     if (setsQty > 1) quoteLines.push(`Итого за заказ (${setsQty} шт.): ${fmtRub(retailOrder)}`);
     window.__LAST_QUOTE_TEXT = quoteLines.join('\n');
 
+    const tagCoatingType = getTagCoatingTypeLabel(selectedCoating);
+    let tagModelName = `${variant.full_name} (${col.name})`;
+    let tagColorName = `${coatingLabel}${enamelExtraText}`;
+
+    if (state.factory === 'doorline') {
+      const codeParts = [];
+      const serCode = getDoorlineSeriesCode(col.name);
+      if (serCode) codeParts.push(serCode);
+      const edgeCode = DOORLINE_EDGE_CODES[eMode] || '';
+      if (edgeCode) codeParts.push(edgeCode);
+      if (tMode === 'dl_47') codeParts.push('/47мм');
+      const hwCode = hwItem ? (DOORLINE_HW_CODES[hwItem.id] || '') : '';
+      if (hwCode) codeParts.push(hwCode);
+      if (state.moldingColor) {
+        const mLow = state.moldingColor.toLowerCase();
+        if (mLow.includes('хром')) codeParts.push('/молдинг хром');
+        else if (mLow.includes('черн') || mLow.includes('чёрн')) codeParts.push('/молдинг черн.');
+        else if (mLow.includes('золот')) codeParts.push('/молдинг золото');
+      }
+      const uniqueCodes = [...new Set(codeParts.filter(Boolean))];
+      tagModelName = uniqueCodes.length
+        ? `${model.code}<br/><span style="font-size:21px;">${uniqueCodes.join('')}</span>`
+        : model.code;
+
+      const cleanEdgeLabel = (hasEdge && eMode !== 'none')
+        ? edgeText.replace(/\s*\([^\)]*\)/g, '').trim()
+        : '';
+      tagColorName = cleanEdgeLabel
+        ? `${coatingLabel} / кромка ${cleanEdgeLabel}`
+        : coatingLabel;
+    }
+
     window.__LAST_TAG_DATA = {
-      modelName: `${variant.full_name} (${col.name})`,
-      colorName: `${coatingLabel}${enamelExtraText}`,
-      coatingDesc: `${thicknessText}, ${edgeText}, ${sizeRes.effW}×${sizeRes.effH} мм`,
+      factory: state.factory,
+      modelName: tagModelName,
+      colorName: tagColorName,
+      coatingDesc: tagCoatingType,
       leafPriceStr: fmtRub(retailLeaf),
       boxPriceStr: isSet && retailBox > 0 ? `${fmtRub(retailBox)} / комплект` : '—',
       casingPriceStr: isSet && retailCasings > 0 ? `${fmtRub(retailCasings)} / комплект` : '—',
@@ -2524,6 +2700,7 @@
     });
 
     document.getElementById('boxSelect')?.addEventListener('change', () => {
+      syncThicknessForFactoryAndBox();
       populateCasingsForSelectedBox();
       updateBoxQtyVisibility();
       recalculate();
