@@ -1605,23 +1605,33 @@
     const mTitle = (mCode + ' ' + String(model?.full_title || '')).toLowerCase();
 
     const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт');
-    const isIndustrial = colName === 'industrial' || mCode.startsWith('in') && !isHiddenModel;
+    const isIndustrial = colName === 'industrial' || (mCode.startsWith('in') && !isHiddenModel);
     const isReverseModel = mTitle.includes('реверс') || mTitle.includes('reverse');
     const isRelish = colName === 'relish' || colName === 'neorelish' || mCode.startsWith('re');
 
     const isInvisibleBox = name.includes('invisible');
-    const isBoxIn = /короб\s*in|коробка\s*in/.test(name);
+    const isBoxIn = /короб\s*in\b|коробка\s*in\b/.test(name);
     const isCoplanarInd = name.includes('компланарн') && name.includes('industrial');
     const isReverseBox = name.includes('reverse') || name.includes('реверс');
     const isCoplanar38 = name.includes('компланарн') && !name.includes('industrial') && !isReverseBox;
-    const isBoxRE = /короб.*re/.test(name);
+    const isBoxRE = /короб.*\bre\b/.test(name);
     const isTelescopNS = name.includes('телескоп');
 
     if (isHiddenModel) {
       return isInvisibleBox || isBoxIn;
     }
     if (isIndustrial) {
-      return isCoplanarInd;
+      if (!isCoplanarInd && !isBoxIn) return false;
+      const heightMatches = name.match(/\b(2100|2400|2750|3000)\b/g);
+      if (heightMatches && heightMatches.length > 0) {
+        const needH = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
+        const dims = name.match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×*]*\s*(\d*)/);
+        const itemH = dims ? dims[3] : heightMatches[heightMatches.length - 1];
+        if (itemH && ['2100', '2400', '2750', '3000'].includes(itemH) && itemH !== needH) {
+          return false;
+        }
+      }
+      return true;
     }
     if (isReverseModel) {
       return isReverseBox || isCoplanar38;
@@ -1630,7 +1640,7 @@
       return isBoxRE || isTelescopNS;
     }
 
-    // Standard collections: exclude hidden/invisible/industrial/reverse/RE boxes
+    // Standard collections (Enigma, Venezia, Moderno, etc.): exclude hidden/invisible/industrial/reverse/RE boxes
     if (isInvisibleBox || isBoxIn || isCoplanarInd || isReverseBox || isBoxRE) {
       return false;
     }
