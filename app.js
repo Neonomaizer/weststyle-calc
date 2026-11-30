@@ -1310,7 +1310,7 @@
   function normalizePogonazhCatalog() {
     if (!DB || !Array.isArray(DB.pogonazh)) return;
     const hasStd70 = DB.pogonazh.some(p => /наличник.*70\*2150/i.test(p.name) && /телескоп/i.test(p.name));
-    if (!hasStd70) {
+    if (state.factory === 'weststyle' && !hasStd70) {
       DB.pogonazh.unshift({
         id: 'pog_std_tel_70_2150',
         category: 'casing',
@@ -1378,6 +1378,14 @@
     DB.pogonazh = cleaned;
   }
 
+  function isPogonazhAllowedForCurrentColor(item) {
+    if (state.factory !== 'doorline') return true;
+    if (!item || !Array.isArray(item.allowed_colors) || item.allowed_colors.length === 0) return true;
+    const filmNorm = String(state.doorlineFilmName || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+    if (!filmNorm) return true;
+    return item.allowed_colors.some(c => String(c).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim() === filmNorm);
+  }
+
   function populateCasingsForSelectedBox() {
     const boxSel = document.getElementById('boxSelect');
     const casSel = document.getElementById('casingSelect');
@@ -1390,6 +1398,7 @@
     casSel.innerHTML = '';
     const casings = (DB.pogonazh || []).filter(item => {
       if (item.category !== 'casing') return false;
+      if (!isPogonazhAllowedForCurrentColor(item)) return false;
       const isCoplanarCasing = item.name.toLowerCase().includes('компланарн');
       return isCoplanarCasing ? isCoplanarBox : true;
     });
@@ -1405,24 +1414,47 @@
     else if (casings[0]) casSel.value = casings[0].id;
   }
 
-  function populatePogonazhAndHardware() {
-    normalizePogonazhCatalog();
+  function refreshPogonazhSelects() {
     const boxSel = document.getElementById('boxSelect');
     const casSel = document.getElementById('casingSelect');
     const extSel = document.getElementById('extSelect');
+    if (!boxSel || !casSel || !extSel) return;
 
-    if (boxSel && casSel && extSel) {
-      boxSel.innerHTML = '';
-      extSel.innerHTML = '';
-      (DB.pogonazh || []).forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item.id;
-        opt.textContent = item.name;
-        if (item.category === 'box') boxSel.appendChild(opt);
-        else if (item.category === 'extension') extSel.appendChild(opt.cloneNode(true));
-      });
-      populateCasingsForSelectedBox();
-    }
+    const prevBoxId = boxSel.value;
+    const prevExtId = extSel.value;
+
+    boxSel.innerHTML = '';
+    extSel.innerHTML = '';
+
+    const boxes = [];
+    const exts = [];
+    (DB.pogonazh || []).forEach(item => {
+      if (!isPogonazhAllowedForCurrentColor(item)) return;
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.name;
+      if (item.category === 'box') {
+        boxSel.appendChild(opt);
+        boxes.push(item);
+      } else if (item.category === 'extension') {
+        extSel.appendChild(opt);
+        exts.push(item);
+      }
+    });
+
+    if (prevBoxId && boxes.some(b => b.id === prevBoxId)) boxSel.value = prevBoxId;
+    else if (boxes[0]) boxSel.value = boxes[0].id;
+
+    if (prevExtId && exts.some(e => e.id === prevExtId)) extSel.value = prevExtId;
+    else if (exts[0]) extSel.value = exts[0].id;
+
+    populateCasingsForSelectedBox();
+    updateBoxQtyVisibility();
+  }
+
+  function populatePogonazhAndHardware() {
+    normalizePogonazhCatalog();
+    refreshPogonazhSelects();
 
     const hwSel = document.getElementById('hardwareSelect');
     if (hwSel) {
@@ -1782,6 +1814,7 @@
       state.coatingType = chosen.tier || 'type1';
       state.doorlineFilmName = chosen.name;
 
+      refreshPogonazhSelects();
       updateCoatingRestrictionMessage();
       return;
     }
@@ -2457,6 +2490,7 @@
         const opt = e.target.selectedOptions?.[0];
         if (opt?.dataset?.tier) state.coatingType = opt.dataset.tier;
         if (opt?.dataset?.filmName) state.doorlineFilmName = opt.dataset.filmName;
+        refreshPogonazhSelects();
       }
       updateCoatingRestrictionMessage();
       updateDoorPreviewImage();
