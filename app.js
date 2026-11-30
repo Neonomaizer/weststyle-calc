@@ -987,6 +987,42 @@
     });
   }
 
+  function syncFactorySpecificOptions() {
+    const isDoorLine = state.factory === 'doorline';
+
+    const stBox = document.getElementById('smartThresholdBox');
+    if (stBox) stBox.classList.toggle('hidden', isDoorLine);
+    const stChk = document.getElementById('smartThresholdChk');
+    if (isDoorLine && stChk && stChk.checked) {
+      stChk.checked = false;
+      state.smartThreshold = false;
+    }
+
+    const fBox = document.getElementById('framugaBox');
+    if (fBox) fBox.classList.toggle('hidden', isDoorLine);
+    const fChk = document.getElementById('framugaChk');
+    if (isDoorLine && fChk && fChk.checked) {
+      fChk.checked = false;
+    }
+
+    const kpChk = document.getElementById('kp58Chk');
+    const kpWrap = kpChk?.closest('label, .check-row, .field-row');
+    if (kpWrap) kpWrap.classList.toggle('hidden', isDoorLine);
+    if (isDoorLine && kpChk && kpChk.checked) kpChk.checked = false;
+
+    const mChk = document.getElementById('moldingChk');
+    const mWrap = mChk?.closest('label, .check-row, .field-row');
+    if (mWrap) mWrap.classList.toggle('hidden', isDoorLine);
+    if (isDoorLine && mChk && mChk.checked) mChk.checked = false;
+
+    if (kpWrap && mWrap && kpWrap.parentElement && kpWrap.parentElement === mWrap.parentElement) {
+      const parent = kpWrap.parentElement;
+      if (parent.children.length === 2) {
+        parent.classList.toggle('hidden', isDoorLine);
+      }
+    }
+  }
+
   function switchFactory(factoryKey) {
     const targetDb = DATABASES[factoryKey];
     if (!targetDb) return;
@@ -1029,6 +1065,7 @@
     }
     selectCollection(state.collectionIdx, state.modelId);
     updateBoxQtyVisibility();
+    syncFactorySpecificOptions();
     syncSmartThresholdState();
     recalculate();
   }
@@ -1895,6 +1932,7 @@
 
   function recalculate() {
     ensureControlsAndContainers();
+    syncFactorySpecificOptions();
     syncSmartThresholdState();
 
     const col = getCurrentCollection();
@@ -1973,7 +2011,7 @@
     }
     leafExtra += thickAdd;
 
-    if (document.getElementById('kp58Chk')?.checked) {
+    if (state.factory !== 'doorline' && document.getElementById('kp58Chk')?.checked) {
       const kp = col.thick_surcharges?.['kp_58'] ?? 1125;
       leafExtra += kp;
       leafSubLines.push({ name: 'Опция «КП» (кромка 4 стороны)', val: kp });
@@ -1993,14 +2031,15 @@
       }
     }
 
-    if (document.getElementById('moldingChk')?.checked) {
+    if (state.factory !== 'doorline' && document.getElementById('moldingChk')?.checked) {
       const mAdd = col.molding_surcharge ?? 285;
       leafExtra += mAdd;
       leafSubLines.push({ name: 'Молдинг спеццвет', val: mAdd });
     }
+
     const stChk = document.getElementById('smartThresholdChk');
     const stApp = getSmartThresholdApplicability(col, model);
-    const smartActive = Boolean(stChk?.checked && stApp.allowed);
+    const smartActive = state.factory !== 'doorline' && Boolean(stChk?.checked && stApp.allowed);
     let factorySmart = 0, smartLabel = '';
     if (smartActive) {
       if (document.getElementById('smartCutOnlyChk')?.checked) {
@@ -2020,7 +2059,7 @@
     const hwCleanName = hwItem ? stripHandlesText(hwItem.label) : '';
 
     populateFramugaSelect();
-    const framugaActive = Boolean(document.getElementById('framugaChk')?.checked);
+    const framugaActive = state.factory !== 'doorline' && Boolean(document.getElementById('framugaChk')?.checked);
     const framugaOpts = document.getElementById('framugaOptions');
     if (framugaOpts) framugaOpts.classList.toggle('hidden', !framugaActive);
 
