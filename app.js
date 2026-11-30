@@ -1448,8 +1448,34 @@
     if (prevExtId && exts.some(e => e.id === prevExtId)) extSel.value = prevExtId;
     else if (exts[0]) extSel.value = exts[0].id;
 
+    autoSelectMatchingBox();
     populateCasingsForSelectedBox();
     updateBoxQtyVisibility();
+  }
+
+  function autoSelectMatchingBox() {
+    if (state.factory !== 'doorline') return;
+    const boxSel = document.getElementById('boxSelect');
+    if (!boxSel || boxSel.options.length === 0) return;
+
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const colName = (col?.name || '').toLowerCase();
+    const mTitle = ((model?.code || '') + ' ' + (model?.full_title || '')).toLowerCase();
+    const h = Number(document.getElementById('heightInput')?.value) || 2000;
+
+    let targetBoxId = '';
+    if (colName.includes('скрыт')) {
+      if (mTitle.includes('золот')) targetBoxId = 'dl_sk_box_21';
+      else if (mTitle.includes('черн') || mTitle.includes('чёрн')) targetBoxId = 'dl_sk_box_20';
+      else targetBoxId = 'dl_sk_box_19';
+    } else {
+      targetBoxId = h > 2000 ? 'dl_pog_pvh_16' : 'dl_pog_pvh_15';
+    }
+
+    if (targetBoxId && Array.from(boxSel.options).some(o => o.value === targetBoxId)) {
+      boxSel.value = targetBoxId;
+    }
   }
 
   function populatePogonazhAndHardware() {
@@ -2511,6 +2537,12 @@
 
     document.getElementById('edgeSelect')?.addEventListener('change', () => {
       updateDoorPreviewImage();
+    });
+
+    document.getElementById('heightInput')?.addEventListener('change', () => {
+      autoSelectMatchingBox();
+      populateCasingsForSelectedBox();
+      updateBoxQtyVisibility();
     });
 
     ['ralModeSelect', 'twoToneEnamelChk', 'widthInput', 'heightInput',
