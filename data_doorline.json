@@ -408,886 +408,6 @@
   ],
   "collections": [
     {
-      "name": "Ламинированные",
-      "default_thickness": 38,
-      "has_default_edge": false,
-      "std_sizes": {
-        "widths": [
-          600,
-          700,
-          800,
-          900
-        ],
-        "heights": [
-          2000
-        ],
-        "thicknesses": [
-          38
-        ]
-      },
-      "width_rules": [
-        {
-          "kind": "range",
-          "min": 300,
-          "max": 1000,
-          "pct": 30
-        }
-      ],
-      "height_rules": [
-        {
-          "min": 1500,
-          "max": 2400,
-          "pct": 30
-        }
-      ],
-      "edge_surcharges": {
-        "black": 1200,
-        "champagne": 1000,
-        "gold": 1200,
-        "ral": 1500
-      },
-      "thick_surcharges": {
-        "42": 0,
-        "58": 0,
-        "58_nb": 0,
-        "kp_58": 0
-      },
-      "molding_surcharge": 0,
-      "ral_single_pct": 0,
-      "ral_bulk_pct": 0,
-      "two_tone_enamel_pct": 0,
-      "models": [
-        {
-          "id": "DL_Lam_ДГ-01",
-          "collection": "Ламинированные",
-          "code": "ДГ-01",
-          "full_title": "Ламинированные — ДГ-01",
-          "search_text": "ламинированные дг-01",
-          "image": "images/doorline/image8.jpeg",
-          "notes": [
-            "Нестандарт +30% по прайсу Дверная Линия"
-          ],
-          "variants": [
-            {
-              "label": "Глухое полотно",
-              "full_name": "ДГ-01 (Глухое полотно)",
-              "prices": {
-                "type1": 1700,
-                "type2": 1800,
-                "type3": 1800
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Италия",
-              "tier": "type1"
-            },
-            {
-              "name": "Милан",
-              "tier": "type1"
-            },
-            {
-              "name": "Венге",
-              "tier": "type2"
-            },
-            {
-              "name": "Беленый дуб",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый",
-              "tier": "type2"
-            },
-            {
-              "name": "Клен",
-              "tier": "type2"
-            }
-          ]
-        },
-        {
-          "id": "DL_Lam_ДУ-01",
-          "collection": "Ламинированные",
-          "code": "ДУ-01",
-          "full_title": "Ламинированные — ДУ-01 (толщина облицовочной панели 6 мм/Усиленный каркас)",
-          "search_text": "ламинированные ду-01 (толщина облицовочной панели 6 мм/усиленный каркас)",
-          "image": "images/doorline/image8.jpeg",
-          "notes": [
-            "Нестандарт +30% по прайсу Дверная Линия"
-          ],
-          "variants": [
-            {
-              "label": "Глухое полотно",
-              "full_name": "ДУ-01 (Глухое полотно)",
-              "prices": {
-                "type1": 2760,
-                "type2": 2860,
-                "type3": 2860
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Италия",
-              "tier": "type1"
-            },
-            {
-              "name": "Милан",
-              "tier": "type1"
-            },
-            {
-              "name": "Венге",
-              "tier": "type2"
-            },
-            {
-              "name": "Беленый дуб",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый",
-              "tier": "type2"
-            },
-            {
-              "name": "Клен",
-              "tier": "type2"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "ПВХ",
-      "default_thickness": 38,
-      "has_default_edge": false,
-      "std_sizes": {
-        "widths": [
-          600,
-          700,
-          800,
-          900
-        ],
-        "heights": [
-          2000
-        ],
-        "thicknesses": [
-          38
-        ]
-      },
-      "width_rules": [
-        {
-          "kind": "range",
-          "min": 300,
-          "max": 1000,
-          "pct": 30
-        }
-      ],
-      "height_rules": [
-        {
-          "min": 1500,
-          "max": 2400,
-          "pct": 30
-        }
-      ],
-      "edge_surcharges": {
-        "black": 1200,
-        "champagne": 1000,
-        "gold": 1200,
-        "ral": 1500
-      },
-      "thick_surcharges": {
-        "42": 0,
-        "58": 0,
-        "58_nb": 0,
-        "kp_58": 0
-      },
-      "molding_surcharge": 0,
-      "ral_single_pct": 0,
-      "ral_bulk_pct": 0,
-      "two_tone_enamel_pct": 0,
-      "models": [
-        {
-          "id": "DL_PVH_DG01",
-          "collection": "ПВХ",
-          "code": "ДГ-01",
-          "full_title": "ПВХ — ДГ-01",
-          "search_text": "пвх дг-01 дг01",
-          "image": "images/doorline/image8.jpeg",
-          "notes": [
-            "Нестандарт +30%"
-          ],
-          "variants": [
-            {
-              "label": "Глухое полотно",
-              "full_name": "ДГ-01",
-              "prices": {
-                "type1": 3450,
-                "type2": 3760,
-                "type3": 3760
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Белый ясень",
-              "tier": "type1"
-            },
-            {
-              "name": "Вайт",
-              "tier": "type1"
-            },
-            {
-              "name": "Филадельфия крем",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон белый",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Жемчуг",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Сандал",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Капучино Эво ПЭТ",
-              "tier": "type2"
-            }
-          ]
-        },
-        {
-          "id": "DL_PVH_10",
-          "collection": "ПВХ",
-          "code": "ДО-Диана (без кромки)",
-          "full_title": "ПВХ — ДО-Диана (без кромки)",
-          "search_text": "пвх до-диана (без кромки)",
-          "image": "images/doorline/image7.jpeg",
-          "notes": [
-            "Нестандарт +30%"
-          ],
-          "variants": [
-            {
-              "label": "Сатин / Лакобель Триплекс",
-              "full_name": "ДО-Диана (без кромки) — Сатин / Лакобель Триплекс",
-              "prices": {
-                "type1": 6710,
-                "type2": 7030,
-                "type3": 7560
-              }
-            },
-            {
-              "label": "Рисунок Триплекс (Кристалл/Лиана/и др.)",
-              "full_name": "ДО-Диана (без кромки) — Рисунок Триплекс (Кристалл/Лиана/и др.)",
-              "prices": {
-                "type1": 7700,
-                "type2": 8010,
-                "type3": 8540
-              }
-            },
-            {
-              "label": "Зеркало Триплекс (Серебро/Бронза/Графит)",
-              "full_name": "ДО-Диана (без кромки) — Зеркало Триплекс (Серебро/Бронза/Графит)",
-              "prices": {
-                "type1": 8300,
-                "type2": 8620,
-                "type3": 9150
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Венге вертикальный",
-              "tier": "type1"
-            },
-            {
-              "name": "Лиственница",
-              "tier": "type1"
-            },
-            {
-              "name": "Белый ясень",
-              "tier": "type1"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Жемчуг",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Орех Седой Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Орех Тисненый",
-              "tier": "type2"
-            },
-            {
-              "name": "Барон темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Сандал",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый глянец",
-              "tier": "type3"
-            }
-          ]
-        },
-        {
-          "id": "DL_PVH_17",
-          "collection": "ПВХ",
-          "code": "ДО-Диана (алюм кр хром)",
-          "full_title": "ПВХ — ДО-Диана (алюм кр хром)",
-          "search_text": "пвх до-диана (алюм кр хром)",
-          "image": "images/doorline/image7.jpeg",
-          "notes": [
-            "Нестандарт +30%"
-          ],
-          "variants": [
-            {
-              "label": "Сатин / Лакобель Триплекс",
-              "full_name": "ДО-Диана (алюм кр хром) — Сатин / Лакобель Триплекс",
-              "prices": {
-                "type1": 8830,
-                "type2": 9040,
-                "type3": 9570
-              }
-            },
-            {
-              "label": "Рисунок Триплекс (Кристалл/Лиана/и др.)",
-              "full_name": "ДО-Диана (алюм кр хром) — Рисунок Триплекс (Кристалл/Лиана/и др.)",
-              "prices": {
-                "type1": 9360,
-                "type2": 9680,
-                "type3": 10210
-              }
-            },
-            {
-              "label": "Зеркало Триплекс (Серебро/Бронза/Графит)",
-              "full_name": "ДО-Диана (алюм кр хром) — Зеркало Триплекс (Серебро/Бронза/Графит)",
-              "prices": {
-                "type1": 10420,
-                "type2": 10740,
-                "type3": 11270
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Венге вертикальный",
-              "tier": "type1"
-            },
-            {
-              "name": "Лиственница",
-              "tier": "type1"
-            },
-            {
-              "name": "Белый ясень",
-              "tier": "type1"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Жемчуг",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Орех Седой Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Орех Тисненый",
-              "tier": "type2"
-            },
-            {
-              "name": "Барон темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Сандал",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый глянец",
-              "tier": "type3"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "М-Серия",
-      "default_thickness": 38,
-      "has_default_edge": false,
-      "std_sizes": {
-        "widths": [
-          600,
-          700,
-          800,
-          900
-        ],
-        "heights": [
-          2000
-        ],
-        "thicknesses": [
-          38
-        ]
-      },
-      "width_rules": [
-        {
-          "kind": "range",
-          "min": 300,
-          "max": 1000,
-          "pct": 30
-        }
-      ],
-      "height_rules": [
-        {
-          "min": 1500,
-          "max": 2400,
-          "pct": 30
-        }
-      ],
-      "edge_surcharges": {
-        "black": 1200,
-        "champagne": 1000,
-        "gold": 1200,
-        "ral": 1500
-      },
-      "thick_surcharges": {
-        "42": 0,
-        "58": 0,
-        "58_nb": 0,
-        "kp_58": 0
-      },
-      "molding_surcharge": 0,
-      "ral_single_pct": 0,
-      "ral_bulk_pct": 0,
-      "two_tone_enamel_pct": 0,
-      "models": [
-        {
-          "id": "DL_М-Серия_0_М1",
-          "collection": "М-Серия",
-          "code": "М1",
-          "full_title": "М-Серия — М1",
-          "search_text": "м-серия м1",
-          "image": "images/doorline/image11.jpeg",
-          "notes": [
-            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
-          ],
-          "variants": [
-            {
-              "label": "Белое Лакобель Фацет",
-              "full_name": "М1 (Белое Лакобель Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Черное Лакобель Фацет",
-              "full_name": "М1 (Черное Лакобель Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Зеркало Фацет",
-              "full_name": "М1 (Зеркало Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Зеркало Бронза Фацет",
-              "full_name": "М1 (Зеркало Бронза Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Вайт",
-              "tier": "type1"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            }
-          ]
-        },
-        {
-          "id": "DL_М-Серия_1_М2",
-          "collection": "М-Серия",
-          "code": "М2",
-          "full_title": "М-Серия — М2",
-          "search_text": "м-серия м2",
-          "image": "images/doorline/image12.jpeg",
-          "notes": [
-            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
-          ],
-          "variants": [
-            {
-              "label": "Белое Лакобель Фацет",
-              "full_name": "М2 (Белое Лакобель Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Черное Лакобель Фацет",
-              "full_name": "М2 (Черное Лакобель Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Зеркало Фацет",
-              "full_name": "М2 (Зеркало Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Зеркало Бронза Фацет",
-              "full_name": "М2 (Зеркало Бронза Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Вайт",
-              "tier": "type1"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            }
-          ]
-        },
-        {
-          "id": "DL_М-Серия_2_М3молдингфацет",
-          "collection": "М-Серия",
-          "code": "М3 (молдинг+фацет)",
-          "full_title": "М-Серия — М3 (молдинг+фацет)",
-          "search_text": "м-серия м3 (молдинг+фацет)",
-          "image": "images/doorline/image13.jpeg",
-          "notes": [
-            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
-          ],
-          "variants": [
-            {
-              "label": "Белое Лакобель Фацет",
-              "full_name": "М3 (молдинг+фацет) (Белое Лакобель Фацет)",
-              "prices": {
-                "type1": 5410,
-                "type2": 5730,
-                "type3": 5730
-              }
-            },
-            {
-              "label": "Зеркало Фацет",
-              "full_name": "М3 (молдинг+фацет) (Зеркало Фацет)",
-              "prices": {
-                "type1": 5410,
-                "type2": 5730,
-                "type3": 5730
-              }
-            },
-            {
-              "label": "Зеркало Бронза Фацет",
-              "full_name": "М3 (молдинг+фацет) (Зеркало Бронза Фацет)",
-              "prices": {
-                "type1": 5410,
-                "type2": 5730,
-                "type3": 5730
-              }
-            },
-            {
-              "label": "Черное Лакобель Фацет",
-              "full_name": "М3 (молдинг+фацет) (Черное Лакобель Фацет)",
-              "prices": {
-                "type1": 5410,
-                "type2": 5730,
-                "type3": 5730
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Вайт",
-              "tier": "type1"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            }
-          ]
-        },
-        {
-          "id": "DL_М-Серия_3_М4",
-          "collection": "М-Серия",
-          "code": "М4",
-          "full_title": "М-Серия — М4",
-          "search_text": "м-серия м4",
-          "image": "images/doorline/image14.jpeg",
-          "notes": [
-            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
-          ],
-          "variants": [
-            {
-              "label": "Белое Лакобель Фацет",
-              "full_name": "М4 (Белое Лакобель Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Черное Лакобель Фацет",
-              "full_name": "М4 (Черное Лакобель Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Зеркало Фацет",
-              "full_name": "М4 (Зеркало Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            },
-            {
-              "label": "Зеркало Бронза Фацет",
-              "full_name": "М4 (Зеркало Бронза Фацет)",
-              "prices": {
-                "type1": 4940,
-                "type2": 5260,
-                "type3": 5260
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Вайт",
-              "tier": "type1"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            }
-          ]
-        },
-        {
-          "id": "DL_М-Серия_4_М5",
-          "collection": "М-Серия",
-          "code": "М5",
-          "full_title": "М-Серия — М5",
-          "search_text": "м-серия м5",
-          "image": "images/doorline/image9.jpeg",
-          "notes": [
-            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
-          ],
-          "variants": [
-            {
-              "label": "Базовое исполнение",
-              "full_name": "М5",
-              "prices": {
-                "type1": 4480,
-                "type2": 4800,
-                "type3": 4800
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Вайт",
-              "tier": "type1"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            }
-          ]
-        },
-        {
-          "id": "DL_М-Серия_5_М7",
-          "collection": "М-Серия",
-          "code": "М7",
-          "full_title": "М-Серия — М7",
-          "search_text": "м-серия м7",
-          "image": "images/doorline/image10.jpeg",
-          "notes": [
-            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
-          ],
-          "variants": [
-            {
-              "label": "Базовое исполнение",
-              "full_name": "М7",
-              "prices": {
-                "type1": 4480,
-                "type2": 4800,
-                "type3": 4800
-              }
-            }
-          ],
-          "films": [
-            {
-              "name": "Вайт",
-              "tier": "type1"
-            },
-            {
-              "name": "Бетон Темный",
-              "tier": "type2"
-            },
-            {
-              "name": "Белый Эво ПЭТ",
-              "tier": "type2"
-            },
-            {
-              "name": "Бетон Светлый",
-              "tier": "type2"
-            },
-            {
-              "name": "Серый Эво ПЭТ",
-              "tier": "type2"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "name": "Классика",
       "default_thickness": 38,
       "has_default_edge": false,
@@ -14112,6 +13232,886 @@
             {
               "name": "Грунт-пленка",
               "tier": "grunt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ламинированные",
+      "default_thickness": 38,
+      "has_default_edge": false,
+      "std_sizes": {
+        "widths": [
+          600,
+          700,
+          800,
+          900
+        ],
+        "heights": [
+          2000
+        ],
+        "thicknesses": [
+          38
+        ]
+      },
+      "width_rules": [
+        {
+          "kind": "range",
+          "min": 300,
+          "max": 1000,
+          "pct": 30
+        }
+      ],
+      "height_rules": [
+        {
+          "min": 1500,
+          "max": 2400,
+          "pct": 30
+        }
+      ],
+      "edge_surcharges": {
+        "black": 1200,
+        "champagne": 1000,
+        "gold": 1200,
+        "ral": 1500
+      },
+      "thick_surcharges": {
+        "42": 0,
+        "58": 0,
+        "58_nb": 0,
+        "kp_58": 0
+      },
+      "molding_surcharge": 0,
+      "ral_single_pct": 0,
+      "ral_bulk_pct": 0,
+      "two_tone_enamel_pct": 0,
+      "models": [
+        {
+          "id": "DL_Lam_ДГ-01",
+          "collection": "Ламинированные",
+          "code": "ДГ-01",
+          "full_title": "Ламинированные — ДГ-01",
+          "search_text": "ламинированные дг-01",
+          "image": "images/doorline/image8.jpeg",
+          "notes": [
+            "Нестандарт +30% по прайсу Дверная Линия"
+          ],
+          "variants": [
+            {
+              "label": "Глухое полотно",
+              "full_name": "ДГ-01 (Глухое полотно)",
+              "prices": {
+                "type1": 1700,
+                "type2": 1800,
+                "type3": 1800
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Италия",
+              "tier": "type1"
+            },
+            {
+              "name": "Милан",
+              "tier": "type1"
+            },
+            {
+              "name": "Венге",
+              "tier": "type2"
+            },
+            {
+              "name": "Беленый дуб",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый",
+              "tier": "type2"
+            },
+            {
+              "name": "Клен",
+              "tier": "type2"
+            }
+          ]
+        },
+        {
+          "id": "DL_Lam_ДУ-01",
+          "collection": "Ламинированные",
+          "code": "ДУ-01",
+          "full_title": "Ламинированные — ДУ-01 (толщина облицовочной панели 6 мм/Усиленный каркас)",
+          "search_text": "ламинированные ду-01 (толщина облицовочной панели 6 мм/усиленный каркас)",
+          "image": "images/doorline/image8.jpeg",
+          "notes": [
+            "Нестандарт +30% по прайсу Дверная Линия"
+          ],
+          "variants": [
+            {
+              "label": "Глухое полотно",
+              "full_name": "ДУ-01 (Глухое полотно)",
+              "prices": {
+                "type1": 2760,
+                "type2": 2860,
+                "type3": 2860
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Италия",
+              "tier": "type1"
+            },
+            {
+              "name": "Милан",
+              "tier": "type1"
+            },
+            {
+              "name": "Венге",
+              "tier": "type2"
+            },
+            {
+              "name": "Беленый дуб",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый",
+              "tier": "type2"
+            },
+            {
+              "name": "Клен",
+              "tier": "type2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ПВХ",
+      "default_thickness": 38,
+      "has_default_edge": false,
+      "std_sizes": {
+        "widths": [
+          600,
+          700,
+          800,
+          900
+        ],
+        "heights": [
+          2000
+        ],
+        "thicknesses": [
+          38
+        ]
+      },
+      "width_rules": [
+        {
+          "kind": "range",
+          "min": 300,
+          "max": 1000,
+          "pct": 30
+        }
+      ],
+      "height_rules": [
+        {
+          "min": 1500,
+          "max": 2400,
+          "pct": 30
+        }
+      ],
+      "edge_surcharges": {
+        "black": 1200,
+        "champagne": 1000,
+        "gold": 1200,
+        "ral": 1500
+      },
+      "thick_surcharges": {
+        "42": 0,
+        "58": 0,
+        "58_nb": 0,
+        "kp_58": 0
+      },
+      "molding_surcharge": 0,
+      "ral_single_pct": 0,
+      "ral_bulk_pct": 0,
+      "two_tone_enamel_pct": 0,
+      "models": [
+        {
+          "id": "DL_PVH_DG01",
+          "collection": "ПВХ",
+          "code": "ДГ-01",
+          "full_title": "ПВХ — ДГ-01",
+          "search_text": "пвх дг-01 дг01",
+          "image": "images/doorline/image8.jpeg",
+          "notes": [
+            "Нестандарт +30%"
+          ],
+          "variants": [
+            {
+              "label": "Глухое полотно",
+              "full_name": "ДГ-01",
+              "prices": {
+                "type1": 3450,
+                "type2": 3760,
+                "type3": 3760
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Белый ясень",
+              "tier": "type1"
+            },
+            {
+              "name": "Вайт",
+              "tier": "type1"
+            },
+            {
+              "name": "Филадельфия крем",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон белый",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Жемчуг",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Сандал",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Капучино Эво ПЭТ",
+              "tier": "type2"
+            }
+          ]
+        },
+        {
+          "id": "DL_PVH_10",
+          "collection": "ПВХ",
+          "code": "ДО-Диана (без кромки)",
+          "full_title": "ПВХ — ДО-Диана (без кромки)",
+          "search_text": "пвх до-диана (без кромки)",
+          "image": "images/doorline/image7.jpeg",
+          "notes": [
+            "Нестандарт +30%"
+          ],
+          "variants": [
+            {
+              "label": "Сатин / Лакобель Триплекс",
+              "full_name": "ДО-Диана (без кромки) — Сатин / Лакобель Триплекс",
+              "prices": {
+                "type1": 6710,
+                "type2": 7030,
+                "type3": 7560
+              }
+            },
+            {
+              "label": "Рисунок Триплекс (Кристалл/Лиана/и др.)",
+              "full_name": "ДО-Диана (без кромки) — Рисунок Триплекс (Кристалл/Лиана/и др.)",
+              "prices": {
+                "type1": 7700,
+                "type2": 8010,
+                "type3": 8540
+              }
+            },
+            {
+              "label": "Зеркало Триплекс (Серебро/Бронза/Графит)",
+              "full_name": "ДО-Диана (без кромки) — Зеркало Триплекс (Серебро/Бронза/Графит)",
+              "prices": {
+                "type1": 8300,
+                "type2": 8620,
+                "type3": 9150
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Венге вертикальный",
+              "tier": "type1"
+            },
+            {
+              "name": "Лиственница",
+              "tier": "type1"
+            },
+            {
+              "name": "Белый ясень",
+              "tier": "type1"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Жемчуг",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Орех Седой Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Орех Тисненый",
+              "tier": "type2"
+            },
+            {
+              "name": "Барон темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Сандал",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый глянец",
+              "tier": "type3"
+            }
+          ]
+        },
+        {
+          "id": "DL_PVH_17",
+          "collection": "ПВХ",
+          "code": "ДО-Диана (алюм кр хром)",
+          "full_title": "ПВХ — ДО-Диана (алюм кр хром)",
+          "search_text": "пвх до-диана (алюм кр хром)",
+          "image": "images/doorline/image7.jpeg",
+          "notes": [
+            "Нестандарт +30%"
+          ],
+          "variants": [
+            {
+              "label": "Сатин / Лакобель Триплекс",
+              "full_name": "ДО-Диана (алюм кр хром) — Сатин / Лакобель Триплекс",
+              "prices": {
+                "type1": 8830,
+                "type2": 9040,
+                "type3": 9570
+              }
+            },
+            {
+              "label": "Рисунок Триплекс (Кристалл/Лиана/и др.)",
+              "full_name": "ДО-Диана (алюм кр хром) — Рисунок Триплекс (Кристалл/Лиана/и др.)",
+              "prices": {
+                "type1": 9360,
+                "type2": 9680,
+                "type3": 10210
+              }
+            },
+            {
+              "label": "Зеркало Триплекс (Серебро/Бронза/Графит)",
+              "full_name": "ДО-Диана (алюм кр хром) — Зеркало Триплекс (Серебро/Бронза/Графит)",
+              "prices": {
+                "type1": 10420,
+                "type2": 10740,
+                "type3": 11270
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Венге вертикальный",
+              "tier": "type1"
+            },
+            {
+              "name": "Лиственница",
+              "tier": "type1"
+            },
+            {
+              "name": "Белый ясень",
+              "tier": "type1"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Жемчуг",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Орех Седой Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Орех Тисненый",
+              "tier": "type2"
+            },
+            {
+              "name": "Барон темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Сандал",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый глянец",
+              "tier": "type3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "М-Серия",
+      "default_thickness": 38,
+      "has_default_edge": false,
+      "std_sizes": {
+        "widths": [
+          600,
+          700,
+          800,
+          900
+        ],
+        "heights": [
+          2000
+        ],
+        "thicknesses": [
+          38
+        ]
+      },
+      "width_rules": [
+        {
+          "kind": "range",
+          "min": 300,
+          "max": 1000,
+          "pct": 30
+        }
+      ],
+      "height_rules": [
+        {
+          "min": 1500,
+          "max": 2400,
+          "pct": 30
+        }
+      ],
+      "edge_surcharges": {
+        "black": 1200,
+        "champagne": 1000,
+        "gold": 1200,
+        "ral": 1500
+      },
+      "thick_surcharges": {
+        "42": 0,
+        "58": 0,
+        "58_nb": 0,
+        "kp_58": 0
+      },
+      "molding_surcharge": 0,
+      "ral_single_pct": 0,
+      "ral_bulk_pct": 0,
+      "two_tone_enamel_pct": 0,
+      "models": [
+        {
+          "id": "DL_М-Серия_0_М1",
+          "collection": "М-Серия",
+          "code": "М1",
+          "full_title": "М-Серия — М1",
+          "search_text": "м-серия м1",
+          "image": "images/doorline/image11.jpeg",
+          "notes": [
+            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
+          ],
+          "variants": [
+            {
+              "label": "Белое Лакобель Фацет",
+              "full_name": "М1 (Белое Лакобель Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Черное Лакобель Фацет",
+              "full_name": "М1 (Черное Лакобель Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Зеркало Фацет",
+              "full_name": "М1 (Зеркало Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Зеркало Бронза Фацет",
+              "full_name": "М1 (Зеркало Бронза Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Вайт",
+              "tier": "type1"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            }
+          ]
+        },
+        {
+          "id": "DL_М-Серия_1_М2",
+          "collection": "М-Серия",
+          "code": "М2",
+          "full_title": "М-Серия — М2",
+          "search_text": "м-серия м2",
+          "image": "images/doorline/image12.jpeg",
+          "notes": [
+            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
+          ],
+          "variants": [
+            {
+              "label": "Белое Лакобель Фацет",
+              "full_name": "М2 (Белое Лакобель Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Черное Лакобель Фацет",
+              "full_name": "М2 (Черное Лакобель Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Зеркало Фацет",
+              "full_name": "М2 (Зеркало Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Зеркало Бронза Фацет",
+              "full_name": "М2 (Зеркало Бронза Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Вайт",
+              "tier": "type1"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            }
+          ]
+        },
+        {
+          "id": "DL_М-Серия_2_М3молдингфацет",
+          "collection": "М-Серия",
+          "code": "М3 (молдинг+фацет)",
+          "full_title": "М-Серия — М3 (молдинг+фацет)",
+          "search_text": "м-серия м3 (молдинг+фацет)",
+          "image": "images/doorline/image13.jpeg",
+          "notes": [
+            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
+          ],
+          "variants": [
+            {
+              "label": "Белое Лакобель Фацет",
+              "full_name": "М3 (молдинг+фацет) (Белое Лакобель Фацет)",
+              "prices": {
+                "type1": 5410,
+                "type2": 5730,
+                "type3": 5730
+              }
+            },
+            {
+              "label": "Зеркало Фацет",
+              "full_name": "М3 (молдинг+фацет) (Зеркало Фацет)",
+              "prices": {
+                "type1": 5410,
+                "type2": 5730,
+                "type3": 5730
+              }
+            },
+            {
+              "label": "Зеркало Бронза Фацет",
+              "full_name": "М3 (молдинг+фацет) (Зеркало Бронза Фацет)",
+              "prices": {
+                "type1": 5410,
+                "type2": 5730,
+                "type3": 5730
+              }
+            },
+            {
+              "label": "Черное Лакобель Фацет",
+              "full_name": "М3 (молдинг+фацет) (Черное Лакобель Фацет)",
+              "prices": {
+                "type1": 5410,
+                "type2": 5730,
+                "type3": 5730
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Вайт",
+              "tier": "type1"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            }
+          ]
+        },
+        {
+          "id": "DL_М-Серия_3_М4",
+          "collection": "М-Серия",
+          "code": "М4",
+          "full_title": "М-Серия — М4",
+          "search_text": "м-серия м4",
+          "image": "images/doorline/image14.jpeg",
+          "notes": [
+            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
+          ],
+          "variants": [
+            {
+              "label": "Белое Лакобель Фацет",
+              "full_name": "М4 (Белое Лакобель Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Черное Лакобель Фацет",
+              "full_name": "М4 (Черное Лакобель Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Зеркало Фацет",
+              "full_name": "М4 (Зеркало Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            },
+            {
+              "label": "Зеркало Бронза Фацет",
+              "full_name": "М4 (Зеркало Бронза Фацет)",
+              "prices": {
+                "type1": 4940,
+                "type2": 5260,
+                "type3": 5260
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Вайт",
+              "tier": "type1"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            }
+          ]
+        },
+        {
+          "id": "DL_М-Серия_4_М5",
+          "collection": "М-Серия",
+          "code": "М5",
+          "full_title": "М-Серия — М5",
+          "search_text": "м-серия м5",
+          "image": "images/doorline/image9.jpeg",
+          "notes": [
+            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
+          ],
+          "variants": [
+            {
+              "label": "Базовое исполнение",
+              "full_name": "М5",
+              "prices": {
+                "type1": 4480,
+                "type2": 4800,
+                "type3": 4800
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Вайт",
+              "tier": "type1"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
+            }
+          ]
+        },
+        {
+          "id": "DL_М-Серия_5_М7",
+          "collection": "М-Серия",
+          "code": "М7",
+          "full_title": "М-Серия — М7",
+          "search_text": "м-серия м7",
+          "image": "images/doorline/image10.jpeg",
+          "notes": [
+            "Царговая сборка, фигурная стоевая, стекло с фацетом. Нестандарт +30%."
+          ],
+          "variants": [
+            {
+              "label": "Базовое исполнение",
+              "full_name": "М7",
+              "prices": {
+                "type1": 4480,
+                "type2": 4800,
+                "type3": 4800
+              }
+            }
+          ],
+          "films": [
+            {
+              "name": "Вайт",
+              "tier": "type1"
+            },
+            {
+              "name": "Бетон Темный",
+              "tier": "type2"
+            },
+            {
+              "name": "Белый Эво ПЭТ",
+              "tier": "type2"
+            },
+            {
+              "name": "Бетон Светлый",
+              "tier": "type2"
+            },
+            {
+              "name": "Серый Эво ПЭТ",
+              "tier": "type2"
             }
           ]
         }
