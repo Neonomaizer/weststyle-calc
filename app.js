@@ -116,6 +116,7 @@
     coatingType: 'type1',
     coatingId: null,
     doorlineFilmName: '',
+    moldingColor: '',
     ralMode: 'standard',
     twoToneEnamel: false,
     calcMode: 'leaf',
@@ -1569,8 +1570,10 @@
       });
     }
 
+    const hasGlazing = modelHasGlazing(model);
+    const hasMoldings = Array.isArray(model.moldings) && model.moldings.length > 0;
     const varCard = document.getElementById('variantCard');
-    if (varCard) varCard.classList.toggle('hidden', !modelHasGlazing(model));
+    if (varCard) varCard.classList.toggle('hidden', !hasGlazing && !hasMoldings);
 
     const varSel = document.getElementById('variantSelect');
     if (varSel) {
@@ -1582,6 +1585,46 @@
         varSel.appendChild(opt);
       });
       varSel.value = String(state.variantIdx);
+      varSel.classList.toggle('hidden', !hasGlazing && hasMoldings);
+    }
+
+    if (varCard) {
+      let mWrap = document.getElementById('moldingColorWrap');
+      if (!mWrap) {
+        mWrap = document.createElement('div');
+        mWrap.id = 'moldingColorWrap';
+        mWrap.className = 'field-row hidden';
+        mWrap.style.marginTop = '10px';
+        mWrap.innerHTML = `
+          <label class="field-label">Цвет молдинга</label>
+          <select id="moldingColorSelect" class="select-control"></select>
+        `;
+        varCard.appendChild(mWrap);
+        document.getElementById('moldingColorSelect')?.addEventListener('change', (e) => {
+          state.moldingColor = e.target.value;
+          recalculate();
+        });
+      }
+      const mSel = document.getElementById('moldingColorSelect');
+      if (hasMoldings && mSel) {
+        mSel.innerHTML = '';
+        model.moldings.forEach(mc => {
+          const opt = document.createElement('option');
+          opt.value = mc;
+          opt.textContent = mc;
+          mSel.appendChild(opt);
+        });
+        if (state.moldingColor && model.moldings.includes(state.moldingColor)) {
+          mSel.value = state.moldingColor;
+        } else {
+          mSel.value = model.moldings[0];
+          state.moldingColor = model.moldings[0];
+        }
+        mWrap.classList.remove('hidden');
+      } else {
+        state.moldingColor = '';
+        mWrap.classList.add('hidden');
+      }
     }
 
     renderColorsForType();
@@ -1955,7 +1998,6 @@
       leafExtra += mAdd;
       leafSubLines.push({ name: 'Молдинг спеццвет', val: mAdd });
     }
-
     const stChk = document.getElementById('smartThresholdChk');
     const stApp = getSmartThresholdApplicability(col, model);
     const smartActive = Boolean(stChk?.checked && stApp.allowed);
@@ -2155,6 +2197,7 @@
       `Размер: ${sizeRes.effW}×${sizeRes.effH} мм`,
       `Толщина: ${thicknessText}`,
       `Кромка: ${edgeText}`,
+      ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : []),
       `Полотно: ${fmtRub(retailLeaf)}`
     ];
     if (sizeWarnings.length > 0) quoteLines.push(`Примечание по размеру: ${sizeWarnings.join('; ')}`);
