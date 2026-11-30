@@ -125,6 +125,7 @@
     smartThreshold: false,
     smartModelId: 'seal_800',
     smartCutOnly: false,
+    reverseMode: false,
     markupPct: 60,
     showFactoryPrice: false,
     unlocked: false
@@ -463,6 +464,45 @@
       .factory-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+      }
+      .reverse-toggle-wrap {
+        margin-top: 10px;
+        margin-bottom: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .reverse-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #161b22;
+        color: #c9d1d9;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .reverse-toggle-btn:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .reverse-toggle-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+      }
+      .reverse-hint {
+        font-size: 11.5px;
+        color: #93c5fd;
+        line-height: 1.3;
       }
       @media (max-width: 640px) {
         .hero-layout-fixed {
@@ -878,6 +918,140 @@
     return (selectedCoating?.series || 'ПВХ').toUpperCase();
   }
 
+  function isReverseSupported(col, model) {
+    if (!col) return false;
+    const colName = String(col.name || '').toLowerCase();
+    if (state.factory === 'doorline') {
+      return colName.includes('скрыт');
+    }
+    const key = normKey(col.name || '');
+    const rule = SMART_THRESHOLD_RULES[key] || SMART_THRESHOLD_RULES[colName];
+    if (rule && rule.allowed) return true;
+    if (colName.includes('inferrable') || colName.includes('industrial')) return true;
+    const ts = col.thick_surcharges || {};
+    if ((Number(ts['58']) || 0) > 0) return true;
+    return false;
+  }
+
+  function ensureReverseButtonUi() {
+    const tSel = document.getElementById('thicknessSelect');
+    if (!tSel) return null;
+    let wrap = document.getElementById('reverseToggleWrap');
+    if (wrap) return wrap;
+
+    const sizeCard = tSel.closest('.card, section') || tSel.parentElement?.parentElement;
+    if (!sizeCard) return null;
+
+    wrap = document.createElement('div');
+    wrap.id = 'reverseToggleWrap';
+    wrap.className = 'reverse-toggle-wrap hidden';
+    wrap.innerHTML = `
+      <button type="button" id="btnReverseToggle" class="reverse-toggle-btn">
+        ⇄ РЕВЕРС (обратное открывание)
+      </button>
+      <div id="reverseToggleHint" class="reverse-hint hidden"></div>
+    `;
+
+    const sizeHint = document.getElementById('sizeRuleHint');
+    if (sizeHint && sizeHint.parentNode === sizeCard) {
+      sizeCard.insertBefore(wrap, sizeHint);
+    } else {
+      sizeCard.appendChild(wrap);
+    }
+
+    document.getElementById('btnReverseToggle')?.addEventListener('click', () => {
+      toggleReverseMode();
+    });
+    return wrap;
+  }
+
+  function syncReverseButtonUi() {
+    const wrap = ensureReverseButtonUi();
+    if (!wrap) return;
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const supported = isReverseSupported(col, model);
+
+    if (!supported) {
+      state.reverseMode = false;
+      wrap.classList.add('hidden');
+      return;
+    }
+
+    if (state.factory === 'doorline') {
+      const mTxt = ((model?.code || '') + ' ' + (model?.full_title || '')).toLowerCase();
+      state.reverseMode = mTxt.includes('от себя');
+    }
+
+    wrap.classList.remove('hidden');
+    const btn = document.getElementById('btnReverseToggle');
+    const hint = document.getElementById('reverseToggleHint');
+    if (btn) {
+      btn.classList.toggle('active', Boolean(state.reverseMode));
+      btn.textContent = state.reverseMode
+        ? '✓ РЕВЕРС включён (обратное открывание)'
+        : '⇄ РЕВЕРС (обратное открывание)';
+    }
+    if (hint) {
+      if (state.reverseMode) {
+        if (state.factory === 'doorline') {
+          hint.textContent = 'Выбрано открывание «ОТ СЕБЯ»: полотно 40 мм, алюминиевый короб и петли скрытого монтажа.';
+        } else {
+          const isHidden = (col?.name || '').toLowerCase().includes('inferrable') || (model?.code || '').toLowerCase() === 'in9';
+          hint.textContent = isHidden
+            ? 'Для реверса автоматически подобраны: толщина полотна 58 мм и скрытый короб.'
+            : 'Для реверса автоматически подобраны: толщина полотна 58 мм (с четвертью) и Компланарный короб Reverse.';
+        }
+        hint.classList.remove('hidden');
+      } else {
+        hint.textContent = '';
+        hint.classList.add('hidden');
+      }
+    }
+  }
+
+  function toggleReverseMode() {
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    if (!isReverseSupported(col, model)) return;
+
+    if (state.factory === 'doorline') {
+      const wantReverse = !state.reverseMode;
+      const curCode = (model?.code || '').toLowerCase();
+      let colorKey = 'хром';
+      if (curCode.includes('черн') || curCode.includes('чёрн')) colorKey = 'черн';
+      else if (curCode.includes('золот')) colorKey = 'золот';
+
+      const targetDir = wantReverse ? 'от себя' : 'на себя';
+      const targetModel = (col.models || []).find(m => {
+        const mc = (m.code || '').toLowerCase();
+        return mc.includes(colorKey) && mc.includes(targetDir);
+      });
+      if (targetModel) {
+        state.reverseMode = wantReverse;
+        selectCollection(state.collectionIdx, targetModel.id);
+        return;
+      }
+    }
+
+    state.reverseMode = !state.reverseMode;
+    const tSel = document.getElementById('thicknessSelect');
+    if (state.factory === 'weststyle' && tSel) {
+      if (state.reverseMode) {
+        if (Array.from(tSel.options).some(o => o.value === '58')) tSel.value = '58';
+        else if (Array.from(tSel.options).some(o => o.value === '42')) tSel.value = '42';
+      } else {
+        if (tSel.value === '58' || tSel.value === '58_nb') tSel.value = 'base';
+      }
+    }
+
+    syncReverseButtonUi();
+    refreshPogonazhSelects();
+    syncThicknessForFactoryAndBox();
+    syncEdgeFieldVisibility(col);
+    recalculate();
+  }
+
   let DEFAULT_WESTSTYLE_THICK_HTML = null;
 
   function syncThicknessForFactoryAndBox() {
@@ -913,7 +1087,12 @@
 
     const colLow = (col?.name || '').toLowerCase();
     const mCodeLow = (model?.code || '').toLowerCase();
-    if (isCoplanar || isReverse || colLow.includes('inferrable') || mCodeLow.includes('in9')) {
+    if (state.reverseMode || isReverse) {
+      if (tSel.value !== '58' && tSel.value !== '58_nb') {
+        if (Array.from(tSel.options).some(o => o.value === '58')) tSel.value = '58';
+        else if (Array.from(tSel.options).some(o => o.value === '42')) tSel.value = '42';
+      }
+    } else if (isCoplanar || colLow.includes('inferrable') || mCodeLow.includes('in9')) {
       if (tSel.value === 'base' && Array.from(tSel.options).some(o => o.value === '42')) {
         tSel.value = '42';
       }
@@ -1229,6 +1408,7 @@
     state.modelId = null;
     state.variantIdx = 0;
     state.coatingId = null;
+    state.reverseMode = false;
 
     if (factoryKey === 'weststyle') {
       const indIdx = DB.collections.findIndex(c => c.name.toLowerCase() === 'industrial');
@@ -1606,7 +1786,7 @@
 
     const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт');
     const isIndustrial = colName === 'industrial' || (mCode.startsWith('in') && !isHiddenModel);
-    const isReverseModel = mTitle.includes('реверс') || mTitle.includes('reverse');
+    const isReverseModel = Boolean(state.reverseMode) || mTitle.includes('реверс') || mTitle.includes('reverse');
     const isRelish = colName === 'relish' || colName === 'neorelish' || mCode.startsWith('re');
 
     const isInvisibleBox = name.includes('invisible');
@@ -1619,6 +1799,19 @@
 
     if (isHiddenModel) {
       return isInvisibleBox || isBoxIn;
+    }
+    if (isReverseModel) {
+      if (!isReverseBox) return false;
+      const heightMatches = name.match(/\b(2100|2400|2750|3000)\b/g);
+      if (heightMatches && heightMatches.length > 0) {
+        const needH = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
+        const dims = name.match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×*]*\s*(\d*)/);
+        const itemH = dims ? dims[3] : heightMatches[heightMatches.length - 1];
+        if (itemH && ['2100', '2400', '2750', '3000'].includes(itemH) && itemH !== needH) {
+          return false;
+        }
+      }
+      return true;
     }
     if (isIndustrial) {
       if (!isCoplanarInd && !isBoxIn) return false;
@@ -1660,13 +1853,26 @@
   function isCasingCompatibleWithHeight(casItem, h) {
     if (!casItem) return true;
     const name = String(casItem.name || '').toLowerCase();
-    const minLen = h > 2200 ? 2400 : (h > 2000 ? 2150 : 2070);
-    const lenMatches = name.match(/\b(2070|2150|2185|2200|2400|2500)\b/g);
-    if (lenMatches && lenMatches.length > 0) {
-      const maxItemLen = Math.max(...lenMatches.map(Number));
-      if (maxItemLen < minLen) return false;
-    }
-    return true;
+    const lenMatches = name.match(/\b(2070|2150|2185|2200|2400|2500|2750|2800|3000)\b/g);
+    if (!lenMatches || lenMatches.length === 0) return true;
+    const itemLen = Math.max(...lenMatches.map(Number));
+    if (h <= 2000) return itemLen >= 2070 && itemLen <= 2200;
+    if (h <= 2300) return itemLen >= 2400 && itemLen <= 2500;
+    if (h <= 2600) return itemLen >= 2750 && itemLen <= 2800;
+    return itemLen >= 3000;
+  }
+
+  function isExtensionCompatibleWithHeight(extItem, h) {
+    if (!extItem) return true;
+    const name = String(extItem.name || '').toLowerCase();
+    if (name.includes('кв.м') || name.includes('м²')) return true;
+    const lenMatches = name.match(/\b(2070|2100|2150|2200|2400|2500|2750|2800|3000)\b/g);
+    if (!lenMatches || lenMatches.length === 0) return true;
+    const itemLen = Math.max(...lenMatches.map(Number));
+    if (h <= 2000) return itemLen >= 2070 && itemLen <= 2200;
+    if (h <= 2300) return itemLen >= 2400 && itemLen <= 2500;
+    if (h <= 2700) return itemLen >= 2750 && itemLen <= 2800;
+    return itemLen >= 3000;
   }
 
   function ensureCoplanarSecondCasingUi() {
@@ -1715,12 +1921,15 @@
     const isCoplanarBox = selectedBoxText.includes('компланарн');
     const prevCasId = casSel.value;
 
-    const allCasings = (DB.pogonazh || []).filter(item => {
+    let allCasings = (DB.pogonazh || []).filter(item => {
       if (item.category !== 'casing') return false;
       if (!isPogonazhAllowedForCurrentColor(item)) return false;
       if (!isCasingCompatibleWithHeight(item, h)) return false;
       return true;
     });
+    if (allCasings.length === 0) {
+      allCasings = (DB.pogonazh || []).filter(item => item.category === 'casing' && isPogonazhAllowedForCurrentColor(item));
+    }
 
     const coplanarCasings = allCasings.filter(c => c.name.toLowerCase().includes('компланарн'));
     const standardCasings = allCasings.filter(c => !c.name.toLowerCase().includes('компланарн'));
@@ -1775,19 +1984,28 @@
 
     const boxes = [];
     const exts = [];
-    (DB.pogonazh || []).forEach(item => {
-      if (!isPogonazhAllowedForCurrentColor(item)) return;
-      if (item.category === 'box' && !isBoxCompatibleWithModelAndHeight(item, col, model, h)) return;
+    const allAllowedBoxes = (DB.pogonazh || []).filter(item => item.category === 'box' && isPogonazhAllowedForCurrentColor(item));
+    let filteredBoxes = allAllowedBoxes.filter(item => isBoxCompatibleWithModelAndHeight(item, col, model, h));
+    if (filteredBoxes.length === 0) filteredBoxes = allAllowedBoxes;
+
+    const allAllowedExts = (DB.pogonazh || []).filter(item => item.category === 'extension' && isPogonazhAllowedForCurrentColor(item));
+    let filteredExts = allAllowedExts.filter(item => isExtensionCompatibleWithHeight(item, h));
+    if (filteredExts.length === 0) filteredExts = allAllowedExts;
+
+    filteredBoxes.forEach(item => {
       const opt = document.createElement('option');
       opt.value = item.id;
       opt.textContent = item.name;
-      if (item.category === 'box') {
-        boxSel.appendChild(opt);
-        boxes.push(item);
-      } else if (item.category === 'extension') {
-        extSel.appendChild(opt);
-        exts.push(item);
-      }
+      boxSel.appendChild(opt);
+      boxes.push(item);
+    });
+
+    filteredExts.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.name;
+      extSel.appendChild(opt);
+      exts.push(item);
     });
 
     if (prevBoxId && boxes.some(b => b.id === prevBoxId)) boxSel.value = prevBoxId;
@@ -1843,6 +2061,12 @@
         s => s.includes('комплект') && s.includes('короб in') && s.includes(heightTag),
         s => s.includes('комплект') && s.includes('короб in'),
         s => s.includes('invisible')
+      ]);
+    } else if (state.reverseMode || mTitle.includes('реверс') || mTitle.includes('reverse')) {
+      targetId = pickOpt([
+        s => (s.includes('reverse') || s.includes('реверс')) && s.includes(heightTag),
+        s => s.includes('reverse') || s.includes('реверс'),
+        s => s.includes('компланарн')
       ]);
     } else if (colName === 'industrial' || (mCode.startsWith('in') && !mCode.startsWith('ifl'))) {
       targetId = pickOpt([
@@ -1958,9 +2182,8 @@
       });
     }
 
-    autoSelectMatchingBox();
-    populateCasingsForSelectedBox();
-    updateBoxQtyVisibility();
+    syncReverseButtonUi();
+    refreshPogonazhSelects();
     syncThicknessForFactoryAndBox();
     syncEdgeFieldVisibility(col);
     renderModelDetails();
@@ -2792,6 +3015,7 @@
       `Цвет: ${coatingLabel}${enamelExtraText}`,
       `Размер: ${sizeRes.effW}×${sizeRes.effH} мм`,
       `Толщина: ${thicknessText}`,
+      ...(state.reverseMode ? ['Открывание: РЕВЕРС (обратное)'] : []),
       `Кромка: ${edgeText}`,
       ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : []),
       `Полотно: ${fmtRub(retailLeaf)}`
@@ -2810,7 +3034,7 @@
     window.__LAST_QUOTE_TEXT = quoteLines.join('\n');
 
     const tagCoatingType = getTagCoatingTypeLabel(selectedCoating);
-    let tagModelName = `${variant.full_name} (${col.name})`;
+    let tagModelName = `${variant.full_name} (${col.name})${state.reverseMode ? ' [РЕВЕРС]' : ''}`;
     let tagColorName = `${coatingLabel}${enamelExtraText}`;
 
     if (state.factory === 'doorline') {
