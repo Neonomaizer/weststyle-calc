@@ -124,6 +124,7 @@
     calcMode: 'leaf',
     hardwareId: '',
     doorlineSelectedHwIds: [],
+    doorlineEdgeSides: '2',
     framugaId: '',
     smartThreshold: false,
     smartModelId: 'seal_800',
@@ -575,6 +576,37 @@
         font-size: 10.5px;
         font-weight: 700;
         margin-right: 4px;
+      }
+      .dl-edge-sides-wrap {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .dl-edge-sides-btns {
+        display: flex;
+        gap: 6px;
+      }
+      .dl-side-btn {
+        flex: 1 1 0;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .dl-side-btn:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .dl-side-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
       }
       @media (max-width: 640px) {
         .hero-layout-fixed {
@@ -2441,32 +2473,111 @@
 
   let DEFAULT_WESTSTYLE_EDGE_HTML = null;
 
-  const DOORLINE_ABS_EDGES = [
-    { value: 'abs_white', label: 'АБС Белая (0 ₽)', price: 0 },
-    { value: 'abs_chrome', label: 'АБС Хром (0 ₽)', price: 0 },
-    { value: 'abs_black', label: 'АБС Чёрная (0 ₽)', price: 0 },
-    { value: 'abs_beige', label: 'АБС Бежевая / Капучино (0 ₽)', price: 0 },
-    { value: 'abs_emerald', label: 'АБС Изумруд (0 ₽)', price: 0 },
-    { value: 'abs_sage', label: 'АБС Шалфей (0 ₽)', price: 0 }
+  const DOORLINE_ABS_COLORS = [
+    { key: 'abs_white', label: 'АБС Белая', colorCode: '32', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_chrome', label: 'АБС Хром', colorCode: '', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_black', label: 'АБС Чёрная', colorCode: '8', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_beige', label: 'АБС Бежевая / Капучино', colorCode: '40', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_emerald', label: 'АБС Изумруд', colorCode: '', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_sage', label: 'АБС Шалфей', colorCode: '', prices: { '2': 0, '4': 0 } }
   ];
 
-  const DOORLINE_ALU_EDGES = [
-    { value: 'alu_chrome_2', label: 'Алюминий Хром 2 стороны (базовая, 0 ₽)', price: 0 },
-    { value: 'alu_chrome_3', label: 'Алюминий Хром 3 стороны (+500 ₽)', price: 500 },
-    { value: 'alu_chrome_4', label: 'Алюминий Хром 4 стороны (+750 ₽)', price: 750 },
-    { value: 'alu_black_2', label: 'Алюминий Чёрная 2 стороны (+500 ₽)', price: 500 },
-    { value: 'alu_black_3', label: 'Алюминий Чёрная 3 стороны (+750 ₽)', price: 750 },
-    { value: 'alu_black_4', label: 'Алюминий Чёрная 4 стороны (+1 000 ₽)', price: 1000 },
-    { value: 'alu_bronze_2', label: 'Алюминий Бронза 2 стороны (+750 ₽)', price: 750 },
-    { value: 'alu_bronze_3', label: 'Алюминий Бронза 3 стороны (+1 250 ₽)', price: 1250 },
-    { value: 'alu_bronze_4', label: 'Алюминий Бронза 4 стороны (+1 750 ₽)', price: 1750 },
-    { value: 'alu_gold_2', label: 'Алюминий Золото 2 стороны (+750 ₽)', price: 750 },
-    { value: 'alu_gold_3', label: 'Алюминий Золото 3 стороны (+1 250 ₽)', price: 1250 },
-    { value: 'alu_gold_4', label: 'Алюминий Золото 4 стороны (+1 750 ₽)', price: 1750 },
-    { value: 'alu_champagne_2', label: 'Алюминий Шампань 2 стороны (+750 ₽)', price: 750 },
-    { value: 'alu_champagne_3', label: 'Алюминий Шампань 3 стороны (+1 250 ₽)', price: 1250 },
-    { value: 'alu_champagne_4', label: 'Алюминий Шампань 4 стороны (+1 750 ₽)', price: 1750 }
+  const DOORLINE_ALU_COLORS = [
+    { key: 'alu_chrome', label: 'Алюминий Хром', colorCode: '', prices: { '2': 0, '3': 500, '4': 750 } },
+    { key: 'alu_black', label: 'Алюминий Чёрная', colorCode: '8', prices: { '2': 500, '3': 750, '4': 1000 } },
+    { key: 'alu_bronze', label: 'Алюминий Бронза', colorCode: '9', prices: { '2': 750, '3': 1250, '4': 1750 } },
+    { key: 'alu_gold', label: 'Алюминий Золото', colorCode: '22', prices: { '2': 750, '3': 1250, '4': 1750 } },
+    { key: 'alu_champagne', label: 'Алюминий Шампань', colorCode: '24', prices: { '2': 750, '3': 1250, '4': 1750 } }
   ];
+
+  function getDoorlineEdgeMeta(edgeKey) {
+    const abs = DOORLINE_ABS_COLORS.find(x => x.key === edgeKey);
+    if (abs) return { kind: 'abs', ...abs };
+    const alu = DOORLINE_ALU_COLORS.find(x => x.key === edgeKey);
+    if (alu) return { kind: 'alu', ...alu };
+    return null;
+  }
+
+  function getDoorlineEdgePriceAndCode(edgeKey, sides) {
+    const meta = getDoorlineEdgeMeta(edgeKey);
+    if (!meta) return { price: 0, codes: [], seriesAdd: '', label: 'без кромки' };
+
+    const effSides = (meta.kind === 'abs' && sides === '3') ? '4' : (sides || '2');
+    const price = Number(meta.prices?.[effSides]) || 0;
+    const codes = [];
+    if (effSides === '3') codes.push('6(3)');
+    else if (effSides === '4') codes.push('6');
+    if (meta.colorCode) codes.push(meta.colorCode);
+
+    const seriesAdd = meta.kind === 'abs' ? '400' : '500';
+    const sidesTxt = effSides === '4' ? '4 стороны' : (effSides === '3' ? '3 стороны' : '2 стороны');
+    return {
+      price,
+      codes,
+      seriesAdd,
+      effSides,
+      label: `${meta.label}, ${sidesTxt}${price > 0 ? ' (+' + fmtRub(price) + ')' : ''}`
+    };
+  }
+
+  function ensureDoorlineEdgeSidesUi() {
+    const edgeWrap = document.getElementById('edgeFieldWrap');
+    if (!edgeWrap) return null;
+    let sidesWrap = document.getElementById('dlEdgeSidesWrap');
+    if (sidesWrap) return sidesWrap;
+
+    sidesWrap = document.createElement('div');
+    sidesWrap.id = 'dlEdgeSidesWrap';
+    sidesWrap.className = 'dl-edge-sides-wrap hidden';
+    sidesWrap.innerHTML = `
+      <label class="field-label" style="margin:0;">Стороны кромки</label>
+      <div class="dl-edge-sides-btns">
+        <button type="button" class="dl-side-btn" data-sides="2">2 стороны</button>
+        <button type="button" class="dl-side-btn" data-sides="3">3 стороны</button>
+        <button type="button" class="dl-side-btn" data-sides="4">4 стороны</button>
+      </div>
+    `;
+    edgeWrap.appendChild(sidesWrap);
+
+    sidesWrap.querySelectorAll('.dl-side-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.doorlineEdgeSides = btn.dataset.sides;
+        updateDoorlineEdgeSidesUi();
+        recalculate();
+      });
+    });
+    return sidesWrap;
+  }
+
+  function updateDoorlineEdgeSidesUi() {
+    const sidesWrap = ensureDoorlineEdgeSidesUi();
+    if (!sidesWrap) return;
+    if (state.factory !== 'doorline') {
+      sidesWrap.classList.add('hidden');
+      return;
+    }
+    const edgeSel = document.getElementById('edgeSelect');
+    const meta = getDoorlineEdgeMeta(edgeSel?.value);
+    if (!meta) {
+      sidesWrap.classList.add('hidden');
+      return;
+    }
+
+    sidesWrap.classList.remove('hidden');
+    if (meta.kind === 'abs' && state.doorlineEdgeSides === '3') {
+      state.doorlineEdgeSides = '4';
+    }
+
+    sidesWrap.querySelectorAll('.dl-side-btn').forEach(btn => {
+      const s = btn.dataset.sides;
+      const isHidden = (meta.kind === 'abs' && s === '3');
+      btn.classList.toggle('hidden', isHidden);
+      btn.classList.toggle('active', s === state.doorlineEdgeSides);
+      const pr = Number(meta.prices?.[s]) || 0;
+      const baseLbl = s === '2' ? '2 стороны' : (s === '3' ? '3 стороны' : '4 стороны');
+      btn.textContent = pr > 0 ? `${baseLbl} (+${fmtRub(pr)})` : baseLbl;
+    });
+  }
 
   function populateCustomEdgeSelect(edgeSel, modeKey, items) {
     if (edgeSel.dataset.edgeModeKey === modeKey) return;
@@ -2476,7 +2587,6 @@
       const opt = document.createElement('option');
       opt.value = item.value;
       opt.textContent = item.label;
-      opt.dataset.price = String(item.price || 0);
       edgeSel.appendChild(opt);
     });
     edgeSel.dataset.edgeModeKey = modeKey;
@@ -2495,20 +2605,28 @@
 
     if (state.factory === 'doorline') {
       const colName = (col?.name || '').toLowerCase();
+      edgeWrap.classList.remove('hidden');
       if (colName.includes('авс') || colName.includes('abs') || colName.includes('400')) {
-        edgeWrap.classList.remove('hidden');
-        populateCustomEdgeSelect(edgeSel, 'dl_abs', DOORLINE_ABS_EDGES);
-        state.edgeMode = edgeSel.value;
-      } else if (colName.includes('модерн') || colName.includes('500')) {
-        edgeWrap.classList.remove('hidden');
-        populateCustomEdgeSelect(edgeSel, 'dl_alu', DOORLINE_ALU_EDGES);
-        state.edgeMode = edgeSel.value;
+        const items = DOORLINE_ABS_COLORS.map(c => ({ value: c.key, label: c.label }));
+        populateCustomEdgeSelect(edgeSel, 'dl_abs_v2', items);
+      } else if (colName.includes('модерн') || colName.includes('500') || colName.includes('скрыт')) {
+        const items = DOORLINE_ALU_COLORS.map(c => ({ value: c.key, label: c.label }));
+        populateCustomEdgeSelect(edgeSel, 'dl_alu_v2', items);
       } else {
-        edgeWrap.classList.add('hidden');
-        state.edgeMode = 'none';
+        const items = [
+          { value: 'none', label: 'Без кромки (стандарт, 0 ₽)' },
+          ...DOORLINE_ABS_COLORS.map(c => ({ value: c.key, label: `${c.label} (серия 400)` })),
+          ...DOORLINE_ALU_COLORS.map(c => ({ value: c.key, label: `${c.label} (серия 500)` }))
+        ];
+        populateCustomEdgeSelect(edgeSel, 'dl_all_v2', items);
       }
+      state.edgeMode = edgeSel.value;
+      updateDoorlineEdgeSidesUi();
       return;
     }
+
+    const sidesWrap = document.getElementById('dlEdgeSidesWrap');
+    if (sidesWrap) sidesWrap.classList.add('hidden');
 
     if (edgeSel.dataset.edgeModeKey && edgeSel.dataset.edgeModeKey !== 'weststyle') {
       edgeSel.innerHTML = DEFAULT_WESTSTYLE_EDGE_HTML;
@@ -3046,20 +3164,24 @@
     const edgeSel = document.getElementById('edgeSelect');
     const eMode = edgeSel?.value || (hasEdge ? 'base' : 'none');
     let edgeText = 'нет (кромка не предусмотрена)';
+    let dlEdgeInfo = null;
     if (hasEdge) {
       const selOpt = edgeSel?.selectedOptions?.[0];
-      edgeText = eMode === 'none' ? 'без кромки' : (selOpt?.textContent || eMode);
       if (state.factory === 'doorline') {
-        const eAdd = Number(selOpt?.dataset?.price) || 0;
-        if (eAdd > 0) {
-          leafExtra += eAdd;
-          leafSubLines.push({ name: `Кромка (${selOpt?.textContent || eMode})`, val: eAdd });
+        dlEdgeInfo = getDoorlineEdgePriceAndCode(eMode, state.doorlineEdgeSides);
+        edgeText = dlEdgeInfo.label;
+        if (dlEdgeInfo.price > 0) {
+          leafExtra += dlEdgeInfo.price;
+          leafSubLines.push({ name: `Кромка (${dlEdgeInfo.label})`, val: dlEdgeInfo.price });
         }
-      } else if (eMode !== 'none' && eMode !== 'base') {
-        const eMap = col.edge_surcharges || {};
-        const eAdd = eMap[eMode] ?? (eMode === 'black' ? 285 : (eMode === 'ral' ? 1690 : 565));
-        leafExtra += eAdd;
-        leafSubLines.push({ name: `Цвет кромки (${eMode})`, val: eAdd });
+      } else {
+        edgeText = eMode === 'none' ? 'без кромки' : (selOpt?.textContent || eMode);
+        if (eMode !== 'none' && eMode !== 'base') {
+          const eMap = col.edge_surcharges || {};
+          const eAdd = eMap[eMode] ?? (eMode === 'black' ? 285 : (eMode === 'ral' ? 1690 : 565));
+          leafExtra += eAdd;
+          leafSubLines.push({ name: `Цвет кромки (${eMode})`, val: eAdd });
+        }
       }
     }
 
@@ -3294,15 +3416,15 @@
     if (state.factory === 'doorline') {
       const cleanModelCode = normalizeDoorPrefix(model.code, false);
       const rawCodes = [];
-      const serCode = getDoorlineSeriesCode(col.name).replace(/^\//, '');
+      const colSerCode = getDoorlineSeriesCode(col.name).replace(/^\//, '');
+      const effSerCode = colSerCode || (dlEdgeInfo && dlEdgeInfo.seriesAdd ? dlEdgeInfo.seriesAdd : '');
       // Do not duplicate series 400/500 if model code already has a 4xx/5xx number (e.g. ДГ 523)
-      const hasSeriesNumInCode = (serCode === '400' && /\b4\d\d\b/.test(cleanModelCode)) ||
-        (serCode === '500' && /\b5\d\d\b/.test(cleanModelCode));
-      if (serCode && !hasSeriesNumInCode) rawCodes.push(serCode);
+      const hasSeriesNumInCode = (effSerCode === '400' && /\b4\d\d\b/.test(cleanModelCode)) ||
+        (effSerCode === '500' && /\b5\d\d\b/.test(cleanModelCode));
+      if (effSerCode && !hasSeriesNumInCode) rawCodes.push(effSerCode);
 
-      const edgeCode = DOORLINE_EDGE_CODES[eMode] || '';
-      if (edgeCode) {
-        edgeCode.split('/').filter(Boolean).forEach(p => rawCodes.push(p));
+      if (dlEdgeInfo && Array.isArray(dlEdgeInfo.codes)) {
+        dlEdgeInfo.codes.forEach(p => rawCodes.push(p));
       }
       if (tMode === 'dl_47') rawCodes.push('47мм');
       selectedHwItems.forEach(it => {
@@ -3525,6 +3647,7 @@
     });
 
     document.getElementById('edgeSelect')?.addEventListener('change', () => {
+      updateDoorlineEdgeSidesUi();
       updateDoorPreviewImage();
     });
 
