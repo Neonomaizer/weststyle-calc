@@ -3413,12 +3413,14 @@
     let tagColorName = `${coatingLabel}${enamelExtraText}`;
     let formattedDoorName = '';
 
+    let dlBase500LockIncluded = false;
     if (state.factory === 'doorline') {
       const cleanModelCode = normalizeDoorPrefix(model.code, false);
       const rawCodes = [];
       const colSerCode = getDoorlineSeriesCode(col.name).replace(/^\//, '');
       const effSerCode = colSerCode || (dlEdgeInfo && dlEdgeInfo.seriesAdd ? dlEdgeInfo.seriesAdd : '');
-      // Do not duplicate series 400/500 if model code already has a 4xx/5xx number (e.g. ДГ 523)
+      const is500Series = colSerCode === '500';
+
       const hasSeriesNumInCode = (effSerCode === '400' && /\b4\d\d\b/.test(cleanModelCode)) ||
         (effSerCode === '500' && /\b5\d\d\b/.test(cleanModelCode));
       if (effSerCode && !hasSeriesNumInCode) rawCodes.push(effSerCode);
@@ -3440,16 +3442,34 @@
 
       const uniqueCodeTokens = [...new Set(rawCodes.filter(Boolean))];
       const codesStr = uniqueCodeTokens.join('/');
-      const codesWithSlash = uniqueCodeTokens.length ? '/' + codesStr : '';
 
-      formattedDoorName = [cleanModelCode, openingCode, codesStr, coatingLabel]
+      // Для 500 серии в базу уже входят: алюминиевая кромка хром с 2-х сторон и магнитный замок хром
+      const baseNotes500 = [];
+      if (is500Series) {
+        const isBaseEdge500 = (eMode === 'alu_chrome') && (!dlEdgeInfo || dlEdgeInfo.effSides === '2');
+        const customLockIds = new Set(['dl_hw_9', 'dl_hw_10', 'dl_hw_11', 'dl_hw_12', 'dl_hw_13', 'dl_hw_14', 'dl_hw_16']);
+        const hasCustomLock = selectedHwItems.some(it => customLockIds.has(it.id));
+        if (isBaseEdge500) baseNotes500.push('(хром2х)');
+        if (!hasCustomLock) {
+          baseNotes500.push('(з.хром)');
+          dlBase500LockIncluded = true;
+        }
+      }
+
+      const fullSpecStr = [codesStr, ...baseNotes500].filter(Boolean).join(' ');
+      const tagSpecStr = [
+        uniqueCodeTokens.length ? '/' + codesStr : '',
+        ...baseNotes500
+      ].filter(Boolean).join(' ');
+
+      formattedDoorName = [cleanModelCode, openingCode, fullSpecStr, coatingLabel]
         .filter(Boolean)
         .join(' ')
         .replace(/\s+/g, ' ')
         .trim();
 
-      tagModelName = uniqueCodeTokens.length
-        ? `${cleanModelCode}<br/><span style="font-size:21px;">${codesWithSlash}</span>`
+      tagModelName = tagSpecStr
+        ? `${cleanModelCode}<br/><span style="font-size:18px;">${tagSpecStr}</span>`
         : cleanModelCode;
 
       const cleanEdgeLabel = (hasEdge && eMode !== 'none')
@@ -3475,6 +3495,7 @@
       `Толщина: ${thicknessText}`,
       ...(state.reverseMode ? ['Открывание: РЕВЕРС (обратное)'] : []),
       `Кромка: ${edgeText}`,
+      ...(dlBase500LockIncluded ? ['Замок: магнитный хром (входит в базу 500 серии)'] : []),
       ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : []),
       `Полотно: ${fmtRub(retailLeaf)}`
     ];
