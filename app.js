@@ -3483,15 +3483,19 @@
       const wsCleanModel = normalizeDoorPrefix(variant.full_name, modelHasGlazing(model));
       formattedDoorName = [
         wsCleanModel,
-        openingCode,
+        `${sizeRes.effW}×${sizeRes.effH}`,
         state.reverseMode ? 'РЕВЕРС' : '',
         `${wsColorShort}${enamelExtraText}`
       ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     }
 
+    const sizeQuoteLine = state.factory === 'doorline'
+      ? `Размер полотна: ${sizeRes.effW}×${sizeRes.effH} мм (проём ${openingCode})`
+      : `Размер полотна: ${sizeRes.effW}×${sizeRes.effH} мм`;
+
     const quoteLines = [
       formattedDoorName,
-      `Размер полотна: ${sizeRes.effW}×${sizeRes.effH} мм (проём ${openingCode})`,
+      sizeQuoteLine,
       `Толщина: ${thicknessText}`,
       ...(state.reverseMode ? ['Открывание: РЕВЕРС (обратное)'] : []),
       `Кромка: ${edgeText}`,
