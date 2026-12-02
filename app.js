@@ -946,10 +946,10 @@
   };
 
   const DOORLINE_EDGE_CODES = {
-    'abs_white': '/32',
+    'abs_white': '/6/32',
     'abs_chrome': '/6',
-    'abs_black': '/8',
-    'abs_beige': '/40',
+    'abs_black': '/6/8',
+    'abs_beige': '/6/40',
     'alu_chrome_2': '',
     'alu_chrome_3': '/6(3)',
     'alu_chrome_4': '/6',
@@ -972,6 +972,25 @@
     if (low.includes('400') || low.includes('авс')) return '/400';
     if (low.includes('500') || low.includes('модерн')) return '/500';
     return '';
+  }
+
+  function formatOpeningCode(w, h) {
+    const nw = Number(w) || 800;
+    const nh = Number(h) || 2000;
+    if (nh % 100 === 0 && nw % 100 === 0) {
+      return `${Math.round(nh / 100) + 1}-${Math.round(nw / 100) + 1}`;
+    }
+    return `${nh}×${nw}`;
+  }
+
+  function normalizeDoorPrefix(name, hasGlass) {
+    let s = String(name || '').trim();
+    if (/^(ДГ|ДО|ДУ)[\s-]/i.test(s)) {
+      return s.replace(/^(ДГ|ДО|ДУ)-+/i, '$1 ').replace(/\s+/g, ' ').trim();
+    }
+    const low = s.toLowerCase();
+    const isGlazed = Boolean(hasGlass) || /ст\.|стекл|зеркал|lacobel|matelac|триплекс|фацет|сатинат|витраж/.test(low);
+    return `${isGlazed ? 'ДО' : 'ДГ'} ${s}`.replace(/\s+/g, ' ').trim();
   }
 
   function getTagCoatingTypeLabel(selectedCoating) {
@@ -3266,10 +3285,71 @@
       if (parts.length) enamelExtraText = ` (${parts.join(', ')})`;
     }
 
+    const openingCode = formatOpeningCode(sizeRes.effW, sizeRes.effH);
+    const tagCoatingType = getTagCoatingTypeLabel(selectedCoating);
+    let tagModelName = `${variant.full_name} (${col.name})${state.reverseMode ? ' [РЕВЕРС]' : ''}`;
+    let tagColorName = `${coatingLabel}${enamelExtraText}`;
+    let formattedDoorName = '';
+
+    if (state.factory === 'doorline') {
+      const cleanModelCode = normalizeDoorPrefix(model.code, false);
+      const rawCodes = [];
+      const serCode = getDoorlineSeriesCode(col.name).replace(/^\//, '');
+      // Do not duplicate series 400/500 if model code already has a 4xx/5xx number (e.g. ДГ 523)
+      const hasSeriesNumInCode = (serCode === '400' && /\b4\d\d\b/.test(cleanModelCode)) ||
+        (serCode === '500' && /\b5\d\d\b/.test(cleanModelCode));
+      if (serCode && !hasSeriesNumInCode) rawCodes.push(serCode);
+
+      const edgeCode = DOORLINE_EDGE_CODES[eMode] || '';
+      if (edgeCode) {
+        edgeCode.split('/').filter(Boolean).forEach(p => rawCodes.push(p));
+      }
+      if (tMode === 'dl_47') rawCodes.push('47мм');
+      selectedHwItems.forEach(it => {
+        const c = DOORLINE_HW_CODES[it.id] || '';
+        if (c) c.split('/').filter(Boolean).forEach(p => rawCodes.push(p));
+      });
+      if (state.moldingColor) {
+        const mLow = state.moldingColor.toLowerCase();
+        if (mLow.includes('хром')) rawCodes.push('молдинг хром');
+        else if (mLow.includes('черн') || mLow.includes('чёрн')) rawCodes.push('молдинг черн.');
+        else if (mLow.includes('золот')) rawCodes.push('молдинг золото');
+      }
+
+      const uniqueCodeTokens = [...new Set(rawCodes.filter(Boolean))];
+      const codesStr = uniqueCodeTokens.join('/');
+      const codesWithSlash = uniqueCodeTokens.length ? '/' + codesStr : '';
+
+      formattedDoorName = [cleanModelCode, openingCode, codesStr, coatingLabel]
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      tagModelName = uniqueCodeTokens.length
+        ? `${cleanModelCode}<br/><span style="font-size:21px;">${codesWithSlash}</span>`
+        : cleanModelCode;
+
+      const cleanEdgeLabel = (hasEdge && eMode !== 'none')
+        ? edgeText.replace(/\s*\([^\)]*\)/g, '').trim()
+        : '';
+      tagColorName = cleanEdgeLabel
+        ? `${coatingLabel} / кромка ${cleanEdgeLabel}`
+        : coatingLabel;
+    } else {
+      const wsColorShort = selectedCoating?.color || coatingLabel;
+      const wsCleanModel = normalizeDoorPrefix(variant.full_name, modelHasGlazing(model));
+      formattedDoorName = [
+        wsCleanModel,
+        openingCode,
+        state.reverseMode ? 'РЕВЕРС' : '',
+        `${wsColorShort}${enamelExtraText}`
+      ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    }
+
     const quoteLines = [
-      `Модель: ${variant.full_name} (${col.name})`,
-      `Цвет: ${coatingLabel}${enamelExtraText}`,
-      `Размер: ${sizeRes.effW}×${sizeRes.effH} мм`,
+      formattedDoorName,
+      `Размер полотна: ${sizeRes.effW}×${sizeRes.effH} мм (проём ${openingCode})`,
       `Толщина: ${thicknessText}`,
       ...(state.reverseMode ? ['Открывание: РЕВЕРС (обратное)'] : []),
       `Кромка: ${edgeText}`,
@@ -3288,40 +3368,6 @@
     quoteLines.push(`Итого за 1 шт.: ${fmtRub(retailUnit)}`);
     if (setsQty > 1) quoteLines.push(`Итого за заказ (${setsQty} шт.): ${fmtRub(retailOrder)}`);
     window.__LAST_QUOTE_TEXT = quoteLines.join('\n');
-
-    const tagCoatingType = getTagCoatingTypeLabel(selectedCoating);
-    let tagModelName = `${variant.full_name} (${col.name})${state.reverseMode ? ' [РЕВЕРС]' : ''}`;
-    let tagColorName = `${coatingLabel}${enamelExtraText}`;
-
-    if (state.factory === 'doorline') {
-      const codeParts = [];
-      const serCode = getDoorlineSeriesCode(col.name);
-      if (serCode) codeParts.push(serCode);
-      const edgeCode = DOORLINE_EDGE_CODES[eMode] || '';
-      if (edgeCode) codeParts.push(edgeCode);
-      if (tMode === 'dl_47') codeParts.push('/47мм');
-      selectedHwItems.forEach(it => {
-        const c = DOORLINE_HW_CODES[it.id] || '';
-        if (c) codeParts.push(c);
-      });
-      if (state.moldingColor) {
-        const mLow = state.moldingColor.toLowerCase();
-        if (mLow.includes('хром')) codeParts.push('/молдинг хром');
-        else if (mLow.includes('черн') || mLow.includes('чёрн')) codeParts.push('/молдинг черн.');
-        else if (mLow.includes('золот')) codeParts.push('/молдинг золото');
-      }
-      const uniqueCodes = [...new Set(codeParts.filter(Boolean))];
-      tagModelName = uniqueCodes.length
-        ? `${model.code}<br/><span style="font-size:21px;">${uniqueCodes.join('')}</span>`
-        : model.code;
-
-      const cleanEdgeLabel = (hasEdge && eMode !== 'none')
-        ? edgeText.replace(/\s*\([^\)]*\)/g, '').trim()
-        : '';
-      tagColorName = cleanEdgeLabel
-        ? `${coatingLabel} / кромка ${cleanEdgeLabel}`
-        : coatingLabel;
-    }
 
     window.__LAST_TAG_DATA = {
       factory: state.factory,
