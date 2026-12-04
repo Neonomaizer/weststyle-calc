@@ -152,6 +152,35 @@
   let PHOTO_INDEX = [];
   const PHOTO_INDEX_MAP = new Map();
 
+  // Точная привязка фото к моделям и вариантам остекления (папка images/variants/)
+  const VARIANT_IMAGE_RULES = [
+    // Harmony (HR1 - HR6F)
+    { model: /^(hr1|hr1f)$/i, variant: /.*/, src: 'images/harmony/HR1.png' },
+    { model: /^hr2$/i, variant: /ст\.?\s*2/i, src: 'images/harmony/HR2_st2.png' },
+    { model: /^hr2$/i, variant: /ст\.?\s*1/i, src: 'images/harmony/HR2_st1.png' },
+    { model: /^hr2$/i, variant: /ст\.?\s*0/i, src: 'images/harmony/HR2_st0.png' },
+    { model: /^(hr3|hr3f)$/i, variant: /.*/, src: 'images/harmony/HR3.png' },
+    { model: /^(hr4|hr4f)$/i, variant: /ст\.?\s*2/i, src: 'images/harmony/HR4_st2.png' },
+    { model: /^(hr4|hr4f)$/i, variant: /ст\.?\s*1/i, src: 'images/harmony/HR4_st1.png' },
+    { model: /^(hr4|hr4f)$/i, variant: /ст\.?\s*0/i, src: 'images/harmony/HR4_st0.png' },
+    { model: /^(hr5|hr5f)$/i, variant: /.*/, src: 'images/harmony/HR5.png' },
+    { model: /^(hr6|hr6f)$/i, variant: /ст\.?\s*2/i, src: 'images/harmony/HR6_st2.png' },
+    { model: /^(hr6|hr6f)$/i, variant: /ст\.?\s*1/i, src: 'images/harmony/HR6_st1.png' },
+    { model: /^(hr6|hr6f)$/i, variant: /ст\.?\s*0/i, src: 'images/harmony/HR6_st0.png' }
+  ];
+
+  function resolveVariantCustomImage(model, variant) {
+    if (!model) return '';
+    const mCode = String(model.code || '').trim();
+    const vName = String(variant?.full_name || '').trim();
+    for (const rule of VARIANT_IMAGE_RULES) {
+      if (rule.model.test(mCode) && rule.variant.test(vName)) {
+        return rule.src;
+      }
+    }
+    return '';
+  }
+
   function fixCommonTypos(val) {
     return String(val ?? '')
       .replace(/ё/g, 'е')
@@ -185,12 +214,52 @@
     const low = normToken(text);
     const tags = [];
     if (/глух|\bдг\b|без\s*стекл/.test(low)) tags.push('blind');
-    if (/черн.*стекл|графит|темн.*стекл|lacobel.*черн|matelac.*черн/.test(low)) tags.push('glass_black');
-    if (/бел.*стекл|сатинат|матов.*стекл|lacobel.*бел|matelac.*бел/.test(low)) tags.push('glass_white');
+    if (/кризет/.test(low)) tags.push('glass_krizet');
+    if (/без\s*рисунк/.test(low)) tags.push('glass_no_pattern');
+    if (/с\s*рисунк|рисунок|уф|гравировк/.test(low)) tags.push('glass_pattern');
+    if (/фацет/.test(low)) tags.push('glass_facet');
+    if (/триплекс/.test(low)) tags.push('glass_triplex');
+    if (/сатинат|матов/.test(low)) tags.push('glass_satin');
+    if (/черн|графит|темн/.test(low)) tags.push('glass_black');
+    if (/бел/.test(low)) tags.push('glass_white');
     if (/бронз/.test(low)) tags.push('glass_bronze');
     if (/зеркал/.test(low)) tags.push('glass_mirror');
+    const stM = low.match(/\bст\.?\s*(\d+)/);
+    if (stM) tags.push('glass_st_' + stM[1]);
+    const moltM = low.match(/\bmolt\s*(\d+)/);
+    if (moltM) tags.push('molt_' + moltM[1]);
     if (/стекл|\bст\b|\bдо\b/.test(low) && tags.length === 0) tags.push('glass_any');
     return tags;
+  }
+
+  function getPhotoPoolForModel(col, model) {
+    if (!model || !PHOTO_INDEX.length) return [];
+    const mCompact = compactModelCode(fixCommonTypos(model.code || ''));
+    let pool = PHOTO_INDEX_MAP.get(mCompact) || [];
+    if (pool.length) return pool;
+
+    // Сопоставляем сокращённые коды прайса (SE 8, HR 2, PL 3F, E 7, Брюгге 2) с полными названиями с сайта (SENSATION 8, HARMONY 2, BRUGES 2)
+    const colCompact = compactModelCode(fixCommonTypos(col?.name || ''));
+    const numMatch = String(model.code || '').match(/(\d+[a-zа-я0-9.]*)$/i);
+    const numSuffix = numMatch ? compactModelCode(numMatch[1]) : '';
+
+    if (colCompact && numSuffix) {
+      const combined = colCompact + numSuffix;
+      pool = PHOTO_INDEX_MAP.get(combined) || [];
+      if (pool.length) return pool;
+
+      pool = PHOTO_INDEX.filter(r => {
+        const rCol = compactModelCode(r.collection || '');
+        const colOk = rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol) || r.modelCompact.startsWith(colCompact);
+        return colOk && (r.modelCompact.endsWith(numSuffix) || r.rawMeta.includes(mCompact));
+      });
+      if (pool.length) return pool;
+    }
+
+    if (mCompact) {
+      pool = PHOTO_INDEX.filter(r => r.modelCompact === mCompact || r.rawMeta.includes(mCompact));
+    }
+    return pool;
   }
 
   function parseEdgeTokens(text) {
@@ -284,11 +353,7 @@
   }
 
   function hasPhotoForColor(col, model, coatingObj) {
-    const mCompact = compactModelCode(fixCommonTypos(model?.code || ''));
-    let pool = PHOTO_INDEX_MAP.get(mCompact) || [];
-    if (!pool.length && mCompact) {
-      pool = PHOTO_INDEX.filter(r => r.modelCompact.includes(mCompact) || r.rawMeta.includes(mCompact));
-    }
+    const pool = getPhotoPoolForModel(col, model);
     if (!pool.length || !coatingObj) return false;
     const cName = normToken(fixCommonTypos(coatingObj.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
     if (!cName) return false;
@@ -296,18 +361,18 @@
   }
 
   function resolveDynamicDoorPreview(col, model) {
-    const fallbackSrc = resolveModelImage(col, model);
-    const mCompact = compactModelCode(model?.code || '');
-    const pool = PHOTO_INDEX_MAP.get(mCompact) || [];
+    const variantObj = getSelectedVariantObj(model);
+    const customVarSrc = resolveVariantCustomImage(model, variantObj);
+    const fallbackSrc = customVarSrc || resolveModelImage(col, model);
+    const pool = getPhotoPoolForModel(col, model);
     if (!pool.length) {
-      return { src: fallbackSrc, matched: false, details: '' };
+      return { src: fallbackSrc, matched: Boolean(customVarSrc), details: customVarSrc ? (variantObj?.full_name || '') : '' };
     }
 
     const coatingObj = getSelectedCoatingObj();
     const colorTarget = normToken(fixCommonTypos(coatingObj?.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
     const seriesTarget = normToken(fixCommonTypos(coatingObj?.series || ''));
 
-    const variantObj = getSelectedVariantObj(model);
     const variantName = variantObj?.full_name || '';
     const wantGlazing = parseGlazingTokens(variantName);
 
@@ -328,10 +393,15 @@
         score += 25;
       }
 
-      // Совпадение по остеклению / исполнению полотна
+      // Совпадение по остеклению / исполнению полотна (считаем количество совпавших признаков стекла)
       if (wantGlazing.length > 0) {
-        const gHit = wantGlazing.some(tag => rec.glazingTags.includes(tag) || (tag === 'glass_any' && rec.glazingTags.some(t => t.startsWith('glass_'))));
-        if (gHit) score += 45;
+        let gMatches = 0;
+        for (const tag of wantGlazing) {
+          if (rec.glazingTags.includes(tag) || (tag === 'glass_any' && rec.glazingTags.some(t => t.startsWith('glass_')))) {
+            gMatches++;
+          }
+        }
+        if (gMatches > 0) score += 40 + gMatches * 25;
       } else if (rec.glazingTags.includes('blind') || rec.glazingTags.length === 0) {
         score += 10;
       }
