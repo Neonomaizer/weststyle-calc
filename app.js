@@ -152,6 +152,115 @@
   let PHOTO_INDEX = [];
   const PHOTO_INDEX_MAP = new Map();
 
+  let DOORLINE_PHOTO_INDEX = [];
+  const DOORLINE_PHOTO_INDEX_MAP = new Map();
+
+  function loadDoorlinePhotoIndexEntries(list) {
+    DOORLINE_PHOTO_INDEX = [];
+    DOORLINE_PHOTO_INDEX_MAP.clear();
+    (Array.isArray(list) ? list : []).forEach(entry => {
+      if (!entry || !entry.path) return;
+      const colNorm = normToken(entry.collection || '');
+      const modRaw = entry.model || '';
+      const modCompact = compactModelCode(modRaw);
+      const modNoPrefix = modCompact.replace(/^(дг|до|ду)/, '');
+      const colorNorm = normToken(entry.color || '');
+      const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${entry.variant || ''} ${entry.color || ''}`;
+      const rec = {
+        path: entry.path,
+        collection: colNorm,
+        modelCompact: modCompact,
+        modelNoPrefix: modNoPrefix,
+        isGlazed: /^до/.test(modCompact) || /стекл|сатин|зеркал|лакобел|триплекс|фацет/.test(normToken(fullMeta)),
+        isBlind: /^дг/.test(modCompact),
+        colorNorm,
+        glazingTags: parseGlazingTokens(fullMeta),
+        rawMeta: normToken(fullMeta)
+      };
+      DOORLINE_PHOTO_INDEX.push(rec);
+      [modCompact, modNoPrefix].filter(Boolean).forEach(k => {
+        if (!DOORLINE_PHOTO_INDEX_MAP.has(k)) DOORLINE_PHOTO_INDEX_MAP.set(k, []);
+        const arr = DOORLINE_PHOTO_INDEX_MAP.get(k);
+        if (!arr.includes(rec)) arr.push(rec);
+      });
+    });
+  }
+
+  function getDoorlinePhotoPoolForModel(col, model) {
+    if (!model || !DOORLINE_PHOTO_INDEX.length) return [];
+    const mCompact = compactModelCode(model.code || '');
+    const mNoPrefix = mCompact.replace(/^(дг|до|ду)/, '');
+    const wantGlazed = /^до/.test(mCompact);
+    const wantBlind = /^дг/.test(mCompact);
+
+    let pool = DOORLINE_PHOTO_INDEX_MAP.get(mCompact) || [];
+    if (!pool.length && mNoPrefix) {
+      pool = DOORLINE_PHOTO_INDEX_MAP.get(mNoPrefix) || [];
+    }
+    if (!pool.length && mNoPrefix) {
+      pool = DOORLINE_PHOTO_INDEX.filter(r => r.modelNoPrefix === mNoPrefix || r.modelCompact === mCompact);
+    }
+    if (!pool.length) return [];
+
+    // Если есть и ДГ и ДО в одном пуле, фильтруем по типу полотна
+    if (wantGlazed) {
+      const glazedOnly = pool.filter(r => r.isGlazed || /^до/.test(r.modelCompact));
+      if (glazedOnly.length) return glazedOnly;
+    } else if (wantBlind) {
+      const blindOnly = pool.filter(r => r.isBlind || (!r.isGlazed && !/^до/.test(r.modelCompact)));
+      if (blindOnly.length) return blindOnly;
+    }
+    return pool;
+  }
+
+  function hasDoorlinePhotoForFilm(col, model, filmName) {
+    const pool = getDoorlinePhotoPoolForModel(col, model);
+    if (!pool.length || !filmName) return false;
+    const cTarget = normToken(filmName);
+    if (!cTarget) return false;
+    return pool.some(rec => rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget));
+  }
+
+  function resolveDoorlineDynamicPreview(col, model) {
+    const fallbackSrc = resolveModelImage(col, model);
+    const pool = getDoorlinePhotoPoolForModel(col, model);
+    if (!pool.length) {
+      return { src: fallbackSrc, matched: false, details: '' };
+    }
+    const filmTarget = normToken(state.doorlineFilmName || '');
+    const variantObj = getSelectedVariantObj(model);
+    const wantGlazing = parseGlazingTokens(variantObj?.full_name || '');
+
+    let best = pool[0];
+    let bestScore = -1;
+    for (const rec of pool) {
+      let score = 1;
+      if (filmTarget) {
+        if (rec.colorNorm === filmTarget) score += 120;
+        else if (rec.colorNorm.includes(filmTarget) || filmTarget.includes(rec.colorNorm) || rec.rawMeta.includes(filmTarget)) score += 95;
+      }
+      if (wantGlazing.length > 0) {
+        for (const tag of wantGlazing) {
+          if (rec.glazingTags.includes(tag)) score += 25;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = rec;
+      }
+    }
+
+    const matched = bestScore >= 95;
+    const details = matched
+      ? `плёнка: ${state.doorlineFilmName}`
+      : 'базовое HD-фото модели';
+    return {
+      src: best.path || fallbackSrc,
+      matched,
+      details
+    };
+  }
+
   // Точная привязка фото к моделям и вариантам остекления (папка images/variants/)
   const VARIANT_IMAGE_RULES = [
     // Harmony (HR1 - HR6F)
@@ -401,7 +510,7 @@
 
   function resolveDynamicDoorPreview(col, model) {
     if (state.factory === 'doorline') {
-      return { src: resolveModelImage(col, model), matched: false, details: '' };
+      return resolveDoorlineDynamicPreview(col, model);
     }
     const variantObj = getSelectedVariantObj(model);
     const customVarSrc = resolveVariantCustomImage(model, variantObj);
@@ -890,8 +999,13 @@
 
     if (badgeEl) {
       if (state.factory === 'doorline') {
-        badgeEl.textContent = '';
-        badgeEl.classList.remove('matched');
+        if (DOORLINE_PHOTO_INDEX.length > 0 && preview.details) {
+          badgeEl.textContent = preview.details;
+          badgeEl.classList.toggle('matched', Boolean(preview.matched));
+        } else {
+          badgeEl.textContent = '';
+          badgeEl.classList.remove('matched');
+        }
       } else if (PHOTO_INDEX.length > 0) {
         badgeEl.textContent = preview.details || 'нет фото для модели в папке';
         badgeEl.classList.toggle('matched', Boolean(preview.matched));
@@ -3055,7 +3169,8 @@
         opt.dataset.tier = f.tier;
         opt.dataset.filmName = f.name;
         const prefix = tiersUsed.size > 1 ? `[${tierLabels[f.tier] || f.tier}] ` : '';
-        opt.textContent = prefix + f.name;
+        const photoMark = (DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
+        opt.textContent = prefix + f.name + photoMark;
         colorSel.appendChild(opt);
       });
 
@@ -4067,6 +4182,14 @@
       if (idxRes.ok) {
         const idxData = await idxRes.json();
         loadPhotoIndexEntries(idxData);
+      }
+    } catch (_) {}
+
+    try {
+      const dlIdxRes = await fetch('photos_index_doorline.json?v=' + Date.now());
+      if (dlIdxRes.ok) {
+        const dlIdxData = await dlIdxRes.json();
+        loadDoorlinePhotoIndexEntries(dlIdxData);
       }
     } catch (_) {}
 
