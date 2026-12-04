@@ -374,12 +374,20 @@
       }
     }
 
-    // Особый случай Industrial: "IN MIAVI M" -> "INDUSTRIAL Miavi M", "INM 3" -> "INDUSTRIAL M 3" / "INM 3"
-    if (colCompact === 'industrial' && /^in(?!flain|s\d)[a-zа-я]/i.test(mCompact)) {
+    // Особый случай Industrial: "IN MIAVI M" -> "INDUSTRIAL Miavi M", "INM 3" -> "INDUSTRIAL M 3", "INFLAIN1" -> "INDUSTRIAL Flain 1" / "FLAIN 1" / "IFL 1"
+    if (colCompact === 'industrial' && /^in(?!s\d)[a-zа-я]/i.test(mCompact)) {
       const noIn = mCompact.slice(2);
       if (noIn) {
         exactKeys.add(noIn);
         exactKeys.add(colCompact + noIn);
+      }
+      const flainMatch = mCompact.match(/^inflain(\d+[a-zа-я0-9]*)$/i);
+      if (flainMatch) {
+        const num = flainMatch[1];
+        exactKeys.add('flain' + num);
+        exactKeys.add('industrialflain' + num);
+        exactKeys.add('ifl' + num);
+        exactKeys.add('industrialifl' + num);
       }
     }
 
