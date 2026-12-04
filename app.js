@@ -361,6 +361,9 @@
   }
 
   function resolveDynamicDoorPreview(col, model) {
+    if (state.factory === 'doorline') {
+      return { src: resolveModelImage(col, model), matched: false, details: '' };
+    }
     const variantObj = getSelectedVariantObj(model);
     const customVarSrc = resolveVariantCustomImage(model, variantObj);
     const fallbackSrc = customVarSrc || resolveModelImage(col, model);
