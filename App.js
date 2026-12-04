@@ -1,0 +1,3835 @@
+(function () {
+  const SMART_THRESHOLD_RULES = {
+    'cezanne': { allowed: false, note: 'Не применимо по прайсу' },
+    'palladium': { allowed: false, note: 'Не применимо по прайсу' },
+    'chicago': { allowed: false, note: 'Не применимо по прайсу' },
+    'prime': { allowed: true, note: '' },
+    'chicagoeml': { allowed: false, note: 'Не применимо по прайсу' },
+    'chicagoe': { allowed: false, note: 'Не применимо по прайсу' },
+    'relish': { allowed: false, note: 'Не применимо по прайсу' },
+    'element': { allowed: false, note: 'Не применимо по прайсу' },
+    'rolf': { allowed: false, note: 'Не применимо по прайсу' },
+    'eliss': { allowed: true, note: '' },
+    'sensation': { allowed: false, note: 'Не применимо по прайсу' },
+    'englishstyle': { allowed: false, note: 'Не применимо по прайсу' },
+    'vanguard': { allowed: false, note: 'Не применимо по прайсу' },
+    'fenton': { allowed: false, note: 'Не применимо по прайсу' },
+    'zest': { allowed: false, note: 'Не применимо по прайсу' },
+    'harmony': { allowed: false, note: 'Не применимо по прайсу' },
+    'zestemlayer': { allowed: false, note: 'Не применимо по прайсу' },
+    'industrial': { allowed: true, note: 'Кроме InS4, InFlain 1,2,6' },
+    'перегородки': { allowed: false, note: 'Не применимо по прайсу' },
+    'kbelvedere': { allowed: false, note: 'Не применимо по прайсу' },
+    'bruges': { allowed: true, note: '' },
+    'moderno': { allowed: true, note: '' },
+    'monserrat': { allowed: false, note: 'Не применимо по прайсу' },
+    'monte': { allowed: true, note: '' },
+    'demiss': { allowed: true, note: '' },
+    'neorelish': { allowed: false, note: 'Не применимо по прайсу' },
+    'levitate': { allowed: false, note: 'Не применимо по прайсу' },
+    'raimond': { allowed: false, note: 'Не применимо по прайсу' },
+    'дверисabsкромкой': { allowed: true, note: '' },
+    'enika': { allowed: true, note: '' },
+    'molis': { allowed: true, note: '' },
+    'novva': { allowed: true, note: '' },
+    'amare': { allowed: true, note: '' },
+    'enigma': { allowed: true, note: '' },
+    'venezia': { allowed: true, note: '' },
+    'inferrable doors': { allowed: true, note: '' },
+    'inferrable': { allowed: true, note: '' },
+    'arcana': { allowed: true, note: '' },
+    'oberon': { allowed: false, note: 'Не применимо по прайсу' },
+    'outline': { allowed: true, note: '' }
+  };
+
+  const SMART_THRESHOLD_MODELS = [
+    { id: 'seal_600', name: 'SEAL PROFESSIONAL 600 (550–600 мм)', price: 2550 },
+    { id: 'seal_700', name: 'SEAL PROFESSIONAL 700 (610–700 мм)', price: 2550 },
+    { id: 'seal_800', name: 'SEAL PROFESSIONAL 800 (710–800 мм)', price: 2550 },
+    { id: 'seal_900', name: 'SEAL PROFESSIONAL 900 (810–900 мм)', price: 2550 },
+    { id: 'seal_1000', name: 'SEAL PROFESSIONAL 1000 (910–1000 мм)', price: 2550 }
+  ];
+
+  const FRAMUGA_PATTERN_COLLECTIONS = new Set([
+    'industrial', 'arcana', 'moderno', 'prime', 'venezia', 'monte', 'eliss', 'novva', 'demiss', 'amare', 'enigma'
+  ]);
+
+  const WESTSTYLE_HIDDEN_BOXES = [{"id": "ws_hid_891_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_891_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_892_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_892_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_893_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_893_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_894_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_894_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_895_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_895_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_896_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_896_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_897_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_897_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_898_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10916, "type2": 10916, "type3": 10916, "enamel": 10916, "enamel_alt": 10916, "enamel_ton": 10916, "grunt": 10916}}, {"id": "ws_hid_898_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10916, "type2": 10916, "type3": 10916, "enamel": 10916, "enamel_alt": 10916, "enamel_ton": 10916, "grunt": 10916}}, {"id": "ws_hid_899_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11731, "type2": 11731, "type3": 11731, "enamel": 11731, "enamel_alt": 11731, "enamel_ton": 11731, "grunt": 11731}}, {"id": "ws_hid_899_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11731, "type2": 11731, "type3": 11731, "enamel": 11731, "enamel_alt": 11731, "enamel_ton": 11731, "grunt": 11731}}, {"id": "ws_hid_900_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12542, "type2": 12542, "type3": 12542, "enamel": 12542, "enamel_alt": 12542, "enamel_ton": 12542, "grunt": 12542}}, {"id": "ws_hid_900_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12542, "type2": 12542, "type3": 12542, "enamel": 12542, "enamel_alt": 12542, "enamel_ton": 12542, "grunt": 12542}}, {"id": "ws_hid_901_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_901_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_902_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_902_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_903_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_903_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_904_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_904_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_905_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_905_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_906_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_906_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_907_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_907_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_908_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_908_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_909_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_909_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_910_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_910_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_911_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_911_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_912_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_912_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_913_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_913_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_914_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_914_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_915_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_915_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_916_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_916_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_917_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_917_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_918_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_918_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_919_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_919_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_920_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_920_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_921_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_921_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_922_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_922_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_923_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10917, "type2": 10917, "type3": 10917, "enamel": 10917, "enamel_alt": 10917, "enamel_ton": 10917, "grunt": 10917}}, {"id": "ws_hid_923_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10917, "type2": 10917, "type3": 10917, "enamel": 10917, "enamel_alt": 10917, "enamel_ton": 10917, "grunt": 10917}}, {"id": "ws_hid_924_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11732, "type2": 11732, "type3": 11732, "enamel": 11732, "enamel_alt": 11732, "enamel_ton": 11732, "grunt": 11732}}, {"id": "ws_hid_924_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11732, "type2": 11732, "type3": 11732, "enamel": 11732, "enamel_alt": 11732, "enamel_ton": 11732, "grunt": 11732}}, {"id": "ws_hid_925_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12543, "type2": 12543, "type3": 12543, "enamel": 12543, "enamel_alt": 12543, "enamel_ton": 12543, "grunt": 12543}}, {"id": "ws_hid_925_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12543, "type2": 12543, "type3": 12543, "enamel": 12543, "enamel_alt": 12543, "enamel_ton": 12543, "grunt": 12543}}, {"id": "ws_hid_926_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_926_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_927_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_927_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_928_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_928_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_929_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_929_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_930_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_930_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_931_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_931_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_932_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_932_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_933_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_933_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_934_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_934_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_935_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_935_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_936_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_936_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_937_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_937_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_938_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_938_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_939_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_939_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_940_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_940_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_sec42_1039", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10072, "type2": 10072, "type3": 10072, "enamel": 10072, "enamel_alt": 10072, "enamel_ton": 10072, "grunt": 10072}}, {"id": "ws_sec42_1040", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10806, "type2": 10806, "type3": 10806, "enamel": 10806, "enamel_alt": 10806, "enamel_ton": 10806, "grunt": 10806}}, {"id": "ws_sec42_1041", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12091, "type2": 12091, "type3": 12091, "enamel": 12091, "enamel_alt": 12091, "enamel_ton": 12091, "grunt": 12091}}];
+
+  const FALLBACK_DB = {
+    meta: {
+      price_title: 'Прайс WestStyle (с 01.10.2026)',
+      default_markup_pct: 60,
+      pin_code: '2304'
+    },
+    coatings: [
+      { id: 'c1', type: 'Тип 1', price_key: 'type1', series: 'Вудекс', color: 'Дуб эссе', rules: {} },
+      { id: 'c9', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Белый (RAL 9003)', rules: {} },
+      { id: 'c_grunt_1', type: 'Грунт', price_key: 'grunt', series: 'Грунт под эмаль', color: 'Грунт под покраску / эмаль', rules: {} }
+    ],
+    collections: [
+      {
+        name: 'Industrial',
+        default_thickness: 42,
+        has_default_edge: true,
+        std_sizes: { widths: [400, 500, 600, 700, 800, 900], heights: [1800, 1850, 1900, 1950, 2000], thicknesses: [42] },
+        width_rules: [{ kind: 'exact_900', fixed_rub: 285 }, { kind: 'range', min: 410, max: 950, pct: 10 }],
+        height_rules: [{ min: 2010, max: 2100, pct: 10 }, { min: 2110, max: 2200, pct: 20 }, { min: 2210, max: 2300, pct: 25 }, { min: 2310, max: 2400, pct: 30 }, { min: 2410, max: 2500, pct: 40 }],
+        edge_surcharges: { black: 285, champagne: 565, gold: 565, ral: 1690 },
+        thick_surcharges: { '42': 3675, '58': 6750, '58_nb': 7875, kp_58: 1125 },
+        molding_surcharge: 285,
+        ral_single_pct: 70,
+        ral_bulk_pct: 30,
+        two_tone_enamel_pct: 20,
+        models: [
+          {
+            id: 'Industrial_in40',
+            collection: 'Industrial',
+            code: 'IN40',
+            full_title: 'Industrial — IN40 (Инфинити 40)',
+            search_text: 'industrial in40 инфинити 40',
+            image: 'images/image138.png',
+            notes: ['Молдинг 6 мм (Т-образный), расстояние между молдингами 60 мм. Базовая толщина 42 мм.'],
+            variants: [{ label: 'Базовое исполнение', full_name: 'IN40', prices: { type1: 12180, type2: 12600, type3: 14045, enamel: 17240, grunt: 10350 } }]
+          }
+        ]
+      }
+    ],
+    pogonazh: [
+      { id: 'pog_std_tel_70_2150', category: 'casing', name: 'Наличник телескопический 10*70*2150 мм (стандарт)', prices: { type1: 360, type2: 475, type3: 570, enamel: 980, enamel_alt: 1080, enamel_ton: 930 } },
+      { id: 'b1', category: 'box', name: 'Комплект короб Телескоп NS 2100 (2,5 шт. с врезкой)', prices: { type1: 2125, type2: 2250, type3: 2695, enamel: 3395, grunt: 2125 } },
+      { id: 'e1', category: 'extension', name: 'Добор телескопический 10*90*2070 мм', prices: { type1: 295, type2: 335, type3: 405, enamel: 1095, enamel_alt: 1205, enamel_ton: 1040, grunt: 295 } }
+    ],
+    hardware: []
+  };
+
+  let DB = FALLBACK_DB;
+  const DATABASES = {
+    weststyle: FALLBACK_DB,
+    doorline: null
+  };
+  let currentTagLogo = 'none';
+
+  const state = {
+    factory: 'weststyle',
+    collectionIdx: 0,
+    modelId: null,
+    variantIdx: 0,
+    coatingType: 'type1',
+    coatingId: null,
+    doorlineFilmName: '',
+    moldingColor: '',
+    ralMode: 'standard',
+    twoToneEnamel: false,
+    calcMode: 'leaf',
+    hardwareId: '',
+    doorlineSelectedHwIds: [],
+    doorlineEdgeSides: '2',
+    framugaId: '',
+    smartThreshold: false,
+    smartModelId: 'seal_800',
+    smartCutOnly: false,
+    reverseMode: false,
+    markupPct: 60,
+    showFactoryPrice: false,
+    unlocked: false
+  };
+
+  const fmtRub = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU') + ' ₽';
+
+  function normKey(s) {
+    return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
+  }
+
+  function stripHandlesText(str) {
+    return String(str || '')
+      .replace(/\s*с ручками:[^\(]*(\([^\)]*\))?/gi, '')
+      .replace(/[,;]?\s*ручк[а-яё\s-]*/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  let PHOTO_INDEX = [];
+  const PHOTO_INDEX_MAP = new Map();
+
+  function fixCommonTypos(val) {
+    return String(val ?? '')
+      .replace(/ё/g, 'е')
+      .replace(/indastrial|indusrial/gi, 'industrial')
+      .replace(/tuch/gi, 'touch')
+      .replace(/coverfleks|koverfleks/gi, 'coverflex')
+      .replace(/emleir|emleier/gi, 'emlayer')
+      .replace(/vudeks|woodex/gi, 'вудекс')
+      .replace(/venecia|veneciya/gi, 'venezia')
+      .replace(/ekzotika/gi, 'экзотика')
+      .trim();
+  }
+
+  function normToken(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .replace(/\.(jpe?g|png|webp)$/i, '')
+      .replace(/межкомнатная[\s_-]*дверь[\s_-]*/gi, '')
+      .replace(/дверь[\s_-]*/gi, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function compactModelCode(s) {
+    return normToken(s).replace(/[^a-zа-я0-9]/g, '');
+  }
+
+  function parseGlazingTokens(text) {
+    const low = normToken(text);
+    const tags = [];
+    if (/глух|\bдг\b|без\s*стекл/.test(low)) tags.push('blind');
+    if (/черн.*стекл|графит|темн.*стекл|lacobel.*черн|matelac.*черн/.test(low)) tags.push('glass_black');
+    if (/бел.*стекл|сатинат|матов.*стекл|lacobel.*бел|matelac.*бел/.test(low)) tags.push('glass_white');
+    if (/бронз/.test(low)) tags.push('glass_bronze');
+    if (/зеркал/.test(low)) tags.push('glass_mirror');
+    if (/стекл|\bст\b|\bдо\b/.test(low) && tags.length === 0) tags.push('glass_any');
+    return tags;
+  }
+
+  function parseEdgeTokens(text) {
+    const low = normToken(text);
+    const tags = [];
+    if (/\bмч\b|черн.*кромк|кромк.*черн|black/.test(low)) tags.push('black');
+    if (/шампан|champagne/.test(low)) tags.push('champagne');
+    if (/золот|gold/.test(low)) tags.push('gold');
+    if (/\bмат\b|хром|серебр|алюмин|base/.test(low)) tags.push('base');
+    if (/ral|рал|в\s*цвет/.test(low)) tags.push('ral');
+    return tags;
+  }
+
+  function registerPhotoEntry(entry) {
+    if (!entry || !entry.path) return;
+    const colNorm = normToken(entry.collection || '');
+    const modRaw = entry.model || '';
+    const modCompact = compactModelCode(modRaw);
+    const colorNorm = normToken(entry.color || '');
+    const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
+    const glazingTags = entry.glazingTags || parseGlazingTokens(fullMeta);
+    const edgeTags = entry.edgeTags || parseEdgeTokens(fullMeta);
+
+    const rec = {
+      path: entry.path,
+      collection: colNorm,
+      modelCompact: modCompact,
+      colorNorm,
+      glazingTags,
+      edgeTags,
+      rawMeta: normToken(fullMeta)
+    };
+    PHOTO_INDEX.push(rec);
+    if (modCompact) {
+      if (!PHOTO_INDEX_MAP.has(modCompact)) PHOTO_INDEX_MAP.set(modCompact, []);
+      PHOTO_INDEX_MAP.get(modCompact).push(rec);
+    }
+  }
+
+  function loadPhotoIndexEntries(list) {
+    PHOTO_INDEX = [];
+    PHOTO_INDEX_MAP.clear();
+    (Array.isArray(list) ? list : []).forEach(registerPhotoEntry);
+  }
+
+  function indexLocalFolderFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => f.type && f.type.startsWith('image/'));
+    files.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    const entries = [];
+    for (const file of files) {
+      const rel = (file.webkitRelativePath || file.name).replace(/\\/g, '/');
+      const parts = rel.split('/').filter(Boolean);
+      const fileName = parts[parts.length - 1] || file.name;
+      const baseName = fileName.replace(/\.(jpe?g|png|webp)$/i, '').trim();
+      const folderModel = parts.length >= 2 ? parts[parts.length - 2] : '';
+      const folderCol = parts.length >= 3 ? parts[parts.length - 3] : '';
+
+      // Извлекаем базовый код модели из папки вида "Межкомнатная_дверь_INDASTRIAL_IN40" -> "IN40"
+      const cleanFolder = normToken(fixCommonTypos(folderModel));
+      const modelCodeGuess = cleanFolder
+        .replace(/\b(industrial|moderno|arcana|venezia|мат|мч|мехико|hk|50mm|38mm|42mm|58mm)\b/gi, '')
+        .replace(/стекло.*/gi, '')
+        .trim() || cleanFolder || baseName;
+
+      let colorGuess = baseName;
+      const mNorm = normToken(modelCodeGuess);
+      const bNorm = normToken(baseName);
+      if (mNorm && bNorm.startsWith(mNorm)) {
+        colorGuess = bNorm.slice(mNorm.length).trim();
+      }
+
+      entries.push({
+        path: URL.createObjectURL(file),
+        collection: folderCol,
+        model: modelCodeGuess,
+        folder: folderModel,
+        file: fileName,
+        color: colorGuess
+      });
+    }
+    loadPhotoIndexEntries(entries);
+  }
+
+  function getSelectedCoatingObj() {
+    return (DB.coatings || []).find(c => c.id === state.coatingId) || null;
+  }
+
+  function getSelectedVariantObj(model) {
+    if (!model || !Array.isArray(model.variants)) return null;
+    return model.variants[state.variantIdx] || model.variants[0] || null;
+  }
+
+  function hasPhotoForColor(col, model, coatingObj) {
+    const mCompact = compactModelCode(fixCommonTypos(model?.code || ''));
+    let pool = PHOTO_INDEX_MAP.get(mCompact) || [];
+    if (!pool.length && mCompact) {
+      pool = PHOTO_INDEX.filter(r => r.modelCompact.includes(mCompact) || r.rawMeta.includes(mCompact));
+    }
+    if (!pool.length || !coatingObj) return false;
+    const cName = normToken(fixCommonTypos(coatingObj.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
+    if (!cName) return false;
+    return pool.some(rec => rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm) || rec.rawMeta.includes(cName));
+  }
+
+  function resolveDynamicDoorPreview(col, model) {
+    const fallbackSrc = resolveModelImage(col, model);
+    const mCompact = compactModelCode(model?.code || '');
+    const pool = PHOTO_INDEX_MAP.get(mCompact) || [];
+    if (!pool.length) {
+      return { src: fallbackSrc, matched: false, details: '' };
+    }
+
+    const coatingObj = getSelectedCoatingObj();
+    const colorTarget = normToken(fixCommonTypos(coatingObj?.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
+    const seriesTarget = normToken(fixCommonTypos(coatingObj?.series || ''));
+
+    const variantObj = getSelectedVariantObj(model);
+    const variantName = variantObj?.full_name || '';
+    const wantGlazing = parseGlazingTokens(variantName);
+
+    const edgeMode = document.getElementById('edgeSelect')?.value || 'base';
+    const wantEdge = edgeMode && edgeMode !== 'none' ? [edgeMode] : [];
+
+    // Оцениваем каждый кандидат по совпадению: 1) плёнка/цвет, 2) остекление/вариант, 3) кромка
+    let best = pool[0];
+    let bestScore = -1;
+
+    for (const rec of pool) {
+      let score = 1;
+
+      // Совпадение по плёнке / цвету
+      if (colorTarget && (rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget))) {
+        score += 100;
+      } else if (seriesTarget && rec.rawMeta.includes(seriesTarget)) {
+        score += 25;
+      }
+
+      // Совпадение по остеклению / исполнению полотна
+      if (wantGlazing.length > 0) {
+        const gHit = wantGlazing.some(tag => rec.glazingTags.includes(tag) || (tag === 'glass_any' && rec.glazingTags.some(t => t.startsWith('glass_'))));
+        if (gHit) score += 45;
+      } else if (rec.glazingTags.includes('blind') || rec.glazingTags.length === 0) {
+        score += 10;
+      }
+
+      // Совпадение по цвету кромки
+      if (wantEdge.length > 0) {
+        const eHit = wantEdge.some(tag => rec.edgeTags.includes(tag));
+        if (eHit) score += 35;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = rec;
+      }
+    }
+
+    const infoParts = [];
+    if (colorTarget && bestScore >= 100) infoParts.push(`плёнка: ${coatingObj.color}`);
+    else infoParts.push('базовое фото модели');
+    if (variantName && modelHasGlazing(model)) infoParts.push(`остекление: ${variantName}`);
+    if (wantEdge.length > 0) {
+      const edgeLbl = document.getElementById('edgeSelect')?.selectedOptions?.[0]?.textContent || edgeMode;
+      infoParts.push(`кромка: ${edgeLbl}`);
+    }
+
+    return {
+      src: best.path || fallbackSrc,
+      matched: bestScore >= 100,
+      details: infoParts.join(' • ')
+    };
+  }
+
+  function ensurePreviewStyles() {
+    if (document.getElementById('previewEnhancementStyle')) return;
+    const st = document.createElement('style');
+    st.id = 'previewEnhancementStyle';
+    st.textContent = `
+      .hero-card-with-badge {
+        position: relative !important;
+        padding-bottom: 42px !important;
+      }
+      .hero-layout-fixed {
+        display: flex !important;
+        align-items: center !important;
+        gap: 24px !important;
+      }
+      .hero-img-box {
+        flex: 0 0 260px !important;
+        width: 260px !important;
+        min-width: 260px !important;
+        height: 380px !important;
+        padding: 6px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+      }
+      .hero-layout-fixed > :not(.hero-img-box):not(#previewMatchBadge) {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+      }
+      #modelImg {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+        object-fit: contain !important;
+        transform: scale(1.22);
+        transition: transform 0.2s ease;
+      }
+      .hero-img-box:hover #modelImg {
+        transform: scale(1.26);
+      }
+      .hero-img-box.doorline-preview {
+        padding: 12px !important;
+      }
+      .hero-img-box.doorline-preview #modelImg {
+        transform: scale(1) !important;
+      }
+      .hero-img-box.doorline-preview:hover #modelImg {
+        transform: scale(1.03) !important;
+      }
+      #previewMatchBadge {
+        position: absolute;
+        right: 14px;
+        bottom: 12px;
+        max-width: calc(100% - 28px);
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        line-height: 1.3;
+        font-weight: 500;
+        background: rgba(15, 23, 42, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        color: #94a3b8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+        z-index: 2;
+      }
+      #previewMatchBadge.matched {
+        color: #34d399;
+        background: rgba(16, 185, 129, 0.12);
+        border-color: rgba(52, 211, 153, 0.32);
+      }
+      #previewMatchBadge:empty {
+        display: none;
+      }
+      .factory-switcher {
+        display: flex;
+        gap: 8px;
+        margin: 10px 0 12px;
+      }
+      .factory-btn {
+        flex: 1 1 0;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #161b22;
+        color: #c9d1d9;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .factory-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+      }
+      .factory-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .reverse-toggle-wrap {
+        margin-top: 10px;
+        margin-bottom: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .reverse-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #161b22;
+        color: #c9d1d9;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .reverse-toggle-btn:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .reverse-toggle-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+      }
+      .reverse-hint {
+        font-size: 11.5px;
+        color: #93c5fd;
+        line-height: 1.3;
+      }
+      .opening-hint-box {
+        margin-top: 8px;
+        padding: 8px 11px;
+        border-radius: 8px;
+        background: rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(52, 211, 153, 0.28);
+        color: #6ee7b7;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .dl-multi-hw-wrap {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: rgba(22, 27, 34, 0.65);
+      }
+      .dl-hw-group-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #93c5fd;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin: 8px 0 6px;
+      }
+      .dl-hw-group-title:first-child {
+        margin-top: 0;
+      }
+      .dl-hw-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 6px;
+      }
+      .dl-hw-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        line-height: 1.25;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .dl-hw-item:hover {
+        border-color: #3b82f6;
+      }
+      .dl-hw-item.checked {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.15);
+        color: #ffffff;
+      }
+      .dl-hw-item input {
+        margin-top: 2px;
+        flex-shrink: 0;
+      }
+      .dl-hw-code-badge {
+        display: inline-block;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+        font-size: 10.5px;
+        font-weight: 700;
+        margin-right: 4px;
+      }
+      .dl-edge-sides-wrap {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .dl-edge-sides-btns {
+        display: flex;
+        gap: 6px;
+      }
+      .dl-side-btn {
+        flex: 1 1 0;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .dl-side-btn:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .dl-side-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      @media (max-width: 640px) {
+        .hero-layout-fixed {
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 14px !important;
+        }
+        .hero-img-box {
+          flex: 0 0 auto !important;
+          width: 100% !important;
+          min-width: 0 !important;
+          height: 360px !important;
+        }
+        .hero-card-with-badge {
+          padding-bottom: 16px !important;
+        }
+        #previewMatchBadge {
+          position: static;
+          display: inline-block;
+          margin-top: 10px;
+          max-width: 100%;
+          white-space: normal;
+        }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function updateDoorPreviewImage() {
+    ensurePreviewStyles();
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const imgEl = document.getElementById('modelImg');
+    if (!imgEl || !model) return;
+
+    imgEl.style.filter = 'none';
+    imgEl.style.cursor = 'zoom-in';
+
+    const preview = resolveDynamicDoorPreview(col, model);
+    const targetSrc = preview.src || resolveModelImage(col, model);
+
+    if (targetSrc) {
+      imgEl.src = targetSrc;
+      imgEl.style.display = 'block';
+      imgEl.onerror = () => {
+        const fallbackSrc = resolveModelImage(col, model);
+        if (imgEl.getAttribute('src') !== fallbackSrc) {
+          imgEl.src = fallbackSrc;
+        } else {
+          const colFallback = resolveModelImage(col, null);
+          if (imgEl.getAttribute('src') !== colFallback) imgEl.src = colFallback;
+          else imgEl.style.display = 'none';
+        }
+      };
+    } else {
+      imgEl.style.display = 'none';
+    }
+
+    const imgBox = imgEl.closest('.hero-img-box') || imgEl.parentNode;
+    if (imgBox) {
+      imgBox.classList.toggle('doorline-preview', state.factory === 'doorline');
+    }
+    const layoutRow = imgBox?.parentNode;
+    if (layoutRow) {
+      layoutRow.classList.add('hero-layout-fixed');
+    }
+    const heroCard = imgBox?.closest('.card, .hero-card, section') || layoutRow;
+    if (heroCard) {
+      heroCard.classList.add('hero-card-with-badge');
+    }
+
+    let badgeEl = document.getElementById('previewMatchBadge');
+    if (!badgeEl && heroCard) {
+      badgeEl = document.createElement('div');
+      badgeEl.id = 'previewMatchBadge';
+      heroCard.appendChild(badgeEl);
+    } else if (badgeEl && heroCard && badgeEl.parentNode !== heroCard) {
+      heroCard.appendChild(badgeEl);
+    }
+
+    if (badgeEl) {
+      if (state.factory === 'doorline') {
+        badgeEl.textContent = '';
+        badgeEl.classList.remove('matched');
+      } else if (PHOTO_INDEX.length > 0) {
+        badgeEl.textContent = preview.details || 'нет фото для модели в папке';
+        badgeEl.classList.toggle('matched', Boolean(preview.matched));
+      } else {
+        badgeEl.textContent = '';
+        badgeEl.classList.remove('matched');
+      }
+    }
+  }
+
+  function resolveModelImage(col, model) {
+    if (model && model.image) return model.image;
+    const allColImgs = (col?.models || []).map(m => m.image).filter(Boolean);
+    return allColImgs[0] || 'images/image120.png';
+  }
+
+  function ensurePrintTagModalAndStyles() {
+    if (!document.getElementById('printTagStyle')) {
+      const st = document.createElement('style');
+      st.id = 'printTagStyle';
+      st.textContent = `
+        .price-tag-modal {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.85);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          z-index: 1200;
+          overflow-y: auto;
+        }
+        .price-tag-modal.open { display: flex; }
+        .price-tag-sheet-wrap {
+          background: #161b22;
+          border: 1px solid #30363d;
+          border-radius: 14px;
+          padding: 16px;
+          max-width: 540px;
+          width: 100%;
+          max-height: 92vh;
+          overflow-y: auto;
+        }
+        .price-tag-toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+        }
+        .price-tag-cards {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .price-tag-card {
+          width: 95mm;
+          height: 140mm;
+          box-sizing: border-box;
+          margin: 0 auto;
+          background: #ffffff;
+          color: #000000;
+          border: 1px solid #222222;
+          border-radius: 0px;
+          padding: 4.5mm 5mm 3.5mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          overflow: hidden;
+          font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+        }
+        .pt-logo-slot {
+          height: 12mm;
+          min-height: 12mm;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 2mm;
+          flex-shrink: 0;
+        }
+        .pt-logo-slot svg, .pt-logo-slot img {
+          max-height: 10mm !important;
+          max-width: 82mm !important;
+          width: auto !important;
+          height: auto !important;
+        }
+        .pt-body {
+          flex: 1 1 auto;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-evenly;
+          min-height: 0;
+        }
+        .pt-row {
+          display: flex;
+          justify-content: flex-start;
+          align-items: center;
+          gap: 3mm;
+          margin-bottom: 1.5mm;
+          font-size: 11px;
+          line-height: 1.15;
+        }
+        .pt-lbl {
+          color: #111111;
+          font-size: 10.5px;
+          font-weight: 400;
+          line-height: 1.12;
+          flex: 0 0 24mm;
+          text-align: left;
+        }
+        .pt-val {
+          font-weight: 700;
+          color: #000000;
+          text-align: left;
+          flex: 1;
+          min-width: 0;
+          word-break: break-word;
+        }
+        .pt-model-val {
+          font-size: 19px;
+          font-weight: 700;
+          line-height: 1.06;
+          text-decoration: underline;
+        }
+        .pt-model-val span {
+          font-size: 14px !important;
+          line-height: 1.08;
+        }
+        .pt-sub-val {
+          font-size: 14px;
+          font-weight: 700;
+          line-height: 1.12;
+          text-decoration: underline;
+        }
+        .pt-leaf-price {
+          font-size: 32px;
+          font-weight: 700;
+          line-height: 1.02;
+          color: #c80000;
+          border-bottom: 3px solid #c80000;
+          padding-bottom: 1px;
+          display: inline-block;
+        }
+        .pt-total-price {
+          font-size: 29px;
+          font-weight: 700;
+          line-height: 1.02;
+          color: #000000;
+          border-bottom: 3px solid #000000;
+          padding-bottom: 1px;
+          display: inline-block;
+        }
+        .pt-country {
+          margin-top: 2mm;
+          text-align: center;
+          font-size: 10px;
+          font-weight: 400;
+          color: #222222;
+          flex-shrink: 0;
+        }
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 6mm;
+          }
+          body > *:not(#printTagModal) { display: none !important; }
+          #printTagModal {
+            position: static !important;
+            display: block !important;
+            background: #ffffff !important;
+            padding: 0 !important;
+            overflow: visible !important;
+          }
+          .price-tag-sheet-wrap {
+            background: #ffffff !important;
+            border: none !important;
+            padding: 0 !important;
+            max-width: none !important;
+            max-height: none !important;
+            overflow: visible !important;
+          }
+          .price-tag-toolbar { display: none !important; }
+          .price-tag-cards {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            gap: 4mm !important;
+            justify-content: flex-start !important;
+          }
+          .price-tag-card {
+            width: 95mm !important;
+            height: 140mm !important;
+            margin: 0 !important;
+            border: 1px solid #111827 !important;
+            border-radius: 0 !important;
+            page-break-inside: avoid;
+            break-inside: avoid;
+          }
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    if (!document.getElementById('printTagModal')) {
+      const modal = document.createElement('div');
+      modal.id = 'printTagModal';
+      modal.className = 'price-tag-modal';
+      modal.innerHTML = `
+        <div class="price-tag-sheet-wrap">
+          <div class="price-tag-toolbar">
+            <strong style="color:#e6edf3;font-size:15px;">Макет ценника</strong>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btnDoPrintTag" class="btn-primary" style="width:auto;padding:8px 14px;font-size:13px;">Печать</button>
+              <button type="button" id="btnClosePrintTag" class="btn-close" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:6px 10px;color:#e6edf3;">✕</button>
+            </div>
+          </div>
+          <div class="price-tag-cards" id="priceTagCardsContainer"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal || e.target.id === 'btnClosePrintTag') {
+          modal.classList.remove('open');
+        }
+      });
+
+      document.getElementById('btnDoPrintTag')?.addEventListener('click', () => {
+        window.print();
+      });
+    }
+  }
+
+  const DOORLINE_HW_CODES = {
+    'dl_hw_5': '/1',
+    'dl_hw_6': '/2',
+    'dl_hw_7': '/3',
+    'dl_hw_8': '/3',
+    'dl_hw_9': '/33',
+    'dl_hw_10': '/14',
+    'dl_hw_11': '/21',
+    'dl_hw_12': '/25',
+    'dl_hw_13': '/18',
+    'dl_hw_14': '/500',
+    'dl_hw_16': '/5',
+    'dl_hw_18': '/9',
+    'dl_hw_19': '/6(3)/9',
+    'dl_hw_20': '/6/9',
+    'dl_hw_21': '/22',
+    'dl_hw_22': '/6(3)/22',
+    'dl_hw_23': '/6/22',
+    'dl_hw_24': '/6(3)',
+    'dl_hw_25': '/6',
+    'dl_hw_26': '/8',
+    'dl_hw_27': '/6(3)/8',
+    'dl_hw_28': '/6/8',
+    'dl_hw_29': '/24',
+    'dl_hw_30': '/6(3)/24',
+    'dl_hw_31': '/6/24',
+    'dl_hw_41': '/34',
+    'dl_hw_42': '/13',
+    'dl_hw_43': '/23',
+    'dl_hw_44': '/10',
+    'dl_hw_45': '/19',
+    'dl_hw_46': '/35',
+    'dl_hw_47': '/28',
+    'dl_hw_48': '/28',
+    'dl_hw_49': '/27',
+    'dl_hw_50': '/27',
+    'dl_hw_51': '/23',
+    'dl_hw_52': '/38',
+    'dl_hw_53': '/37',
+    'dl_hw_55': '/36',
+    'dl_hw_56': '/31',
+    'dl_hw_57': '/31',
+    'dl_hw_58': '/30',
+    'dl_hw_59': '/30',
+    'dl_hw_62': '/7',
+    'dl_hw_66': '/ФАЦ',
+    'dl_hw_67': '/Ш',
+    'dl_hw_68': '/47мм',
+    'dl_hw_69': '/Ш 47мм',
+    'dl_hw_70': '/П'
+  };
+
+  const DOORLINE_EDGE_CODES = {
+    'abs_white': '/6/32',
+    'abs_chrome': '/6',
+    'abs_black': '/6/8',
+    'abs_beige': '/6/40',
+    'alu_chrome_2': '',
+    'alu_chrome_3': '/6(3)',
+    'alu_chrome_4': '/6',
+    'alu_black_2': '/8',
+    'alu_black_3': '/6(3)/8',
+    'alu_black_4': '/6/8',
+    'alu_bronze_2': '/9',
+    'alu_bronze_3': '/6(3)/9',
+    'alu_bronze_4': '/6/9',
+    'alu_gold_2': '/22',
+    'alu_gold_3': '/6(3)/22',
+    'alu_gold_4': '/6/22',
+    'alu_champagne_2': '/24',
+    'alu_champagne_3': '/6(3)/24',
+    'alu_champagne_4': '/6/24'
+  };
+
+  function getDoorlineSeriesCode(colName) {
+    const low = String(colName || '').toLowerCase();
+    if (low.includes('400') || low.includes('авс')) return '/400';
+    if (low.includes('500') || low.includes('модерн')) return '/500';
+    return '';
+  }
+
+  function formatOpeningCode(w, h) {
+    const nw = Number(w) || 800;
+    const nh = Number(h) || 2000;
+    if (nh % 100 === 0 && nw % 100 === 0) {
+      return `${Math.round(nh / 100) + 1}-${Math.round(nw / 100) + 1}`;
+    }
+    return `${nh}×${nw}`;
+  }
+
+  function normalizeDoorPrefix(name, hasGlass) {
+    let s = String(name || '').trim();
+    if (/^(ДГ|ДО|ДУ)[\s-]/i.test(s)) {
+      return s.replace(/^(ДГ|ДО|ДУ)-+/i, '$1 ').replace(/\s+/g, ' ').trim();
+    }
+    const low = s.toLowerCase();
+    const isGlazed = Boolean(hasGlass) || /ст\.|стекл|зеркал|lacobel|matelac|триплекс|фацет|сатинат|витраж/.test(low);
+    return `${isGlazed ? 'ДО' : 'ДГ'} ${s}`.replace(/\s+/g, ' ').trim();
+  }
+
+  function getTagCoatingTypeLabel(selectedCoating) {
+    if (state.factory === 'doorline') {
+      const fn = String(state.doorlineFilmName || selectedCoating?.color || '').toLowerCase();
+      if (fn.includes('грунт')) return 'Грунт';
+      if (fn.includes('пэт')) return 'ПЭТ';
+      return 'ПВХ';
+    }
+    if (state.coatingType === 'grunt') return 'Грунт';
+    if (state.coatingType === 'enamel') return 'Эмаль';
+    const raw = `${selectedCoating?.series || ''} ${selectedCoating?.color || ''}`.toLowerCase();
+    if (raw.includes('emlayer') || raw.includes('емлеер') || raw.includes('эмлеер')) return 'EMLAYER';
+    if (raw.includes('coverflex') || raw.includes('коверфлекс')) return 'КОВЕРФЛЕКС';
+    if (raw.includes('soft') || raw.includes('софт') || raw.includes('тач') || raw.includes('touch')) return 'СОФТ ТАЧ';
+    return (selectedCoating?.series || 'ПВХ').toUpperCase();
+  }
+
+  function isReverseSupported(col, model) {
+    if (!col) return false;
+    const colName = String(col.name || '').toLowerCase();
+    if (state.factory === 'doorline') {
+      return colName.includes('скрыт');
+    }
+    const key = normKey(col.name || '');
+    const rule = SMART_THRESHOLD_RULES[key] || SMART_THRESHOLD_RULES[colName];
+    if (rule && rule.allowed) return true;
+    if (colName.includes('inferrable') || colName.includes('industrial')) return true;
+    const ts = col.thick_surcharges || {};
+    if ((Number(ts['58']) || 0) > 0) return true;
+    return false;
+  }
+
+  function ensureReverseButtonUi() {
+    const tSel = document.getElementById('thicknessSelect');
+    if (!tSel) return null;
+    let wrap = document.getElementById('reverseToggleWrap');
+    if (wrap) return wrap;
+
+    const sizeCard = tSel.closest('.card, section') || tSel.parentElement?.parentElement;
+    if (!sizeCard) return null;
+
+    wrap = document.createElement('div');
+    wrap.id = 'reverseToggleWrap';
+    wrap.className = 'reverse-toggle-wrap hidden';
+    wrap.innerHTML = `
+      <button type="button" id="btnReverseToggle" class="reverse-toggle-btn">
+        ⇄ РЕВЕРС (обратное открывание)
+      </button>
+      <div id="reverseToggleHint" class="reverse-hint hidden"></div>
+    `;
+
+    const sizeHint = document.getElementById('sizeRuleHint');
+    if (sizeHint && sizeHint.parentNode === sizeCard) {
+      sizeCard.insertBefore(wrap, sizeHint);
+    } else {
+      sizeCard.appendChild(wrap);
+    }
+
+    document.getElementById('btnReverseToggle')?.addEventListener('click', () => {
+      toggleReverseMode();
+    });
+    return wrap;
+  }
+
+  function syncReverseButtonUi() {
+    const wrap = ensureReverseButtonUi();
+    if (!wrap) return;
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const supported = isReverseSupported(col, model);
+
+    if (!supported) {
+      state.reverseMode = false;
+    state.doorlineSelectedHwIds = [];
+      wrap.classList.add('hidden');
+      return;
+    }
+
+    if (state.factory === 'doorline') {
+      const mTxt = ((model?.code || '') + ' ' + (model?.full_title || '')).toLowerCase();
+      state.reverseMode = mTxt.includes('от себя');
+    }
+
+    wrap.classList.remove('hidden');
+    const btn = document.getElementById('btnReverseToggle');
+    const hint = document.getElementById('reverseToggleHint');
+    if (btn) {
+      btn.classList.toggle('active', Boolean(state.reverseMode));
+      btn.textContent = state.reverseMode
+        ? '✓ РЕВЕРС включён (обратное открывание)'
+        : '⇄ РЕВЕРС (обратное открывание)';
+    }
+    if (hint) {
+      if (state.reverseMode) {
+        if (state.factory === 'doorline') {
+          hint.textContent = 'Выбрано открывание «ОТ СЕБЯ»: полотно 40 мм, алюминиевый короб и петли скрытого монтажа.';
+        } else {
+          const isHidden = (col?.name || '').toLowerCase().includes('inferrable') || (model?.code || '').toLowerCase() === 'in9';
+          hint.textContent = isHidden
+            ? 'Для реверса автоматически подобраны: толщина полотна 58 мм и скрытый короб.'
+            : 'Для реверса автоматически подобраны: толщина полотна 58 мм (с четвертью) и Компланарный короб Reverse.';
+        }
+        hint.classList.remove('hidden');
+      } else {
+        hint.textContent = '';
+        hint.classList.add('hidden');
+      }
+    }
+  }
+
+  function toggleReverseMode() {
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    if (!isReverseSupported(col, model)) return;
+
+    if (state.factory === 'doorline') {
+      const wantReverse = !state.reverseMode;
+      const curCode = (model?.code || '').toLowerCase();
+      let colorKey = 'хром';
+      if (curCode.includes('черн') || curCode.includes('чёрн')) colorKey = 'черн';
+      else if (curCode.includes('золот')) colorKey = 'золот';
+
+      const targetDir = wantReverse ? 'от себя' : 'на себя';
+      const targetModel = (col.models || []).find(m => {
+        const mc = (m.code || '').toLowerCase();
+        return mc.includes(colorKey) && mc.includes(targetDir);
+      });
+      if (targetModel) {
+        state.reverseMode = wantReverse;
+        selectCollection(state.collectionIdx, targetModel.id);
+        return;
+      }
+    }
+
+    state.reverseMode = !state.reverseMode;
+    const tSel = document.getElementById('thicknessSelect');
+    if (state.factory === 'weststyle' && tSel) {
+      if (state.reverseMode) {
+        if (Array.from(tSel.options).some(o => o.value === '58')) tSel.value = '58';
+        else if (Array.from(tSel.options).some(o => o.value === '42')) tSel.value = '42';
+      } else {
+        if (tSel.value === '58' || tSel.value === '58_nb') tSel.value = 'base';
+      }
+    }
+
+    syncReverseButtonUi();
+    refreshPogonazhSelects();
+    syncThicknessForFactoryAndBox(true);
+    syncEdgeFieldVisibility(col);
+    recalculate();
+  }
+
+  let DEFAULT_WESTSTYLE_THICK_HTML = null;
+
+  function syncThicknessForFactoryAndBox(resetToDefault = false) {
+    const tSel = document.getElementById('thicknessSelect');
+    if (!tSel) return;
+    if (DEFAULT_WESTSTYLE_THICK_HTML === null) {
+      DEFAULT_WESTSTYLE_THICK_HTML = tSel.innerHTML;
+    }
+
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const boxText = (document.getElementById('boxSelect')?.selectedOptions?.[0]?.textContent || '').toLowerCase();
+    const isCoplanar = boxText.includes('компланар');
+    const isReverse = boxText.includes('реверс') || boxText.includes('обратн');
+    const prevVal = tSel.value;
+
+    if (state.factory === 'doorline') {
+      const baseThick = col?.default_thickness || 38;
+      tSel.innerHTML = `
+        <option value="base">По умолчанию (${baseThick} мм — база)</option>
+        <option value="dl_47">47 мм (увеличение толщины полотна до 47 мм, +4 750 ₽)</option>
+      `;
+      if (!resetToDefault && prevVal === 'dl_47') tSel.value = 'dl_47';
+      else tSel.value = 'base';
+      return;
+    }
+
+    const colLow = (col?.name || '').toLowerCase();
+    const mCodeLow = (model?.code || '').toLowerCase();
+    const isHiddenOrInd = colLow === 'industrial' || colLow.includes('inferrable') || mCodeLow === 'in9' || mCodeLow.startsWith('ifl');
+    const baseThick = Number(col?.default_thickness) || (isHiddenOrInd ? 42 : 38);
+    const ts = col?.thick_surcharges || {};
+    const stdThicks = Array.isArray(col?.std_sizes?.thicknesses) ? col.std_sizes.thicknesses.map(Number) : [];
+
+    const allow42 = (baseThick !== 42) && ((Number(ts['42']) > 0) || stdThicks.includes(42) || isReverseSupported(col, model));
+    const allow58 = (Number(ts['58']) > 0) || isReverseSupported(col, model);
+    const allow58Nb = (Number(ts['58_nb']) > 0) || allow58;
+
+    const opts = [
+      `<option value="base">По умолчанию (${baseThick} мм — база)</option>`
+    ];
+    if (allow42) {
+      const add42 = Number(ts['42']) || 3675;
+      opts.push(`<option value="42">42 мм (+${fmtRub(add42)})</option>`);
+    }
+    if (allow58) {
+      const add58 = Number(ts['58']) || 6750;
+      opts.push(`<option value="58">58 мм (+${fmtRub(add58)})</option>`);
+    }
+    if (allow58Nb) {
+      const add58Nb = Number(ts['58_nb']) || 7875;
+      opts.push(`<option value="58_nb">58 мм + Noise Block (+${fmtRub(add58Nb)})</option>`);
+    }
+    tSel.innerHTML = opts.join('');
+
+    const hasOpt = (v) => Array.from(tSel.options).some(o => o.value === v);
+
+    if (state.reverseMode || isReverse) {
+      if (!resetToDefault && (prevVal === '58' || prevVal === '58_nb') && hasOpt(prevVal)) {
+        tSel.value = prevVal;
+      } else if (hasOpt('58')) {
+        tSel.value = '58';
+      } else if (hasOpt('42')) {
+        tSel.value = '42';
+      } else {
+        tSel.value = 'base';
+      }
+      return;
+    }
+
+    if (resetToDefault) {
+      tSel.value = 'base';
+      return;
+    }
+
+    if (isCoplanar && baseThick < 42 && hasOpt('42')) {
+      if (prevVal === 'base' || !hasOpt(prevVal)) tSel.value = '42';
+      else tSel.value = prevVal;
+    } else if (!isCoplanar && (prevVal === '42' || prevVal === '58' || prevVal === '58_nb')) {
+      tSel.value = 'base';
+    } else if (hasOpt(prevVal)) {
+      tSel.value = prevVal;
+    } else {
+      tSel.value = 'base';
+    }
+  }
+
+  function renderAndOpenPrintTags() {
+    ensurePrintTagModalAndStyles();
+    const q = window.__LAST_TAG_DATA;
+    if (!q) return;
+
+    const container = document.getElementById('priceTagCardsContainer');
+    if (!container) return;
+
+    const count = Math.max(1, Number(q.setsQty) || 1);
+    const singleCardHtml = `
+      <div class="price-tag-card">
+        <div class="pt-logo-slot">${q.factory === 'doorline' ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 18" style="height:24px;width:auto;display:block;" fill="none" aria-label="Дверная Линия"><g clip-path="url(#clip0_797_117)"><path fill-rule="evenodd" clip-rule="evenodd" d="M0.00585938 17.9118H1.6831V15.7959H11.9054V17.9118H13.5827V14.1208H11.9054V3.29437H3.36034L2.21276 13.2392C2.14214 13.7682 1.87731 14.0503 1.40062 14.1208H0.00585938V17.9118ZM10.2282 14.1208H3.69577C3.74874 13.9445 3.78405 13.7505 3.8017 13.5389L4.77274 4.8813H10.2282V14.1208ZM15.5307 3.3649V15.7959H22.222C25.0468 15.7959 25.9296 14.3324 25.9296 13.0276C25.9296 12.2165 25.5941 11.3525 24.6761 10.8059C25.6118 9.95951 25.9296 8.76049 25.9296 7.61437C25.9296 5.58661 24.9409 3.3649 21.3039 3.3649H15.5307ZM21.4275 10.2769H17.2079V4.95183H21.4275C23.6874 4.95183 24.2524 6.32718 24.2524 7.61437C24.2524 8.90155 23.6874 10.2769 21.4275 10.2769ZM22.3632 14.1208H17.2079V11.8638H22.3632C23.5815 11.8638 24.2524 12.2341 24.2524 13.0276C24.2524 13.8211 23.5815 14.1208 22.3632 14.1208ZM38.3858 3.3649H28.3927V15.7959H38.4564V14.209H30.07V11.758H38.1916V10.1711H30.07V4.95183H38.3858V3.3649ZM40.9274 15.7959H42.6046V12.7102H46.065C50.0727 12.7102 51.238 10.2593 51.238 8.03755C51.238 5.81583 50.0727 3.3649 46.065 3.3649H40.9274V15.7959ZM42.6046 4.95183H46.2063C48.6956 4.95183 49.5254 6.75036 49.4725 8.03755C49.4195 9.32473 48.6956 11.1233 46.2063 11.1233H42.6046V4.95183ZM61.4857 12.7102V15.7959H63.163V3.3649H61.4857V11.1233H54.7767V3.3649H53.0995V15.7959H54.7767V12.7102H61.4857ZM69.8451 3.3649L64.7604 15.7959H66.5259L66.6002 15.6122H66.5752L70.8051 4.95918L70.8753 5.12879L70.9044 5.05763L73.7469 12.0225H73.7314L74.3824 13.5935V13.5918L74.4314 13.7118L75.2189 15.6122H75.2078L75.2829 15.7959H77.0484L71.9637 3.3649H69.8451ZM78.0161 15.7959H80.0818L82.8536 12.6926C83.0655 12.7102 83.2773 12.7102 83.5069 12.7102H86.9673V15.7959H88.6445V3.3649H83.5069C79.4991 3.3649 78.3339 5.81583 78.3339 8.03755C78.3339 9.73028 79.0048 11.5641 81.1058 12.3399L78.0161 15.7959ZM83.3656 4.95183H86.9673V11.1233H83.3656C80.8762 11.1233 80.1524 9.32473 80.0994 8.03755C80.0464 6.75036 80.8762 4.95183 83.3656 4.95183ZM94.9886 15.7959H96.5599C97.5839 15.7959 98.555 15.1259 98.7139 13.6095L99.6849 4.95183H105.14V15.7959H106.818V3.3649H98.2725L97.1249 13.2039C97.0366 13.8211 96.7012 14.1032 96.0656 14.1032H94.9886V15.7959ZM118.533 15.7959H120.21V3.3649H117.738L111.064 13.9798L111.135 3.3649H109.458V15.7959H111.929L118.603 5.18106L118.533 15.7959ZM131.589 12.7102V15.7959H133.266V3.3649H131.589V11.1233H124.88V3.3649H123.203V15.7959H124.88V12.7102H131.589ZM144.998 15.7959H146.675V3.3649H144.204L137.53 13.9798L137.6 3.3649H135.923V15.7959H138.395L145.069 5.18106L144.998 15.7959ZM149.051 15.7959H151.116L153.888 12.6926C154.1 12.7102 154.312 12.7102 154.541 12.7102H158.002V15.7959H159.679V3.3649H154.541C150.534 3.3649 149.368 5.81583 149.368 8.03755C149.368 9.73028 150.039 11.5641 152.14 12.3399L149.051 15.7959ZM154.4 4.95183H158.002V11.1233H154.4C151.911 11.1233 151.187 9.32473 151.134 8.03755C151.081 6.75036 151.911 4.95183 154.4 4.95183Z" fill="#111111"></path><path d="M66.2069 0.551025H75.4023" stroke="#111111" stroke-width="3"></path></g><defs><clipPath id="clip0_797_117"><rect width="160" height="18" fill="white"></rect></clipPath></defs></svg>` : ''}</div>
+        <div class="pt-body">
+          <div class="pt-row">
+            <span class="pt-lbl">Модель:</span>
+            <span class="pt-val pt-model-val">${q.modelName}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Цвет:</span>
+            <span class="pt-val pt-sub-val">${q.colorName}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Покрытие:</span>
+            <span class="pt-val pt-sub-val">${q.coatingDesc}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Цена дверного<br/>полотна:</span>
+            <span class="pt-val"><span class="pt-leaf-price">${q.leafPriceStr}</span></span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Коробка:</span>
+            <span class="pt-val pt-sub-val">${q.boxPriceStr}</span>
+          </div>
+          <div class="pt-row">
+            <span class="pt-lbl">Наличник:</span>
+            <span class="pt-val pt-sub-val">${q.casingPriceStr}</span>
+          </div>
+          <div class="pt-row" style="margin-top:1mm;">
+            <span class="pt-lbl">стоимость<br/>комплекта*:<br/>без фурнитуры</span>
+            <span class="pt-val"><span class="pt-total-price">${q.setPriceStr}</span></span>
+          </div>
+        </div>
+        <div class="pt-country">Страна производитель: Россия</div>
+      </div>
+    `;
+
+    container.innerHTML = Array.from({ length: count }, () => singleCardHtml).join('');
+    document.getElementById('printTagModal')?.classList.add('open');
+  }
+
+  function ensureLightboxModal() {
+    if (document.getElementById('lightboxModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'lightboxModal';
+    modal.className = 'lightbox-backdrop hidden';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:999;';
+    modal.innerHTML = `
+      <button type="button" id="btnCloseLightbox" aria-label="Закрыть" style="position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(22,27,34,0.9);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
+      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="max-width:95vw;max-height:84vh;object-fit:contain;border-radius:10px;background:#ffffff;padding:8px;box-shadow:0 12px 40px rgba(0,0,0,0.65);" />
+      <div id="lightboxCaption" style="margin-top:10px;color:#e6edf3;font-size:14px;font-weight:600;text-align:center;"></div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeFn = () => {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    };
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || e.target.id === 'btnCloseLightbox') closeFn();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeFn();
+    });
+  }
+
+  function openLightbox() {
+    const imgEl = document.getElementById('modelImg');
+    if (!imgEl || !imgEl.getAttribute('src') || imgEl.style.display === 'none') return;
+    ensureLightboxModal();
+    const modal = document.getElementById('lightboxModal');
+    const lbImg = document.getElementById('lightboxImg');
+    const lbCap = document.getElementById('lightboxCaption');
+    if (lbImg) {
+      lbImg.src = imgEl.getAttribute('src');
+      lbImg.style.filter = 'none';
+    }
+    if (lbCap) lbCap.textContent = document.getElementById('modelTitle')?.textContent || '';
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+  }
+
+  function ensureGruntCatalogEntries() {
+    if (!DB) return;
+    DB.coatings = DB.coatings || [];
+    if (!DB.coatings.some(c => c.price_key === 'grunt' || normKey(c.color).includes('грунт'))) {
+      DB.coatings.push({
+        id: 'c_grunt_auto',
+        type: 'Грунт',
+        price_key: 'grunt',
+        series: 'Под покраску / эмаль',
+        color: 'Грунт под эмаль',
+        rules: {}
+      });
+    }
+
+    (DB.collections || []).forEach(col => {
+      (col.models || []).forEach(m => {
+        const codeNorm = normKey(m.code);
+        const isIn9 = codeNorm === 'in9' || codeNorm === 'iflin9' || codeNorm === 'iflin9nb';
+        (m.variants || []).forEach(v => {
+          v.prices = v.prices || {};
+          if (typeof v.prices.grunt !== 'number') {
+            if (isIn9) v.prices.grunt = 8945;
+            else if (typeof v.prices.enamel === 'number') v.prices.grunt = Math.round(v.prices.enamel * 0.85);
+            else if (typeof v.prices.type3 === 'number') v.prices.grunt = Math.round(v.prices.type3 * 0.9);
+          }
+        });
+      });
+    });
+  }
+
+  function getAvailableFramugaItems(col, model) {
+    const cName = col?.name || '';
+    const cKey = cName.toLowerCase();
+    const mCode = model?.code || '';
+    const boxName = (document.getElementById('boxSelect')?.selectedOptions?.[0]?.textContent || '').toLowerCase();
+    const isCoplanarBox = boxName.includes('компланарн');
+
+    const list = [
+      {
+        id: 'ff_smooth_std',
+        kind: 'standard',
+        name: 'Фальш-фрамуга Гладкая (универсальная, до 750×900 мм)',
+        prices: { type1: 4120, type2: 4620, type3: 5290, enamel: 6250, grunt: 4120 }
+      },
+      {
+        id: 'ff_smooth_m2',
+        kind: 'standard_m2',
+        name: 'Фальш-фрамуга Гладкая нестандарт (за м²)',
+        prices: { type1: 6800, type2: 7550, type3: 8600, enamel: 10200, grunt: 6800 }
+      }
+    ];
+
+    if (FRAMUGA_PATTERN_COLLECTIONS.has(cKey) && mCode) {
+      list.push({
+        id: 'ff_model_pattern',
+        kind: 'model_pattern',
+        name: `Фальш-фрамуга в дизайне модели ${mCode} (с продолжением рисунка/молдинга)`,
+        prices: { type1: 5290, type2: 5890, type3: 6750, enamel: 7990, grunt: 5290 }
+      });
+    }
+
+    if (isCoplanarBox) {
+      list.push({
+        id: 'ff_coplanar',
+        kind: 'coplanar',
+        name: 'Компланарная фальш-фрамуга (только под компланарный короб)',
+        prices: { type1: 5050, type2: 5620, type3: 6420, enamel: 7590, grunt: 5050 }
+      });
+    }
+
+    return list;
+  }
+
+  function checkFramugaCoatingAvailability(framugaItem) {
+    if (!framugaItem || state.coatingType === 'grunt') return { allowed: true, reason: '' };
+    const coatingObj = (DB?.coatings || []).find(c => c.id === state.coatingId);
+    if (!coatingObj || !coatingObj.rules) return { allowed: true, reason: '' };
+    const ruleKey = framugaItem.kind === 'coplanar' ? 'Компланарная Фальш Фрамуга' : 'Фальш Фрамуга';
+    const rule = coatingObj.rules[ruleKey];
+    if (rule && rule.available === false) {
+      return { allowed: false, reason: `Покрытие «${coatingObj.color}» не применяется для «${ruleKey}»` };
+    }
+    return { allowed: true, reason: '' };
+  }
+
+  function resolveFramugaUnitPrice(item) {
+    if (!item) return 0;
+    const pr = item.prices || {};
+    let base = 0;
+    if (state.coatingType === 'grunt') base = pr.grunt ?? pr.enamel ?? pr.type3 ?? pr.type2 ?? pr.type1 ?? 0;
+    else if (state.coatingType === 'enamel') base = pr.enamel ?? pr.type3 ?? pr.type2 ?? pr.type1 ?? 0;
+    else if (state.coatingType === 'type1') base = pr.type1 ?? pr.type2 ?? pr.type3 ?? pr.enamel ?? 0;
+    else if (state.coatingType === 'type2') base = pr.type2 ?? pr.type1 ?? pr.type3 ?? pr.enamel ?? 0;
+    else if (state.coatingType === 'type3') base = pr.type3 ?? pr.type2 ?? pr.type1 ?? pr.enamel ?? 0;
+    else base = pr.type1 ?? 0;
+
+    if (item.kind === 'standard_m2') {
+      const w = (Number(document.getElementById('widthInput')?.value) || 800) / 1000;
+      const fh = (Number(document.getElementById('framugaHeightInput')?.value) || 400) / 1000;
+      return Math.round(base * Math.max(0.25, w * fh));
+    }
+    return base;
+  }
+
+  function populateFramugaSelect() {
+    const sel = document.getElementById('framugaSelect');
+    if (!sel) return;
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const items = getAvailableFramugaItems(col, model);
+    const prev = sel.value || state.framugaId;
+    sel.innerHTML = '';
+    items.forEach(fm => {
+      const opt = document.createElement('option');
+      opt.value = fm.id;
+      opt.textContent = fm.name;
+      sel.appendChild(opt);
+    });
+    if (prev && items.some(x => x.id === prev)) sel.value = prev;
+    else if (items[0]) sel.value = items[0].id;
+    state.framugaId = sel.value;
+  }
+
+  function applyCustomBranding() {
+    const titleText = 'Калькулятор заказных позиций по прайсам WestStyle и DoorLine';
+    document.title = titleText;
+    const brandTitle = document.getElementById('brandTitle') || document.querySelector('.brand-title');
+    if (brandTitle) brandTitle.textContent = titleText;
+  }
+
+  function ensureFactorySwitcher() {
+    ensurePreviewStyles();
+    applyCustomBranding();
+    if (document.getElementById('factorySwitcher')) return;
+
+    const sw = document.createElement('div');
+    sw.id = 'factorySwitcher';
+    sw.className = 'factory-switcher';
+    sw.innerHTML = `
+      <button type="button" class="factory-btn active" data-factory="weststyle">WestStyle</button>
+      <button type="button" class="factory-btn" data-factory="doorline">Дверь Line</button>
+    `;
+
+    const searchWrap = document.querySelector('.search-wrap');
+    const colBar = document.getElementById('collectionsBar');
+    if (searchWrap && searchWrap.parentNode) {
+      searchWrap.parentNode.insertBefore(sw, searchWrap);
+    } else if (colBar && colBar.parentNode) {
+      colBar.parentNode.insertBefore(sw, colBar);
+    }
+
+    sw.querySelectorAll('.factory-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchFactory(btn.dataset.factory);
+      });
+    });
+  }
+
+  function syncFactorySpecificOptions() {
+    const isDoorLine = state.factory === 'doorline';
+
+    const stBox = document.getElementById('smartThresholdBox');
+    if (stBox) stBox.classList.toggle('hidden', isDoorLine);
+    const stChk = document.getElementById('smartThresholdChk');
+    if (isDoorLine && stChk && stChk.checked) {
+      stChk.checked = false;
+      state.smartThreshold = false;
+    }
+
+    const fBox = document.getElementById('framugaBox');
+    if (fBox) fBox.classList.toggle('hidden', isDoorLine);
+    const fChk = document.getElementById('framugaChk');
+    if (isDoorLine && fChk && fChk.checked) {
+      fChk.checked = false;
+    }
+
+    const kpChk = document.getElementById('kp58Chk');
+    const kpWrap = kpChk?.closest('label, .check-row, .field-row');
+    if (kpWrap) kpWrap.classList.toggle('hidden', isDoorLine);
+    if (isDoorLine && kpChk && kpChk.checked) kpChk.checked = false;
+
+    const mChk = document.getElementById('moldingChk');
+    const mWrap = mChk?.closest('label, .check-row, .field-row');
+    if (mWrap) mWrap.classList.toggle('hidden', isDoorLine);
+    if (isDoorLine && mChk && mChk.checked) mChk.checked = false;
+
+    if (kpWrap && mWrap && kpWrap.parentElement && kpWrap.parentElement === mWrap.parentElement) {
+      const parent = kpWrap.parentElement;
+      if (parent.children.length === 2) {
+        parent.classList.toggle('hidden', isDoorLine);
+      }
+    }
+  }
+
+  function switchFactory(factoryKey) {
+    const targetDb = DATABASES[factoryKey];
+    if (!targetDb) return;
+    state.factory = factoryKey;
+    DB = targetDb;
+    ensureGruntCatalogEntries();
+
+    document.querySelectorAll('#factorySwitcher .factory-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.factory === factoryKey);
+    });
+
+    const metaEl = document.getElementById('priceMeta');
+    if (metaEl) {
+      metaEl.textContent = DB.meta?.price_title || (factoryKey === 'doorline' ? 'Прайс Дверная Линия / DoorLine (с 01.11.2026)' : 'Прайс WestStyle');
+    }
+
+    state.collectionIdx = 0;
+    state.modelId = null;
+    state.variantIdx = 0;
+    state.coatingId = null;
+    state.reverseMode = false;
+
+    if (factoryKey === 'weststyle') {
+      const indIdx = DB.collections.findIndex(c => c.name.toLowerCase() === 'industrial');
+      if (indIdx >= 0) {
+        state.collectionIdx = indIdx;
+        const in40 = DB.collections[indIdx].models.find(m => m.code.toUpperCase() === 'IN40');
+        if (in40) state.modelId = in40.id;
+      }
+    }
+
+    const typeTabsEl = document.getElementById('typeTabs');
+    if (typeTabsEl) {
+      typeTabsEl.classList.toggle('hidden', factoryKey === 'doorline');
+    }
+
+    populatePogonazhAndHardware();
+    renderCollectionsBar();
+    if (factoryKey === 'weststyle') {
+      setCoatingType('type1');
+    }
+    selectCollection(state.collectionIdx, state.modelId);
+    updateBoxQtyVisibility();
+    syncFactorySpecificOptions();
+    syncSmartThresholdState();
+    recalculate();
+  }
+
+  function ensureControlsAndContainers() {
+    ensureFactorySwitcher();
+    ensureLightboxModal();
+    ensurePrintTagModalAndStyles();
+
+    const typeTabs = document.getElementById('typeTabs');
+    if (typeTabs && !typeTabs.querySelector('[data-type="grunt"]')) {
+      const btnGrunt = document.createElement('button');
+      btnGrunt.type = 'button';
+      btnGrunt.className = 'type-tab';
+      btnGrunt.dataset.type = 'grunt';
+      btnGrunt.textContent = 'Грунт';
+      typeTabs.appendChild(btnGrunt);
+    }
+
+    if (!document.getElementById('searchResults')) {
+      const searchWrap = document.querySelector('.search-wrap');
+      if (searchWrap && searchWrap.parentNode) {
+        const resBox = document.createElement('div');
+        resBox.id = 'searchResults';
+        resBox.className = 'search-results hidden';
+        searchWrap.parentNode.insertBefore(resBox, searchWrap.nextSibling);
+      }
+    }
+
+    if (!document.getElementById('sizeLimitWarning')) {
+      const sizeHint = document.getElementById('sizeRuleHint');
+      const warn = document.createElement('div');
+      warn.id = 'sizeLimitWarning';
+      warn.className = 'restriction-note warn hidden';
+      warn.style.marginTop = '8px';
+      if (sizeHint && sizeHint.parentNode) sizeHint.parentNode.insertBefore(warn, sizeHint);
+    }
+
+    if (!document.getElementById('openingSizeHint')) {
+      const sizeHint = document.getElementById('sizeRuleHint');
+      const openBox = document.createElement('div');
+      openBox.id = 'openingSizeHint';
+      openBox.className = 'opening-hint-box';
+      if (sizeHint && sizeHint.parentNode) {
+        sizeHint.parentNode.insertBefore(openBox, sizeHint.nextSibling);
+      }
+    }
+
+    const calcModeCard = document.getElementById('calcModeCard');
+    if (calcModeCard) {
+      if (!document.getElementById('pogonazhWarning')) {
+        const pogPanel = document.getElementById('pogonazhPanel');
+        const warn = document.createElement('div');
+        warn.id = 'pogonazhWarning';
+        warn.className = 'restriction-note warn hidden';
+        warn.style.marginBottom = '10px';
+        if (pogPanel) pogPanel.appendChild(warn);
+        else calcModeCard.appendChild(warn);
+      }
+
+      if (!document.getElementById('smartThresholdBox')) {
+        const stBox = document.createElement('div');
+        stBox.id = 'smartThresholdBox';
+        stBox.className = 'sub-box';
+        stBox.style.marginTop = '10px';
+        stBox.innerHTML = `
+          <label class="check-row" style="margin-bottom:6px;">
+            <input type="checkbox" id="smartThresholdChk" />
+            <span><strong>Умный порог</strong> (по прайсу «Умный порог РОЗ», 2 550 ₽)</span>
+          </label>
+          <div id="smartThresholdOptions" class="hidden">
+            <div class="field-row" style="margin-bottom:6px;">
+              <label class="field-label">Модель умного порога по ширине полотна</label>
+              <select id="smartThresholdModelSelect" class="select-control"></select>
+            </div>
+            <label class="check-row" style="margin-bottom:4px;">
+              <input type="checkbox" id="smartCutOnlyChk" />
+              <span>Только врезка под умный порог без механизма (+245 ₽)</span>
+            </label>
+          </div>
+          <div id="smartThresholdNote" class="hint-line"></div>
+        `;
+        calcModeCard.appendChild(stBox);
+      }
+
+      if (!document.getElementById('hardwareSelect')) {
+        const wrap = document.createElement('div');
+        wrap.className = 'field-row';
+        wrap.id = 'hardwareFieldWrap';
+        wrap.style.marginTop = '10px';
+        wrap.innerHTML = `
+          <label class="field-label">Врезка и фурнитура</label>
+          <select id="hardwareSelect" class="select-control"></select>
+        `;
+        calcModeCard.appendChild(wrap);
+      }
+
+      if (!document.getElementById('doorlineMultiHwWrap')) {
+        const dlWrap = document.createElement('div');
+        dlWrap.id = 'doorlineMultiHwWrap';
+        dlWrap.className = 'dl-multi-hw-wrap hidden';
+        dlWrap.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <label class="field-label" style="margin:0;">Доп. опции и фурнитура (можно выбрать несколько)</label>
+            <button type="button" id="btnClearDlHw" style="background:transparent;border:1px solid #30363d;border-radius:6px;color:#94a3b8;font-size:11px;padding:3px 8px;cursor:pointer;">Сбросить</button>
+          </div>
+          <div id="doorlineMultiHwGroups"></div>
+        `;
+        const hwWrap = document.getElementById('hardwareFieldWrap');
+        if (hwWrap && hwWrap.parentNode) hwWrap.parentNode.insertBefore(dlWrap, hwWrap.nextSibling);
+        else calcModeCard.appendChild(dlWrap);
+
+        document.getElementById('btnClearDlHw')?.addEventListener('click', () => {
+          state.doorlineSelectedHwIds = [];
+          renderDoorlineMultiHardware();
+          recalculate();
+        });
+      }
+
+      if (!document.getElementById('framugaBox')) {
+        const fBox = document.createElement('div');
+        fBox.id = 'framugaBox';
+        fBox.className = 'sub-box';
+        fBox.style.marginTop = '10px';
+        fBox.innerHTML = `
+          <label class="check-row" style="margin-bottom:6px;">
+            <input type="checkbox" id="framugaChk" />
+            <span><strong>Фальш-фрамуга / фрамуга</strong> (добавить в расчёт)</span>
+          </label>
+          <div id="framugaOptions" class="hidden">
+            <div class="field-row" style="margin-bottom:6px;">
+              <label class="field-label">Вариант исполнения фрамуги</label>
+              <select id="framugaSelect" class="select-control"></select>
+            </div>
+            <div class="grid-2">
+              <div class="field-row" id="framugaHeightWrap" class="hidden" style="margin-bottom:6px;">
+                <label class="field-label">Высота фрамуги, мм</label>
+                <input type="number" id="framugaHeightInput" class="input-control" step="10" min="200" max="1200" value="400" />
+              </div>
+              <div class="field-row" style="margin-bottom:6px;">
+                <label class="field-label">Кол-во, шт.</label>
+                <input type="number" id="framugaQty" class="input-control" step="1" min="1" max="20" value="1" />
+              </div>
+            </div>
+            <div id="framugaWarning" class="restriction-note warn hidden" style="margin-top:4px;"></div>
+          </div>
+        `;
+        calcModeCard.appendChild(fBox);
+        populateFramugaSelect();
+      }
+    }
+
+    const summaryCard = document.getElementById('summaryCard') || document.querySelector('.summary-card');
+    if (summaryCard) {
+      const oldBreakdown = document.getElementById('breakdownList');
+      if (oldBreakdown && !document.getElementById('retailBreakdownList')) oldBreakdown.id = 'retailBreakdownList';
+
+      const oldFactoryBox = document.getElementById('factoryPriceBox');
+      if (oldFactoryBox) oldFactoryBox.remove();
+
+      if (!document.getElementById('factorySection')) {
+        const fSec = document.createElement('div');
+        fSec.id = 'factorySection';
+        fSec.className = 'factory-box hidden';
+        fSec.style.marginBottom = '12px';
+        fSec.innerHTML = `
+          <div class="factory-title">Цены завода (без наценки)</div>
+          <div class="breakdown-list" id="factoryBreakdownList" style="margin-top:6px;margin-bottom:6px;"></div>
+          <div class="breakdown-row" style="font-weight:700;">
+            <span>Итого с завода (за 1 позицию):</span>
+            <span id="factoryUnitTotal">0 ₽</span>
+          </div>
+        `;
+        const rList = document.getElementById('retailBreakdownList');
+        if (rList && rList.parentNode) rList.parentNode.insertBefore(fSec, rList);
+        else summaryCard.appendChild(fSec);
+      }
+
+      if (!document.getElementById('btnPrintPriceTag')) {
+        const btnCopy = document.getElementById('btnCopyQuote');
+        const btnPrint = document.createElement('button');
+        btnPrint.type = 'button';
+        btnPrint.id = 'btnPrintPriceTag';
+        btnPrint.className = 'btn-primary';
+        btnPrint.style.marginTop = '8px';
+        btnPrint.style.background = '#1f2630';
+        btnPrint.style.border = '1px solid #30363d';
+        btnPrint.textContent = 'Печать ценника';
+        if (btnCopy && btnCopy.parentNode) btnCopy.parentNode.insertBefore(btnPrint, btnCopy.nextSibling);
+        else summaryCard.appendChild(btnPrint);
+      }
+    }
+  }
+
+  function populateSmartThresholdSelect() {
+    const sel = document.getElementById('smartThresholdModelSelect');
+    if (!sel) return;
+    sel.innerHTML = '';
+    SMART_THRESHOLD_MODELS.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${m.name} — ${fmtRub(m.price)}`;
+      sel.appendChild(opt);
+    });
+    sel.value = state.smartModelId || 'seal_800';
+  }
+
+  function getSmartThresholdApplicability(col, model) {
+    const cName = col?.name || '';
+    const rule = SMART_THRESHOLD_RULES[normKey(cName)] || SMART_THRESHOLD_RULES[cName.toLowerCase()];
+    if (!rule) return { allowed: true, reason: 'Применимость уточняется по прайсу' };
+    if (!rule.allowed) return { allowed: false, reason: `Умный порог не устанавливается на коллекцию ${cName}` };
+    if (rule.note) {
+      const excList = rule.note.toLowerCase().replace(/^кроме\s*/i, '');
+      const codeNorm = (model?.code || '').toLowerCase().replace(/\s+/g, '');
+      const codeSpace = (model?.code || '').toLowerCase();
+      const tokens = excList.split(/[,;\/]+/).map(t => t.replace(/\s+/g, '').trim()).filter(Boolean);
+      if (tokens.includes(codeNorm) || (codeSpace.length > 2 && excList.includes(codeSpace))) {
+        return { allowed: false, reason: `Умный порог недоступен для модели ${model.code} (${rule.note})` };
+      }
+      return { allowed: true, reason: `Доступно для ${cName} (${rule.note})` };
+    }
+    return { allowed: true, reason: `Умный порог доступен для коллекции ${cName}` };
+  }
+
+  function syncSmartThresholdState() {
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const chk = document.getElementById('smartThresholdChk');
+    const opts = document.getElementById('smartThresholdOptions');
+    const noteEl = document.getElementById('smartThresholdNote');
+    if (!chk || !noteEl) return;
+
+    const appInfo = getSmartThresholdApplicability(col, model);
+    chk.disabled = !appInfo.allowed;
+    if (!appInfo.allowed && chk.checked) {
+      chk.checked = false;
+      state.smartThreshold = false;
+    }
+    if (opts) opts.classList.toggle('hidden', !chk.checked || !appInfo.allowed);
+    noteEl.textContent = appInfo.reason;
+    noteEl.style.color = appInfo.allowed ? '' : '#fbbf24';
+  }
+
+  function highlightActiveTab(btn, active) {
+    if (!btn) return;
+    btn.classList.toggle('active', active);
+    btn.style.background = active ? '#3b82f6' : '';
+    btn.style.color = active ? '#ffffff' : '';
+    btn.style.borderColor = active ? '#3b82f6' : '';
+  }
+
+  function setCoatingType(newType) {
+    if (!newType) return;
+    state.coatingType = newType;
+    document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(b => {
+      highlightActiveTab(b, b.dataset.type === newType);
+    });
+    renderColorsForType();
+    updateDoorPreviewImage();
+    recalculate();
+  }
+
+  function setCalcMode(newMode) {
+    state.calcMode = newMode === 'set' ? 'set' : 'leaf';
+    const isSet = state.calcMode === 'set';
+    highlightActiveTab(document.getElementById('btnModeLeaf'), !isSet);
+    highlightActiveTab(document.getElementById('btnModeSet'), isSet);
+    const pogPanel = document.getElementById('pogonazhPanel');
+    if (pogPanel) pogPanel.classList.toggle('hidden', !isSet);
+    updateBoxQtyVisibility();
+    recalculate();
+  }
+
+  function normalizePogonazhCatalog() {
+    if (!DB || !Array.isArray(DB.pogonazh)) return;
+    const hasStd70 = DB.pogonazh.some(p => /наличник.*70\*2150/i.test(p.name) && /телескоп/i.test(p.name));
+    if (state.factory === 'weststyle' && !hasStd70) {
+      DB.pogonazh.unshift({
+        id: 'pog_std_tel_70_2150',
+        category: 'casing',
+        name: 'Наличник телескопический 10*70*2150 мм (стандарт)',
+        prices: { type1: 360, type2: 475, type3: 570, enamel: 980, enamel_alt: 1080, enamel_ton: 930 }
+      });
+    }
+    if (state.factory === 'weststyle') {
+      // Exact RE pogonazh prices from WestStyle price list (per 1 stick; boxQty defaults to 2.5)
+      if (!DB.pogonazh.some(p => p.id === 'box_re70_2070')) {
+        DB.pogonazh.push(
+          {
+            id: 'box_re70_2070',
+            category: 'box',
+            name: 'Коробка мдф телескоп RE (70*31*2070 мм)',
+            prices: { type1: 540, type2: 648, type3: 810, enamel: null, grunt: 540 }
+          },
+          {
+            id: 'box_re100_2070',
+            category: 'box',
+            name: 'Коробка мдф телескоп RE (100*31*2070 мм)',
+            prices: { type1: 721, type2: 865, type3: 1082, enamel: null, grunt: 721 }
+          },
+          {
+            id: 'cas_re70_2150',
+            category: 'casing',
+            name: 'Наличник мдф телескоп RE (70*8*25*2150 мм)',
+            prices: { type1: 282, type2: 338, type3: 423, enamel: null, grunt: 282 }
+          },
+          {
+            id: 'cas_re100_2150',
+            category: 'casing',
+            name: 'Наличник мдф телескоп RE (100*8*25*2150 мм)',
+            prices: { type1: 673, type2: 808, type3: 1009, enamel: null, grunt: 673 }
+          },
+          {
+            id: 'ext_re90_2070',
+            category: 'extension',
+            name: 'Добор мдф телескоп RE (90*10*2070 мм)',
+            prices: { type1: 297, type2: 357, type3: 446, enamel: null, grunt: 297 }
+          },
+          {
+            id: 'ext_re130_2070',
+            category: 'extension',
+            name: 'Добор мдф телескоп RE (130*10*2070 мм)',
+            prices: { type1: 330, type2: 396, type3: 495, enamel: null, grunt: 330 }
+          },
+          {
+            id: 'ext_re170_2070',
+            category: 'extension',
+            name: 'Добор мдф телескоп RE (170*10*2070 мм)',
+            prices: { type1: 389, type2: 467, type3: 583, enamel: null, grunt: 389 }
+          }
+        );
+      }
+
+      // Replace generic stub Invisible Box / EVO entries with exact priced hidden boxes from WestStyle price list
+      if (!DB.pogonazh.some(p => p.id === 'ws_hid_891_std')) {
+        DB.pogonazh = DB.pogonazh.filter(p => {
+          const low = String(p.name || '').toLowerCase().trim();
+          return low !== 'короб invisible box' && low !== 'короб invisible evo';
+        });
+        WESTSTYLE_HIDDEN_BOXES.forEach(hb => DB.pogonazh.push({ ...hb }));
+      }
+    }
+
+    const cleaned = [];
+    const seenNames = new Set();
+
+    DB.pogonazh.forEach(item => {
+      const nm = String(item.name || '').trim();
+      const low = nm.toLowerCase();
+      if (
+        low.startsWith('опция ') ||
+        low.startsWith('при заказе ') ||
+        low === 'ширина наличника' ||
+        low === 'изделия' ||
+        low.startsWith('введите ') ||
+        low.startsWith('от 1 ') ||
+        low.startsWith('цена прайса') ||
+        low.includes('замковый')
+      ) return;
+
+      const validPrices = Object.values(item.prices || {}).filter(v => typeof v === 'number' && v >= 100);
+      if (validPrices.length === 0) return;
+
+      let cat = item.category;
+      if (low.includes('наличник')) cat = 'casing';
+      else if (low.includes('короб')) cat = 'box';
+      else if (low.includes('добор')) cat = 'extension';
+
+      const normKeyName = low.replace(/\s*\([^\)]*\)/g, '').replace(/\s*мм$/g, '').trim();
+      if (seenNames.has(cat + ':' + normKeyName)) return;
+      seenNames.add(cat + ':' + normKeyName);
+      cleaned.push({ ...item, category: cat });
+    });
+
+    cleaned.sort((a, b) => {
+      if (a.category === 'casing' && b.category === 'casing') {
+        const rank = (x) => {
+          const s = x.name.toLowerCase();
+          if (s.includes('10*70*2150')) return 1;
+          if (s.includes('10*80*2200')) return 2;
+          if (s.includes('плоский 8*70*2150')) return 3;
+          if (s.includes('телескоп')) return 4;
+          return 5;
+        };
+        return rank(a) - rank(b);
+      }
+      if (a.category === 'box' && b.category === 'box') {
+        const rankB = (x) => {
+          const s = x.name.toLowerCase();
+          if (s.includes('телескоп ns 2100 (комплект 2,5')) return 1;
+          if (s.includes('телескопический ns 36*75*2100')) return 2;
+          if (s.includes('телескоп')) return 3;
+          return 4;
+        };
+        return rankB(a) - rankB(b);
+      }
+      return 0;
+    });
+
+    DB.pogonazh = cleaned;
+  }
+
+  function isPogonazhAllowedForCurrentColor(item) {
+    if (state.factory !== 'doorline') return true;
+    if (!item || !Array.isArray(item.allowed_colors) || item.allowed_colors.length === 0) return true;
+    const filmNorm = String(state.doorlineFilmName || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+    if (!filmNorm) return true;
+    return item.allowed_colors.some(c => String(c).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim() === filmNorm);
+  }
+
+  function isBoxCompatibleWithModelAndHeight(boxItem, col, model, h) {
+    if (!boxItem || state.factory !== 'weststyle') return true;
+    const name = String(boxItem.name || '').toLowerCase();
+    const colName = String(col?.name || '').toLowerCase();
+    const mCode = String(model?.code || '').toLowerCase().trim();
+    const mTitle = (mCode + ' ' + String(model?.full_title || '')).toLowerCase();
+
+    const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт');
+    const isIndustrial = colName === 'industrial' || (mCode.startsWith('in') && !isHiddenModel);
+    const isReverseModel = Boolean(state.reverseMode) || mTitle.includes('реверс') || mTitle.includes('reverse');
+    const supportsHidden = isHiddenModel || isIndustrial || isReverseSupported(col, model);
+
+    const isInvisibleBox = name.includes('invisible') || name.includes('secret 42');
+    const isSecret42 = name.includes('secret 42');
+    const isBoxIn = /короб\s*in\b|коробка\s*in\b/.test(name);
+    const isCoplanarInd = name.includes('компланарн') && name.includes('industrial');
+    const isReverseBox = name.includes('reverse') || name.includes('реверс');
+    const isBoxRE = /короб.*\bre\b/.test(name);
+
+    const matchesHiddenHeight = () => {
+      const m = name.match(/до\s*(2000|2350|2500|2750|3000)/);
+      if (!m) return true;
+      const needTier = h <= 2000 ? 2000 : (h <= 2350 ? 2350 : (h <= 2500 ? 2500 : (h <= 2750 ? 2750 : 3000)));
+      return Number(m[1]) === needTier;
+    };
+
+    const matchesHeight = () => {
+      if (isInvisibleBox) return matchesHiddenHeight();
+      if (isBoxRE) return h <= 2070;
+      const heightMatches = name.match(/\b(2100|2400|2750|3000)\b/g);
+      if (!heightMatches || heightMatches.length === 0) return true;
+      const needH = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
+      const dims = name.match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×*]*\s*(\d*)/);
+      const itemH = dims ? dims[3] : heightMatches[heightMatches.length - 1];
+      if (itemH && ['2100', '2400', '2750', '3000'].includes(itemH) && itemH !== needH) {
+        return false;
+      }
+      return true;
+    };
+
+    if (isHiddenModel) {
+      if (isReverseModel) {
+        return (isInvisibleBox && isReverseBox && !isSecret42) && matchesHeight();
+      }
+      return ((isInvisibleBox && !isReverseBox) || isBoxIn) && matchesHeight();
+    }
+    if (isReverseModel) {
+      if (!isReverseBox) return false;
+      if (isSecret42 && !isIndustrial) return false;
+      if (isInvisibleBox && !supportsHidden) return false;
+      return matchesHeight();
+    }
+    if (isIndustrial) {
+      return (isCoplanarInd || isBoxIn || isBoxRE || (isInvisibleBox && !isReverseBox)) && matchesHeight();
+    }
+
+    // Other collections: allow Telescop NS, RE 70/100, Coplanar 38, and Hidden boxes if collection supports hidden mounting
+    if (isBoxIn || isCoplanarInd || isReverseBox) {
+      return false;
+    }
+    if (isInvisibleBox) {
+      return supportsHidden && !isSecret42 && matchesHeight();
+    }
+    return matchesHeight();
+  }
+
+  function isCasingCompatibleWithHeight(casItem, h) {
+    if (!casItem) return true;
+    const name = String(casItem.name || '').toLowerCase();
+    const lenMatches = name.match(/\b(2070|2150|2185|2200|2400|2500|2750|2800|3000)\b/g);
+    if (!lenMatches || lenMatches.length === 0) return true;
+    const itemLen = Math.max(...lenMatches.map(Number));
+    if (h <= 2000) return itemLen >= 2070 && itemLen <= 2200;
+    if (h <= 2300) return itemLen >= 2400 && itemLen <= 2500;
+    if (h <= 2600) return itemLen >= 2750 && itemLen <= 2800;
+    return itemLen >= 3000;
+  }
+
+  function isExtensionCompatibleWithHeight(extItem, h) {
+    if (!extItem) return true;
+    const name = String(extItem.name || '').toLowerCase();
+    if (name.includes('кв.м') || name.includes('м²')) return true;
+    const lenMatches = name.match(/\b(2070|2100|2150|2200|2400|2500|2750|2800|3000)\b/g);
+    if (!lenMatches || lenMatches.length === 0) return true;
+    const itemLen = Math.max(...lenMatches.map(Number));
+    if (h <= 2000) return itemLen >= 2070 && itemLen <= 2200;
+    if (h <= 2300) return itemLen >= 2400 && itemLen <= 2500;
+    if (h <= 2700) return itemLen >= 2750 && itemLen <= 2800;
+    return itemLen >= 3000;
+  }
+
+  function ensureCoplanarSecondCasingUi() {
+    const casSel = document.getElementById('casingSelect');
+    if (!casSel) return null;
+    let wrap = document.getElementById('coplanarSecondCasingBox');
+    if (wrap) return wrap;
+
+    const firstRow = casSel.closest('.field-row, .grid-2, div') || casSel.parentElement;
+    wrap = document.createElement('div');
+    wrap.id = 'coplanarSecondCasingBox';
+    wrap.className = 'hidden';
+    wrap.style.cssText = 'margin-top:10px;padding:10px;border-radius:10px;border:1px dashed #3b82f6;background:rgba(59,130,246,0.06);';
+    wrap.innerHTML = `
+      <div class="field-label" style="margin-bottom:6px;color:#93c5fd;">Вторая сторона компланарного короба (обычный наличник)</div>
+      <div class="grid-2">
+        <div class="field-row">
+          <label class="field-label">Наличник (обычный)</label>
+          <select id="coplanarStdCasingSelect" class="select-control"></select>
+        </div>
+        <div class="field-row">
+          <label class="field-label">Кол-во наличников, шт.</label>
+          <input type="number" id="coplanarStdCasingQty" class="input-control" step="0.5" min="0" max="20" value="5" />
+        </div>
+      </div>
+    `;
+    if (firstRow && firstRow.parentNode) {
+      firstRow.parentNode.insertBefore(wrap, firstRow.nextSibling);
+    } else if (casSel.parentNode) {
+      casSel.parentNode.appendChild(wrap);
+    }
+
+    document.getElementById('coplanarStdCasingSelect')?.addEventListener('change', recalculate);
+    document.getElementById('coplanarStdCasingQty')?.addEventListener('input', recalculate);
+    document.getElementById('coplanarStdCasingQty')?.addEventListener('change', recalculate);
+    return wrap;
+  }
+
+  function populateCasingsForSelectedBox() {
+    const boxSel = document.getElementById('boxSelect');
+    const casSel = document.getElementById('casingSelect');
+    if (!casSel) return;
+
+    const h = Number(document.getElementById('heightInput')?.value) || 2000;
+    const selectedBoxText = (boxSel?.selectedOptions?.[0]?.textContent || '').toLowerCase();
+    const isCoplanarBox = selectedBoxText.includes('компланарн');
+    const prevCasId = casSel.value;
+
+    let allCasings = (DB.pogonazh || []).filter(item => {
+      if (item.category !== 'casing') return false;
+      if (!isPogonazhAllowedForCurrentColor(item)) return false;
+      if (!isCasingCompatibleWithHeight(item, h)) return false;
+      return true;
+    });
+    if (allCasings.length === 0) {
+      allCasings = (DB.pogonazh || []).filter(item => item.category === 'casing' && isPogonazhAllowedForCurrentColor(item));
+    }
+
+    const coplanarCasings = allCasings.filter(c => c.name.toLowerCase().includes('компланарн'));
+    const standardCasings = allCasings.filter(c => !c.name.toLowerCase().includes('компланарн'));
+
+    const primaryList = isCoplanarBox && coplanarCasings.length > 0 ? coplanarCasings : (standardCasings.length > 0 ? standardCasings : allCasings);
+    casSel.innerHTML = '';
+    primaryList.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.name;
+      casSel.appendChild(opt);
+    });
+
+    if (prevCasId && primaryList.some(c => c.id === prevCasId)) casSel.value = prevCasId;
+    else if (primaryList[0]) casSel.value = primaryList[0].id;
+
+    const secWrap = ensureCoplanarSecondCasingUi();
+    const secSel = document.getElementById('coplanarStdCasingSelect');
+    if (secWrap && secSel) {
+      const showSecond = isCoplanarBox && standardCasings.length > 0;
+      secWrap.classList.toggle('hidden', !showSecond);
+      if (showSecond) {
+        const prevSec = secSel.value;
+        secSel.innerHTML = '';
+        standardCasings.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = item.name;
+          secSel.appendChild(opt);
+        });
+        if (prevSec && standardCasings.some(c => c.id === prevSec)) secSel.value = prevSec;
+        else if (standardCasings[0]) secSel.value = standardCasings[0].id;
+      }
+    }
+  }
+
+  function refreshPogonazhSelects() {
+    const boxSel = document.getElementById('boxSelect');
+    const casSel = document.getElementById('casingSelect');
+    const extSel = document.getElementById('extSelect');
+    if (!boxSel || !casSel || !extSel) return;
+
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const h = Number(document.getElementById('heightInput')?.value) || 2000;
+
+    const prevBoxId = boxSel.value;
+    const prevExtId = extSel.value;
+
+    boxSel.innerHTML = '';
+    extSel.innerHTML = '';
+
+    const boxes = [];
+    const exts = [];
+    const allAllowedBoxes = (DB.pogonazh || []).filter(item => item.category === 'box' && isPogonazhAllowedForCurrentColor(item));
+    let filteredBoxes = allAllowedBoxes.filter(item => isBoxCompatibleWithModelAndHeight(item, col, model, h));
+    if (filteredBoxes.length === 0) filteredBoxes = allAllowedBoxes;
+
+    const allAllowedExts = (DB.pogonazh || []).filter(item => item.category === 'extension' && isPogonazhAllowedForCurrentColor(item));
+    let filteredExts = allAllowedExts.filter(item => isExtensionCompatibleWithHeight(item, h));
+    if (filteredExts.length === 0) filteredExts = allAllowedExts;
+
+    filteredBoxes.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.name;
+      boxSel.appendChild(opt);
+      boxes.push(item);
+    });
+
+    filteredExts.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.name;
+      extSel.appendChild(opt);
+      exts.push(item);
+    });
+
+    if (prevBoxId && boxes.some(b => b.id === prevBoxId)) boxSel.value = prevBoxId;
+    else if (boxes[0]) boxSel.value = boxes[0].id;
+
+    if (prevExtId && exts.some(e => e.id === prevExtId)) extSel.value = prevExtId;
+    else if (exts[0]) extSel.value = exts[0].id;
+
+    autoSelectMatchingBox();
+    populateCasingsForSelectedBox();
+    updateBoxQtyVisibility();
+  }
+
+  function autoSelectMatchingBox() {
+    const boxSel = document.getElementById('boxSelect');
+    if (!boxSel || boxSel.options.length === 0) return;
+
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const colName = (col?.name || '').toLowerCase();
+    const mCode = (model?.code || '').toLowerCase().trim();
+    const mTitle = (mCode + ' ' + (model?.full_title || '')).toLowerCase();
+    const h = Number(document.getElementById('heightInput')?.value) || 2000;
+    const opts = Array.from(boxSel.options);
+
+    if (state.factory === 'doorline') {
+      let targetBoxId = '';
+      if (colName.includes('скрыт')) {
+        if (mTitle.includes('золот')) targetBoxId = 'dl_sk_box_21';
+        else if (mTitle.includes('черн') || mTitle.includes('чёрн')) targetBoxId = 'dl_sk_box_20';
+        else targetBoxId = 'dl_sk_box_19';
+      } else {
+        targetBoxId = h > 2000 ? 'dl_pog_pvh_16' : 'dl_pog_pvh_15';
+      }
+      if (targetBoxId && opts.some(o => o.value === targetBoxId)) {
+        boxSel.value = targetBoxId;
+      }
+      return;
+    }
+
+    const heightTag = h > 2750 ? '3000' : (h > 2400 ? '2750' : (h > 2100 ? '2400' : '2100'));
+    const pickOpt = (preds) => {
+      for (const pred of preds) {
+        const hit = opts.find(o => pred(o.textContent.toLowerCase()));
+        if (hit) return hit.value;
+      }
+      return '';
+    };
+
+    let targetId = '';
+    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт')) {
+      targetId = pickOpt([
+        s => s.includes('комплект') && s.includes('короб in') && s.includes(heightTag),
+        s => s.includes('комплект') && s.includes('короб in'),
+        s => s.includes('invisible')
+      ]);
+    } else if (state.reverseMode || mTitle.includes('реверс') || mTitle.includes('reverse')) {
+      targetId = pickOpt([
+        s => (s.includes('reverse') || s.includes('реверс')) && s.includes(heightTag),
+        s => s.includes('reverse') || s.includes('реверс'),
+        s => s.includes('компланарн')
+      ]);
+    } else if (colName === 'industrial' || (mCode.startsWith('in') && !mCode.startsWith('ifl'))) {
+      targetId = pickOpt([
+        s => s.includes('компланарн') && s.includes('industrial'),
+        s => s.includes('комплект') && s.includes('компланарн') && s.includes(heightTag),
+        s => s.includes('компланарн')
+      ]);
+    } else if (mTitle.includes('реверс') || mTitle.includes('reverse')) {
+      targetId = pickOpt([
+        s => s.includes('reverse') || s.includes('реверс'),
+        s => s.includes('компланарн')
+      ]);
+    } else if (colName === 'relish' || colName === 'neorelish' || mCode.startsWith('re')) {
+      targetId = pickOpt([
+        s => s.includes('комплект') && /\bre\b/.test(s) && s.includes(heightTag),
+        s => s.includes('комплект') && /\bre\b/.test(s),
+        s => /\bre\b/.test(s)
+      ]);
+    } else {
+      targetId = pickOpt([
+        s => s.includes('комплект') && s.includes('телескоп ns') && s.includes(heightTag),
+        s => s.includes('комплект') && s.includes('телескоп ns'),
+        s => s.includes('телескоп ns') && s.includes(heightTag)
+      ]);
+    }
+
+    if (targetId) {
+      boxSel.value = targetId;
+    }
+  }
+
+  function renderDoorlineMultiHardware() {
+    const dlWrap = document.getElementById('doorlineMultiHwWrap');
+    const hwWrap = document.getElementById('hardwareFieldWrap');
+    const groupsEl = document.getElementById('doorlineMultiHwGroups');
+    const isDl = state.factory === 'doorline';
+
+    if (hwWrap) hwWrap.classList.toggle('hidden', isDl);
+    if (dlWrap) dlWrap.classList.toggle('hidden', !isDl);
+    if (!isDl || !groupsEl) return;
+
+    const selectedSet = new Set(state.doorlineSelectedHwIds || []);
+    const allHw = (DB.hardware || []).filter(hw => {
+      // Exclude edge items already handled by edgeSelect
+      const low = String(hw.label || '').toLowerCase();
+      return !low.startsWith('кромка ');
+    });
+
+    const groups = [
+      { title: 'Замок, завертка, ключ, ригель', items: [] },
+      { title: 'Скрытые петли (врезка + петля)', items: [] },
+      { title: 'Доп. услуги (автопорог, шумоизоляция, усиление)', items: [] }
+    ];
+
+    allHw.forEach(hw => {
+      const low = String(hw.label || '').toLowerCase();
+      if (low.includes('петл')) groups[1].items.push(hw);
+      else if (low.includes('замок') || low.includes('замка') || low.includes('завертк') || low.includes('ключ') || low.includes('ригел') || low.includes('защелк')) groups[0].items.push(hw);
+      else groups[2].items.push(hw);
+    });
+
+    groupsEl.innerHTML = '';
+    groups.forEach(g => {
+      if (!g.items.length) return;
+      const titleEl = document.createElement('div');
+      titleEl.className = 'dl-hw-group-title';
+      titleEl.textContent = g.title;
+      groupsEl.appendChild(titleEl);
+
+      const listEl = document.createElement('div');
+      listEl.className = 'dl-hw-list';
+
+      g.items.forEach(hw => {
+        const isChk = selectedSet.has(hw.id);
+        const codeTag = DOORLINE_HW_CODES[hw.id] || '';
+        const lbl = document.createElement('label');
+        lbl.className = 'dl-hw-item' + (isChk ? ' checked' : '');
+        lbl.innerHTML = `
+          <input type="checkbox" value="${hw.id}" ${isChk ? 'checked' : ''} />
+          <span>${codeTag ? `<span class="dl-hw-code-badge">${codeTag}</span>` : ''}${stripHandlesText(hw.label)} <strong style="color:#6ee7b7;">+${fmtRub(hw.price)}</strong></span>
+        `;
+        const inp = lbl.querySelector('input');
+        inp.addEventListener('change', () => {
+          if (inp.checked) {
+            if (!state.doorlineSelectedHwIds.includes(hw.id)) state.doorlineSelectedHwIds.push(hw.id);
+          } else {
+            state.doorlineSelectedHwIds = state.doorlineSelectedHwIds.filter(id => id !== hw.id);
+          }
+          lbl.classList.toggle('checked', inp.checked);
+          recalculate();
+        });
+        listEl.appendChild(lbl);
+      });
+
+      groupsEl.appendChild(listEl);
+    });
+  }
+
+  function updateOpeningSizeHint(effW, effH) {
+    const el = document.getElementById('openingSizeHint');
+    if (!el) return;
+
+    const col = getCurrentCollection();
+    const colLow = String(col?.name || '').toLowerCase();
+    const boxText = (document.getElementById('boxSelect')?.selectedOptions?.[0]?.textContent || '').toLowerCase();
+
+    const isHidden = colLow.includes('скрыт') || colLow.includes('inferrable') || boxText.includes('invisible') || boxText.includes('secret') || boxText.includes('алюминиев');
+    const isCoplanarOrRev = state.reverseMode || boxText.includes('компланар') || boxText.includes('reverse') || boxText.includes('реверс');
+
+    let wMin, wMax, hMin, hMax, kindLabel;
+    if (isHidden) {
+      wMin = effW + 90; wMax = effW + 100;
+      hMin = effH + 55; hMax = effH + 65;
+      kindLabel = 'скрытый короб';
+    } else if (isCoplanarOrRev) {
+      wMin = effW + 90; wMax = effW + 110;
+      hMin = effH + 70; hMax = effH + 90;
+      kindLabel = state.reverseMode ? 'компланарный короб / реверс' : 'компланарный короб';
+    } else {
+      wMin = effW + 80; wMax = effW + 100;
+      hMin = effH + 60; hMax = effH + 80;
+      kindLabel = 'телескопический короб';
+    }
+
+    el.innerHTML = `<strong>Рекомендуемый проём (${kindLabel}):</strong> ширина <strong>${wMin}–${wMax} мм</strong> × высота <strong>${hMin}–${hMax} мм</strong> от чистового пола`;
+  }
+
+  function populatePogonazhAndHardware() {
+    normalizePogonazhCatalog();
+    refreshPogonazhSelects();
+
+    const hwSel = document.getElementById('hardwareSelect');
+    if (hwSel) {
+      hwSel.innerHTML = '<option value="">— Без врезки и фурнитуры —</option>';
+      (DB.hardware || []).forEach(hw => {
+        const opt = document.createElement('option');
+        opt.value = hw.id;
+        opt.textContent = `${stripHandlesText(hw.label)} (+${fmtRub(hw.price)})`;
+        hwSel.appendChild(opt);
+      });
+    }
+    renderDoorlineMultiHardware();
+  }
+
+  function isBoxKit(item) {
+    return Boolean(item && item.name && item.name.toLowerCase().includes('комплект'));
+  }
+
+  function updateBoxQtyVisibility() {
+    const boxSel = document.getElementById('boxSelect');
+    const qtyWrap = document.getElementById('boxQtyWrap');
+    const qtyInput = document.getElementById('boxQty');
+    if (!boxSel || !qtyWrap || !qtyInput) return;
+
+    const item = (DB.pogonazh || []).find(p => p.id === boxSel.value);
+    if (isBoxKit(item)) {
+      qtyWrap.classList.add('hidden');
+      qtyInput.value = '1';
+    } else {
+      qtyWrap.classList.remove('hidden');
+      if (!qtyInput.value || Number(qtyInput.value) <= 0) qtyInput.value = '2.5';
+    }
+  }
+
+  function modelHasGlazing(model) {
+    if (!model || !Array.isArray(model.variants)) return false;
+    if (model.variants.length > 1) return true;
+    const txt = (model.variants[0]?.full_name || '').toLowerCase();
+    return ['ст.', 'ст ', 'ст№', 'стекл', 'сатинат', 'зеркал', 'lacobel', 'matelac', 'триплекс', 'фацет', 'сияние', 'кризет', 'витраж', 'прозрачн', 'бронз', 'графит', 'уф'].some(k => txt.includes(k));
+  }
+
+  function renderCollectionsBar() {
+    const bar = document.getElementById('collectionsBar');
+    if (!bar) return;
+    bar.innerHTML = '';
+    DB.collections.forEach((col, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'col-pill' + (idx === state.collectionIdx ? ' active' : '');
+      btn.textContent = col.name;
+      btn.addEventListener('click', () => selectCollection(idx, null));
+      bar.appendChild(btn);
+    });
+  }
+
+  function selectCollection(colIdx, preferredModelId = null) {
+    state.collectionIdx = colIdx;
+    const col = DB.collections[colIdx] || DB.collections[0];
+    renderCollectionsBar();
+
+    const chips = document.getElementById('modelChips');
+    if (chips) chips.innerHTML = '';
+
+    const targetModel = (preferredModelId && col.models.find(m => m.id === preferredModelId)) || col.models[0];
+    state.modelId = targetModel ? targetModel.id : null;
+    state.variantIdx = 0;
+
+    if (chips) {
+      col.models.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'model-chip' + (m.id === state.modelId ? ' active' : '');
+        btn.textContent = m.code;
+        btn.addEventListener('click', () => {
+          state.modelId = m.id;
+          state.variantIdx = 0;
+          selectCollection(colIdx, m.id);
+        });
+        chips.appendChild(btn);
+      });
+    }
+
+    syncReverseButtonUi();
+    refreshPogonazhSelects();
+    syncThicknessForFactoryAndBox();
+    syncEdgeFieldVisibility(col);
+    renderModelDetails();
+    syncSmartThresholdState();
+    recalculate();
+  }
+
+  let DEFAULT_WESTSTYLE_EDGE_HTML = null;
+
+  const DOORLINE_ABS_COLORS = [
+    { key: 'abs_white', label: 'АБС Белая', colorCode: '32', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_chrome', label: 'АБС Хром', colorCode: '', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_black', label: 'АБС Чёрная', colorCode: '8', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_beige', label: 'АБС Бежевая / Капучино', colorCode: '40', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_emerald', label: 'АБС Изумруд', colorCode: '', prices: { '2': 0, '4': 0 } },
+    { key: 'abs_sage', label: 'АБС Шалфей', colorCode: '', prices: { '2': 0, '4': 0 } }
+  ];
+
+  const DOORLINE_ALU_COLORS = [
+    { key: 'alu_chrome', label: 'Алюминий Хром', colorCode: '', prices: { '2': 0, '3': 500, '4': 750 } },
+    { key: 'alu_black', label: 'Алюминий Чёрная', colorCode: '8', prices: { '2': 500, '3': 750, '4': 1000 } },
+    { key: 'alu_bronze', label: 'Алюминий Бронза', colorCode: '9', prices: { '2': 750, '3': 1250, '4': 1750 } },
+    { key: 'alu_gold', label: 'Алюминий Золото', colorCode: '22', prices: { '2': 750, '3': 1250, '4': 1750 } },
+    { key: 'alu_champagne', label: 'Алюминий Шампань', colorCode: '24', prices: { '2': 750, '3': 1250, '4': 1750 } }
+  ];
+
+  function getDoorlineEdgeMeta(edgeKey) {
+    const abs = DOORLINE_ABS_COLORS.find(x => x.key === edgeKey);
+    if (abs) return { kind: 'abs', ...abs };
+    const alu = DOORLINE_ALU_COLORS.find(x => x.key === edgeKey);
+    if (alu) return { kind: 'alu', ...alu };
+    return null;
+  }
+
+  function getDoorlineEdgePriceAndCode(edgeKey, sides) {
+    const meta = getDoorlineEdgeMeta(edgeKey);
+    if (!meta) return { price: 0, codes: [], seriesAdd: '', label: 'без кромки' };
+
+    const effSides = (meta.kind === 'abs' && sides === '3') ? '4' : (sides || '2');
+    const price = Number(meta.prices?.[effSides]) || 0;
+    const codes = [];
+    if (effSides === '3') codes.push('6(3)');
+    else if (effSides === '4') codes.push('6');
+    if (meta.colorCode) codes.push(meta.colorCode);
+
+    const seriesAdd = meta.kind === 'abs' ? '400' : '500';
+    const sidesTxt = effSides === '4' ? '4 стороны' : (effSides === '3' ? '3 стороны' : '2 стороны');
+    return {
+      price,
+      codes,
+      seriesAdd,
+      effSides,
+      label: `${meta.label}, ${sidesTxt}${price > 0 ? ' (+' + fmtRub(price) + ')' : ''}`
+    };
+  }
+
+  function ensureDoorlineEdgeSidesUi() {
+    const edgeWrap = document.getElementById('edgeFieldWrap');
+    if (!edgeWrap) return null;
+    let sidesWrap = document.getElementById('dlEdgeSidesWrap');
+    if (sidesWrap) return sidesWrap;
+
+    sidesWrap = document.createElement('div');
+    sidesWrap.id = 'dlEdgeSidesWrap';
+    sidesWrap.className = 'dl-edge-sides-wrap hidden';
+    sidesWrap.innerHTML = `
+      <label class="field-label" style="margin:0;">Стороны кромки</label>
+      <div class="dl-edge-sides-btns">
+        <button type="button" class="dl-side-btn" data-sides="2">2 стороны</button>
+        <button type="button" class="dl-side-btn" data-sides="3">3 стороны</button>
+        <button type="button" class="dl-side-btn" data-sides="4">4 стороны</button>
+      </div>
+    `;
+    edgeWrap.appendChild(sidesWrap);
+
+    sidesWrap.querySelectorAll('.dl-side-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.doorlineEdgeSides = btn.dataset.sides;
+        updateDoorlineEdgeSidesUi();
+        recalculate();
+      });
+    });
+    return sidesWrap;
+  }
+
+  function updateDoorlineEdgeSidesUi() {
+    const sidesWrap = ensureDoorlineEdgeSidesUi();
+    if (!sidesWrap) return;
+    if (state.factory !== 'doorline') {
+      sidesWrap.classList.add('hidden');
+      return;
+    }
+    const edgeSel = document.getElementById('edgeSelect');
+    const meta = getDoorlineEdgeMeta(edgeSel?.value);
+    if (!meta) {
+      sidesWrap.classList.add('hidden');
+      return;
+    }
+
+    sidesWrap.classList.remove('hidden');
+    if (meta.kind === 'abs' && state.doorlineEdgeSides === '3') {
+      state.doorlineEdgeSides = '4';
+    }
+
+    sidesWrap.querySelectorAll('.dl-side-btn').forEach(btn => {
+      const s = btn.dataset.sides;
+      const isHidden = (meta.kind === 'abs' && s === '3');
+      btn.classList.toggle('hidden', isHidden);
+      btn.classList.toggle('active', s === state.doorlineEdgeSides);
+      const pr = Number(meta.prices?.[s]) || 0;
+      const baseLbl = s === '2' ? '2 стороны' : (s === '3' ? '3 стороны' : '4 стороны');
+      btn.textContent = pr > 0 ? `${baseLbl} (+${fmtRub(pr)})` : baseLbl;
+    });
+  }
+
+  function populateCustomEdgeSelect(edgeSel, modeKey, items) {
+    if (edgeSel.dataset.edgeModeKey === modeKey) return;
+    const prev = edgeSel.value;
+    edgeSel.innerHTML = '';
+    items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.value;
+      opt.textContent = item.label;
+      edgeSel.appendChild(opt);
+    });
+    edgeSel.dataset.edgeModeKey = modeKey;
+    if (prev && items.some(i => i.value === prev)) edgeSel.value = prev;
+    else if (items[0]) edgeSel.value = items[0].value;
+  }
+
+  function syncEdgeFieldVisibility(col) {
+    const edgeWrap = document.getElementById('edgeFieldWrap');
+    const edgeSel = document.getElementById('edgeSelect');
+    if (!edgeWrap || !edgeSel) return;
+
+    if (DEFAULT_WESTSTYLE_EDGE_HTML === null) {
+      DEFAULT_WESTSTYLE_EDGE_HTML = edgeSel.innerHTML;
+    }
+
+    if (state.factory === 'doorline') {
+      const colName = (col?.name || '').toLowerCase();
+      edgeWrap.classList.remove('hidden');
+      if (colName.includes('авс') || colName.includes('abs') || colName.includes('400')) {
+        const items = DOORLINE_ABS_COLORS.map(c => ({ value: c.key, label: c.label }));
+        populateCustomEdgeSelect(edgeSel, 'dl_abs_v2', items);
+      } else if (colName.includes('модерн') || colName.includes('500') || colName.includes('скрыт')) {
+        const items = DOORLINE_ALU_COLORS.map(c => ({ value: c.key, label: c.label }));
+        populateCustomEdgeSelect(edgeSel, 'dl_alu_v2', items);
+      } else {
+        const items = [
+          { value: 'none', label: 'Без кромки (стандарт, 0 ₽)' },
+          ...DOORLINE_ABS_COLORS.map(c => ({ value: c.key, label: `${c.label} (серия 400)` })),
+          ...DOORLINE_ALU_COLORS.map(c => ({ value: c.key, label: `${c.label} (серия 500)` }))
+        ];
+        populateCustomEdgeSelect(edgeSel, 'dl_all_v2', items);
+      }
+      state.edgeMode = edgeSel.value;
+      updateDoorlineEdgeSidesUi();
+      return;
+    }
+
+    const sidesWrap = document.getElementById('dlEdgeSidesWrap');
+    if (sidesWrap) sidesWrap.classList.add('hidden');
+
+    if (edgeSel.dataset.edgeModeKey && edgeSel.dataset.edgeModeKey !== 'weststyle') {
+      edgeSel.innerHTML = DEFAULT_WESTSTYLE_EDGE_HTML;
+      edgeSel.dataset.edgeModeKey = 'weststyle';
+      edgeSel.value = 'base';
+    }
+
+    const tMode = document.getElementById('thicknessSelect')?.value || 'base';
+    const hasEdge = (col?.has_default_edge !== false) || (tMode !== 'base');
+
+    edgeWrap.classList.toggle('hidden', !hasEdge);
+    if (!hasEdge) {
+      state.edgeMode = 'none';
+      edgeSel.value = 'none';
+    } else if (state.edgeMode === 'none' || !edgeSel.value) {
+      state.edgeMode = 'base';
+      edgeSel.value = 'base';
+    }
+  }
+
+  function getCurrentCollection() {
+    return DB.collections[state.collectionIdx] || DB.collections[0];
+  }
+
+  function getCurrentModel() {
+    const col = getCurrentCollection();
+    return col.models.find(m => m.id === state.modelId) || col.models[0];
+  }
+
+  function expandModelRanges(text) {
+    let s = String(text || '').toLowerCase().replace(/ё/g, 'е');
+    s = s.replace(/([a-zа-я]+\s*)(\d+)\s*[-–]\s*(\d+)/gi, (full, prefix, startStr, endStr) => {
+      const p = prefix.replace(/\s+/g, '');
+      const start = parseInt(startStr, 10);
+      const end = parseInt(endStr, 10);
+      if (isNaN(start) || isNaN(end) || end < start || end - start > 100) return full;
+      const list = [];
+      for (let i = start; i <= end; i++) list.push(p + i);
+      return list.join(', ');
+    });
+    return s;
+  }
+
+  function isCoatingAllowedForModel(coating, col, model) {
+    const rule = coating.rules?.[col.name];
+    if (!rule) return { allowed: true, reason: 'Доступно по прайсу' };
+    if (!rule.available) return { allowed: false, reason: 'Не изготавливается для ' + col.name };
+    const note = (rule.note || '').trim();
+    if (!note) return { allowed: true, reason: 'Доступно для ' + col.name };
+
+    const codeNorm = model.code.toLowerCase().replace(/\s+/g, '');
+    const codeSpace = model.code.toLowerCase();
+
+    const onlyMatch = note.match(/только\s+([^\)]+)/i);
+    if (onlyMatch) {
+      const expanded = expandModelRanges(onlyMatch[1]);
+      const tokens = expanded.split(/[,;\/]+/).map(t => t.replace(/\s+/g, '').trim()).filter(Boolean);
+      if (!tokens.includes(codeNorm) && !expanded.includes(codeSpace)) {
+        return { allowed: false, reason: 'Только для: ' + onlyMatch[1] };
+      }
+    }
+
+    const exceptMatch = note.match(/кроме\s+([^\)]+)/i);
+    if (exceptMatch) {
+      const expanded = expandModelRanges(exceptMatch[1]);
+      const tokens = expanded.split(/[,;\/]+/).map(t => t.replace(/\s+/g, '').trim()).filter(Boolean);
+      if (tokens.includes(codeNorm) || (codeSpace.length > 2 && expanded.includes(codeSpace))) {
+        return { allowed: false, reason: 'Ограничение: ' + note };
+      }
+    }
+
+    return { allowed: true, reason: 'Доступно (' + note + ')' };
+  }
+
+  function renderModelDetails() {
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    if (!model) return;
+
+    const colEl = document.getElementById('modelCollection');
+    const titleEl = document.getElementById('modelTitle');
+    if (colEl) colEl.textContent = col.name;
+    if (titleEl) titleEl.textContent = model.full_title;
+
+    updateDoorPreviewImage();
+
+    const notesBox = document.getElementById('modelNotes');
+    if (notesBox) {
+      notesBox.innerHTML = '';
+      const compactNotes = (model.notes || []).slice(0, 2).map(n => {
+        const clean = String(n).replace(/^Внимание!\s*/i, '').trim();
+        return clean.length > 110 ? clean.slice(0, 107).trim() + '…' : clean;
+      });
+      compactNotes.forEach(n => {
+        const div = document.createElement('div');
+        div.textContent = '• ' + n;
+        notesBox.appendChild(div);
+      });
+    }
+
+    const hasGlazing = modelHasGlazing(model);
+    const hasMoldings = Array.isArray(model.moldings) && model.moldings.length > 0;
+    const varCard = document.getElementById('variantCard');
+    if (varCard) varCard.classList.toggle('hidden', !hasGlazing && !hasMoldings);
+
+    const varSel = document.getElementById('variantSelect');
+    if (varSel) {
+      varSel.innerHTML = '';
+      model.variants.forEach((v, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = v.full_name;
+        varSel.appendChild(opt);
+      });
+      varSel.value = String(state.variantIdx);
+      varSel.classList.toggle('hidden', !hasGlazing && hasMoldings);
+    }
+
+    if (varCard) {
+      let mWrap = document.getElementById('moldingColorWrap');
+      if (!mWrap) {
+        mWrap = document.createElement('div');
+        mWrap.id = 'moldingColorWrap';
+        mWrap.className = 'field-row hidden';
+        mWrap.style.marginTop = '10px';
+        mWrap.innerHTML = `
+          <label class="field-label">Цвет молдинга</label>
+          <select id="moldingColorSelect" class="select-control"></select>
+        `;
+        varCard.appendChild(mWrap);
+        document.getElementById('moldingColorSelect')?.addEventListener('change', (e) => {
+          state.moldingColor = e.target.value;
+          recalculate();
+        });
+      }
+      const mSel = document.getElementById('moldingColorSelect');
+      if (hasMoldings && mSel) {
+        mSel.innerHTML = '';
+        model.moldings.forEach(mc => {
+          const opt = document.createElement('option');
+          opt.value = mc;
+          opt.textContent = mc;
+          mSel.appendChild(opt);
+        });
+        if (state.moldingColor && model.moldings.includes(state.moldingColor)) {
+          mSel.value = state.moldingColor;
+        } else {
+          mSel.value = model.moldings[0];
+          state.moldingColor = model.moldings[0];
+        }
+        mWrap.classList.remove('hidden');
+      } else {
+        state.moldingColor = '';
+        mWrap.classList.add('hidden');
+      }
+    }
+
+    renderColorsForType();
+  }
+
+  function renderColorsForType() {
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const colorSel = document.getElementById('colorSelect');
+    const ralBox = document.getElementById('ralOptionsBox');
+    const typeTabsEl = document.getElementById('typeTabs');
+    if (!colorSel) return;
+
+    if (typeTabsEl) {
+      typeTabsEl.classList.toggle('hidden', state.factory === 'doorline');
+    }
+
+    if (state.factory === 'doorline' && model && Array.isArray(model.films) && model.films.length > 0) {
+      if (ralBox) ralBox.classList.add('hidden');
+      const testWrap = document.getElementById('testPhotosLoaderWrap');
+      if (testWrap) testWrap.style.display = 'none';
+
+      const tiersUsed = new Set(model.films.map(f => f.tier));
+      const tierLabels = { type1: 'Цена 1', type2: 'Цена 2', type3: 'Цена 3', grunt: 'Грунт' };
+
+      colorSel.innerHTML = '';
+      model.films.forEach((f, idx) => {
+        const opt = document.createElement('option');
+        opt.value = `dl_film_${idx}`;
+        opt.dataset.tier = f.tier;
+        opt.dataset.filmName = f.name;
+        const prefix = tiersUsed.size > 1 ? `[${tierLabels[f.tier] || f.tier}] ` : '';
+        opt.textContent = prefix + f.name;
+        colorSel.appendChild(opt);
+      });
+
+      let selectedIdx = 0;
+      if (state.doorlineFilmName) {
+        const found = model.films.findIndex(f => f.name.toLowerCase() === state.doorlineFilmName.toLowerCase());
+        if (found >= 0) selectedIdx = found;
+      }
+      const chosen = model.films[selectedIdx] || model.films[0];
+      colorSel.value = `dl_film_${selectedIdx}`;
+      state.coatingId = `dl_film_${selectedIdx}`;
+      state.coatingType = chosen.tier || 'type1';
+      state.doorlineFilmName = chosen.name;
+
+      refreshPogonazhSelects();
+      updateCoatingRestrictionMessage();
+      return;
+    }
+
+    const testWrap = document.getElementById('testPhotosLoaderWrap');
+    if (testWrap) testWrap.style.display = 'flex';
+    if (ralBox) ralBox.classList.toggle('hidden', state.coatingType !== 'enamel');
+    if (colorSel.parentNode && !document.getElementById('testPhotosLoaderWrap')) {
+      const wrap = document.createElement('div');
+      wrap.id = 'testPhotosLoaderWrap';
+      wrap.style.cssText = 'margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+      wrap.innerHTML = `
+        <label style="cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #30363d;background:#1f2630;color:#e6edf3;font-size:12px;font-weight:600;">
+          📂 Подключить папку фото (тест)
+          <input type="file" id="testPhotosDirInput" webkitdirectory multiple accept="image/*" style="display:none;" />
+        </label>
+        <span id="testPhotosCountHint" style="font-size:11px;color:#94a3b8;"></span>
+      `;
+      colorSel.parentNode.appendChild(wrap);
+      document.getElementById('testPhotosDirInput')?.addEventListener('change', (ev) => {
+        indexLocalFolderFiles(ev.target.files);
+        const hint = document.getElementById('testPhotosCountHint');
+        if (hint) hint.textContent = `Загружено фото: ${PHOTO_INDEX.length}`;
+        renderColorsForType();
+        updateDoorPreviewImage();
+      });
+    }
+
+    const isEnamelCoating = (c) => {
+      if (!c) return false;
+      if (c.price_key === 'enamel') return true;
+      const t = String(c.type || '').toLowerCase();
+      const s = String(c.series || '').toLowerCase();
+      const cn = String(c.color || '').toLowerCase();
+      return t.includes('эмаль') || s.includes('эмаль') || s === 'ral' || s.includes('ral') || cn.includes('эмаль') || /\bral\b/i.test(cn);
+    };
+
+    let filtered = (DB.coatings || []).filter(c => {
+      if (state.coatingType === 'grunt') return c.price_key === 'grunt' || normKey(c.color).includes('грунт');
+      if (state.coatingType === 'enamel') return isEnamelCoating(c);
+      return c.price_key === state.coatingType && !isEnamelCoating(c) && c.price_key !== 'grunt';
+    });
+
+    if (!filtered.length && state.coatingType === 'grunt') {
+      filtered = [{ id: 'c_grunt_fallback', type: 'Грунт', price_key: 'grunt', series: 'Под покраску', color: 'Грунт под эмаль', rules: {} }];
+    }
+    if (!filtered.length && state.coatingType === 'enamel') {
+      filtered = [
+        { id: 'c_enamel_9003', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Белый (RAL 9003)', rules: {} },
+        { id: 'c_enamel_7038', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Агат (RAL 7038)', rules: {} },
+        { id: 'c_enamel_9010', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Белый тёплый (RAL 9010)', rules: {} },
+        { id: 'c_enamel_alt', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'Цветная эмаль (7044/7006/7035/7047/9001/7016/5008/9005 и др.)', rules: {} },
+        { id: 'c_enamel_ton', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'RAL Тон', rules: {} }
+      ];
+    }
+
+    colorSel.innerHTML = '';
+    let firstAllowedId = null;
+
+    filtered.forEach(c => {
+      const check = state.coatingType === 'grunt'
+        ? { allowed: true, reason: 'Полотно с грунтованием под эмаль / покраску' }
+        : isCoatingAllowedForModel(c, col, model);
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.disabled = !check.allowed;
+      const photoMark = (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) ? ' [● фото]' : '';
+      opt.textContent = (c.series ? `[${c.series}] ` : '') + c.color + photoMark + (check.allowed ? '' : ' (недоступно)');
+      colorSel.appendChild(opt);
+      if (check.allowed && !firstAllowedId) firstAllowedId = c.id;
+    });
+
+    if (state.coatingId && filtered.some(c => c.id === state.coatingId && !colorSel.querySelector(`option[value="${c.id}"]`)?.disabled)) {
+      colorSel.value = state.coatingId;
+    } else if (firstAllowedId) {
+      colorSel.value = firstAllowedId;
+      state.coatingId = firstAllowedId;
+    } else if (filtered[0]) {
+      colorSel.value = filtered[0].id;
+      state.coatingId = filtered[0].id;
+    }
+
+    updateCoatingRestrictionMessage();
+  }
+
+  function updateCoatingRestrictionMessage() {
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const box = document.getElementById('coatingRestrictionBox');
+    if (!box) return;
+
+    if (state.factory === 'doorline') {
+      const cnt = Array.isArray(model?.films) ? model.films.length : 0;
+      box.textContent = `Доступно пленок для модели ${model?.code || ''}: ${cnt} (цена зависит от выбранной пленки)`;
+      box.className = 'restriction-note';
+      return;
+    }
+
+    if (state.coatingType === 'grunt') {
+      box.textContent = 'Исполнение «Грунт» — полотно с грунтованием под покраску / эмаль (в т.ч. для скрытых коробов и IN9)';
+      box.className = 'restriction-note';
+      return;
+    }
+
+    const coating = (DB.coatings || []).find(c => c.id === state.coatingId);
+    if (!coating) { box.textContent = ''; return; }
+    const check = isCoatingAllowedForModel(coating, col, model);
+    box.textContent = check.reason;
+    box.className = 'restriction-note' + (check.allowed ? '' : ' warn');
+  }
+
+  function getBaseLeafPrice(variant) {
+    const p = variant?.prices || {};
+    if (state.coatingType === 'grunt') return p.grunt ?? p.enamel ?? p.type3 ?? p.type2 ?? p.type1 ?? 0;
+    if (state.coatingType === 'enamel') return p.enamel ?? p.type3 ?? p.type2 ?? p.type1 ?? 0;
+    if (state.coatingType === 'type1') return p.type1 ?? p.type2 ?? p.type3 ?? p.enamel ?? 0;
+    if (state.coatingType === 'type2') return p.type2 ?? p.type1 ?? p.type3 ?? p.enamel ?? 0;
+    if (state.coatingType === 'type3') return p.type3 ?? p.type2 ?? p.type1 ?? p.enamel ?? 0;
+    return p.type1 ?? p.type2 ?? p.enamel ?? 0;
+  }
+
+  function getCollectionSizeBounds(col, model) {
+    if (col?.size_limits) {
+      return {
+        minW: Number(col.size_limits.min_w) || 400,
+        maxW: Number(col.size_limits.max_w) || 950,
+        minH: Number(col.size_limits.min_h) || 1800,
+        maxH: Number(col.size_limits.max_h) || 2500
+      };
+    }
+
+    const wNums = [];
+    (col?.std_sizes?.widths || [400, 500, 600, 700, 800, 900]).forEach(x => wNums.push(Number(x)));
+    (col?.width_rules || []).forEach(r => {
+      if (typeof r.min === 'number') wNums.push(r.min);
+      if (typeof r.max === 'number') wNums.push(r.max);
+    });
+
+    const hNums = [];
+    (col?.std_sizes?.heights || [1800, 1850, 1900, 1950, 2000]).forEach(x => hNums.push(Number(x)));
+    (col?.height_rules || []).forEach(r => {
+      if (typeof r.min === 'number') hNums.push(r.min);
+      if (typeof r.max === 'number') hNums.push(r.max);
+    });
+
+    let maxH = hNums.length ? Math.max(...hNums) : 2500;
+    if (normKey(model?.code || '') === 'in9' && state.coatingType === 'grunt') maxH = Math.min(maxH, 2300);
+
+    return {
+      minW: wNums.length ? Math.min(...wNums) : 400,
+      maxW: wNums.length ? Math.max(...wNums) : 950,
+      minH: hNums.length ? Math.min(...hNums) : 1800,
+      maxH
+    };
+  }
+
+  function calcSizeSurcharge(col, baseLeaf, w, h, bounds) {
+    const stdW = col.std_sizes?.widths || [400, 500, 600, 700, 800, 900];
+    const stdH = col.std_sizes?.heights || [1800, 1850, 1900, 1950, 2000];
+    const effW = Math.min(Math.max(w, bounds.minW), bounds.maxW);
+    const effH = Math.min(Math.max(h, bounds.minH), bounds.maxH);
+
+    let wSurcharge = 0, wDesc = 'стандарт';
+    if (!stdW.includes(effW)) {
+      let matchedPct = 0;
+      for (const r of (col.width_rules || [])) {
+        if (r.kind === 'range' && effW >= r.min && effW <= r.max) matchedPct = Math.max(matchedPct, r.pct);
+      }
+      if (matchedPct === 0) matchedPct = 10;
+      wSurcharge = baseLeaf * (matchedPct / 100);
+      wDesc = `нестандарт ${effW} мм (+${matchedPct}%)`;
+    } else if (effW === 900) {
+      const r900 = (col.width_rules || []).find(r => r.kind === 'exact_900');
+      wSurcharge = r900 ? r900.fixed_rub : 285;
+      wDesc = `ширина 900 мм (+${fmtRub(wSurcharge)})`;
+    }
+
+    let hPct = 0, hDesc = 'стандарт';
+    if (!stdH.includes(effH)) {
+      for (const r of (col.height_rules || [])) {
+        if (effH >= r.min && effH <= r.max) hPct = Math.max(hPct, r.pct);
+      }
+      if (hPct === 0 && effH > 2000) hPct = 10;
+      hDesc = `нестандарт ${effH} мм (+${hPct}%)`;
+    }
+
+    const hSurcharge = baseLeaf * (hPct / 100);
+    if (wSurcharge >= hSurcharge && wSurcharge > 0) return { amount: wSurcharge, label: `Размер (${wDesc}, макс. из Ш/В)`, effW, effH };
+    if (hSurcharge > wSurcharge && hSurcharge > 0) return { amount: hSurcharge, label: `Размер (${hDesc}, макс. из Ш/В)`, effW, effH };
+    return { amount: 0, label: `Размер ${effW}×${effH} мм (стандарт)`, effW, effH };
+  }
+
+  function resolvePogonazhUnitPrice(item) {
+    if (!item) return { price: 0, available: false };
+    const pr = item.prices || {};
+    const coatingObj = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const cNameLower = (coatingObj?.color || '').toLowerCase();
+
+    if (state.coatingType === 'grunt') {
+      if (typeof pr.grunt === 'number') return { price: pr.grunt, available: true };
+      const gFallback = pr.enamel ?? pr.type1 ?? pr.type2 ?? pr.type3;
+      return typeof gFallback === 'number' ? { price: gFallback, available: true } : { price: 0, available: false };
+    }
+
+    if (state.coatingType === 'enamel') {
+      const rMode = document.getElementById('ralModeSelect')?.value || 'standard';
+      const isRalTon = cNameLower.includes('тон') || cNameLower.includes('ral тон');
+      const isBaseEnamel = cNameLower.includes('9003') || cNameLower.includes('7038') || cNameLower.includes('9010') || rMode === 'standard';
+      if (isRalTon && pr.enamel_ton !== undefined) {
+        if (pr.enamel_ton === null) return { price: 0, available: false };
+        return { price: Number(pr.enamel_ton) || 0, available: true };
+      }
+      if (!isBaseEnamel && pr.enamel_alt !== undefined && pr.enamel_alt !== null) {
+        return { price: Number(pr.enamel_alt) || 0, available: true };
+      }
+      if (pr.enamel !== undefined) {
+        if (pr.enamel === null) return { price: 0, available: false };
+        return { price: Number(pr.enamel) || 0, available: true };
+      }
+    }
+
+    const val = pr[state.coatingType];
+    if (val === null) return { price: 0, available: false };
+    if (typeof val === 'number') return { price: val, available: true };
+    const fallback = pr.type1 ?? pr.type2 ?? pr.type3 ?? pr.enamel;
+    return typeof fallback === 'number' ? { price: fallback, available: true } : { price: 0, available: false };
+  }
+
+  function calcExtensionWidthSurcharge(extItem, baseUnitPrice) {
+    if (!extItem || !baseUnitPrice) return { amount: 0, note: '' };
+    const dims = (extItem.name || '').match(/(\d+)\s*[*x×]\s*(\d+)\s*[*x×]\s*(\d+)/i);
+    if (!dims) return { amount: 0, note: '' };
+    const w = parseInt(dims[2], 10);
+    if (w === 70 || w === 80 || (w >= 100 && w <= 120) || (w >= 140 && w <= 160)) {
+      return { amount: baseUnitPrice * 0.4, note: `нестандарт ширина ${w} мм (+40%)` };
+    }
+    return { amount: 0, note: '' };
+  }
+
+  function recalculate() {
+    ensureControlsAndContainers();
+    syncFactorySpecificOptions();
+    syncSmartThresholdState();
+
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    if (!model) return;
+    const variant = model.variants[state.variantIdx] || model.variants[0];
+
+    syncEdgeFieldVisibility(col);
+
+    const baseLeaf = getBaseLeafPrice(variant);
+    let leafExtra = 0;
+    const leafSubLines = [{ name: `База полотна (${variant.full_name})`, val: baseLeaf }];
+    const twoToneChk = document.getElementById('twoToneEnamelChk')?.checked || false;
+
+    if (state.coatingType === 'enamel') {
+      const rMode = document.getElementById('ralModeSelect')?.value || 'standard';
+      if (rMode === 'ral_single') {
+        const add = baseLeaf * ((col.ral_single_pct || 70) / 100);
+        leafExtra += add;
+        leafSubLines.push({ name: `RAL/NCS < 3 шт. (+${col.ral_single_pct || 70}%)`, val: add });
+      } else if (rMode === 'ral_bulk') {
+        const add = baseLeaf * ((col.ral_bulk_pct || 30) / 100);
+        leafExtra += add;
+        leafSubLines.push({ name: `RAL/NCS от 3 шт. (+${col.ral_bulk_pct || 30}%)`, val: add });
+      }
+      if (twoToneChk) {
+        const add = baseLeaf * ((col.two_tone_enamel_pct || 20) / 100);
+        leafExtra += add;
+        leafSubLines.push({ name: 'Двухцветная покраска эмалью (+20%)', val: add });
+      }
+    }
+
+    const w = Number(document.getElementById('widthInput')?.value) || 800;
+    const h = Number(document.getElementById('heightInput')?.value) || 2000;
+    const bounds = getCollectionSizeBounds(col, model);
+    const sizeWarnings = [];
+    if (w > bounds.maxW) sizeWarnings.push(`Ширина ${w} мм не изготавливается для ${col.name} (макс. по прайсу ${bounds.maxW} мм)`);
+    else if (w < bounds.minW) sizeWarnings.push(`Ширина ${w} мм меньше минимальной по прайсу (${bounds.minW} мм)`);
+    if (h > bounds.maxH) sizeWarnings.push(`Высота ${h} мм отсутствует в прайсе для ${col.name} (макс. по прайсу ${bounds.maxH} мм)`);
+    else if (h < bounds.minH) sizeWarnings.push(`Высота ${h} мм меньше минимальной по прайсу (${bounds.minH} мм)`);
+
+    const sizeWarnEl = document.getElementById('sizeLimitWarning');
+    if (sizeWarnEl) {
+      if (sizeWarnings.length > 0) {
+        sizeWarnEl.textContent = sizeWarnings.join(' • ');
+        sizeWarnEl.classList.remove('hidden');
+      } else {
+        sizeWarnEl.textContent = '';
+        sizeWarnEl.classList.add('hidden');
+      }
+    }
+
+    const sizeRes = calcSizeSurcharge(col, baseLeaf, w, h, bounds);
+    leafExtra += sizeRes.amount;
+    if (sizeRes.amount > 0) leafSubLines.push({ name: sizeRes.label, val: sizeRes.amount });
+
+    const sizeHint = document.getElementById('sizeRuleHint');
+    if (sizeHint) {
+      sizeHint.textContent = `Допустимые размеры по прайсу для ${col.name}: ширина ${bounds.minW}–${bounds.maxW} мм, высота ${bounds.minH}–${bounds.maxH} мм. Наценки за Ш/В не суммируются.`;
+    }
+    updateOpeningSizeHint(sizeRes.effW, sizeRes.effH);
+
+    const tSel = document.getElementById('thicknessSelect');
+    const tMode = tSel?.value || 'base';
+    const thicknessText = tMode === 'base' ? `по умолчанию (${col.default_thickness || 38} мм)` : (tSel?.selectedOptions?.[0]?.textContent || tMode);
+
+    let thickAdd = 0;
+    if (tMode === '42' && col.default_thickness !== 42) {
+      thickAdd = col.thick_surcharges?.['42'] ?? 3675;
+      leafSubLines.push({ name: 'Толщина полотна 42 мм', val: thickAdd });
+    } else if (tMode === '58') {
+      thickAdd = col.thick_surcharges?.['58'] ?? 6750;
+      leafSubLines.push({ name: 'Толщина полотна 58 мм', val: thickAdd });
+    } else if (tMode === '58_nb') {
+      thickAdd = col.thick_surcharges?.['58_nb'] ?? 7875;
+      leafSubLines.push({ name: 'Толщина 58 мм + Noise Block', val: thickAdd });
+    } else if (tMode === 'dl_47') {
+      thickAdd = 4750;
+      leafSubLines.push({ name: 'Полотно 47 мм (увеличение толщины)', val: thickAdd });
+    }
+    leafExtra += thickAdd;
+
+    if (state.factory !== 'doorline' && document.getElementById('kp58Chk')?.checked) {
+      const kp = col.thick_surcharges?.['kp_58'] ?? 1125;
+      leafExtra += kp;
+      leafSubLines.push({ name: 'Опция «КП» (кромка 4 стороны)', val: kp });
+    }
+
+    const hasEdge = !document.getElementById('edgeFieldWrap')?.classList.contains('hidden');
+    const edgeSel = document.getElementById('edgeSelect');
+    const eMode = edgeSel?.value || (hasEdge ? 'base' : 'none');
+    let edgeText = 'нет (кромка не предусмотрена)';
+    let dlEdgeInfo = null;
+    if (hasEdge) {
+      const selOpt = edgeSel?.selectedOptions?.[0];
+      if (state.factory === 'doorline') {
+        dlEdgeInfo = getDoorlineEdgePriceAndCode(eMode, state.doorlineEdgeSides);
+        edgeText = dlEdgeInfo.label;
+        if (dlEdgeInfo.price > 0) {
+          leafExtra += dlEdgeInfo.price;
+          leafSubLines.push({ name: `Кромка (${dlEdgeInfo.label})`, val: dlEdgeInfo.price });
+        }
+      } else {
+        edgeText = eMode === 'none' ? 'без кромки' : (selOpt?.textContent || eMode);
+        if (eMode !== 'none' && eMode !== 'base') {
+          const eMap = col.edge_surcharges || {};
+          const eAdd = eMap[eMode] ?? (eMode === 'black' ? 285 : (eMode === 'ral' ? 1690 : 565));
+          leafExtra += eAdd;
+          leafSubLines.push({ name: `Цвет кромки (${eMode})`, val: eAdd });
+        }
+      }
+    }
+
+    if (state.factory !== 'doorline' && document.getElementById('moldingChk')?.checked) {
+      const mAdd = col.molding_surcharge ?? 285;
+      leafExtra += mAdd;
+      leafSubLines.push({ name: 'Молдинг спеццвет', val: mAdd });
+    }
+
+    const stChk = document.getElementById('smartThresholdChk');
+    const stApp = getSmartThresholdApplicability(col, model);
+    const smartActive = state.factory !== 'doorline' && Boolean(stChk?.checked && stApp.allowed);
+    let factorySmart = 0, smartLabel = '';
+    if (smartActive) {
+      if (document.getElementById('smartCutOnlyChk')?.checked) {
+        factorySmart = 245;
+        smartLabel = 'Врезка под умный порог (без механизма)';
+      } else {
+        const stModelId = document.getElementById('smartThresholdModelSelect')?.value || 'seal_800';
+        const stModel = SMART_THRESHOLD_MODELS.find(m => m.id === stModelId) || SMART_THRESHOLD_MODELS[2];
+        factorySmart = stModel.price;
+        smartLabel = `Умный порог (${stModel.name})`;
+      }
+    }
+
+    let selectedHwItems = [];
+    if (state.factory === 'doorline') {
+      const idSet = new Set(state.doorlineSelectedHwIds || []);
+      selectedHwItems = (DB.hardware || []).filter(item => idSet.has(item.id));
+    } else {
+      const hwSel = document.getElementById('hardwareSelect');
+      const hwSingle = (DB.hardware || []).find(item => item.id === hwSel?.value);
+      if (hwSingle) selectedHwItems = [hwSingle];
+    }
+    const hwItem = selectedHwItems[0] || null;
+    const factoryHw = selectedHwItems.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
+    const hwCleanName = selectedHwItems.map(it => stripHandlesText(it.label)).join(' + ');
+
+    populateFramugaSelect();
+    const framugaActive = state.factory !== 'doorline' && Boolean(document.getElementById('framugaChk')?.checked);
+    const framugaOpts = document.getElementById('framugaOptions');
+    if (framugaOpts) framugaOpts.classList.toggle('hidden', !framugaActive);
+
+    let factoryFramuga = 0, framugaLabel = '';
+    const fWarnEl = document.getElementById('framugaWarning');
+    if (framugaActive) {
+      const fSel = document.getElementById('framugaSelect');
+      const availItems = getAvailableFramugaItems(col, model);
+      const fItem = availItems.find(item => item.id === fSel?.value) || availItems[0];
+      const hWrap = document.getElementById('framugaHeightWrap');
+      if (hWrap) hWrap.classList.toggle('hidden', fItem?.kind !== 'standard_m2');
+
+      const coatCheck = checkFramugaCoatingAvailability(fItem);
+      if (fWarnEl) {
+        if (!coatCheck.allowed) {
+          fWarnEl.textContent = coatCheck.reason;
+          fWarnEl.classList.remove('hidden');
+        } else {
+          fWarnEl.textContent = '';
+          fWarnEl.classList.add('hidden');
+        }
+      }
+
+      if (coatCheck.allowed && fItem) {
+        const fQty = Math.max(1, Number(document.getElementById('framugaQty')?.value) || 1);
+        factoryFramuga = resolveFramugaUnitPrice(fItem) * fQty;
+        const fhVal = Number(document.getElementById('framugaHeightInput')?.value) || 400;
+        framugaLabel = fItem.kind === 'standard_m2' ? `${fItem.name} (${w}×${fhVal} мм, ${fQty} шт.)` : `${fItem.name} (${fQty} шт.)`;
+      }
+    } else if (fWarnEl) {
+      fWarnEl.classList.add('hidden');
+    }
+
+    const factoryLeaf = baseLeaf + leafExtra + factorySmart;
+    const pct = Number(state.markupPct) || 0;
+    const multiplier = 1 + (pct / 100);
+    const isSet = state.calcMode === 'set';
+
+    let factoryBox = 0, boxLabel = '';
+    let factoryCasings = 0, casingsLabel = '';
+    let factoryExt = 0, extLabel = '';
+    const pogWarnings = [];
+
+    if (isSet) {
+      const boxItem = (DB.pogonazh || []).find(p => p.id === document.getElementById('boxSelect')?.value);
+      const boxRes = resolvePogonazhUnitPrice(boxItem);
+      if (!boxRes.available) {
+        pogWarnings.push(`Коробка «${boxItem?.name || ''}» недоступна в выбранном покрытии/цвете`);
+      } else {
+        const boxMult = isBoxKit(boxItem) ? 1 : Math.max(0, Number(document.getElementById('boxQty')?.value) || 0);
+        let bSum = boxRes.price * boxMult;
+        let bNote = '';
+        if (state.coatingType === 'enamel' && twoToneChk && bSum > 0) {
+          bSum *= 1.2;
+          bNote = ', двухцветная +20%';
+        }
+        factoryBox = bSum;
+        boxLabel = isBoxKit(boxItem) ? `Коробка (комплект${bNote})` : `Коробка (${boxMult} шт.${bNote})`;
+      }
+
+      const casItem = (DB.pogonazh || []).find(p => p.id === document.getElementById('casingSelect')?.value);
+      const casRes = resolvePogonazhUnitPrice(casItem);
+      const casQty = Math.max(0, Number(document.getElementById('casingQty')?.value) || 0);
+      if (casItem && !casRes.available) {
+        pogWarnings.push(`Наличник «${casItem?.name || ''}» недоступен в выбранном покрытии/цвете`);
+      } else if (casItem) {
+        factoryCasings += casRes.price * casQty;
+        casingsLabel = `Наличники (${casQty} шт.)`;
+      }
+
+      const secBoxEl = document.getElementById('coplanarSecondCasingBox');
+      if (secBoxEl && !secBoxEl.classList.contains('hidden')) {
+        const secItem = (DB.pogonazh || []).find(p => p.id === document.getElementById('coplanarStdCasingSelect')?.value);
+        const secRes = resolvePogonazhUnitPrice(secItem);
+        const secQty = Math.max(0, Number(document.getElementById('coplanarStdCasingQty')?.value) || 0);
+        if (secItem && !secRes.available) {
+          pogWarnings.push(`Обычный наличник «${secItem?.name || ''}» недоступен в выбранном покрытии/цвете`);
+        } else if (secItem && secQty > 0) {
+          factoryCasings += secRes.price * secQty;
+          casingsLabel = casingsLabel
+            ? `${casingsLabel} + обычные наличники (${secQty} шт.)`
+            : `Обычные наличники (${secQty} шт.)`;
+        }
+      }
+
+      const extItem = (DB.pogonazh || []).find(p => p.id === document.getElementById('extSelect')?.value);
+      const extRes = resolvePogonazhUnitPrice(extItem);
+      if (!extRes.available) {
+        pogWarnings.push(`Добор «${extItem?.name || ''}» недоступен в выбранном покрытии/цвете`);
+      } else {
+        const extQty = Math.max(0, Number(document.getElementById('extQty')?.value) || 0);
+        const wExtra = calcExtensionWidthSurcharge(extItem, extRes.price);
+        factoryExt = (extRes.price + wExtra.amount) * extQty;
+        extLabel = `Доборы (${extQty} шт.${wExtra.note ? ', ' + wExtra.note : ''})`;
+      }
+    }
+
+    const warnEl = document.getElementById('pogonazhWarning');
+    if (warnEl) {
+      if (isSet && pogWarnings.length > 0) {
+        warnEl.textContent = pogWarnings.join(' • ');
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.textContent = '';
+        warnEl.classList.add('hidden');
+      }
+    }
+
+    const factoryUnit = factoryLeaf + factoryFramuga + factoryHw + factoryBox + factoryCasings + factoryExt;
+    const retailLeaf = factoryLeaf * multiplier;
+    const retailHw = factoryHw * multiplier;
+    const retailBox = factoryBox * multiplier;
+    const retailCasings = factoryCasings * multiplier;
+    const retailExt = factoryExt * multiplier;
+    const retailUnit = factoryUnit * multiplier;
+
+    const setsQty = Math.max(1, Number(document.getElementById('setsQty')?.value) || 1);
+    const retailOrder = retailUnit * setsQty;
+
+    const showFactory = Boolean(state.unlocked && state.showFactoryPrice);
+    const factorySec = document.getElementById('factorySection');
+    if (factorySec) {
+      factorySec.classList.toggle('hidden', !showFactory);
+      if (showFactory) {
+        const fListEl = document.getElementById('factoryBreakdownList');
+        if (fListEl) {
+          fListEl.innerHTML = '';
+          leafSubLines.forEach(item => {
+            fListEl.innerHTML += `<div class="breakdown-row"><span>${item.name}</span><span>${fmtRub(item.val)}</span></div>`;
+          });
+          if (factorySmart > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${smartLabel} (завод):</span><span>${fmtRub(factorySmart)}</span></div>`;
+          if (factoryFramuga > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>Фрамуга: ${framugaLabel} (завод):</span><span>${fmtRub(factoryFramuga)}</span></div>`;
+          if (factoryHw > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>Врезка и фурнитура (${hwCleanName}) (завод):</span><span>${fmtRub(factoryHw)}</span></div>`;
+          if (isSet) {
+            if (factoryBox > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${boxLabel} (завод):</span><span>${fmtRub(factoryBox)}</span></div>`;
+            if (factoryCasings > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${casingsLabel} (завод):</span><span>${fmtRub(factoryCasings)}</span></div>`;
+            if (factoryExt > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${extLabel} (завод):</span><span>${fmtRub(factoryExt)}</span></div>`;
+          }
+        }
+        const fTotalEl = document.getElementById('factoryUnitTotal');
+        if (fTotalEl) fTotalEl.textContent = fmtRub(factoryUnit);
+      }
+    }
+
+    const rListEl = document.getElementById('retailBreakdownList');
+    if (rListEl) {
+      rListEl.innerHTML = '';
+      const suffix = showFactory ? ` (+${pct}%)` : '';
+      rListEl.innerHTML += `<div class="breakdown-row"><span>Полотно (${variant.full_name})${suffix}</span><span>${fmtRub(retailLeaf)}</span></div>`;
+      if (factorySmart > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${smartLabel}${suffix}</span><span>${fmtRub(factorySmart * multiplier)}</span></div>`;
+      if (factoryFramuga > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>Фрамуга: ${framugaLabel}${suffix}</span><span>${fmtRub(factoryFramuga * multiplier)}</span></div>`;
+      if (factoryHw > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>Врезка и фурнитура (${hwCleanName})${suffix}</span><span>${fmtRub(retailHw)}</span></div>`;
+      if (isSet) {
+        if (factoryBox > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${boxLabel}${suffix}</span><span>${fmtRub(retailBox)}</span></div>`;
+        if (factoryCasings > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${casingsLabel}${suffix}</span><span>${fmtRub(retailCasings)}</span></div>`;
+        if (factoryExt > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${extLabel}${suffix}</span><span>${fmtRub(retailExt)}</span></div>`;
+      }
+    }
+
+    const rLeafEl = document.getElementById('retailLeafPrice');
+    const rSetEl = document.getElementById('retailSetPrice');
+    const qtyLblEl = document.getElementById('orderQtyLabel');
+    const rOrderEl = document.getElementById('retailOrderPrice');
+    if (rLeafEl) rLeafEl.textContent = fmtRub(retailLeaf);
+    if (rSetEl) rSetEl.textContent = fmtRub(retailUnit);
+    if (qtyLblEl) qtyLblEl.textContent = setsQty;
+    if (rOrderEl) rOrderEl.textContent = fmtRub(retailOrder);
+
+    const selectedCoating = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const coatingLabel = state.factory === 'doorline'
+      ? (state.doorlineFilmName || selectedCoating?.color || 'Пленка')
+      : (state.coatingType === 'grunt'
+        ? `Грунт — ${selectedCoating?.color || 'Грунт под эмаль'}`
+        : (selectedCoating ? `${selectedCoating.type} — ${(selectedCoating.series ? selectedCoating.series + ' ' : '')}${selectedCoating.color}` : state.coatingType));
+
+    let enamelExtraText = '';
+    if (state.coatingType === 'enamel') {
+      const rMode = document.getElementById('ralModeSelect')?.value || 'standard';
+      const parts = [];
+      if (rMode === 'ral_single') parts.push('RAL/NCS < 3 шт.');
+      else if (rMode === 'ral_bulk') parts.push('RAL/NCS от 3 шт.');
+      if (twoToneChk) parts.push('двухцветная');
+      if (parts.length) enamelExtraText = ` (${parts.join(', ')})`;
+    }
+
+    const openingCode = formatOpeningCode(sizeRes.effW, sizeRes.effH);
+    const tagCoatingType = getTagCoatingTypeLabel(selectedCoating);
+    let tagModelName = `${variant.full_name} (${col.name})${state.reverseMode ? ' [РЕВЕРС]' : ''}`;
+    let tagColorName = `${coatingLabel}${enamelExtraText}`;
+    let formattedDoorName = '';
+
+    let dlBase500LockIncluded = false;
+    if (state.factory === 'doorline') {
+      const cleanModelCode = normalizeDoorPrefix(model.code, false);
+      const rawCodes = [];
+      const colSerCode = getDoorlineSeriesCode(col.name).replace(/^\//, '');
+      const effSerCode = colSerCode || (dlEdgeInfo && dlEdgeInfo.seriesAdd ? dlEdgeInfo.seriesAdd : '');
+      const is500Series = colSerCode === '500';
+
+      const hasSeriesNumInCode = (effSerCode === '400' && /\b4\d\d\b/.test(cleanModelCode)) ||
+        (effSerCode === '500' && /\b5\d\d\b/.test(cleanModelCode));
+      if (effSerCode && !hasSeriesNumInCode) rawCodes.push(effSerCode);
+
+      if (dlEdgeInfo && Array.isArray(dlEdgeInfo.codes)) {
+        dlEdgeInfo.codes.forEach(p => rawCodes.push(p));
+      }
+      if (tMode === 'dl_47') rawCodes.push('47мм');
+      selectedHwItems.forEach(it => {
+        const c = DOORLINE_HW_CODES[it.id] || '';
+        if (c) c.split('/').filter(Boolean).forEach(p => rawCodes.push(p));
+      });
+      if (state.moldingColor) {
+        const mLow = state.moldingColor.toLowerCase();
+        if (mLow.includes('хром')) rawCodes.push('молдинг хром');
+        else if (mLow.includes('черн') || mLow.includes('чёрн')) rawCodes.push('молдинг черн.');
+        else if (mLow.includes('золот')) rawCodes.push('молдинг золото');
+      }
+
+      const uniqueCodeTokens = [...new Set(rawCodes.filter(Boolean))];
+      const codesStr = uniqueCodeTokens.join('/');
+
+      // Для 500 серии в базу уже входят: алюминиевая кромка хром с 2-х сторон и магнитный замок хром
+      const baseNotes500 = [];
+      if (is500Series) {
+        const isBaseEdge500 = (eMode === 'alu_chrome') && (!dlEdgeInfo || dlEdgeInfo.effSides === '2');
+        const customLockIds = new Set(['dl_hw_9', 'dl_hw_10', 'dl_hw_11', 'dl_hw_12', 'dl_hw_13', 'dl_hw_14', 'dl_hw_16']);
+        const hasCustomLock = selectedHwItems.some(it => customLockIds.has(it.id));
+        if (isBaseEdge500) baseNotes500.push('(хром2х)');
+        if (!hasCustomLock) {
+          baseNotes500.push('(з.хром)');
+          dlBase500LockIncluded = true;
+        }
+      }
+
+      const fullSpecStr = [codesStr, ...baseNotes500].filter(Boolean).join(' ');
+      const tagSpecStr = [
+        uniqueCodeTokens.length ? '/' + codesStr : '',
+        ...baseNotes500
+      ].filter(Boolean).join(' ');
+
+      formattedDoorName = [cleanModelCode, openingCode, fullSpecStr, coatingLabel]
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      tagModelName = tagSpecStr
+        ? `${cleanModelCode}<br/><span style="font-size:18px;">${tagSpecStr}</span>`
+        : cleanModelCode;
+
+      const cleanEdgeLabel = (hasEdge && eMode !== 'none')
+        ? edgeText.replace(/\s*\([^\)]*\)/g, '').trim()
+        : '';
+      tagColorName = cleanEdgeLabel
+        ? `${coatingLabel} / кромка ${cleanEdgeLabel}`
+        : coatingLabel;
+    } else {
+      const wsColorShort = selectedCoating?.color || coatingLabel;
+      const wsCleanModel = normalizeDoorPrefix(variant.full_name, modelHasGlazing(model));
+      formattedDoorName = [
+        wsCleanModel,
+        `${sizeRes.effW}×${sizeRes.effH}`,
+        state.reverseMode ? 'РЕВЕРС' : '',
+        `${wsColorShort}${enamelExtraText}`
+      ].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    }
+
+    const sizeQuoteLine = state.factory === 'doorline'
+      ? `Размер полотна: ${sizeRes.effW}×${sizeRes.effH} мм (проём ${openingCode})`
+      : `Размер полотна: ${sizeRes.effW}×${sizeRes.effH} мм`;
+
+    const quoteLines = [
+      formattedDoorName,
+      sizeQuoteLine,
+      `Толщина: ${thicknessText}`,
+      ...(state.reverseMode ? ['Открывание: РЕВЕРС (обратное)'] : []),
+      `Кромка: ${edgeText}`,
+      ...(dlBase500LockIncluded ? ['Замок: магнитный хром (входит в базу 500 серии)'] : []),
+      ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : []),
+      `Полотно: ${fmtRub(retailLeaf)}`
+    ];
+    if (sizeWarnings.length > 0) quoteLines.push(`Примечание по размеру: ${sizeWarnings.join('; ')}`);
+    if (factorySmart > 0) quoteLines.push(`${smartLabel}: ${fmtRub(factorySmart * multiplier)}`);
+    if (factoryFramuga > 0) quoteLines.push(`Фрамуга (${framugaLabel}): ${fmtRub(factoryFramuga * multiplier)}`);
+    if (factoryHw > 0) quoteLines.push(`Врезка и фурнитура (${hwCleanName}): ${fmtRub(retailHw)}`);
+    if (isSet) {
+      if (factoryBox > 0) quoteLines.push(`${boxLabel}: ${fmtRub(retailBox)}`);
+      if (factoryCasings > 0) quoteLines.push(`${casingsLabel}: ${fmtRub(retailCasings)}`);
+      if (factoryExt > 0) quoteLines.push(`${extLabel}: ${fmtRub(retailExt)}`);
+    }
+    quoteLines.push(`Итого за 1 шт.: ${fmtRub(retailUnit)}`);
+    if (setsQty > 1) quoteLines.push(`Итого за заказ (${setsQty} шт.): ${fmtRub(retailOrder)}`);
+    window.__LAST_QUOTE_TEXT = quoteLines.join('\n');
+
+    window.__LAST_TAG_DATA = {
+      factory: state.factory,
+      modelName: tagModelName,
+      colorName: tagColorName,
+      coatingDesc: tagCoatingType,
+      leafPriceStr: fmtRub(retailLeaf),
+      boxPriceStr: isSet && retailBox > 0 ? `${fmtRub(retailBox)} / комплект` : '—',
+      casingPriceStr: isSet && retailCasings > 0 ? `${fmtRub(retailCasings)} / комплект` : '—',
+      setPriceStr: fmtRub(retailUnit),
+      setsQty
+    };
+  }
+
+  function runSearch(q) {
+    ensureControlsAndContainers();
+    const box = document.getElementById('searchResults');
+    if (!box) return;
+    const query = String(q || '').trim().toLowerCase();
+    if (!query) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+
+    const matches = [];
+    (DB.collections || []).forEach((col, cIdx) => {
+      (col.models || []).forEach(m => {
+        const varMatch = (m.variants || []).some(v => (v.full_name || '').toLowerCase().includes(query));
+        const st = (m.search_text || `${col.name} ${m.code}`).toLowerCase();
+        if (st.includes(query) || varMatch || (m.code || '').toLowerCase().includes(query) || (col.name || '').toLowerCase().includes(query)) {
+          matches.push({ cIdx, colName: col.name, model: m });
+        }
+      });
+    });
+
+    box.innerHTML = '';
+    if (!matches.length) {
+      box.innerHTML = '<div class="search-item"><span>Ничего не найдено</span></div>';
+      box.classList.remove('hidden');
+      return;
+    }
+
+    matches.slice(0, 25).forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'search-item';
+      div.innerHTML = `<div><strong>${item.model.code}</strong> <span class="search-item-col">(${item.colName})</span></div><span class="search-item-col">Открыть →</span>`;
+      div.addEventListener('click', () => {
+        box.classList.add('hidden');
+        selectCollection(item.cIdx, item.model.id);
+      });
+      box.appendChild(div);
+    });
+    box.classList.remove('hidden');
+  }
+
+  function openPinModal() {
+    const modal = document.getElementById('pinModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    document.getElementById('pinError')?.classList.add('hidden');
+    const pinInput = document.getElementById('pinInput');
+    if (pinInput) pinInput.value = '';
+    if (state.unlocked) {
+      document.getElementById('pinStep')?.classList.add('hidden');
+      document.getElementById('settingsStep')?.classList.remove('hidden');
+      const mInp = document.getElementById('markupInput');
+      const fChk = document.getElementById('showFactoryChk');
+      if (mInp) mInp.value = state.markupPct;
+      if (fChk) fChk.checked = state.showFactoryPrice;
+    } else {
+      document.getElementById('pinStep')?.classList.remove('hidden');
+      document.getElementById('settingsStep')?.classList.add('hidden');
+    }
+  }
+
+  function bindEvents() {
+    const sInput = document.getElementById('searchInput');
+    if (sInput) {
+      sInput.addEventListener('input', e => runSearch(e.target.value));
+      sInput.addEventListener('focus', e => { if (e.target.value.trim()) runSearch(e.target.value); });
+    }
+
+    document.getElementById('btnClearSearch')?.addEventListener('click', () => {
+      if (sInput) sInput.value = '';
+      runSearch('');
+    });
+
+    document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(btn => {
+      btn.addEventListener('click', () => setCoatingType(btn.dataset.type));
+    });
+
+    document.getElementById('btnModeLeaf')?.addEventListener('click', () => setCalcMode('leaf'));
+    document.getElementById('btnModeSet')?.addEventListener('click', () => setCalcMode('set'));
+
+    document.getElementById('smartThresholdChk')?.addEventListener('change', e => {
+      state.smartThreshold = Boolean(e.target.checked);
+      syncSmartThresholdState();
+      recalculate();
+    });
+
+    document.getElementById('framugaChk')?.addEventListener('change', () => {
+      populateFramugaSelect();
+      recalculate();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#btnPrintPriceTag')) { renderAndOpenPrintTags(); return; }
+      if (e.target.closest('#modelImg') || e.target.closest('.hero-img-box')) { openLightbox(); return; }
+      const searchBox = document.getElementById('searchResults');
+      if (searchBox && !searchBox.classList.contains('hidden') && !e.target.closest('.search-wrap') && !e.target.closest('#searchResults')) {
+        searchBox.classList.add('hidden');
+      }
+      const typeBtn = e.target.closest('[data-type]');
+      if (typeBtn && typeBtn.dataset.type) { setCoatingType(typeBtn.dataset.type); return; }
+      if (e.target.closest('#btnModeLeaf')) { setCalcMode('leaf'); return; }
+      if (e.target.closest('#btnModeSet')) { setCalcMode('set'); }
+    });
+
+    document.getElementById('variantSelect')?.addEventListener('change', e => {
+      state.variantIdx = Number(e.target.value) || 0;
+      updateDoorPreviewImage();
+      recalculate();
+    });
+
+    document.getElementById('colorSelect')?.addEventListener('change', e => {
+      state.coatingId = e.target.value;
+      if (state.factory === 'doorline') {
+        const opt = e.target.selectedOptions?.[0];
+        if (opt?.dataset?.tier) state.coatingType = opt.dataset.tier;
+        if (opt?.dataset?.filmName) state.doorlineFilmName = opt.dataset.filmName;
+        refreshPogonazhSelects();
+      }
+      updateCoatingRestrictionMessage();
+      updateDoorPreviewImage();
+      recalculate();
+    });
+
+    document.getElementById('boxSelect')?.addEventListener('change', () => {
+      const bTxt = (document.getElementById('boxSelect')?.selectedOptions?.[0]?.textContent || '').toLowerCase();
+      const cQtyEl = document.getElementById('casingQty');
+      if (cQtyEl) {
+        if (bTxt.includes('invisible') || bTxt.includes('secret') || bTxt.includes('алюминиев')) {
+          cQtyEl.value = '0';
+        } else if (Number(cQtyEl.value) === 0) {
+          cQtyEl.value = '5';
+        }
+      }
+      syncThicknessForFactoryAndBox();
+      populateCasingsForSelectedBox();
+      updateBoxQtyVisibility();
+      recalculate();
+    });
+
+    document.getElementById('thicknessSelect')?.addEventListener('change', () => {
+      syncEdgeFieldVisibility(getCurrentCollection());
+      updateDoorPreviewImage();
+      recalculate();
+    });
+
+    document.getElementById('edgeSelect')?.addEventListener('change', () => {
+      updateDoorlineEdgeSidesUi();
+      updateDoorPreviewImage();
+    });
+
+    document.getElementById('heightInput')?.addEventListener('change', () => {
+      refreshPogonazhSelects();
+      recalculate();
+    });
+
+    ['ralModeSelect', 'twoToneEnamelChk', 'widthInput', 'heightInput',
+     'edgeSelect', 'kp58Chk', 'moldingChk', 'hardwareSelect',
+     'smartThresholdModelSelect', 'smartCutOnlyChk', 'framugaSelect', 'framugaHeightInput', 'framugaQty', 'boxQty',
+     'casingSelect', 'casingQty', 'extSelect', 'extQty', 'setsQty'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', recalculate);
+      el.addEventListener('change', recalculate);
+    });
+
+    const brandTitle = document.getElementById('brandTitle') || document.querySelector('.brand-title');
+    if (brandTitle) {
+      brandTitle.addEventListener('dblclick', openPinModal);
+      let tapCount = 0, tapTimer = null;
+      brandTitle.addEventListener('touchend', () => {
+        tapCount++;
+        clearTimeout(tapTimer);
+        if (tapCount >= 3) { tapCount = 0; openPinModal(); }
+        else tapTimer = setTimeout(() => { tapCount = 0; }, 600);
+      });
+    }
+
+    document.getElementById('btnCloseModal')?.addEventListener('click', () => document.getElementById('pinModal')?.classList.add('hidden'));
+
+    document.getElementById('btnUnlockPin')?.addEventListener('click', () => {
+      const val = document.getElementById('pinInput')?.value.trim();
+      if (val === String(DB?.meta?.pin_code || '2304')) {
+        state.unlocked = true;
+        state.showFactoryPrice = true;
+        recalculate();
+        document.getElementById('pinStep')?.classList.add('hidden');
+        document.getElementById('settingsStep')?.classList.remove('hidden');
+        const mInp = document.getElementById('markupInput');
+        const fChk = document.getElementById('showFactoryChk');
+        if (mInp) mInp.value = state.markupPct;
+        if (fChk) fChk.checked = state.showFactoryPrice;
+      } else {
+        document.getElementById('pinError')?.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btnSaveSettings')?.addEventListener('click', () => {
+      const newPct = Number(document.getElementById('markupInput')?.value);
+      if (!Number.isNaN(newPct) && newPct >= 0) state.markupPct = newPct;
+      state.showFactoryPrice = Boolean(document.getElementById('showFactoryChk')?.checked);
+      recalculate();
+      document.getElementById('pinModal')?.classList.add('hidden');
+    });
+
+    document.getElementById('btnCopyQuote')?.addEventListener('click', async () => {
+      if (!window.__LAST_QUOTE_TEXT) return;
+      try {
+        await navigator.clipboard.writeText(window.__LAST_QUOTE_TEXT);
+        const fb = document.getElementById('copyFeedback');
+        if (fb) {
+          fb.classList.remove('hidden');
+          setTimeout(() => fb.classList.add('hidden'), 2500);
+        }
+      } catch (_) {}
+    });
+  }
+
+  async function boot() {
+    ensureControlsAndContainers();
+    ensureGruntCatalogEntries();
+    populateSmartThresholdSelect();
+    populateFramugaSelect();
+    bindEvents();
+    setCoatingType('type1');
+    setCalcMode('leaf');
+
+    try {
+      const idxRes = await fetch('photos_index.json?v=' + Date.now());
+      if (idxRes.ok) {
+        const idxData = await idxRes.json();
+        loadPhotoIndexEntries(idxData);
+      }
+    } catch (_) {}
+
+    try {
+      const res = await fetch('data.json?v=' + Date.now());
+      if (res.ok) {
+        const loaded = await res.json();
+        if (loaded && Array.isArray(loaded.collections) && loaded.collections.length > 0) {
+          DATABASES.weststyle = loaded;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const resDl = await fetch('data_doorline.json?v=' + Date.now());
+      if (resDl.ok) {
+        const loadedDl = await resDl.json();
+        if (loadedDl && Array.isArray(loadedDl.collections) && loadedDl.collections.length > 0) {
+          DATABASES.doorline = loadedDl;
+        }
+      }
+    } catch (_) {}
+
+    state.markupPct = 60;
+    const mInp = document.getElementById('markupInput');
+    if (mInp) mInp.value = 60;
+
+    switchFactory('weststyle');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
