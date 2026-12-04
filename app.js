@@ -361,7 +361,7 @@
     if (/бел/.test(low)) tags.push('glass_white');
     if (/бронз/.test(low)) tags.push('glass_bronze');
     if (/зеркал/.test(low)) tags.push('glass_mirror');
-    const stM = low.match(/\bст\.?\s*(\d+)/);
+    const stM = low.match(/(?:\bст\.?|\bстекл[оа]?)\s*(?:№\s*)?(\d+)/);
     if (stM) tags.push('glass_st_' + stM[1]);
     const moltM = low.match(/\bmolt\s*(\d+)/);
     if (moltM) tags.push('molt_' + moltM[1]);
@@ -639,12 +639,19 @@
       // Совпадение по остеклению / исполнению полотна (считаем количество совпавших признаков стекла)
       if (wantGlazing.length > 0) {
         let gMatches = 0;
+        const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
+        const recSt = rec.glazingTags.find(t => t.startsWith('glass_st_'));
         for (const tag of wantGlazing) {
           if (rec.glazingTags.includes(tag) || (tag === 'glass_any' && rec.glazingTags.some(t => t.startsWith('glass_')))) {
             gMatches++;
           }
         }
         if (gMatches > 0) score += 40 + gMatches * 25;
+        if (wantSt) {
+          if (recSt === wantSt) score += 60;
+          else if (recSt && recSt !== wantSt) score -= 45;
+          else if (wantSt === 'glass_st_0' && !recSt) score += 20;
+        }
       } else if (rec.glazingTags.includes('blind') || rec.glazingTags.length === 0) {
         score += 10;
       }
