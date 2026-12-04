@@ -315,8 +315,13 @@
       .trim();
   }
 
+  function normalizeHomoglyphs(s) {
+    const map = { 'а': 'a', 'в': 'b', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p', 'с': 'c', 'т': 't', 'у': 'y', 'х': 'x' };
+    return String(s || '').replace(/[авекмнорстух]/g, ch => map[ch] || ch);
+  }
+
   function compactModelCode(s) {
-    return normToken(s).replace(/[^a-zа-я0-9]/g, '');
+    return normalizeHomoglyphs(normToken(s)).replace(/[^a-zа-я0-9]/g, '');
   }
 
   function parseGlazingTokens(text) {
@@ -369,11 +374,13 @@
       }
     }
 
-    // Особый случай Industrial: "IN MIAVI M" -> на сайте "INDUSTRIAL Miavi M" (убираем "in" перед буквенным названием)
-    if (colCompact === 'industrial' && /^in(?!m\d|flain|s\d)[a-zа-я]{3,}/i.test(mCompact)) {
+    // Особый случай Industrial: "IN MIAVI M" -> "INDUSTRIAL Miavi M", "INM 3" -> "INDUSTRIAL M 3" / "INM 3"
+    if (colCompact === 'industrial' && /^in(?!flain|s\d)[a-zа-я]/i.test(mCompact)) {
       const noIn = mCompact.slice(2);
-      exactKeys.add(noIn);
-      exactKeys.add(colCompact + noIn);
+      if (noIn) {
+        exactKeys.add(noIn);
+        exactKeys.add(colCompact + noIn);
+      }
     }
 
     // Сокращённые коды прайса (SE 8 -> sensation8, HR 2 -> harmony2, PL 3F -> palladium3f, E 7 -> element7)
