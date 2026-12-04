@@ -626,7 +626,16 @@
     let best = pool[0];
     let bestScore = -1;
 
-    for (const rec of pool) {
+    const specificGlassTags = wantGlazing.filter(t => t !== 'glass_any');
+    const colorMatchedPool = colorTarget
+      ? pool.filter(rec => rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget))
+      : [];
+    const candidatesPool = colorMatchedPool.length > 0 ? colorMatchedPool : pool;
+
+    best = candidatesPool[0];
+    bestScore = -1e9;
+
+    for (const rec of candidatesPool) {
       let score = 1;
 
       // Совпадение по плёнке / цвету
@@ -636,7 +645,7 @@
         score += 25;
       }
 
-      // Совпадение по остеклению / исполнению полотна (считаем количество совпавших признаков стекла)
+      // Совпадение по остеклению / исполнению полотна
       if (wantGlazing.length > 0) {
         let gMatches = 0;
         const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
@@ -646,10 +655,20 @@
             gMatches++;
           }
         }
-        if (gMatches > 0) score += 40 + gMatches * 25;
+        if (gMatches > 0) score += 50 + gMatches * 35;
+
+        // Штрафуем теги остекления, которых нет в выбранном варианте (например: выбрано "Черный (Триплекс)", а фото с "Белый Сатинат")
+        if (specificGlassTags.length > 0) {
+          for (const rTag of rec.glazingTags) {
+            if (rTag.startsWith('glass_') && rTag !== 'glass_any' && !wantGlazing.includes(rTag)) {
+              score -= 55;
+            }
+          }
+        }
+
         if (wantSt) {
-          if (recSt === wantSt) score += 60;
-          else if (recSt && recSt !== wantSt) score -= 45;
+          if (recSt === wantSt) score += 75;
+          else if (recSt && recSt !== wantSt) score -= 70;
           else if (wantSt === 'glass_st_0' && !recSt) score += 20;
         }
       } else if (rec.glazingTags.includes('blind') || rec.glazingTags.length === 0) {
