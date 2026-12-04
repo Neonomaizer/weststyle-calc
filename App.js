@@ -218,6 +218,8 @@
     if (/без\s*рисунк/.test(low)) tags.push('glass_no_pattern');
     if (/с\s*рисунк|рисунок|уф|гравировк/.test(low)) tags.push('glass_pattern');
     if (/фацет/.test(low)) tags.push('glass_facet');
+    if (/etereo|этерео/.test(low)) tags.push('glass_etereo');
+    if (/dragon|драгон/.test(low)) tags.push('glass_dragon');
     if (/триплекс/.test(low)) tags.push('glass_triplex');
     if (/сатинат|матов/.test(low)) tags.push('glass_satin');
     if (/черн|графит|темн/.test(low)) tags.push('glass_black');
@@ -232,34 +234,71 @@
     return tags;
   }
 
+  function isSubsequence(shortStr, fullStr) {
+    if (!shortStr || !fullStr) return false;
+    let i = 0;
+    for (let j = 0; j < fullStr.length && i < shortStr.length; j++) {
+      if (shortStr[i] === fullStr[j]) i++;
+    }
+    return i === shortStr.length;
+  }
+
   function getPhotoPoolForModel(col, model) {
     if (!model || !PHOTO_INDEX.length) return [];
     const mCompact = compactModelCode(fixCommonTypos(model.code || ''));
-    let pool = PHOTO_INDEX_MAP.get(mCompact) || [];
-    if (pool.length) return pool;
-
-    // Сопоставляем сокращённые коды прайса (SE 8, HR 2, PL 3F, E 7, Брюгге 2) с полными названиями с сайта (SENSATION 8, HARMONY 2, BRUGES 2)
     const colCompact = compactModelCode(fixCommonTypos(col?.name || ''));
-    const numMatch = String(model.code || '').match(/(\d+[a-zа-я0-9.]*)$/i);
-    const numSuffix = numMatch ? compactModelCode(numMatch[1]) : '';
+    if (!mCompact) return [];
 
-    if (colCompact && numSuffix) {
-      const combined = colCompact + numSuffix;
-      pool = PHOTO_INDEX_MAP.get(combined) || [];
-      if (pool.length) return pool;
-
-      pool = PHOTO_INDEX.filter(r => {
-        const rCol = compactModelCode(r.collection || '');
-        const colOk = rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol) || r.modelCompact.startsWith(colCompact);
-        return colOk && (r.modelCompact.endsWith(numSuffix) || r.rawMeta.includes(mCompact));
-      });
-      if (pool.length) return pool;
+    // 1. Точные кандидаты ключа модели (без смешивания INM 3, INFLAIN3, IN 13 и т.д.)
+    const exactKeys = new Set([mCompact]);
+    if (colCompact) {
+      if (!mCompact.startsWith(colCompact)) {
+        exactKeys.add(colCompact + mCompact);
+      } else {
+        const stripped = mCompact.slice(colCompact.length);
+        if (stripped) exactKeys.add(stripped);
+      }
     }
 
-    if (mCompact) {
-      pool = PHOTO_INDEX.filter(r => r.modelCompact === mCompact || r.rawMeta.includes(mCompact));
+    // Особый случай Industrial: "IN MIAVI M" -> на сайте "INDUSTRIAL Miavi M" (убираем "in" перед буквенным названием)
+    if (colCompact === 'industrial' && /^in(?!m\d|flain|s\d)[a-zа-я]{3,}/i.test(mCompact)) {
+      const noIn = mCompact.slice(2);
+      exactKeys.add(noIn);
+      exactKeys.add(colCompact + noIn);
     }
-    return pool;
+
+    // Сокращённые коды прайса (SE 8 -> sensation8, HR 2 -> harmony2, PL 3F -> palladium3f, E 7 -> element7)
+    const partsMatch = mCompact.match(/^([a-zа-я]+)(\d+[a-zа-я0-9]*)$/i);
+    if (colCompact && partsMatch) {
+      const mPrefix = partsMatch[1];
+      const mNum = partsMatch[2];
+      // Только если префикс является сокращением самой коллекции (например se -> sensation, hr -> harmony),
+      // но НЕ подсерией вроде inm / inflain / ins
+      if (mPrefix.length <= 3 && isSubsequence(mPrefix, colCompact) && !['inm', 'ins'].includes(mPrefix)) {
+        exactKeys.add(colCompact + mNum);
+      }
+    }
+
+    // Поиск по точному ключу в PHOTO_INDEX_MAP
+    for (const k of exactKeys) {
+      const hit = PHOTO_INDEX_MAP.get(k);
+      if (hit && hit.length) return hit;
+    }
+
+    // Поиск по точному совпадению modelCompact (с отсечением префикса коллекции у записи)
+    const exactFiltered = PHOTO_INDEX.filter(r => {
+      const rCol = compactModelCode(r.collection || '');
+      const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
+      if (!colOk) return false;
+      if (exactKeys.has(r.modelCompact)) return true;
+      if (colCompact && r.modelCompact.startsWith(colCompact)) {
+        const rNoCol = r.modelCompact.slice(colCompact.length);
+        if (exactKeys.has(rNoCol)) return true;
+      }
+      return false;
+    });
+
+    return exactFiltered;
   }
 
   function parseEdgeTokens(text) {
@@ -361,6 +400,9 @@
   }
 
   function resolveDynamicDoorPreview(col, model) {
+    if (state.factory === 'doorline') {
+      return { src: resolveModelImage(col, model), matched: false, details: '' };
+    }
     const variantObj = getSelectedVariantObj(model);
     const customVarSrc = resolveVariantCustomImage(model, variantObj);
     const fallbackSrc = customVarSrc || resolveModelImage(col, model);
@@ -470,19 +512,14 @@
         max-width: 100% !important;
         max-height: 100% !important;
         object-fit: contain !important;
-        transform: scale(1.22);
+        object-position: center center !important;
+        transform: none !important;
         transition: transform 0.2s ease;
       }
+      .hero-img-box {
+        padding: 10px !important;
+      }
       .hero-img-box:hover #modelImg {
-        transform: scale(1.26);
-      }
-      .hero-img-box.doorline-preview {
-        padding: 12px !important;
-      }
-      .hero-img-box.doorline-preview #modelImg {
-        transform: scale(1) !important;
-      }
-      .hero-img-box.doorline-preview:hover #modelImg {
         transform: scale(1.03) !important;
       }
       #previewMatchBadge {
@@ -705,6 +742,93 @@
     document.head.appendChild(st);
   }
 
+  const TRIMMED_IMG_CACHE = new Map();
+
+  function autoTrimWhiteMargins(imgEl, origSrc) {
+    if (!imgEl || !origSrc || origSrc.startsWith('data:')) return;
+    if (TRIMMED_IMG_CACHE.has(origSrc)) {
+      const cached = TRIMMED_IMG_CACHE.get(origSrc);
+      if (cached && imgEl.getAttribute('src') !== cached) {
+        imgEl.dataset.origSrc = origSrc;
+        imgEl.src = cached;
+      }
+      return;
+    }
+    try {
+      const nw = imgEl.naturalWidth || 0;
+      const nh = imgEl.naturalHeight || 0;
+      if (nw < 30 || nh < 30) return;
+
+      // Быстрый анализ границ на уменьшенной копии
+      const maxProbe = 220;
+      const scale = Math.min(1, maxProbe / Math.max(nw, nh));
+      const pw = Math.max(1, Math.round(nw * scale));
+      const ph = Math.max(1, Math.round(nh * scale));
+
+      const probe = document.createElement('canvas');
+      probe.width = pw;
+      probe.height = ph;
+      const pctx = probe.getContext('2d', { willReadFrequently: true });
+      pctx.drawImage(imgEl, 0, 0, pw, ph);
+      const data = pctx.getImageData(0, 0, pw, ph).data;
+
+      let minX = pw, maxX = -1, minY = ph, maxY = -1;
+      for (let y = 0; y < ph; y++) {
+        const rowOff = y * pw * 4;
+        for (let x = 0; x < pw; x++) {
+          const idx = rowOff + x * 4;
+          const a = data[idx + 3];
+          if (a < 20) continue;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          if (r < 244 || g < 244 || b < 244) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX <= minX || maxY <= minY) {
+        TRIMMED_IMG_CACHE.set(origSrc, '');
+        return;
+      }
+
+      const contentW = maxX - minX + 1;
+      const contentH = maxY - minY + 1;
+      // Обрезаем только если пустые белые поля занимают больше 6% по ширине или высоте
+      if (contentW / pw > 0.94 && contentH / ph > 0.94) {
+        TRIMMED_IMG_CACHE.set(origSrc, '');
+        return;
+      }
+
+      const pad = 2;
+      const sx = Math.max(0, Math.floor((minX - pad) / scale));
+      const sy = Math.max(0, Math.floor((minY - pad) / scale));
+      const ex = Math.min(nw, Math.ceil((maxX + 1 + pad) / scale));
+      const ey = Math.min(nh, Math.ceil((maxY + 1 + pad) / scale));
+      const cw = Math.max(1, ex - sx);
+      const ch = Math.max(1, ey - sy);
+
+      const out = document.createElement('canvas');
+      out.width = cw;
+      out.height = ch;
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, cw, ch);
+      octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
+
+      const trimmedUrl = out.toDataURL('image/png');
+      TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
+      if (imgEl.dataset.origSrc === origSrc) {
+        imgEl.src = trimmedUrl;
+      }
+    } catch (_) {
+      // Если открыто локально через file:// (CORS), просто оставляем оригинал
+      TRIMMED_IMG_CACHE.set(origSrc, '');
+    }
+  }
+
   function updateDoorPreviewImage() {
     ensurePreviewStyles();
     const col = getCurrentCollection();
@@ -719,7 +843,14 @@
     const targetSrc = preview.src || resolveModelImage(col, model);
 
     if (targetSrc) {
-      imgEl.src = targetSrc;
+      imgEl.dataset.origSrc = targetSrc;
+      imgEl.onload = () => {
+        if (imgEl.dataset.origSrc === targetSrc && !imgEl.src.startsWith('data:')) {
+          autoTrimWhiteMargins(imgEl, targetSrc);
+        }
+      };
+      const cached = TRIMMED_IMG_CACHE.get(targetSrc);
+      imgEl.src = cached || targetSrc;
       imgEl.style.display = 'block';
       imgEl.onerror = () => {
         const fallbackSrc = resolveModelImage(col, model);
@@ -1391,7 +1522,7 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:999;';
     modal.innerHTML = `
       <button type="button" id="btnCloseLightbox" aria-label="Закрыть" style="position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(22,27,34,0.9);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
-      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="max-width:95vw;max-height:84vh;object-fit:contain;border-radius:10px;background:#ffffff;padding:8px;box-shadow:0 12px 40px rgba(0,0,0,0.65);" />
+      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="width:auto;height:82vh;max-width:92vw;max-height:82vh;object-fit:contain;border-radius:10px;background:#ffffff;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.65);" />
       <div id="lightboxCaption" style="margin-top:10px;color:#e6edf3;font-size:14px;font-weight:600;text-align:center;"></div>
     `;
     document.body.appendChild(modal);
@@ -3853,6 +3984,75 @@
     });
   }
 
+  function mergeGlassVariantModels(db) {
+    if (!db || !Array.isArray(db.collections)) return;
+    // Суффиксы видов стёкол и зеркал, которые должны быть вариантами остекления внутри базовой модели
+    const glassSuffixRe = /\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|стекло\b.*|зеркало\b.*)$/i;
+
+    db.collections.forEach(col => {
+      if (!Array.isArray(col.models) || col.models.length < 2) return;
+      const byBaseCode = new Map();
+      const mergedList = [];
+
+      // Сначала регистрируем базовые модели (без суффикса стекла/зеркала)
+      col.models.forEach(m => {
+        const rawCode = String(m.code || '').trim();
+        const baseCode = rawCode.replace(glassSuffixRe, '').trim();
+        const key = baseCode.toLowerCase().replace(/\s+/g, ' ');
+        if (rawCode === baseCode && !byBaseCode.has(key)) {
+          const clone = {
+            ...m,
+            variants: Array.isArray(m.variants) ? [...m.variants] : [],
+            notes: Array.isArray(m.notes) ? [...m.notes] : []
+          };
+          byBaseCode.set(key, clone);
+          mergedList.push(clone);
+        }
+      });
+
+      // Теперь объединяем модели с суффиксами стёкол/зеркал в их базовую модель
+      col.models.forEach(m => {
+        const rawCode = String(m.code || '').trim();
+        const baseCode = rawCode.replace(glassSuffixRe, '').trim();
+        const key = baseCode.toLowerCase().replace(/\s+/g, ' ');
+
+        if (rawCode === baseCode) return; // уже добавлена выше
+
+        let target = byBaseCode.get(key);
+        if (!target) {
+          // Если базовой модели без суффикса нет, создаём её на основе первой найденной
+          target = {
+            ...m,
+            code: baseCode,
+            full_title: `${col.name} — ${baseCode}`,
+            variants: [],
+            notes: Array.isArray(m.notes) ? [...m.notes] : []
+          };
+          byBaseCode.set(key, target);
+          mergedList.push(target);
+        }
+
+        const extraVariants = Array.isArray(m.variants) ? m.variants : [];
+        extraVariants.forEach(v => {
+          const vName = String(v.full_name || '').trim();
+          const labelWithCode = vName.toLowerCase().includes(rawCode.toLowerCase())
+            ? vName
+            : `${rawCode}${vName ? ' — ' + vName : ''}`;
+          const exists = target.variants.some(tv => String(tv.full_name || '').trim().toLowerCase() === labelWithCode.toLowerCase());
+          if (!exists) {
+            target.variants.push({ ...v, full_name: labelWithCode });
+          }
+        });
+
+        // Обновляем search_text, чтобы поиск по "Фацет" / "Etereo Glass" всё равно находил эту модель
+        const addSearch = `${rawCode} ${m.search_text || ''}`.toLowerCase();
+        target.search_text = `${target.search_text || ''} ${addSearch}`.trim();
+      });
+
+      col.models = mergedList;
+    });
+  }
+
   async function boot() {
     ensureControlsAndContainers();
     ensureGruntCatalogEntries();
@@ -3875,6 +4075,7 @@
       if (res.ok) {
         const loaded = await res.json();
         if (loaded && Array.isArray(loaded.collections) && loaded.collections.length > 0) {
+          mergeGlassVariantModels(loaded);
           DATABASES.weststyle = loaded;
         }
       }
