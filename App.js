@@ -152,6 +152,136 @@
   let PHOTO_INDEX = [];
   const PHOTO_INDEX_MAP = new Map();
 
+  let DOORLINE_PHOTO_INDEX = [];
+  const DOORLINE_PHOTO_INDEX_MAP = new Map();
+
+  function loadDoorlinePhotoIndexEntries(list) {
+    DOORLINE_PHOTO_INDEX = [];
+    DOORLINE_PHOTO_INDEX_MAP.clear();
+    (Array.isArray(list) ? list : []).forEach(entry => {
+      if (!entry || !entry.path) return;
+      const colNorm = normToken(entry.collection || '');
+      const modRaw = entry.model || '';
+      const modCompact = compactModelCode(modRaw);
+      const modNoPrefix = modCompact.replace(/^(дг|до|ду)/, '');
+      const colorNorm = normToken(entry.color || '');
+      const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${entry.variant || ''} ${entry.color || ''}`;
+      const rec = {
+        path: entry.path,
+        collection: colNorm,
+        modelCompact: modCompact,
+        modelNoPrefix: modNoPrefix,
+        isGlazed: /^до/.test(modCompact) || /стекл|сатин|зеркал|лакобел|триплекс|фацет/.test(normToken(fullMeta)),
+        isBlind: /^дг/.test(modCompact),
+        colorNorm,
+        glazingTags: parseGlazingTokens(fullMeta),
+        rawMeta: normToken(fullMeta)
+      };
+      DOORLINE_PHOTO_INDEX.push(rec);
+      [modCompact, modNoPrefix].filter(Boolean).forEach(k => {
+        if (!DOORLINE_PHOTO_INDEX_MAP.has(k)) DOORLINE_PHOTO_INDEX_MAP.set(k, []);
+        const arr = DOORLINE_PHOTO_INDEX_MAP.get(k);
+        if (!arr.includes(rec)) arr.push(rec);
+      });
+    });
+  }
+
+  function getDoorlinePhotoPoolForModel(col, model) {
+    if (!model || !DOORLINE_PHOTO_INDEX.length) return [];
+    const mCompact = compactModelCode(model.code || '');
+    const mNoPrefix = mCompact.replace(/^(дг|до|ду)/, '');
+    const wantGlazed = /^до/.test(mCompact);
+    const wantBlind = /^дг/.test(mCompact);
+
+    let pool = DOORLINE_PHOTO_INDEX_MAP.get(mCompact) || [];
+    if (!pool.length && mNoPrefix) {
+      pool = DOORLINE_PHOTO_INDEX_MAP.get(mNoPrefix) || [];
+    }
+    if (!pool.length && mNoPrefix) {
+      pool = DOORLINE_PHOTO_INDEX.filter(r => r.modelNoPrefix === mNoPrefix || r.modelCompact === mCompact);
+    }
+    if (!pool.length) return [];
+
+    // Если есть и ДГ и ДО в одном пуле, фильтруем по типу полотна
+    if (wantGlazed) {
+      const glazedOnly = pool.filter(r => r.isGlazed || /^до/.test(r.modelCompact));
+      if (glazedOnly.length) return glazedOnly;
+    } else if (wantBlind) {
+      const blindOnly = pool.filter(r => r.isBlind || (!r.isGlazed && !/^до/.test(r.modelCompact)));
+      if (blindOnly.length) return blindOnly;
+    }
+    return pool;
+  }
+
+  function cleanDlFilmToken(s) {
+    return normToken(s)
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\b(пвх|пэт|экошпон|эмаль|глянец|софт|эво)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function hasDoorlinePhotoForFilm(col, model, filmName) {
+    const pool = getDoorlinePhotoPoolForModel(col, model);
+    if (!pool.length || !filmName) return false;
+    const cTarget = normToken(filmName);
+    const cClean = cleanDlFilmToken(filmName);
+    if (!cTarget) return false;
+    return pool.some(rec => {
+      if (rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget)) {
+        return true;
+      }
+      if (cClean && cClean.length >= 3) {
+        const rClean = cleanDlFilmToken(rec.colorNorm);
+        if (rClean && (rClean === cClean || rClean.includes(cClean) || cClean.includes(rClean))) return true;
+      }
+      return false;
+    });
+  }
+
+  function resolveDoorlineDynamicPreview(col, model) {
+    const fallbackSrc = resolveModelImage(col, model);
+    const pool = getDoorlinePhotoPoolForModel(col, model);
+    if (!pool.length) {
+      return { src: fallbackSrc, matched: false, details: '' };
+    }
+    const filmTarget = normToken(state.doorlineFilmName || '');
+    const variantObj = getSelectedVariantObj(model);
+    const wantGlazing = parseGlazingTokens(variantObj?.full_name || '');
+
+    let best = pool[0];
+    let bestScore = -1;
+    for (const rec of pool) {
+      let score = 1;
+      if (filmTarget) {
+        const fClean = cleanDlFilmToken(filmTarget);
+        const rClean = cleanDlFilmToken(rec.colorNorm);
+        if (rec.colorNorm === filmTarget) score += 120;
+        else if (rec.colorNorm.includes(filmTarget) || filmTarget.includes(rec.colorNorm) || rec.rawMeta.includes(filmTarget)) score += 95;
+        else if (fClean && fClean.length >= 3 && rClean && (rClean === fClean || rClean.includes(fClean) || fClean.includes(rClean))) score += 95;
+      }
+      if (wantGlazing.length > 0) {
+        for (const tag of wantGlazing) {
+          if (rec.glazingTags.includes(tag)) score += 25;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = rec;
+      }
+    }
+
+    const matched = bestScore >= 95;
+    const details = matched
+      ? `плёнка: ${state.doorlineFilmName}`
+      : 'базовое HD-фото модели';
+    return {
+      src: best.path || fallbackSrc,
+      matched,
+      details
+    };
+  }
+
   // Точная привязка фото к моделям и вариантам остекления (папка images/variants/)
   const VARIANT_IMAGE_RULES = [
     // Harmony (HR1 - HR6F)
@@ -206,8 +336,13 @@
       .trim();
   }
 
+  function normalizeHomoglyphs(s) {
+    const map = { 'а': 'a', 'в': 'b', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p', 'с': 'c', 'т': 't', 'у': 'y', 'х': 'x' };
+    return String(s || '').replace(/[авекмнорстух]/g, ch => map[ch] || ch);
+  }
+
   function compactModelCode(s) {
-    return normToken(s).replace(/[^a-zа-я0-9]/g, '');
+    return normalizeHomoglyphs(normToken(s)).replace(/[^a-zа-я0-9]/g, '');
   }
 
   function parseGlazingTokens(text) {
@@ -260,11 +395,21 @@
       }
     }
 
-    // Особый случай Industrial: "IN MIAVI M" -> на сайте "INDUSTRIAL Miavi M" (убираем "in" перед буквенным названием)
-    if (colCompact === 'industrial' && /^in(?!m\d|flain|s\d)[a-zа-я]{3,}/i.test(mCompact)) {
+    // Особый случай Industrial: "IN MIAVI M" -> "INDUSTRIAL Miavi M", "INM 3" -> "INDUSTRIAL M 3", "INFLAIN1" -> "INDUSTRIAL Flain 1" / "FLAIN 1" / "IFL 1"
+    if (colCompact === 'industrial' && /^in(?!s\d)[a-zа-я]/i.test(mCompact)) {
       const noIn = mCompact.slice(2);
-      exactKeys.add(noIn);
-      exactKeys.add(colCompact + noIn);
+      if (noIn) {
+        exactKeys.add(noIn);
+        exactKeys.add(colCompact + noIn);
+      }
+      const flainMatch = mCompact.match(/^inflain(\d+[a-zа-я0-9]*)$/i);
+      if (flainMatch) {
+        const num = flainMatch[1];
+        exactKeys.add('flain' + num);
+        exactKeys.add('industrialflain' + num);
+        exactKeys.add('ifl' + num);
+        exactKeys.add('industrialifl' + num);
+      }
     }
 
     // Сокращённые коды прайса (SE 8 -> sensation8, HR 2 -> harmony2, PL 3F -> palladium3f, E 7 -> element7)
@@ -297,8 +442,31 @@
       }
       return false;
     });
+    if (exactFiltered.length) return exactFiltered;
 
-    return exactFiltered;
+    // 2. Двустороннее сопоставление внутри той же коллекции (например: Enigma 1 <-> EN 1 / EG 1 / E 1)
+    if (colCompact && partsMatch) {
+      const mPrefix = partsMatch[1];
+      const mNum = partsMatch[2];
+      const mIsColPrefix = (mPrefix === colCompact) || (mPrefix.length <= 3 && isSubsequence(mPrefix, colCompact) && !['inm', 'ins'].includes(mPrefix));
+      if (mIsColPrefix) {
+        const byColAndNum = PHOTO_INDEX.filter(r => {
+          const rCol = compactModelCode(r.collection || '');
+          const sameCol = rCol && (rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol));
+          if (!sameCol) return false;
+          const rMod = r.modelCompact.startsWith(colCompact) ? (r.modelCompact.slice(colCompact.length) || r.modelCompact) : r.modelCompact;
+          if (rMod === mNum) return true;
+          const rm = rMod.match(/^([a-zа-я]+)(\d+[a-zа-я0-9]*)$/i);
+          if (!rm) return false;
+          const rPref = rm[1], rNum = rm[2];
+          if (rNum !== mNum) return false;
+          return (rPref === colCompact) || (rPref.length <= 3 && isSubsequence(rPref, colCompact) && !['inm', 'ins'].includes(rPref));
+        });
+        if (byColAndNum.length) return byColAndNum;
+      }
+    }
+
+    return [];
   }
 
   function parseEdgeTokens(text) {
@@ -401,7 +569,7 @@
 
   function resolveDynamicDoorPreview(col, model) {
     if (state.factory === 'doorline') {
-      return { src: resolveModelImage(col, model), matched: false, details: '' };
+      return resolveDoorlineDynamicPreview(col, model);
     }
     const variantObj = getSelectedVariantObj(model);
     const customVarSrc = resolveVariantCustomImage(model, variantObj);
@@ -491,11 +659,15 @@
         gap: 24px !important;
       }
       .hero-img-box {
-        flex: 0 0 260px !important;
-        width: 260px !important;
-        min-width: 260px !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 160px !important;
+        max-width: 260px !important;
         height: 380px !important;
-        padding: 6px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -507,17 +679,15 @@
         min-width: 0 !important;
       }
       #modelImg {
-        width: 100% !important;
+        width: auto !important;
         height: 100% !important;
         max-width: 100% !important;
         max-height: 100% !important;
         object-fit: contain !important;
         object-position: center center !important;
+        border-radius: 6px !important;
         transform: none !important;
         transition: transform 0.2s ease;
-      }
-      .hero-img-box {
-        padding: 10px !important;
       }
       .hero-img-box:hover #modelImg {
         transform: scale(1.03) !important;
@@ -757,10 +927,10 @@
     try {
       const nw = imgEl.naturalWidth || 0;
       const nh = imgEl.naturalHeight || 0;
-      if (nw < 30 || nh < 30) return;
+      if (nw < 40 || nh < 40) return;
 
-      // Быстрый анализ границ на уменьшенной копии
-      const maxProbe = 220;
+      // Быстрый анализ границ на уменьшенной копии (убираем и чёрные полосы рендера, и белые поля)
+      const maxProbe = 280;
       const scale = Math.min(1, maxProbe / Math.max(nw, nh));
       const pw = Math.max(1, Math.round(nw * scale));
       const ph = Math.max(1, Math.round(nh * scale));
@@ -769,44 +939,61 @@
       probe.width = pw;
       probe.height = ph;
       const pctx = probe.getContext('2d', { willReadFrequently: true });
+      pctx.fillStyle = '#ffffff';
+      pctx.fillRect(0, 0, pw, ph);
       pctx.drawImage(imgEl, 0, 0, pw, ph);
       const data = pctx.getImageData(0, 0, pw, ph).data;
 
-      let minX = pw, maxX = -1, minY = ph, maxY = -1;
-      for (let y = 0; y < ph; y++) {
+      const DARK_THR = 28;
+      const LIGHT_THR = 242;
+
+      const rowIsBorder = (y) => {
+        let dark = 0, light = 0;
         const rowOff = y * pw * 4;
         for (let x = 0; x < pw; x++) {
-          const idx = rowOff + x * 4;
-          const a = data[idx + 3];
-          if (a < 20) continue;
-          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-          if (r < 244 || g < 244 || b < 244) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
+          const i = rowOff + x * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
+          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
         }
-      }
+        return (dark / pw > 0.88) || (light / pw > 0.94);
+      };
 
-      if (maxX <= minX || maxY <= minY) {
+      const colIsBorder = (x) => {
+        let dark = 0, light = 0;
+        for (let y = 0; y < ph; y++) {
+          const i = (y * pw + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
+          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
+        }
+        return (dark / ph > 0.88) || (light / ph > 0.94);
+      };
+
+      let top = 0;
+      while (top < Math.floor(ph / 3) && rowIsBorder(top)) top++;
+      let bottom = ph - 1;
+      while (bottom > Math.floor((ph * 2) / 3) && rowIsBorder(bottom)) bottom--;
+      let left = 0;
+      while (left < Math.floor(pw / 3) && colIsBorder(left)) left++;
+      let right = pw - 1;
+      while (right > Math.floor((pw * 2) / 3) && colIsBorder(right)) right--;
+
+      const contentW = right - left + 1;
+      const contentH = bottom - top + 1;
+      if (contentW < pw * 0.35 || contentH < ph * 0.50) {
+        TRIMMED_IMG_CACHE.set(origSrc, '');
+        return;
+      }
+      if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) {
         TRIMMED_IMG_CACHE.set(origSrc, '');
         return;
       }
 
-      const contentW = maxX - minX + 1;
-      const contentH = maxY - minY + 1;
-      // Обрезаем только если пустые белые поля занимают больше 6% по ширине или высоте
-      if (contentW / pw > 0.94 && contentH / ph > 0.94) {
-        TRIMMED_IMG_CACHE.set(origSrc, '');
-        return;
-      }
-
-      const pad = 2;
-      const sx = Math.max(0, Math.floor((minX - pad) / scale));
-      const sy = Math.max(0, Math.floor((minY - pad) / scale));
-      const ex = Math.min(nw, Math.ceil((maxX + 1 + pad) / scale));
-      const ey = Math.min(nh, Math.ceil((maxY + 1 + pad) / scale));
+      const sx = Math.max(0, Math.floor(left / scale));
+      const sy = Math.max(0, Math.floor(top / scale));
+      const ex = Math.min(nw, Math.ceil((right + 1) / scale));
+      const ey = Math.min(nh, Math.ceil((bottom + 1) / scale));
       const cw = Math.max(1, ex - sx);
       const ch = Math.max(1, ey - sy);
 
@@ -814,11 +1001,9 @@
       out.width = cw;
       out.height = ch;
       const octx = out.getContext('2d');
-      octx.fillStyle = '#ffffff';
-      octx.fillRect(0, 0, cw, ch);
       octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
 
-      const trimmedUrl = out.toDataURL('image/png');
+      const trimmedUrl = out.toDataURL('image/jpeg', 0.92);
       TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
       if (imgEl.dataset.origSrc === origSrc) {
         imgEl.src = trimmedUrl;
@@ -843,25 +1028,49 @@
     const targetSrc = preview.src || resolveModelImage(col, model);
 
     if (targetSrc) {
-      imgEl.dataset.origSrc = targetSrc;
+      const candidates = [targetSrc];
+      if (state.factory === 'doorline' && targetSrc.startsWith('images/doorline/')) {
+        const tail = targetSrc.slice('images/doorline/'.length);
+        candidates.push('doorline_hd_images/' + tail);
+        candidates.push('images/doorline_hd_images/' + tail);
+        candidates.push('images/' + tail);
+      }
+      const fallbackSrc = resolveModelImage(col, model);
+      if (fallbackSrc && !candidates.includes(fallbackSrc)) candidates.push(fallbackSrc);
+      const colFallback = resolveModelImage(col, null);
+      if (colFallback && !candidates.includes(colFallback)) candidates.push(colFallback);
+
+      let candIdx = 0;
+      const tryNextCandidate = () => {
+        if (candIdx >= candidates.length) {
+          imgEl.style.display = 'none';
+          return;
+        }
+        const rawPath = candidates[candIdx++];
+        const isFallback = (rawPath === fallbackSrc || rawPath === colFallback) && rawPath !== targetSrc;
+        imgEl.dataset.origSrc = rawPath;
+        const cached = TRIMMED_IMG_CACHE.get(rawPath);
+        imgEl.src = cached || encodeURI(rawPath);
+        imgEl.style.display = 'block';
+        if (isFallback && state.factory === 'doorline' && DOORLINE_PHOTO_INDEX.length > 0) {
+          const bEl = document.getElementById('previewMatchBadge');
+          if (bEl) {
+            bEl.textContent = 'HD-фото не загрузилось (проверь папку images/doorline/)';
+            bEl.classList.remove('matched');
+          }
+        }
+      };
+
       imgEl.onload = () => {
-        if (imgEl.dataset.origSrc === targetSrc && !imgEl.src.startsWith('data:')) {
-          autoTrimWhiteMargins(imgEl, targetSrc);
+        const curOrig = imgEl.dataset.origSrc || '';
+        if (curOrig && !imgEl.src.startsWith('data:')) {
+          autoTrimWhiteMargins(imgEl, curOrig);
         }
       };
-      const cached = TRIMMED_IMG_CACHE.get(targetSrc);
-      imgEl.src = cached || targetSrc;
-      imgEl.style.display = 'block';
       imgEl.onerror = () => {
-        const fallbackSrc = resolveModelImage(col, model);
-        if (imgEl.getAttribute('src') !== fallbackSrc) {
-          imgEl.src = fallbackSrc;
-        } else {
-          const colFallback = resolveModelImage(col, null);
-          if (imgEl.getAttribute('src') !== colFallback) imgEl.src = colFallback;
-          else imgEl.style.display = 'none';
-        }
+        tryNextCandidate();
       };
+      tryNextCandidate();
     } else {
       imgEl.style.display = 'none';
     }
@@ -890,8 +1099,13 @@
 
     if (badgeEl) {
       if (state.factory === 'doorline') {
-        badgeEl.textContent = '';
-        badgeEl.classList.remove('matched');
+        if (DOORLINE_PHOTO_INDEX.length > 0 && preview.details) {
+          badgeEl.textContent = preview.details;
+          badgeEl.classList.toggle('matched', Boolean(preview.matched));
+        } else {
+          badgeEl.textContent = '';
+          badgeEl.classList.remove('matched');
+        }
       } else if (PHOTO_INDEX.length > 0) {
         badgeEl.textContent = preview.details || 'нет фото для модели в папке';
         badgeEl.classList.toggle('matched', Boolean(preview.matched));
@@ -1522,7 +1736,7 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:999;';
     modal.innerHTML = `
       <button type="button" id="btnCloseLightbox" aria-label="Закрыть" style="position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(22,27,34,0.9);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
-      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="width:auto;height:82vh;max-width:92vw;max-height:82vh;object-fit:contain;border-radius:10px;background:#ffffff;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.65);" />
+      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="width:auto;height:86vh;max-width:94vw;max-height:86vh;object-fit:contain;border-radius:6px;background:transparent;padding:0;box-shadow:0 12px 40px rgba(0,0,0,0.75);" />
       <div id="lightboxCaption" style="margin-top:10px;color:#e6edf3;font-size:14px;font-weight:600;text-align:center;"></div>
     `;
     document.body.appendChild(modal);
@@ -3055,7 +3269,8 @@
         opt.dataset.tier = f.tier;
         opt.dataset.filmName = f.name;
         const prefix = tiersUsed.size > 1 ? `[${tierLabels[f.tier] || f.tier}] ` : '';
-        opt.textContent = prefix + f.name;
+        const photoMark = (DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
+        opt.textContent = prefix + f.name + photoMark;
         colorSel.appendChild(opt);
       });
 
@@ -3163,8 +3378,13 @@
     if (!box) return;
 
     if (state.factory === 'doorline') {
-      const cnt = Array.isArray(model?.films) ? model.films.length : 0;
-      box.textContent = `Доступно пленок для модели ${model?.code || ''}: ${cnt} (цена зависит от выбранной пленки)`;
+      const films = Array.isArray(model?.films) ? model.films : [];
+      const cnt = films.length;
+      const withPhoto = DOORLINE_PHOTO_INDEX.length > 0
+        ? films.filter(f => hasDoorlinePhotoForFilm(col, model, f.name)).length
+        : 0;
+      const photoTxt = withPhoto > 0 ? ` • с HD-фото: ${withPhoto}` : '';
+      box.textContent = `Доступно пленок для модели ${model?.code || ''}: ${cnt}${photoTxt}`;
       box.className = 'restriction-note';
       return;
     }
@@ -4067,6 +4287,14 @@
       if (idxRes.ok) {
         const idxData = await idxRes.json();
         loadPhotoIndexEntries(idxData);
+      }
+    } catch (_) {}
+
+    try {
+      const dlIdxRes = await fetch('photos_index_doorline.json?v=' + Date.now());
+      if (dlIdxRes.ok) {
+        const dlIdxData = await dlIdxRes.json();
+        loadDoorlinePhotoIndexEntries(dlIdxData);
       }
     } catch (_) {}
 
