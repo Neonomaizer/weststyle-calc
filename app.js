@@ -512,19 +512,14 @@
         max-width: 100% !important;
         max-height: 100% !important;
         object-fit: contain !important;
-        transform: scale(1.22);
+        object-position: center center !important;
+        transform: none !important;
         transition: transform 0.2s ease;
       }
+      .hero-img-box {
+        padding: 10px !important;
+      }
       .hero-img-box:hover #modelImg {
-        transform: scale(1.26);
-      }
-      .hero-img-box.doorline-preview {
-        padding: 12px !important;
-      }
-      .hero-img-box.doorline-preview #modelImg {
-        transform: scale(1) !important;
-      }
-      .hero-img-box.doorline-preview:hover #modelImg {
         transform: scale(1.03) !important;
       }
       #previewMatchBadge {
@@ -747,6 +742,93 @@
     document.head.appendChild(st);
   }
 
+  const TRIMMED_IMG_CACHE = new Map();
+
+  function autoTrimWhiteMargins(imgEl, origSrc) {
+    if (!imgEl || !origSrc || origSrc.startsWith('data:')) return;
+    if (TRIMMED_IMG_CACHE.has(origSrc)) {
+      const cached = TRIMMED_IMG_CACHE.get(origSrc);
+      if (cached && imgEl.getAttribute('src') !== cached) {
+        imgEl.dataset.origSrc = origSrc;
+        imgEl.src = cached;
+      }
+      return;
+    }
+    try {
+      const nw = imgEl.naturalWidth || 0;
+      const nh = imgEl.naturalHeight || 0;
+      if (nw < 30 || nh < 30) return;
+
+      // Быстрый анализ границ на уменьшенной копии
+      const maxProbe = 220;
+      const scale = Math.min(1, maxProbe / Math.max(nw, nh));
+      const pw = Math.max(1, Math.round(nw * scale));
+      const ph = Math.max(1, Math.round(nh * scale));
+
+      const probe = document.createElement('canvas');
+      probe.width = pw;
+      probe.height = ph;
+      const pctx = probe.getContext('2d', { willReadFrequently: true });
+      pctx.drawImage(imgEl, 0, 0, pw, ph);
+      const data = pctx.getImageData(0, 0, pw, ph).data;
+
+      let minX = pw, maxX = -1, minY = ph, maxY = -1;
+      for (let y = 0; y < ph; y++) {
+        const rowOff = y * pw * 4;
+        for (let x = 0; x < pw; x++) {
+          const idx = rowOff + x * 4;
+          const a = data[idx + 3];
+          if (a < 20) continue;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          if (r < 244 || g < 244 || b < 244) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX <= minX || maxY <= minY) {
+        TRIMMED_IMG_CACHE.set(origSrc, '');
+        return;
+      }
+
+      const contentW = maxX - minX + 1;
+      const contentH = maxY - minY + 1;
+      // Обрезаем только если пустые белые поля занимают больше 6% по ширине или высоте
+      if (contentW / pw > 0.94 && contentH / ph > 0.94) {
+        TRIMMED_IMG_CACHE.set(origSrc, '');
+        return;
+      }
+
+      const pad = 2;
+      const sx = Math.max(0, Math.floor((minX - pad) / scale));
+      const sy = Math.max(0, Math.floor((minY - pad) / scale));
+      const ex = Math.min(nw, Math.ceil((maxX + 1 + pad) / scale));
+      const ey = Math.min(nh, Math.ceil((maxY + 1 + pad) / scale));
+      const cw = Math.max(1, ex - sx);
+      const ch = Math.max(1, ey - sy);
+
+      const out = document.createElement('canvas');
+      out.width = cw;
+      out.height = ch;
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, cw, ch);
+      octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
+
+      const trimmedUrl = out.toDataURL('image/png');
+      TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
+      if (imgEl.dataset.origSrc === origSrc) {
+        imgEl.src = trimmedUrl;
+      }
+    } catch (_) {
+      // Если открыто локально через file:// (CORS), просто оставляем оригинал
+      TRIMMED_IMG_CACHE.set(origSrc, '');
+    }
+  }
+
   function updateDoorPreviewImage() {
     ensurePreviewStyles();
     const col = getCurrentCollection();
@@ -761,7 +843,14 @@
     const targetSrc = preview.src || resolveModelImage(col, model);
 
     if (targetSrc) {
-      imgEl.src = targetSrc;
+      imgEl.dataset.origSrc = targetSrc;
+      imgEl.onload = () => {
+        if (imgEl.dataset.origSrc === targetSrc && !imgEl.src.startsWith('data:')) {
+          autoTrimWhiteMargins(imgEl, targetSrc);
+        }
+      };
+      const cached = TRIMMED_IMG_CACHE.get(targetSrc);
+      imgEl.src = cached || targetSrc;
       imgEl.style.display = 'block';
       imgEl.onerror = () => {
         const fallbackSrc = resolveModelImage(col, model);
@@ -1433,7 +1522,7 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:999;';
     modal.innerHTML = `
       <button type="button" id="btnCloseLightbox" aria-label="Закрыть" style="position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(22,27,34,0.9);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
-      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="max-width:95vw;max-height:84vh;object-fit:contain;border-radius:10px;background:#ffffff;padding:8px;box-shadow:0 12px 40px rgba(0,0,0,0.65);" />
+      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="width:auto;height:82vh;max-width:92vw;max-height:82vh;object-fit:contain;border-radius:10px;background:#ffffff;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.65);" />
       <div id="lightboxCaption" style="margin-top:10px;color:#e6edf3;font-size:14px;font-weight:600;text-align:center;"></div>
     `;
     document.body.appendChild(modal);
