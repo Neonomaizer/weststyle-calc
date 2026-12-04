@@ -218,6 +218,8 @@
     if (/без\s*рисунк/.test(low)) tags.push('glass_no_pattern');
     if (/с\s*рисунк|рисунок|уф|гравировк/.test(low)) tags.push('glass_pattern');
     if (/фацет/.test(low)) tags.push('glass_facet');
+    if (/etereo|этерео/.test(low)) tags.push('glass_etereo');
+    if (/dragon|драгон/.test(low)) tags.push('glass_dragon');
     if (/триплекс/.test(low)) tags.push('glass_triplex');
     if (/сатинат|матов/.test(low)) tags.push('glass_satin');
     if (/черн|графит|темн/.test(low)) tags.push('glass_black');
@@ -3893,6 +3895,75 @@
     });
   }
 
+  function mergeGlassVariantModels(db) {
+    if (!db || !Array.isArray(db.collections)) return;
+    // Суффиксы видов стёкол и зеркал, которые должны быть вариантами остекления внутри базовой модели
+    const glassSuffixRe = /\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|стекло\b.*|зеркало\b.*)$/i;
+
+    db.collections.forEach(col => {
+      if (!Array.isArray(col.models) || col.models.length < 2) return;
+      const byBaseCode = new Map();
+      const mergedList = [];
+
+      // Сначала регистрируем базовые модели (без суффикса стекла/зеркала)
+      col.models.forEach(m => {
+        const rawCode = String(m.code || '').trim();
+        const baseCode = rawCode.replace(glassSuffixRe, '').trim();
+        const key = baseCode.toLowerCase().replace(/\s+/g, ' ');
+        if (rawCode === baseCode && !byBaseCode.has(key)) {
+          const clone = {
+            ...m,
+            variants: Array.isArray(m.variants) ? [...m.variants] : [],
+            notes: Array.isArray(m.notes) ? [...m.notes] : []
+          };
+          byBaseCode.set(key, clone);
+          mergedList.push(clone);
+        }
+      });
+
+      // Теперь объединяем модели с суффиксами стёкол/зеркал в их базовую модель
+      col.models.forEach(m => {
+        const rawCode = String(m.code || '').trim();
+        const baseCode = rawCode.replace(glassSuffixRe, '').trim();
+        const key = baseCode.toLowerCase().replace(/\s+/g, ' ');
+
+        if (rawCode === baseCode) return; // уже добавлена выше
+
+        let target = byBaseCode.get(key);
+        if (!target) {
+          // Если базовой модели без суффикса нет, создаём её на основе первой найденной
+          target = {
+            ...m,
+            code: baseCode,
+            full_title: `${col.name} — ${baseCode}`,
+            variants: [],
+            notes: Array.isArray(m.notes) ? [...m.notes] : []
+          };
+          byBaseCode.set(key, target);
+          mergedList.push(target);
+        }
+
+        const extraVariants = Array.isArray(m.variants) ? m.variants : [];
+        extraVariants.forEach(v => {
+          const vName = String(v.full_name || '').trim();
+          const labelWithCode = vName.toLowerCase().includes(rawCode.toLowerCase())
+            ? vName
+            : `${rawCode}${vName ? ' — ' + vName : ''}`;
+          const exists = target.variants.some(tv => String(tv.full_name || '').trim().toLowerCase() === labelWithCode.toLowerCase());
+          if (!exists) {
+            target.variants.push({ ...v, full_name: labelWithCode });
+          }
+        });
+
+        // Обновляем search_text, чтобы поиск по "Фацет" / "Etereo Glass" всё равно находил эту модель
+        const addSearch = `${rawCode} ${m.search_text || ''}`.toLowerCase();
+        target.search_text = `${target.search_text || ''} ${addSearch}`.trim();
+      });
+
+      col.models = mergedList;
+    });
+  }
+
   async function boot() {
     ensureControlsAndContainers();
     ensureGruntCatalogEntries();
@@ -3915,6 +3986,7 @@
       if (res.ok) {
         const loaded = await res.json();
         if (loaded && Array.isArray(loaded.collections) && loaded.collections.length > 0) {
+          mergeGlassVariantModels(loaded);
           DATABASES.weststyle = loaded;
         }
       }
