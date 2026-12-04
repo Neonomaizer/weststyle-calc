@@ -213,12 +213,30 @@
     return pool;
   }
 
+  function cleanDlFilmToken(s) {
+    return normToken(s)
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\b(пвх|пэт|экошпон|эмаль|глянец|софт|эво)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function hasDoorlinePhotoForFilm(col, model, filmName) {
     const pool = getDoorlinePhotoPoolForModel(col, model);
     if (!pool.length || !filmName) return false;
     const cTarget = normToken(filmName);
+    const cClean = cleanDlFilmToken(filmName);
     if (!cTarget) return false;
-    return pool.some(rec => rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget));
+    return pool.some(rec => {
+      if (rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget)) {
+        return true;
+      }
+      if (cClean && cClean.length >= 3) {
+        const rClean = cleanDlFilmToken(rec.colorNorm);
+        if (rClean && (rClean === cClean || rClean.includes(cClean) || cClean.includes(rClean))) return true;
+      }
+      return false;
+    });
   }
 
   function resolveDoorlineDynamicPreview(col, model) {
@@ -236,8 +254,11 @@
     for (const rec of pool) {
       let score = 1;
       if (filmTarget) {
+        const fClean = cleanDlFilmToken(filmTarget);
+        const rClean = cleanDlFilmToken(rec.colorNorm);
         if (rec.colorNorm === filmTarget) score += 120;
         else if (rec.colorNorm.includes(filmTarget) || filmTarget.includes(rec.colorNorm) || rec.rawMeta.includes(filmTarget)) score += 95;
+        else if (fClean && fClean.length >= 3 && rClean && (rClean === fClean || rClean.includes(fClean) || fClean.includes(rClean))) score += 95;
       }
       if (wantGlazing.length > 0) {
         for (const tag of wantGlazing) {
@@ -967,25 +988,49 @@
     const targetSrc = preview.src || resolveModelImage(col, model);
 
     if (targetSrc) {
-      imgEl.dataset.origSrc = targetSrc;
+      const candidates = [targetSrc];
+      if (state.factory === 'doorline' && targetSrc.startsWith('images/doorline/')) {
+        const tail = targetSrc.slice('images/doorline/'.length);
+        candidates.push('doorline_hd_images/' + tail);
+        candidates.push('images/doorline_hd_images/' + tail);
+        candidates.push('images/' + tail);
+      }
+      const fallbackSrc = resolveModelImage(col, model);
+      if (fallbackSrc && !candidates.includes(fallbackSrc)) candidates.push(fallbackSrc);
+      const colFallback = resolveModelImage(col, null);
+      if (colFallback && !candidates.includes(colFallback)) candidates.push(colFallback);
+
+      let candIdx = 0;
+      const tryNextCandidate = () => {
+        if (candIdx >= candidates.length) {
+          imgEl.style.display = 'none';
+          return;
+        }
+        const rawPath = candidates[candIdx++];
+        const isFallback = (rawPath === fallbackSrc || rawPath === colFallback) && rawPath !== targetSrc;
+        imgEl.dataset.origSrc = rawPath;
+        const cached = TRIMMED_IMG_CACHE.get(rawPath);
+        imgEl.src = cached || encodeURI(rawPath);
+        imgEl.style.display = 'block';
+        if (isFallback && state.factory === 'doorline' && DOORLINE_PHOTO_INDEX.length > 0) {
+          const bEl = document.getElementById('previewMatchBadge');
+          if (bEl) {
+            bEl.textContent = 'HD-фото не загрузилось (проверь папку images/doorline/)';
+            bEl.classList.remove('matched');
+          }
+        }
+      };
+
       imgEl.onload = () => {
-        if (imgEl.dataset.origSrc === targetSrc && !imgEl.src.startsWith('data:')) {
-          autoTrimWhiteMargins(imgEl, targetSrc);
+        const curOrig = imgEl.dataset.origSrc || '';
+        if (curOrig && !imgEl.src.startsWith('data:')) {
+          autoTrimWhiteMargins(imgEl, curOrig);
         }
       };
-      const cached = TRIMMED_IMG_CACHE.get(targetSrc);
-      imgEl.src = cached || targetSrc;
-      imgEl.style.display = 'block';
       imgEl.onerror = () => {
-        const fallbackSrc = resolveModelImage(col, model);
-        if (imgEl.getAttribute('src') !== fallbackSrc) {
-          imgEl.src = fallbackSrc;
-        } else {
-          const colFallback = resolveModelImage(col, null);
-          if (imgEl.getAttribute('src') !== colFallback) imgEl.src = colFallback;
-          else imgEl.style.display = 'none';
-        }
+        tryNextCandidate();
       };
+      tryNextCandidate();
     } else {
       imgEl.style.display = 'none';
     }
@@ -3293,8 +3338,13 @@
     if (!box) return;
 
     if (state.factory === 'doorline') {
-      const cnt = Array.isArray(model?.films) ? model.films.length : 0;
-      box.textContent = `Доступно пленок для модели ${model?.code || ''}: ${cnt} (цена зависит от выбранной пленки)`;
+      const films = Array.isArray(model?.films) ? model.films : [];
+      const cnt = films.length;
+      const withPhoto = DOORLINE_PHOTO_INDEX.length > 0
+        ? films.filter(f => hasDoorlinePhotoForFilm(col, model, f.name)).length
+        : 0;
+      const photoTxt = withPhoto > 0 ? ` • с HD-фото: ${withPhoto}` : '';
+      box.textContent = `Доступно пленок для модели ${model?.code || ''}: ${cnt}${photoTxt}`;
       box.className = 'restriction-note';
       return;
     }
