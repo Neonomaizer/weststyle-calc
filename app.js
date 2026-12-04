@@ -636,11 +636,15 @@
         gap: 24px !important;
       }
       .hero-img-box {
-        flex: 0 0 260px !important;
-        width: 260px !important;
-        min-width: 260px !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 160px !important;
+        max-width: 260px !important;
         height: 380px !important;
-        padding: 6px !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -652,17 +656,15 @@
         min-width: 0 !important;
       }
       #modelImg {
-        width: 100% !important;
+        width: auto !important;
         height: 100% !important;
         max-width: 100% !important;
         max-height: 100% !important;
         object-fit: contain !important;
         object-position: center center !important;
+        border-radius: 6px !important;
         transform: none !important;
         transition: transform 0.2s ease;
-      }
-      .hero-img-box {
-        padding: 10px !important;
       }
       .hero-img-box:hover #modelImg {
         transform: scale(1.03) !important;
@@ -902,10 +904,10 @@
     try {
       const nw = imgEl.naturalWidth || 0;
       const nh = imgEl.naturalHeight || 0;
-      if (nw < 30 || nh < 30) return;
+      if (nw < 40 || nh < 40) return;
 
-      // Быстрый анализ границ на уменьшенной копии
-      const maxProbe = 220;
+      // Быстрый анализ границ на уменьшенной копии (убираем и чёрные полосы рендера, и белые поля)
+      const maxProbe = 280;
       const scale = Math.min(1, maxProbe / Math.max(nw, nh));
       const pw = Math.max(1, Math.round(nw * scale));
       const ph = Math.max(1, Math.round(nh * scale));
@@ -914,44 +916,61 @@
       probe.width = pw;
       probe.height = ph;
       const pctx = probe.getContext('2d', { willReadFrequently: true });
+      pctx.fillStyle = '#ffffff';
+      pctx.fillRect(0, 0, pw, ph);
       pctx.drawImage(imgEl, 0, 0, pw, ph);
       const data = pctx.getImageData(0, 0, pw, ph).data;
 
-      let minX = pw, maxX = -1, minY = ph, maxY = -1;
-      for (let y = 0; y < ph; y++) {
+      const DARK_THR = 28;
+      const LIGHT_THR = 242;
+
+      const rowIsBorder = (y) => {
+        let dark = 0, light = 0;
         const rowOff = y * pw * 4;
         for (let x = 0; x < pw; x++) {
-          const idx = rowOff + x * 4;
-          const a = data[idx + 3];
-          if (a < 20) continue;
-          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-          if (r < 244 || g < 244 || b < 244) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
+          const i = rowOff + x * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
+          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
         }
-      }
+        return (dark / pw > 0.88) || (light / pw > 0.94);
+      };
 
-      if (maxX <= minX || maxY <= minY) {
+      const colIsBorder = (x) => {
+        let dark = 0, light = 0;
+        for (let y = 0; y < ph; y++) {
+          const i = (y * pw + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
+          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
+        }
+        return (dark / ph > 0.88) || (light / ph > 0.94);
+      };
+
+      let top = 0;
+      while (top < Math.floor(ph / 3) && rowIsBorder(top)) top++;
+      let bottom = ph - 1;
+      while (bottom > Math.floor((ph * 2) / 3) && rowIsBorder(bottom)) bottom--;
+      let left = 0;
+      while (left < Math.floor(pw / 3) && colIsBorder(left)) left++;
+      let right = pw - 1;
+      while (right > Math.floor((pw * 2) / 3) && colIsBorder(right)) right--;
+
+      const contentW = right - left + 1;
+      const contentH = bottom - top + 1;
+      if (contentW < pw * 0.35 || contentH < ph * 0.50) {
+        TRIMMED_IMG_CACHE.set(origSrc, '');
+        return;
+      }
+      if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) {
         TRIMMED_IMG_CACHE.set(origSrc, '');
         return;
       }
 
-      const contentW = maxX - minX + 1;
-      const contentH = maxY - minY + 1;
-      // Обрезаем только если пустые белые поля занимают больше 6% по ширине или высоте
-      if (contentW / pw > 0.94 && contentH / ph > 0.94) {
-        TRIMMED_IMG_CACHE.set(origSrc, '');
-        return;
-      }
-
-      const pad = 2;
-      const sx = Math.max(0, Math.floor((minX - pad) / scale));
-      const sy = Math.max(0, Math.floor((minY - pad) / scale));
-      const ex = Math.min(nw, Math.ceil((maxX + 1 + pad) / scale));
-      const ey = Math.min(nh, Math.ceil((maxY + 1 + pad) / scale));
+      const sx = Math.max(0, Math.floor(left / scale));
+      const sy = Math.max(0, Math.floor(top / scale));
+      const ex = Math.min(nw, Math.ceil((right + 1) / scale));
+      const ey = Math.min(nh, Math.ceil((bottom + 1) / scale));
       const cw = Math.max(1, ex - sx);
       const ch = Math.max(1, ey - sy);
 
@@ -959,11 +978,9 @@
       out.width = cw;
       out.height = ch;
       const octx = out.getContext('2d');
-      octx.fillStyle = '#ffffff';
-      octx.fillRect(0, 0, cw, ch);
       octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
 
-      const trimmedUrl = out.toDataURL('image/png');
+      const trimmedUrl = out.toDataURL('image/jpeg', 0.92);
       TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
       if (imgEl.dataset.origSrc === origSrc) {
         imgEl.src = trimmedUrl;
@@ -1696,7 +1713,7 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:999;';
     modal.innerHTML = `
       <button type="button" id="btnCloseLightbox" aria-label="Закрыть" style="position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(22,27,34,0.9);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
-      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="width:auto;height:82vh;max-width:92vw;max-height:82vh;object-fit:contain;border-radius:10px;background:#ffffff;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.65);" />
+      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="width:auto;height:86vh;max-width:94vw;max-height:86vh;object-fit:contain;border-radius:6px;background:transparent;padding:0;box-shadow:0 12px 40px rgba(0,0,0,0.75);" />
       <div id="lightboxCaption" style="margin-top:10px;color:#e6edf3;font-size:14px;font-weight:600;text-align:center;"></div>
     `;
     document.body.appendChild(modal);
