@@ -348,7 +348,7 @@
   function parseGlazingTokens(text) {
     const low = normToken(text);
     const tags = [];
-    if (/глух|\bдг\b|без\s*стекл/.test(low)) tags.push('blind');
+    if (/глух|(?:^|[^a-zа-я0-9])дг(?:$|[^a-zа-я0-9])|без\s*стекл/.test(low)) tags.push('blind');
     if (/кризет/.test(low)) tags.push('glass_krizet');
     if (/без\s*рисунк/.test(low)) tags.push('glass_no_pattern');
     if (/с\s*рисунк|рисунок|уф|гравировк/.test(low)) tags.push('glass_pattern');
@@ -361,11 +361,11 @@
     if (/бел/.test(low)) tags.push('glass_white');
     if (/бронз/.test(low)) tags.push('glass_bronze');
     if (/зеркал/.test(low)) tags.push('glass_mirror');
-    const stM = low.match(/(?:\bст\.?|\bстекл[оа]?)\s*(?:№\s*)?(\d+)/);
+    const stM = low.match(/(?:^|[^a-zа-я0-9])(?:ст\.?|стекл[оа]?)\s*(?:№\s*)?(\d+)/);
     if (stM) tags.push('glass_st_' + stM[1]);
     const moltM = low.match(/\bmolt\s*(\d+)/);
     if (moltM) tags.push('molt_' + moltM[1]);
-    if (/стекл|\bст\b|\bдо\b/.test(low) && tags.length === 0) tags.push('glass_any');
+    if (/стекл|(?:^|[^a-zа-я0-9])(?:ст|до)(?:$|[^a-zа-я0-9])/.test(low) && tags.length === 0) tags.push('glass_any');
     return tags;
   }
 
@@ -472,10 +472,10 @@
   function parseEdgeTokens(text) {
     const low = normToken(text);
     const tags = [];
-    if (/\bмч\b|черн.*кромк|кромк.*черн|black/.test(low)) tags.push('black');
+    if (/(?:^|[^a-zа-я0-9])мч(?:$|[^a-zа-я0-9])|черн.*кромк|кромк.*черн|black/.test(low)) tags.push('black');
     if (/шампан|champagne/.test(low)) tags.push('champagne');
     if (/золот|gold/.test(low)) tags.push('gold');
-    if (/\bмат\b|хром|серебр|алюмин|base/.test(low)) tags.push('base');
+    if (/(?:^|[^a-zа-я0-9])мат(?:$|[^a-zа-я0-9])|хром|серебр|алюмин|base/.test(low)) tags.push('base');
     if (/ral|рал|в\s*цвет/.test(low)) tags.push('ral');
     return tags;
   }
