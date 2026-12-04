@@ -442,8 +442,31 @@
       }
       return false;
     });
+    if (exactFiltered.length) return exactFiltered;
 
-    return exactFiltered;
+    // 2. Двустороннее сопоставление внутри той же коллекции (например: Enigma 1 <-> EN 1 / EG 1 / E 1)
+    if (colCompact && partsMatch) {
+      const mPrefix = partsMatch[1];
+      const mNum = partsMatch[2];
+      const mIsColPrefix = (mPrefix === colCompact) || (mPrefix.length <= 3 && isSubsequence(mPrefix, colCompact) && !['inm', 'ins'].includes(mPrefix));
+      if (mIsColPrefix) {
+        const byColAndNum = PHOTO_INDEX.filter(r => {
+          const rCol = compactModelCode(r.collection || '');
+          const sameCol = rCol && (rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol));
+          if (!sameCol) return false;
+          const rMod = r.modelCompact.startsWith(colCompact) ? (r.modelCompact.slice(colCompact.length) || r.modelCompact) : r.modelCompact;
+          if (rMod === mNum) return true;
+          const rm = rMod.match(/^([a-zа-я]+)(\d+[a-zа-я0-9]*)$/i);
+          if (!rm) return false;
+          const rPref = rm[1], rNum = rm[2];
+          if (rNum !== mNum) return false;
+          return (rPref === colCompact) || (rPref.length <= 3 && isSubsequence(rPref, colCompact) && !['inm', 'ins'].includes(rPref));
+        });
+        if (byColAndNum.length) return byColAndNum;
+      }
+    }
+
+    return [];
   }
 
   function parseEdgeTokens(text) {
