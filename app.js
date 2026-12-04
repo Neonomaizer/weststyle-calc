@@ -232,34 +232,71 @@
     return tags;
   }
 
+  function isSubsequence(shortStr, fullStr) {
+    if (!shortStr || !fullStr) return false;
+    let i = 0;
+    for (let j = 0; j < fullStr.length && i < shortStr.length; j++) {
+      if (shortStr[i] === fullStr[j]) i++;
+    }
+    return i === shortStr.length;
+  }
+
   function getPhotoPoolForModel(col, model) {
     if (!model || !PHOTO_INDEX.length) return [];
     const mCompact = compactModelCode(fixCommonTypos(model.code || ''));
-    let pool = PHOTO_INDEX_MAP.get(mCompact) || [];
-    if (pool.length) return pool;
-
-    // Сопоставляем сокращённые коды прайса (SE 8, HR 2, PL 3F, E 7, Брюгге 2) с полными названиями с сайта (SENSATION 8, HARMONY 2, BRUGES 2)
     const colCompact = compactModelCode(fixCommonTypos(col?.name || ''));
-    const numMatch = String(model.code || '').match(/(\d+[a-zа-я0-9.]*)$/i);
-    const numSuffix = numMatch ? compactModelCode(numMatch[1]) : '';
+    if (!mCompact) return [];
 
-    if (colCompact && numSuffix) {
-      const combined = colCompact + numSuffix;
-      pool = PHOTO_INDEX_MAP.get(combined) || [];
-      if (pool.length) return pool;
-
-      pool = PHOTO_INDEX.filter(r => {
-        const rCol = compactModelCode(r.collection || '');
-        const colOk = rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol) || r.modelCompact.startsWith(colCompact);
-        return colOk && (r.modelCompact.endsWith(numSuffix) || r.rawMeta.includes(mCompact));
-      });
-      if (pool.length) return pool;
+    // 1. Точные кандидаты ключа модели (без смешивания INM 3, INFLAIN3, IN 13 и т.д.)
+    const exactKeys = new Set([mCompact]);
+    if (colCompact) {
+      if (!mCompact.startsWith(colCompact)) {
+        exactKeys.add(colCompact + mCompact);
+      } else {
+        const stripped = mCompact.slice(colCompact.length);
+        if (stripped) exactKeys.add(stripped);
+      }
     }
 
-    if (mCompact) {
-      pool = PHOTO_INDEX.filter(r => r.modelCompact === mCompact || r.rawMeta.includes(mCompact));
+    // Особый случай Industrial: "IN MIAVI M" -> на сайте "INDUSTRIAL Miavi M" (убираем "in" перед буквенным названием)
+    if (colCompact === 'industrial' && /^in(?!m\d|flain|s\d)[a-zа-я]{3,}/i.test(mCompact)) {
+      const noIn = mCompact.slice(2);
+      exactKeys.add(noIn);
+      exactKeys.add(colCompact + noIn);
     }
-    return pool;
+
+    // Сокращённые коды прайса (SE 8 -> sensation8, HR 2 -> harmony2, PL 3F -> palladium3f, E 7 -> element7)
+    const partsMatch = mCompact.match(/^([a-zа-я]+)(\d+[a-zа-я0-9]*)$/i);
+    if (colCompact && partsMatch) {
+      const mPrefix = partsMatch[1];
+      const mNum = partsMatch[2];
+      // Только если префикс является сокращением самой коллекции (например se -> sensation, hr -> harmony),
+      // но НЕ подсерией вроде inm / inflain / ins
+      if (mPrefix.length <= 3 && isSubsequence(mPrefix, colCompact) && !['inm', 'ins'].includes(mPrefix)) {
+        exactKeys.add(colCompact + mNum);
+      }
+    }
+
+    // Поиск по точному ключу в PHOTO_INDEX_MAP
+    for (const k of exactKeys) {
+      const hit = PHOTO_INDEX_MAP.get(k);
+      if (hit && hit.length) return hit;
+    }
+
+    // Поиск по точному совпадению modelCompact (с отсечением префикса коллекции у записи)
+    const exactFiltered = PHOTO_INDEX.filter(r => {
+      const rCol = compactModelCode(r.collection || '');
+      const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
+      if (!colOk) return false;
+      if (exactKeys.has(r.modelCompact)) return true;
+      if (colCompact && r.modelCompact.startsWith(colCompact)) {
+        const rNoCol = r.modelCompact.slice(colCompact.length);
+        if (exactKeys.has(rNoCol)) return true;
+      }
+      return false;
+    });
+
+    return exactFiltered;
   }
 
   function parseEdgeTokens(text) {
