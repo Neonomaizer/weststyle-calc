@@ -1171,14 +1171,14 @@
 
     syncReverseButtonUi();
     refreshPogonazhSelects();
-    syncThicknessForFactoryAndBox();
+    syncThicknessForFactoryAndBox(true);
     syncEdgeFieldVisibility(col);
     recalculate();
   }
 
   let DEFAULT_WESTSTYLE_THICK_HTML = null;
 
-  function syncThicknessForFactoryAndBox() {
+  function syncThicknessForFactoryAndBox(resetToDefault = false) {
     const tSel = document.getElementById('thicknessSelect');
     if (!tSel) return;
     if (DEFAULT_WESTSTYLE_THICK_HTML === null) {
@@ -1190,36 +1190,76 @@
     const boxText = (document.getElementById('boxSelect')?.selectedOptions?.[0]?.textContent || '').toLowerCase();
     const isCoplanar = boxText.includes('компланар');
     const isReverse = boxText.includes('реверс') || boxText.includes('обратн');
+    const prevVal = tSel.value;
 
     if (state.factory === 'doorline') {
       const baseThick = col?.default_thickness || 38;
-      const curVal = tSel.value;
       tSel.innerHTML = `
-        <option value="base">По умолчанию (${baseThick} мм)</option>
+        <option value="base">По умолчанию (${baseThick} мм — база)</option>
         <option value="dl_47">47 мм (увеличение толщины полотна до 47 мм, +4 750 ₽)</option>
       `;
-      if (curVal === 'dl_47') tSel.value = 'dl_47';
+      if (!resetToDefault && prevVal === 'dl_47') tSel.value = 'dl_47';
       else tSel.value = 'base';
       return;
     }
 
-    if (tSel.innerHTML !== DEFAULT_WESTSTYLE_THICK_HTML) {
-      const prev = tSel.value;
-      tSel.innerHTML = DEFAULT_WESTSTYLE_THICK_HTML;
-      if (Array.from(tSel.options).some(o => o.value === prev)) tSel.value = prev;
-    }
-
     const colLow = (col?.name || '').toLowerCase();
     const mCodeLow = (model?.code || '').toLowerCase();
+    const isHiddenOrInd = colLow === 'industrial' || colLow.includes('inferrable') || mCodeLow === 'in9' || mCodeLow.startsWith('ifl');
+    const baseThick = Number(col?.default_thickness) || (isHiddenOrInd ? 42 : 38);
+    const ts = col?.thick_surcharges || {};
+    const stdThicks = Array.isArray(col?.std_sizes?.thicknesses) ? col.std_sizes.thicknesses.map(Number) : [];
+
+    const allow42 = (baseThick !== 42) && ((Number(ts['42']) > 0) || stdThicks.includes(42) || isReverseSupported(col, model));
+    const allow58 = (Number(ts['58']) > 0) || isReverseSupported(col, model);
+    const allow58Nb = (Number(ts['58_nb']) > 0) || allow58;
+
+    const opts = [
+      `<option value="base">По умолчанию (${baseThick} мм — база)</option>`
+    ];
+    if (allow42) {
+      const add42 = Number(ts['42']) || 3675;
+      opts.push(`<option value="42">42 мм (+${fmtRub(add42)})</option>`);
+    }
+    if (allow58) {
+      const add58 = Number(ts['58']) || 6750;
+      opts.push(`<option value="58">58 мм (+${fmtRub(add58)})</option>`);
+    }
+    if (allow58Nb) {
+      const add58Nb = Number(ts['58_nb']) || 7875;
+      opts.push(`<option value="58_nb">58 мм + Noise Block (+${fmtRub(add58Nb)})</option>`);
+    }
+    tSel.innerHTML = opts.join('');
+
+    const hasOpt = (v) => Array.from(tSel.options).some(o => o.value === v);
+
     if (state.reverseMode || isReverse) {
-      if (tSel.value !== '58' && tSel.value !== '58_nb') {
-        if (Array.from(tSel.options).some(o => o.value === '58')) tSel.value = '58';
-        else if (Array.from(tSel.options).some(o => o.value === '42')) tSel.value = '42';
-      }
-    } else if (isCoplanar || colLow.includes('inferrable') || mCodeLow.includes('in9')) {
-      if (tSel.value === 'base' && Array.from(tSel.options).some(o => o.value === '42')) {
+      if (!resetToDefault && (prevVal === '58' || prevVal === '58_nb') && hasOpt(prevVal)) {
+        tSel.value = prevVal;
+      } else if (hasOpt('58')) {
+        tSel.value = '58';
+      } else if (hasOpt('42')) {
         tSel.value = '42';
+      } else {
+        tSel.value = 'base';
       }
+      return;
+    }
+
+    if (resetToDefault) {
+      tSel.value = 'base';
+      return;
+    }
+
+    if (isCoplanar && baseThick < 42 && hasOpt('42')) {
+      if (prevVal === 'base' || !hasOpt(prevVal)) tSel.value = '42';
+      else tSel.value = prevVal;
+    } else if (!isCoplanar && (prevVal === '42' || prevVal === '58' || prevVal === '58_nb')) {
+      tSel.value = 'base';
+    } else if (hasOpt(prevVal)) {
+      tSel.value = prevVal;
+    } else {
+      tSel.value = 'base';
     }
   }
 
