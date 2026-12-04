@@ -550,8 +550,41 @@
     loadPhotoIndexEntries(entries);
   }
 
+  const DYNAMIC_PHOTO_COATINGS = new Map();
+
+  function extractRalNcsCoatingsForModel(col, model) {
+    const pool = getPhotoPoolForModel(col, model);
+    if (!pool.length) return [];
+    const found = new Map();
+    for (const rec of pool) {
+      const srcText = `${rec.colorNorm || ''} ${rec.rawMeta || ''}`;
+      const m = srcText.match(/\b(ral\s*\d{4}|ncs\s*s?\s*\d{4}[\s-]*[a-z]\d{2}[a-z]?)\b/i);
+      if (!m) continue;
+      let label = m[1].toUpperCase().replace(/\s+/g, ' ').trim();
+      // Форматируем NCS аккуратно: "NCS S 6010 B10G" -> "NCS S 6010-B10G"
+      label = label.replace(/^(NCS\s+S?\s*\d{4})\s+([A-Z]\d{2}[A-Z]?)$/i, '$1-$2');
+      const key = normKey(label);
+      if (!found.has(key)) {
+        const isBaseRal = /\b(9003|7038|9010)\b/.test(label);
+        const obj = {
+          id: 'c_photo_enamel_' + key,
+          type: 'Эмаль',
+          price_key: 'enamel',
+          series: isBaseRal ? 'Базовая эмаль' : 'Индивидуальная эмаль (+70%)',
+          color: label,
+          isIndividualRal: !isBaseRal,
+          isPhotoEnamel: true,
+          rules: {}
+        };
+        found.set(key, obj);
+        DYNAMIC_PHOTO_COATINGS.set(obj.id, obj);
+      }
+    }
+    return Array.from(found.values());
+  }
+
   function getSelectedCoatingObj() {
-    return (DB.coatings || []).find(c => c.id === state.coatingId) || null;
+    return (DB.coatings || []).find(c => c.id === state.coatingId) || DYNAMIC_PHOTO_COATINGS.get(state.coatingId) || null;
   }
 
   function getSelectedVariantObj(model) {
@@ -3341,6 +3374,14 @@
         { id: 'c_enamel_ton', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'RAL Тон', rules: {} }
       ];
     }
+    if (state.coatingType === 'enamel') {
+      const photoEnamels = extractRalNcsCoatingsForModel(col, model);
+      if (photoEnamels.length) {
+        const existingColors = new Set(filtered.map(c => normKey(c.color)));
+        const extras = photoEnamels.filter(pe => !existingColors.has(normKey(pe.color)));
+        filtered = [...extras, ...filtered];
+      }
+    }
 
     colorSel.innerHTML = '';
     let firstAllowedId = null;
@@ -3395,7 +3436,7 @@
       return;
     }
 
-    const coating = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const coating = getSelectedCoatingObj();
     if (!coating) { box.textContent = ''; return; }
     const check = isCoatingAllowedForModel(coating, col, model);
     box.textContent = check.reason;
@@ -3486,7 +3527,7 @@
   function resolvePogonazhUnitPrice(item) {
     if (!item) return { price: 0, available: false };
     const pr = item.prices || {};
-    const coatingObj = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const coatingObj = getSelectedCoatingObj();
     const cNameLower = (coatingObj?.color || '').toLowerCase();
 
     if (state.coatingType === 'grunt') {
@@ -3851,7 +3892,7 @@
     if (qtyLblEl) qtyLblEl.textContent = setsQty;
     if (rOrderEl) rOrderEl.textContent = fmtRub(retailOrder);
 
-    const selectedCoating = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const selectedCoating = getSelectedCoatingObj();
     const coatingLabel = state.factory === 'doorline'
       ? (state.doorlineFilmName || selectedCoating?.color || 'Пленка')
       : (state.coatingType === 'grunt'
@@ -4104,6 +4145,12 @@
         if (opt?.dataset?.tier) state.coatingType = opt.dataset.tier;
         if (opt?.dataset?.filmName) state.doorlineFilmName = opt.dataset.filmName;
         refreshPogonazhSelects();
+      } else if (state.coatingType === 'enamel') {
+        const cObj = getSelectedCoatingObj();
+        const rSel = document.getElementById('ralModeSelect');
+        if (cObj && cObj.isPhotoEnamel && rSel) {
+          rSel.value = cObj.isIndividualRal ? 'ral_single' : 'standard';
+        }
       }
       updateCoatingRestrictionMessage();
       updateDoorPreviewImage();
