@@ -1,10 +1,19 @@
 (function () {
-  const APP_VERSION = 'v3.9';
+  const APP_VERSION = 'v3.10';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   let GLASS_MASKS = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.10',
+      date: '05.12.2026',
+      items: [
+        'Лупа в редакторе масок: убрана мешающая сетка, оставлен чистый тонкий прицел в центре.',
+        'Добавлено отдельное приближение самого полотна (100%–400% кнопками −/100%/+ и колёсиком мыши) независимо от лупы.',
+        'Добавлена прямая линия при зажатом Shift (привязка 0° / 45° / 90° для Пера и квадрат для Прямоугольника).'
+      ]
+    },
     {
       ver: 'v3.9',
       date: '05.12.2026',
@@ -1335,17 +1344,17 @@
       .mask-ed-canvas-wrap {
         flex: 1 1 auto;
         min-height: 360px;
+        max-height: 78vh;
         background: #090d12;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 12px;
+        padding: 16px;
         overflow: auto;
         position: relative;
       }
       #maskEditorCanvas {
-        max-width: 100%;
-        max-height: 70vh;
+        margin: auto;
+        display: block;
+        flex-shrink: 0;
         cursor: crosshair;
         touch-action: none;
         border-radius: 6px;
@@ -2738,7 +2747,12 @@
     isDrawing: false,
     draggingBezier: false,
     hoverPt: null,
+    rawHoverPt: null,
+    shiftDown: false,
     cornerRadiusPx: 0,
+    canvasZoom: 1,
+    baseDisplayW: 360,
+    baseDisplayH: 640,
     loupeEnabled: true,
     loupeZoom: 4,
     imgObj: null,
@@ -2746,6 +2760,36 @@
     imgW: 0,
     imgH: 0
   };
+
+  function applyCanvasZoom(newZoom) {
+    maskEd.canvasZoom = Math.max(1, Math.min(4, Number(newZoom) || 1));
+    const canvas = document.getElementById('maskEditorCanvas');
+    if (canvas) {
+      canvas.style.width = Math.round(maskEd.baseDisplayW * maskEd.canvasZoom) + 'px';
+      canvas.style.height = Math.round(maskEd.baseDisplayH * maskEd.canvasZoom) + 'px';
+    }
+    const lbl = document.getElementById('maskCanvasZoomVal');
+    if (lbl) lbl.textContent = Math.round(maskEd.canvasZoom * 100) + '%';
+  }
+
+  function snapPointWithShift(canvas, pt, anchor) {
+    if (!anchor || !canvas) return pt;
+    const W = canvas.width || 1;
+    const H = canvas.height || 1;
+    const dx = (pt.x - anchor.x) * W;
+    const dy = (pt.y - anchor.y) * H;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return pt;
+    // Привязка к углам кратным 45° (0° горизонталь, 90° вертикаль, 45° диагональ)
+    const angle = Math.atan2(dy, dx);
+    const snappedAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+    const sx = anchor.x + (Math.cos(snappedAngle) * dist) / W;
+    const sy = anchor.y + (Math.sin(snappedAngle) * dist) / H;
+    return {
+      x: Number(Math.max(0, Math.min(1, sx)).toFixed(4)),
+      y: Number(Math.max(0, Math.min(1, sy)).toFixed(4))
+    };
+  }
 
   function getCanvasNormPoint(canvas, clientX, clientY) {
     const r = canvas.getBoundingClientRect();
@@ -3050,7 +3094,8 @@
     lctx.clearRect(0, 0, lw, lh);
     lctx.fillStyle = '#0f172a';
     lctx.fillRect(0, 0, lw, lh);
-    lctx.imageSmoothingEnabled = false;
+    lctx.imageSmoothingEnabled = true;
+    lctx.imageSmoothingQuality = 'high';
     lctx.drawImage(
       srcCanvas,
       cx - srcSpanW / 2,
@@ -3063,37 +3108,31 @@
       lh
     );
 
-    // Пиксельная сетка и центральный прицел (как в Photoshop)
-    const step = Math.max(8, Math.round(lw / 15));
-    const half = Math.floor(lw / 2);
-    const cellHalf = Math.floor(step / 2);
-
-    // Голубые направляющие полосы к центру
-    lctx.fillStyle = 'rgba(59, 130, 246, 0.24)';
-    lctx.fillRect(half - cellHalf, 0, step, lh);
-    lctx.fillRect(0, half - cellHalf, lw, step);
-
-    // Тонкая сетка
-    lctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
-    lctx.lineWidth = 1;
+    // Чистый тонкий прицел в центре (без решётки)
+    const half = lw / 2;
+    const arm = 12;
+    const gap = 3;
+    lctx.save();
+    lctx.lineCap = 'round';
+    // Тёмная обводка для контраста на светлых дверях
+    lctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+    lctx.lineWidth = 3;
     lctx.beginPath();
-    for (let x = half % step; x < lw; x += step) {
-      lctx.moveTo(x + 0.5, 0);
-      lctx.lineTo(x + 0.5, lh);
-    }
-    for (let y = half % step; y < lh; y += step) {
-      lctx.moveTo(0, y + 0.5);
-      lctx.lineTo(lw, y + 0.5);
-    }
+    lctx.moveTo(half - arm, half); lctx.lineTo(half - gap, half);
+    lctx.moveTo(half + gap, half); lctx.lineTo(half + arm, half);
+    lctx.moveTo(half, half - arm); lctx.lineTo(half, half - gap);
+    lctx.moveTo(half, half + gap); lctx.lineTo(half, half + arm);
     lctx.stroke();
-
-    // Центральный квадратик прицела
-    lctx.strokeStyle = '#0f172a';
-    lctx.lineWidth = 2;
-    lctx.strokeRect(half - cellHalf, half - cellHalf, step, step);
-    lctx.strokeStyle = '#ffffff';
-    lctx.lineWidth = 1;
-    lctx.strokeRect(half - cellHalf + 1, half - cellHalf + 1, step - 2, step - 2);
+    // Светлая линия прицела
+    lctx.strokeStyle = '#38bdf8';
+    lctx.lineWidth = 1.25;
+    lctx.beginPath();
+    lctx.moveTo(half - arm, half); lctx.lineTo(half - gap, half);
+    lctx.moveTo(half + gap, half); lctx.lineTo(half + arm, half);
+    lctx.moveTo(half, half - arm); lctx.lineTo(half, half - gap);
+    lctx.moveTo(half, half + gap); lctx.lineTo(half, half + arm);
+    lctx.stroke();
+    lctx.restore();
 
     if (coordsEl) {
       const px = Math.round(normX * (maskEd.imgW || srcCanvas.width));
@@ -3171,11 +3210,18 @@
     img.onload = () => {
       maskEd.imgW = img.naturalWidth || 600;
       maskEd.imgH = img.naturalHeight || 1200;
-      const maxDim = 900;
+      const maxDim = 1200;
       const sc = Math.min(1, maxDim / Math.max(maskEd.imgW, maskEd.imgH));
       if (canvas) {
         canvas.width = Math.max(200, Math.round(maskEd.imgW * sc));
         canvas.height = Math.max(200, Math.round(maskEd.imgH * sc));
+        const wrap = canvas.parentElement;
+        const maxH = Math.max(320, Math.min(window.innerHeight * 0.68, (wrap?.clientHeight || 620) - 32));
+        const maxW = Math.max(220, (wrap?.clientWidth || 540) - 32);
+        const fitSc = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
+        maskEd.baseDisplayW = Math.round(canvas.width * fitSc);
+        maskEd.baseDisplayH = Math.round(canvas.height * fitSc);
+        applyCanvasZoom(1);
       }
       redrawMaskCanvas();
     };
@@ -3346,6 +3392,18 @@
 
               <div class="mask-slider-box">
                 <div class="mask-slider-head">
+                  <span>🔎 Приближение полотна</span>
+                  <span id="maskCanvasZoomVal" style="color:#93c5fd;">100%</span>
+                </div>
+                <div class="mask-tool-row">
+                  <button type="button" id="btnCanvasZoomOut" class="mask-tool-btn">−</button>
+                  <button type="button" id="btnCanvasZoomReset" class="mask-tool-btn">100%</button>
+                  <button type="button" id="btnCanvasZoomIn" class="mask-tool-btn">+</button>
+                </div>
+              </div>
+
+              <div class="mask-slider-box">
+                <div class="mask-slider-head">
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
                     <input type="checkbox" id="maskLoupeChk" checked />
                     <span>🔍 Лупа при наведении</span>
@@ -3367,7 +3425,7 @@
               </div>
 
               <div class="mask-ed-hint" id="maskEdToolHint">
-                Перо как в Photoshop: обычный клик — угол; <strong>клик и потянуть</strong> — плавная дуга/арка. Колёсико мыши меняет зум лупы.
+                Перо: клик — угол; <strong>клик + потянуть</strong> — дуга/арка; <strong>Shift</strong> — строго прямая линия (0°/45°/90°). Колёсико мыши приближает полотно.
               </div>
 
               <button type="button" id="btnMaskSave" class="mask-btn-agree" style="width:100%;">💾 Сохранить маску</button>
@@ -3408,8 +3466,8 @@
         const hint = document.getElementById('maskEdToolHint');
         if (hint) {
           hint.innerHTML = t === 'rect'
-            ? 'Зажми и потяни по стеклу. Двигай ползунок «Радиус скругления», чтобы закруглить углы прямоугольника.'
-            : 'Перо как в Photoshop: обычный клик — угол; <strong>клик и потянуть</strong> — плавная дуга/арка. Колёсико мыши меняет зум лупы.';
+            ? 'Зажми и потяни по стеклу (<strong>Shift</strong> — ровный квадрат). Ползунок «Радиус скругления» закругляет углы.'
+            : 'Перо: клик — угол; <strong>клик + потянуть</strong> — дуга/арка; <strong>Shift</strong> — строго прямая линия (0°/45°/90°). Колёсико мыши приближает полотно.';
         }
         updateMaskEditorUiMeta();
         redrawMaskCanvas();
@@ -3432,6 +3490,11 @@
         }
         redrawMaskCanvas();
       });
+
+      // Приближение полотна (отдельно от лупы)
+      document.getElementById('btnCanvasZoomOut')?.addEventListener('click', () => applyCanvasZoom(maskEd.canvasZoom - 0.25));
+      document.getElementById('btnCanvasZoomReset')?.addEventListener('click', () => applyCanvasZoom(1));
+      document.getElementById('btnCanvasZoomIn')?.addEventListener('click', () => applyCanvasZoom(maskEd.canvasZoom + 0.25));
 
       // Управление лупой
       document.getElementById('maskLoupeChk')?.addEventListener('change', (e) => {
@@ -3564,36 +3627,77 @@
         }
       });
 
-      // События рисования и лупы на canvas
+      // События рисования, зума полотна, Shift-привязки и лупы на canvas
       const canvas = document.getElementById('maskEditorCanvas');
       if (canvas) {
         let startPt = null;
 
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Shift' && !maskEd.shiftDown) {
+            maskEd.shiftDown = true;
+            if (ed.classList.contains('open') && maskEd.rawHoverPt && maskEd.tool === 'poly' && maskEd.draftNodes.length > 0) {
+              maskEd.hoverPt = snapPointWithShift(canvas, maskEd.rawHoverPt, maskEd.draftNodes[maskEd.draftNodes.length - 1]);
+              redrawMaskCanvas();
+            }
+          }
+        });
+
+        document.addEventListener('keyup', (e) => {
+          if (e.key === 'Shift' && maskEd.shiftDown) {
+            maskEd.shiftDown = false;
+            if (ed.classList.contains('open') && maskEd.rawHoverPt) {
+              maskEd.hoverPt = maskEd.rawHoverPt;
+              redrawMaskCanvas();
+            }
+          }
+        });
+
+        // Колёсико мыши приближает/отдаляет само полотно (отдельно от лупы)
         canvas.addEventListener('wheel', (e) => {
-          if (!maskEd.loupeEnabled) return;
           e.preventDefault();
-          const dir = e.deltaY < 0 ? 1 : -1;
-          maskEd.loupeZoom = Math.max(2, Math.min(8, (maskEd.loupeZoom || 4) + dir));
-          const zv = document.getElementById('maskZoomVal');
-          if (zv) zv.textContent = `${maskEd.loupeZoom}×`;
-          ed.querySelectorAll('[data-lzoom]').forEach(b => b.classList.toggle('active', Number(b.dataset.lzoom) === maskEd.loupeZoom));
+          const wrap = canvas.parentElement;
+          const prevZoom = maskEd.canvasZoom || 1;
+          const step = e.deltaY < 0 ? 0.25 : -0.25;
+          const nextZoom = Math.max(1, Math.min(4, Math.round((prevZoom + step) * 100) / 100));
+          if (nextZoom === prevZoom) return;
+
+          const rect = canvas.getBoundingClientRect();
+          const relX = (e.clientX - rect.left) / (rect.width || 1);
+          const relY = (e.clientY - rect.top) / (rect.height || 1);
+
+          applyCanvasZoom(nextZoom);
+
+          if (wrap) {
+            const newRect = canvas.getBoundingClientRect();
+            const wrapRect = wrap.getBoundingClientRect();
+            const targetScrollLeft = (canvas.offsetLeft + relX * newRect.width) - (e.clientX - wrapRect.left);
+            const targetScrollTop = (canvas.offsetTop + relY * newRect.height) - (e.clientY - wrapRect.top);
+            wrap.scrollLeft = Math.max(0, targetScrollLeft);
+            wrap.scrollTop = Math.max(0, targetScrollTop);
+          }
           updateMaskLoupe(e.clientX, e.clientY);
         }, { passive: false });
 
         canvas.addEventListener('pointerleave', () => {
           maskEd.hoverPt = null;
+          maskEd.rawHoverPt = null;
           hideMaskLoupe();
           redrawMaskCanvas();
         });
 
         canvas.addEventListener('pointerdown', (e) => {
-          const pt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          const rawPt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          const useShift = Boolean(e.shiftKey || maskEd.shiftDown);
+          const pt = (maskEd.tool === 'poly' && useShift && maskEd.draftNodes.length > 0)
+            ? snapPointWithShift(canvas, rawPt, maskEd.draftNodes[maskEd.draftNodes.length - 1])
+            : rawPt;
+          maskEd.rawHoverPt = rawPt;
           maskEd.hoverPt = pt;
 
           if (maskEd.tool === 'rect') {
             maskEd.isDrawing = true;
-            startPt = pt;
-            maskEd.draftRect = { type: 'rect', x: pt.x, y: pt.y, w: 0, h: 0, cornerRadiusPx: maskEd.cornerRadiusPx };
+            startPt = rawPt;
+            maskEd.draftRect = { type: 'rect', x: rawPt.x, y: rawPt.y, w: 0, h: 0, cornerRadiusPx: maskEd.cornerRadiusPx };
             canvas.setPointerCapture?.(e.pointerId);
             redrawMaskCanvas();
             updateMaskLoupe(e.clientX, e.clientY);
@@ -3601,8 +3705,8 @@
             // Если кликнули рядом с первой жёлтой точкой и точек >= 3 — замыкаем контур
             if (maskEd.draftNodes.length >= 3) {
               const first = maskEd.draftNodes[0];
-              const dx = (pt.x - first.x) * canvas.width;
-              const dy = (pt.y - first.y) * canvas.height;
+              const dx = (rawPt.x - first.x) * canvas.width;
+              const dy = (rawPt.y - first.y) * canvas.height;
               if (Math.hypot(dx, dy) <= 14) {
                 finishPoly();
                 updateMaskLoupe(e.clientX, e.clientY);
@@ -3619,27 +3723,44 @@
         });
 
         canvas.addEventListener('pointermove', (e) => {
-          const pt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
-          maskEd.hoverPt = pt;
+          const rawPt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          const useShift = Boolean(e.shiftKey || maskEd.shiftDown);
+          maskEd.rawHoverPt = rawPt;
+
+          if (maskEd.tool === 'poly' && !maskEd.draggingBezier && useShift && maskEd.draftNodes.length > 0) {
+            maskEd.hoverPt = snapPointWithShift(canvas, rawPt, maskEd.draftNodes[maskEd.draftNodes.length - 1]);
+          } else {
+            maskEd.hoverPt = rawPt;
+          }
 
           if (maskEd.tool === 'rect' && maskEd.isDrawing && startPt) {
+            let ex = rawPt.x;
+            let ey = rawPt.y;
+            if (useShift) {
+              const dxPx = (ex - startPt.x) * canvas.width;
+              const dyPx = (ey - startPt.y) * canvas.height;
+              const side = Math.max(Math.abs(dxPx), Math.abs(dyPx));
+              ex = Math.max(0, Math.min(1, startPt.x + (Math.sign(dxPx || 1) * side) / canvas.width));
+              ey = Math.max(0, Math.min(1, startPt.y + (Math.sign(dyPx || 1) * side) / canvas.height));
+            }
             maskEd.draftRect = {
               type: 'rect',
-              x: Number(Math.min(startPt.x, pt.x).toFixed(4)),
-              y: Number(Math.min(startPt.y, pt.y).toFixed(4)),
-              w: Number(Math.abs(pt.x - startPt.x).toFixed(4)),
-              h: Number(Math.abs(pt.y - startPt.y).toFixed(4)),
+              x: Number(Math.min(startPt.x, ex).toFixed(4)),
+              y: Number(Math.min(startPt.y, ey).toFixed(4)),
+              w: Number(Math.abs(ex - startPt.x).toFixed(4)),
+              h: Number(Math.abs(ey - startPt.y).toFixed(4)),
               cornerRadiusPx: maskEd.cornerRadiusPx
             };
           } else if (maskEd.tool === 'poly' && maskEd.draggingBezier && maskEd.draftNodes.length > 0) {
-            // Тянем «усики» кривой Безье как в Photoshop Pen Tool
+            // Тянем «усики» кривой Безье как в Photoshop Pen Tool (с Shift — строго под 0°/45°/90°)
             const node = maskEd.draftNodes[maskEd.draftNodes.length - 1];
-            const distPx = Math.hypot((pt.x - node.x) * canvas.width, (pt.y - node.y) * canvas.height);
+            const handlePt = useShift ? snapPointWithShift(canvas, rawPt, node) : rawPt;
+            const distPx = Math.hypot((handlePt.x - node.x) * canvas.width, (handlePt.y - node.y) * canvas.height);
             if (distPx > 5) {
-              node.cxOut = pt.x;
-              node.cyOut = pt.y;
-              node.cxIn = Number((node.x - (pt.x - node.x)).toFixed(4));
-              node.cyIn = Number((node.y - (pt.y - node.y)).toFixed(4));
+              node.cxOut = handlePt.x;
+              node.cyOut = handlePt.y;
+              node.cxIn = Number((node.x - (handlePt.x - node.x)).toFixed(4));
+              node.cyIn = Number((node.y - (handlePt.y - node.y)).toFixed(4));
             }
           }
 
