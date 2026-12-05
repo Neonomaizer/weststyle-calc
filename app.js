@@ -1,10 +1,18 @@
 (function () {
-  const APP_VERSION = 'v3.10';
+  const APP_VERSION = 'v3.11';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   let GLASS_MASKS = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.11',
+      date: '05.12.2026',
+      items: [
+        'Редактор масок: добавлен выбор типа слоя — «+ Стекло (наружный)» и «− Вырез / полотно (внутренний)» (логическое вычитание, как Exclude/Subtract в Photoshop).',
+        'Добавлен список слоёв маски: любой уже нарисованный контур можно в 1 клик переключить между стеклом и вырезом или удалить отдельно.'
+      ]
+    },
     {
       ver: 'v3.10',
       date: '05.12.2026',
@@ -1458,6 +1466,62 @@
         color: #cbd5e1;
         font-weight: 600;
       }
+      .mask-tool-btn.active-glass {
+        background: #059669;
+        border-color: #34d399;
+        color: #fff;
+      }
+      .mask-tool-btn.active-cutout {
+        background: #c2410c;
+        border-color: #fb923c;
+        color: #fff;
+      }
+      .mask-layers-list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        max-height: 130px;
+        overflow-y: auto;
+      }
+      .mask-layer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 7px;
+        border-radius: 7px;
+        border: 1px solid #262c36;
+        background: #0d1117;
+        font-size: 11.5px;
+        color: #e2e8f0;
+      }
+      .mask-layer-tag {
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .mask-layer-tag.glass {
+        background: rgba(16, 185, 129, 0.16);
+        border-color: rgba(52, 211, 153, 0.4);
+        color: #34d399;
+      }
+      .mask-layer-tag.cutout {
+        background: rgba(249, 115, 22, 0.16);
+        border-color: rgba(251, 146, 60, 0.45);
+        color: #fb923c;
+      }
+      .mask-layer-del {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        font-size: 12px;
+        padding: 2px 4px;
+      }
+      .mask-layer-del:hover { color: #f87171; }
       .mask-slider-box input[type="range"] {
         width: 100%;
         accent-color: #3b82f6;
@@ -2741,6 +2805,7 @@
     items: [],
     idx: 0,
     tool: 'poly', // 'rect' | 'poly'
+    layerMode: 'add', // 'add' (стекло / наружный) | 'subtract' (вырез / внутренний слой полотна)
     shapes: [],
     draftRect: null,
     draftNodes: [], // [{x, y, cxOut?, cyOut?, cxIn?, cyIn?}]
@@ -2948,37 +3013,93 @@
     const H = canvas.height;
     const lw = Math.max(2, Math.round(W / 240));
 
-    const drawPolyPts = (pts, isDraft, closed) => {
+    const tracePath = (tCtx, pts, closed) => {
+      tCtx.beginPath();
+      pts.forEach((pt, i) => {
+        if (i === 0) tCtx.moveTo(pt[0] * W, pt[1] * H);
+        else tCtx.lineTo(pt[0] * W, pt[1] * H);
+      });
+      if (closed && pts.length >= 3) tCtx.closePath();
+    };
+
+    const drawDraftPts = (pts, closed, opMode) => {
       if (!pts || pts.length < 2) return;
+      const isSub = opMode === 'subtract';
       ctx.save();
-      ctx.fillStyle = isDraft ? 'rgba(56, 189, 248, 0.25)' : 'rgba(16, 185, 129, 0.36)';
-      ctx.strokeStyle = isDraft ? '#38bdf8' : '#34d399';
+      ctx.fillStyle = isSub ? 'rgba(249, 115, 22, 0.24)' : 'rgba(56, 189, 248, 0.25)';
+      ctx.strokeStyle = isSub ? '#fb923c' : '#38bdf8';
       ctx.lineWidth = lw;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      pts.forEach((pt, i) => {
-        if (i === 0) ctx.moveTo(pt[0] * W, pt[1] * H);
-        else ctx.lineTo(pt[0] * W, pt[1] * H);
-      });
-      if (closed && pts.length >= 3) {
-        ctx.closePath();
-        ctx.fill();
-      }
+      if (isSub) ctx.setLineDash([6, 4]);
+      tracePath(ctx, pts, closed);
+      if (closed && pts.length >= 3) ctx.fill();
       ctx.stroke();
       ctx.restore();
     };
 
-    // 1. Готовые фигуры
-    maskEd.shapes.forEach(sh => {
-      const pts = buildRoundedPolygonPoints(sh, W, H);
-      drawPolyPts(pts, false, true);
-    });
+    // 1. Готовые фигуры: сначала собираем композитную маску (Стекло + минус Вырез −) на offscreen-слое
+    if (maskEd.shapes.length > 0) {
+      const glassList = [];
+      const cutoutList = [];
+      maskEd.shapes.forEach(sh => {
+        const pts = buildRoundedPolygonPoints(sh, W, H);
+        if (pts.length < 2) return;
+        if (sh.op === 'subtract') cutoutList.push(pts);
+        else glassList.push(pts);
+      });
+
+      if (glassList.length > 0) {
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const octx = off.getContext('2d');
+        octx.fillStyle = 'rgba(16, 185, 129, 0.40)';
+        glassList.forEach(pts => {
+          tracePath(octx, pts, true);
+          octx.fill();
+        });
+        if (cutoutList.length > 0) {
+          octx.globalCompositeOperation = 'destination-out';
+          octx.fillStyle = '#000000';
+          cutoutList.forEach(pts => {
+            tracePath(octx, pts, true);
+            octx.fill();
+          });
+        }
+        ctx.drawImage(off, 0, 0);
+      }
+
+      // Обводки слоёв: зелёная для стекла, оранжевая пунктирная для внутреннего выреза
+      glassList.forEach(pts => {
+        ctx.save();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        tracePath(ctx, pts, true);
+        ctx.stroke();
+        ctx.restore();
+      });
+      cutoutList.forEach(pts => {
+        ctx.save();
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        ctx.setLineDash([6, 4]);
+        tracePath(ctx, pts, true);
+        if (glassList.length === 0) {
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+          ctx.fill();
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
 
     // 2. Черновик прямоугольника
     if (maskEd.draftRect) {
       const pts = buildRoundedPolygonPoints(maskEd.draftRect, W, H);
-      drawPolyPts(pts, true, true);
+      drawDraftPts(pts, true, maskEd.draftRect.op || maskEd.layerMode);
     }
 
     // 3. Черновик Пера / Полигона
@@ -2990,7 +3111,7 @@
         closed: false
       };
       const pts = buildRoundedPolygonPoints(draftShape, W, H);
-      drawPolyPts(pts, true, false);
+      drawDraftPts(pts, false, maskEd.layerMode);
 
       // Превью сегмента к текущему положению курсора
       if (maskEd.hoverPt && !maskEd.draggingBezier) {
@@ -3177,6 +3298,39 @@
 
     if (closePolyBtn) {
       closePolyBtn.classList.toggle('hidden', maskEd.tool !== 'poly' || maskEd.draftNodes.length < 3);
+    }
+
+    const layersList = document.getElementById('maskLayersList');
+    const layersWrap = document.getElementById('maskLayersWrap');
+    if (layersList && layersWrap) {
+      layersWrap.classList.toggle('hidden', maskEd.shapes.length === 0);
+      layersList.innerHTML = '';
+      maskEd.shapes.forEach((sh, i) => {
+        const isSub = sh.op === 'subtract';
+        const row = document.createElement('div');
+        row.className = 'mask-layer-row';
+        row.innerHTML = `
+          <span>#${i + 1} ${sh.type === 'rect' ? 'Прямоуг.' : 'Контур'}</span>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="mask-layer-tag ${isSub ? 'cutout' : 'glass'}" title="Нажми, чтобы переключить слой (наружный / внутренний)">
+              ${isSub ? '− Вырез (внутр.)' : '+ Стекло (наруж.)'}
+            </button>
+            <button type="button" class="mask-layer-del" title="Удалить слой">✕</button>
+          </div>
+        `;
+        row.querySelector('.mask-layer-tag')?.addEventListener('click', () => {
+          sh.op = sh.op === 'subtract' ? 'add' : 'subtract';
+          sh.role = sh.op === 'subtract' ? 'inner_cutout' : 'outer_glass';
+          updateMaskEditorUiMeta();
+          redrawMaskCanvas();
+        });
+        row.querySelector('.mask-layer-del')?.addEventListener('click', () => {
+          maskEd.shapes.splice(i, 1);
+          updateMaskEditorUiMeta();
+          redrawMaskCanvas();
+        });
+        layersList.appendChild(row);
+      });
     }
   }
 
@@ -3382,6 +3536,19 @@
                 </div>
               </div>
 
+              <div>
+                <label class="field-label" style="margin-bottom:5px;display:block;">Тип слоя наложения</label>
+                <div class="mask-tool-row">
+                  <button type="button" id="btnLayerAdd" class="mask-tool-btn active-glass">+ Стекло (наруж.)</button>
+                  <button type="button" id="btnLayerSub" class="mask-tool-btn">− Вырез (внутр.)</button>
+                </div>
+              </div>
+
+              <div id="maskLayersWrap" class="hidden">
+                <label class="field-label" style="margin-bottom:4px;display:block;">Слои (клик меняет наруж./внутр.)</label>
+                <div id="maskLayersList" class="mask-layers-list"></div>
+              </div>
+
               <div class="mask-slider-box">
                 <div class="mask-slider-head">
                   <span>Радиус скругления углов</span>
@@ -3476,6 +3643,15 @@
       document.getElementById('btnToolRect')?.addEventListener('click', () => setTool('rect'));
       document.getElementById('btnToolPoly')?.addEventListener('click', () => setTool('poly'));
 
+      const setLayerMode = (mode) => {
+        maskEd.layerMode = mode === 'subtract' ? 'subtract' : 'add';
+        document.getElementById('btnLayerAdd')?.classList.toggle('active-glass', maskEd.layerMode === 'add');
+        document.getElementById('btnLayerSub')?.classList.toggle('active-cutout', maskEd.layerMode === 'subtract');
+        redrawMaskCanvas();
+      };
+      document.getElementById('btnLayerAdd')?.addEventListener('click', () => setLayerMode('add'));
+      document.getElementById('btnLayerSub')?.addEventListener('click', () => setLayerMode('subtract'));
+
       // Ползунок радиуса скругления углов
       const radSlider = document.getElementById('maskRadiusSlider');
       const radVal = document.getElementById('maskRadiusVal');
@@ -3516,6 +3692,8 @@
           const canvas = document.getElementById('maskEditorCanvas');
           const shape = {
             type: 'poly',
+            op: maskEd.layerMode,
+            role: maskEd.layerMode === 'subtract' ? 'inner_cutout' : 'outer_glass',
             nodes: JSON.parse(JSON.stringify(maskEd.draftNodes)),
             cornerRadiusPx: maskEd.cornerRadiusPx,
             closed: true
@@ -3585,6 +3763,8 @@
         // Убеждаемся, что у каждой фигуры записаны готовые сглаженные points для Python-скрипта
         const normalizedShapes = maskEd.shapes.map(sh => {
           const copy = JSON.parse(JSON.stringify(sh));
+          copy.op = copy.op === 'subtract' ? 'subtract' : 'add';
+          copy.role = copy.op === 'subtract' ? 'inner_cutout' : 'outer_glass';
           copy.points = buildRoundedPolygonPoints(copy, cW, cH);
           return copy;
         });
@@ -3697,7 +3877,7 @@
           if (maskEd.tool === 'rect') {
             maskEd.isDrawing = true;
             startPt = rawPt;
-            maskEd.draftRect = { type: 'rect', x: rawPt.x, y: rawPt.y, w: 0, h: 0, cornerRadiusPx: maskEd.cornerRadiusPx };
+            maskEd.draftRect = { type: 'rect', op: maskEd.layerMode, role: maskEd.layerMode === 'subtract' ? 'inner_cutout' : 'outer_glass', x: rawPt.x, y: rawPt.y, w: 0, h: 0, cornerRadiusPx: maskEd.cornerRadiusPx };
             canvas.setPointerCapture?.(e.pointerId);
             redrawMaskCanvas();
             updateMaskLoupe(e.clientX, e.clientY);
@@ -3745,6 +3925,8 @@
             }
             maskEd.draftRect = {
               type: 'rect',
+              op: maskEd.layerMode,
+              role: maskEd.layerMode === 'subtract' ? 'inner_cutout' : 'outer_glass',
               x: Number(Math.min(startPt.x, ex).toFixed(4)),
               y: Number(Math.min(startPt.y, ey).toFixed(4)),
               w: Number(Math.abs(ex - startPt.x).toFixed(4)),
