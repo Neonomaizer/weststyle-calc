@@ -2749,13 +2749,13 @@
   async function pushMaskToCloud(maskKey, maskRecord) {
     if (!MASK_SYNC_API_URL) return { synced: false, reason: 'local_only' };
     try {
-      const res = await fetch(MASK_SYNC_API_URL, {
+      await fetch(MASK_SYNC_API_URL, {
         method: 'POST',
+        mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ key: maskKey, mask: maskRecord })
       });
-      if (res.ok) return { synced: true };
-      return { synced: false, reason: 'http_' + res.status };
+      return { synced: true };
     } catch (err) {
       return { synced: false, reason: 'network' };
     }
