@@ -1,4 +1,78 @@
 (function () {
+  const APP_VERSION = 'v3.7';
+  const APP_CHANGELOG = [
+    {
+      ver: 'v3.7',
+      date: '05.12.2026',
+      items: [
+        'Раздельный фокус предпросмотра (стекло ↔ плёнка): при выборе варианта остекления показывается именно нужное стекло (даже если его нет в текущей плёнке), а при выборе плёнки — именно выбранная плёнка.',
+        'Добавлена кнопка версии сайта в левом верхнем углу и окно с полной историей изменений (Changelog).'
+      ]
+    },
+    {
+      ver: 'v3.6',
+      date: '05.12.2026',
+      items: [
+        'Исправлено распознавание кириллических номеров стёкол (ст. 1, ст. 2, ст. 3, Стекло 2 и т.д.) и штрафы за конфликтующие типы остекления.',
+        'В раздел «Эмаль / RAL» добавлены выкрасы RAL и NCS из папки images/ с автоматической наценкой +70% для индивидуальных цветов.'
+      ]
+    },
+    {
+      ver: 'v3.5',
+      date: '05.12.2026',
+      items: [
+        'Объединён индекс фотографий photos_index.json из обеих папок (images/ и photos/) с удалением дубликатов.',
+        'Добавлена автоматическая обрезка чёрных и белых полей фото прямо в браузере по контуру наличников и убраны белые рамки в предпросмотре и Lightbox.'
+      ]
+    },
+    {
+      ver: 'v3.4',
+      date: '04.12.2026',
+      items: [
+        'Подключены HD-фото для фабрики Дверь Line с умным перебором путей, метками [● фото] и счётчиком доступных HD-фото по плёнкам.',
+        'Исправлен точный подбор фото для Industrial (INM 3, INFLAIN 1–7, IN MIAVI M) и двустороннее сопоставление кодов моделей (Enigma и др.) без смешивания серий.'
+      ]
+    },
+    {
+      ver: 'v3.3',
+      date: '03.12.2026',
+      items: [
+        'Объединены модели с суффиксами остекления (Фацет, Etereo Glass, Dragon Glass и т.д.) в варианты исполнения внутри базовой модели.',
+        'Добавлена поддержка динамического предпросмотра фото по плёнке, стеклу и кромке, а также локальный тест папки фото.'
+      ]
+    },
+    {
+      ver: 'v3.2',
+      date: '02.12.2026',
+      items: [
+        'Добавлена фабрика Дверь Line (DoorLine): переключение фабрик, серии 400/500, мультивыбор фурнитуры с кодами (/1, /6, /33 и др.), выбор сторон кромки (2/3/4) и логотип на ценнике.',
+        'Добавлены расчёт рекомендуемого проёма и кнопка «РЕВЕРС» (обратное открывание) с автоподбором толщины 58 мм и реверсивного короба.'
+      ]
+    },
+    {
+      ver: 'v3.1',
+      date: '01.12.2026',
+      items: [
+        'Добавлены скрытые короба Invisible Box / EVO / Secret 42 Reverse, погонаж RE и автоподбор короба, наличников и доборов по высоте полотна.',
+        'Добавлена вторая сторона обычного наличника для компланарного короба.'
+      ]
+    },
+    {
+      ver: 'v3.0',
+      date: '28.11.2026',
+      items: [
+        'Добавлены печать ценников (формат 95×140 мм), копирование готового расчёта в буфер обмена и увеличенный предпросмотр (Lightbox).',
+        'Добавлены опции «Умный порог» (SEAL PROFESSIONAL), «Фальш-фрамуга», покрытие «Грунт» и защищённая PIN-кодом настройка наценки и заводских цен.'
+      ]
+    },
+    {
+      ver: 'v1.0 – v2.0',
+      date: '11.2026',
+      items: [
+        'Запуск базового калькулятора заказных дверей WestStyle: коллекции, модели, покрытия (Тип 1/2/3, Эмаль/RAL), расчёт нестандартных размеров, толщины, кромки и комплекта погонажа.'
+      ]
+    }
+  ];
   const SMART_THRESHOLD_RULES = {
     'cezanne': { allowed: false, note: 'Не применимо по прайсу' },
     'palladium': { allowed: false, note: 'Не применимо по прайсу' },
@@ -115,6 +189,7 @@
     collectionIdx: 0,
     modelId: null,
     variantIdx: 0,
+    previewFocus: 'film',
     coatingType: 'type1',
     coatingId: null,
     doorlineFilmName: '',
@@ -622,75 +697,100 @@
     const edgeMode = document.getElementById('edgeSelect')?.value || 'base';
     const wantEdge = edgeMode && edgeMode !== 'none' ? [edgeMode] : [];
 
-    // Оцениваем каждый кандидат по совпадению: 1) плёнка/цвет, 2) остекление/вариант, 3) кромка
-    let best = pool[0];
-    let bestScore = -1;
-
+    // Оцениваем весь пул модели без сужения, приоритет зависит от последнего действия пользователя (стекло или плёнка)
     const specificGlassTags = wantGlazing.filter(t => t !== 'glass_any');
-    const colorMatchedPool = colorTarget
-      ? pool.filter(rec => rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget))
-      : [];
-    const candidatesPool = colorMatchedPool.length > 0 ? colorMatchedPool : pool;
+    const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
+    const focusGlazing = state.previewFocus === 'glazing' && wantGlazing.length > 0;
 
-    best = candidatesPool[0];
-    bestScore = -1e9;
+    let best = pool[0];
+    let bestScore = -1e9;
+    let bestColorMatched = false;
+    let bestGlazingMatched = false;
 
-    for (const rec of candidatesPool) {
-      let score = 1;
+    for (const rec of pool) {
+      const colorHit = Boolean(colorTarget && (rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget)));
+      const seriesHit = Boolean(!colorHit && seriesTarget && rec.rawMeta.includes(seriesTarget));
 
-      // Совпадение по плёнке / цвету
-      if (colorTarget && (rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget))) {
-        score += 100;
-      } else if (seriesTarget && rec.rawMeta.includes(seriesTarget)) {
-        score += 25;
-      }
+      let gMatches = 0;
+      let gConflicts = 0;
+      const recSt = rec.glazingTags.find(t => t.startsWith('glass_st_'));
 
-      // Совпадение по остеклению / исполнению полотна
       if (wantGlazing.length > 0) {
-        let gMatches = 0;
-        const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
-        const recSt = rec.glazingTags.find(t => t.startsWith('glass_st_'));
         for (const tag of wantGlazing) {
           if (rec.glazingTags.includes(tag) || (tag === 'glass_any' && rec.glazingTags.some(t => t.startsWith('glass_')))) {
             gMatches++;
           }
         }
-        if (gMatches > 0) score += 50 + gMatches * 35;
-
-        // Штрафуем теги остекления, которых нет в выбранном варианте (например: выбрано "Черный (Триплекс)", а фото с "Белый Сатинат")
         if (specificGlassTags.length > 0) {
           for (const rTag of rec.glazingTags) {
             if (rTag.startsWith('glass_') && rTag !== 'glass_any' && !wantGlazing.includes(rTag)) {
-              score -= 55;
+              gConflicts++;
             }
           }
         }
-
-        if (wantSt) {
-          if (recSt === wantSt) score += 75;
-          else if (recSt && recSt !== wantSt) score -= 70;
-          else if (wantSt === 'glass_st_0' && !recSt) score += 20;
-        }
-      } else if (rec.glazingTags.includes('blind') || rec.glazingTags.length === 0) {
-        score += 10;
       }
 
-      // Совпадение по цвету кромки
-      if (wantEdge.length > 0) {
-        const eHit = wantEdge.some(tag => rec.edgeTags.includes(tag));
-        if (eHit) score += 35;
+      const stExact = Boolean(wantSt && recSt === wantSt);
+      const stWrong = Boolean(wantSt && recSt && recSt !== wantSt);
+      const stZeroOk = Boolean(wantSt === 'glass_st_0' && !recSt);
+      const glazingHit = wantGlazing.length > 0 && gMatches > 0 && !stWrong && (gMatches >= gConflicts);
+
+      let score = 1;
+
+      if (focusGlazing) {
+        // Пользователь выбирает стекло: сначала показываем точное стекло, плёнка — вторичный критерий
+        if (gMatches > 0) score += 200 + gMatches * 80;
+        score -= gConflicts * 90;
+        if (stExact) score += 180;
+        else if (stWrong) score -= 180;
+        else if (stZeroOk) score += 40;
+
+        if (colorHit) score += 60;
+        else if (seriesHit) score += 15;
+      } else {
+        // Пользователь выбирает плёнку: сначала показываем выбранную плёнку, стекло — вторичный критерий
+        if (colorHit) score += 500;
+        else if (seriesHit) score += 80;
+
+        if (wantGlazing.length > 0) {
+          if (gMatches > 0) score += 30 + gMatches * 20;
+          score -= gConflicts * 20;
+          if (stExact) score += 45;
+          else if (stWrong) score -= 35;
+          else if (stZeroOk) score += 15;
+        } else if (rec.glazingTags.includes('blind') || rec.glazingTags.length === 0) {
+          score += 15;
+        }
+      }
+
+      if (wantEdge.length > 0 && wantEdge.some(tag => rec.edgeTags.includes(tag))) {
+        score += 25;
       }
 
       if (score > bestScore) {
         bestScore = score;
         best = rec;
+        bestColorMatched = colorHit;
+        bestGlazingMatched = glazingHit;
       }
     }
 
     const infoParts = [];
-    if (colorTarget && bestScore >= 100) infoParts.push(`плёнка: ${coatingObj.color}`);
-    else infoParts.push('базовое фото модели');
-    if (variantName && modelHasGlazing(model)) infoParts.push(`остекление: ${variantName}`);
+    if (focusGlazing) {
+      if (bestGlazingMatched) {
+        infoParts.push(`стекло: ${variantName}`);
+        if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+        else infoParts.push('показан образец стекла');
+      } else {
+        if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+        else infoParts.push('базовое фото модели');
+        if (variantName) infoParts.push(`остекление: ${variantName}`);
+      }
+    } else {
+      if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+      else infoParts.push('базовое фото модели');
+      if (variantName && modelHasGlazing(model) && bestGlazingMatched) infoParts.push(`остекление: ${variantName}`);
+    }
     if (wantEdge.length > 0) {
       const edgeLbl = document.getElementById('edgeSelect')?.selectedOptions?.[0]?.textContent || edgeMode;
       infoParts.push(`кромка: ${edgeLbl}`);
@@ -698,7 +798,7 @@
 
     return {
       src: best.path || fallbackSrc,
-      matched: bestScore >= 100,
+      matched: focusGlazing ? (bestGlazingMatched || bestColorMatched) : bestColorMatched,
       details: infoParts.join(' • ')
     };
   }
@@ -943,6 +1043,118 @@
         background: #2563eb;
         border-color: #3b82f6;
         color: #ffffff;
+      }
+      #appVersionBadge {
+        position: fixed;
+        top: 10px;
+        left: 12px;
+        z-index: 950;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(15, 23, 42, 0.88);
+        backdrop-filter: blur(6px);
+        color: #cbd5e1;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        transition: all 0.15s ease;
+      }
+      #appVersionBadge:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+        background: rgba(30, 41, 59, 0.96);
+      }
+      #appVersionBadge .ver-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        display: inline-block;
+      }
+      .changelog-modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.82);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 1300;
+      }
+      .changelog-modal.open {
+        display: flex;
+      }
+      .changelog-box {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 14px;
+        max-width: 620px;
+        width: 100%;
+        max-height: 85vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+      }
+      .changelog-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid #30363d;
+        background: #0d1117;
+      }
+      .changelog-body {
+        padding: 14px 18px 18px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .cl-release {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid #262c36;
+        background: rgba(13, 17, 23, 0.72);
+      }
+      .cl-release-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .cl-ver-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(37, 99, 235, 0.22);
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        color: #93c5fd;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .cl-date {
+        font-size: 11.5px;
+        color: #8b949e;
+      }
+      .cl-list {
+        margin: 0;
+        padding-left: 18px;
+        color: #c9d1d9;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .cl-list li {
+        margin-bottom: 4px;
+      }
+      @media print {
+        #appVersionBadge, #changelogModal { display: none !important; }
       }
       @media (max-width: 640px) {
         .hero-layout-fixed {
@@ -2074,7 +2286,65 @@
     recalculate();
   }
 
+  function ensureVersionAndChangelogUi() {
+    ensurePreviewStyles();
+    if (!document.getElementById('appVersionBadge')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'appVersionBadge';
+      btn.title = 'Открыть историю изменений';
+      btn.innerHTML = `<span class="ver-dot"></span><span>${APP_VERSION}</span><span style="opacity:.7;font-weight:500;">Ченжлог</span>`;
+      btn.addEventListener('click', () => {
+        document.getElementById('changelogModal')?.classList.add('open');
+      });
+      document.body.appendChild(btn);
+    }
+
+    if (!document.getElementById('changelogModal')) {
+      const modal = document.createElement('div');
+      modal.id = 'changelogModal';
+      modal.className = 'changelog-modal';
+      const releasesHtml = APP_CHANGELOG.map(rel => `
+        <div class="cl-release">
+          <div class="cl-release-head">
+            <span class="cl-ver-pill">${rel.ver}</span>
+            <span class="cl-date">${rel.date}</span>
+          </div>
+          <ul class="cl-list">
+            ${rel.items.map(it => `<li>${it}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      modal.innerHTML = `
+        <div class="changelog-box">
+          <div class="changelog-head">
+            <div>
+              <strong style="color:#f0f6fc;font-size:15px;">История изменений</strong>
+              <span style="margin-left:8px;color:#34d399;font-size:12px;font-weight:700;">Текущая: ${APP_VERSION}</span>
+            </div>
+            <button type="button" id="btnCloseChangelog" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 10px;color:#e6edf3;cursor:pointer;font-size:14px;">✕</button>
+          </div>
+          <div class="changelog-body">${releasesHtml}</div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal || e.target.id === 'btnCloseChangelog') {
+          modal.classList.remove('open');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) {
+          modal.classList.remove('open');
+        }
+      });
+    }
+  }
+
   function ensureControlsAndContainers() {
+    ensureVersionAndChangelogUi();
     ensureFactorySwitcher();
     ensureLightboxModal();
     ensurePrintTagModalAndStyles();
@@ -2325,6 +2595,7 @@
   function setCoatingType(newType) {
     if (!newType) return;
     state.coatingType = newType;
+    state.previewFocus = 'film';
     document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(b => {
       highlightActiveTab(b, b.dataset.type === newType);
     });
@@ -4160,12 +4431,14 @@
 
     document.getElementById('variantSelect')?.addEventListener('change', e => {
       state.variantIdx = Number(e.target.value) || 0;
+      state.previewFocus = 'glazing';
       updateDoorPreviewImage();
       recalculate();
     });
 
     document.getElementById('colorSelect')?.addEventListener('change', e => {
       state.coatingId = e.target.value;
+      state.previewFocus = 'film';
       if (state.factory === 'doorline') {
         const opt = e.target.selectedOptions?.[0];
         if (opt?.dataset?.tier) state.coatingType = opt.dataset.tier;
