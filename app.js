@@ -1,6 +1,21 @@
 (function () {
-  const APP_VERSION = 'v3.7';
+  const APP_VERSION = 'v3.8';
+  // Вставь сюда URL развернутого Google Apps Script Web App (из mask_sync_apps_script.gs),
+  // чтобы маски от всех пользователей сразу сохранялись в облако и отображались на сайте у всех.
+  const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
+  const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
+  let GLASS_MASKS = {};
+
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.8',
+      date: '05.12.2026',
+      items: [
+        'Добавлена кнопка «Помощь разрабу» с мемом, инструкцией и встроенным редактором масок стёкол (прямоугольник и полигон/арка).',
+        'Добавлено сохранение масок в общий файл glass_masks.json (поддержка онлайн-синхронизации через Google Apps Script + локальное сохранение и экспорт JSON).',
+        'Добавлена индикация «✓ Маска стекла есть» на карточке двери и на кнопках моделей.'
+      ]
+    },
     {
       ver: 'v3.7',
       date: '05.12.2026',
@@ -1153,8 +1168,240 @@
       .cl-list li {
         margin-bottom: 4px;
       }
+      #devHelpBtn {
+        position: fixed;
+        top: 10px;
+        left: 148px;
+        z-index: 950;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 11px 4px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        background: rgba(30, 27, 18, 0.90);
+        backdrop-filter: blur(6px);
+        color: #fde68a;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        transition: all 0.15s ease;
+      }
+      #devHelpBtn:hover {
+        border-color: #fbbf24;
+        background: rgba(66, 52, 18, 0.96);
+        color: #ffffff;
+        transform: translateY(-1px);
+      }
+      #devHelpBtn .meme-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fef3c7;
+      }
+      .model-chip.has-mask {
+        border-color: rgba(52, 211, 153, 0.55) !important;
+      }
+      .model-chip .mask-check {
+        color: #34d399;
+        font-weight: 900;
+        margin-left: 3px;
+        font-size: 11px;
+      }
+      #modelMaskStatusBadge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 6px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        color: #34d399;
+      }
+      #modelMaskStatusBadge.hidden { display: none !important; }
+      .mask-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.86);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        z-index: 1350;
+        overflow-y: auto;
+      }
+      .mask-modal-backdrop.open { display: flex; }
+      .mask-intro-card {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 16px;
+        max-width: 520px;
+        width: 100%;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+      }
+      .mask-intro-hero {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 18px;
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        border-bottom: 1px solid #30363d;
+      }
+      .mask-intro-body {
+        padding: 16px 18px;
+        color: #c9d1d9;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      .mask-intro-body ol {
+        margin: 8px 0 14px;
+        padding-left: 20px;
+      }
+      .mask-intro-body li { margin-bottom: 6px; }
+      .mask-intro-actions {
+        display: flex;
+        gap: 10px;
+        padding: 12px 18px 16px;
+        border-top: 1px solid #262c36;
+        background: #0d1117;
+      }
+      .mask-btn-agree {
+        flex: 1;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #34d399;
+        background: #059669;
+        color: #fff;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .mask-btn-agree:hover { background: #10b981; }
+      .mask-btn-cancel {
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #1f2630;
+        color: #c9d1d9;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mask-editor-card {
+        background: #0d1117;
+        border: 1px solid #30363d;
+        border-radius: 16px;
+        max-width: 980px;
+        width: 100%;
+        max-height: 94vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 22px 60px rgba(0,0,0,0.75);
+      }
+      .mask-ed-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #161b22;
+        border-bottom: 1px solid #30363d;
+      }
+      .mask-ed-main {
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .mask-ed-canvas-wrap {
+        flex: 1 1 auto;
+        min-height: 360px;
+        background: #090d12;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        overflow: auto;
+        position: relative;
+      }
+      #maskEditorCanvas {
+        max-width: 100%;
+        max-height: 70vh;
+        cursor: crosshair;
+        touch-action: none;
+        border-radius: 6px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+        background: #111827;
+      }
+      .mask-ed-side {
+        width: 295px;
+        flex-shrink: 0;
+        border-left: 1px solid #30363d;
+        background: #161b22;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+      }
+      .mask-tool-row {
+        display: flex;
+        gap: 6px;
+      }
+      .mask-tool-btn {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .mask-tool-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #fff;
+      }
+      .mask-status-pill {
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(148, 163, 184, 0.12);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        color: #cbd5e1;
+      }
+      .mask-status-pill.done {
+        background: rgba(16, 185, 129, 0.14);
+        border-color: rgba(52, 211, 153, 0.4);
+        color: #34d399;
+      }
+      .mask-ed-hint {
+        font-size: 11.5px;
+        color: #8b949e;
+        line-height: 1.4;
+      }
+      @media (max-width: 780px) {
+        .mask-ed-main { flex-direction: column; overflow-y: auto; }
+        .mask-ed-side { width: 100%; border-left: none; border-top: 1px solid #30363d; }
+        #devHelpBtn { top: 46px; left: 12px; }
+      }
       @media print {
-        #appVersionBadge, #changelogModal { display: none !important; }
+        #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal { display: none !important; }
       }
       @media (max-width: 640px) {
         .hero-layout-fixed {
@@ -2286,6 +2533,652 @@
     recalculate();
   }
 
+  const MEME_CAT_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="12" fill="#fde68a"/>
+    <ellipse cx="30" cy="36" rx="18" ry="17" fill="#d9c3a3" stroke="#5c4a32" stroke-width="2"/>
+    <polygon points="15,24 13,10 25,18" fill="#d9c3a3" stroke="#5c4a32" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="45,24 47,10 35,18" fill="#d9c3a3" stroke="#5c4a32" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="23" cy="33" r="4.5" fill="#1e293b"/>
+    <circle cx="37" cy="33" r="4.5" fill="#1e293b"/>
+    <circle cx="21.5" cy="31.5" r="1.6" fill="#fff"/>
+    <circle cx="35.5" cy="31.5" r="1.6" fill="#fff"/>
+    <path d="M21 38 Q22 43 24 38" fill="#60a5fa"/>
+    <path d="M36 38 Q37 43 39 38" fill="#60a5fa"/>
+    <polygon points="28,39 32,39 30,42" fill="#f472b6"/>
+    <path d="M26 44 Q30 41 34 44" stroke="#5c4a32" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g transform="translate(42,35)">
+      <rect x="4" y="10" width="13" height="12" rx="3" fill="#f5d0a9" stroke="#5c4a32" stroke-width="2"/>
+      <path d="M7 10 V3 Q7 0 10 0 Q13 0 13 3 V10" fill="#f5d0a9" stroke="#5c4a32" stroke-width="2"/>
+    </g>
+  </svg>`;
+
+  function getMaskKey(factoryKey, modelId) {
+    return `${factoryKey || state.factory}::${modelId}`;
+  }
+
+  function hasGlassMask(model) {
+    if (!model) return false;
+    return Boolean(GLASS_MASKS[getMaskKey(state.factory, model.id)] || GLASS_MASKS[model.id]);
+  }
+
+  function getGlassMaskForModel(model) {
+    if (!model) return null;
+    return GLASS_MASKS[getMaskKey(state.factory, model.id)] || GLASS_MASKS[model.id] || null;
+  }
+
+  function saveGlassMasksLocal() {
+    try {
+      localStorage.setItem(GLASS_MASKS_STORAGE_KEY, JSON.stringify(GLASS_MASKS));
+    } catch (_) {}
+  }
+
+  async function loadAllGlassMasks() {
+    // 1. Локально сохранённые в браузере
+    try {
+      const raw = localStorage.getItem(GLASS_MASKS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') Object.assign(GLASS_MASKS, parsed);
+      }
+    } catch (_) {}
+
+    // 2. Файл glass_masks.json из репозитория сайта
+    try {
+      const res = await fetch('glass_masks.json?v=' + Date.now());
+      if (res.ok) {
+        const repoMasks = await res.json();
+        if (repoMasks && typeof repoMasks === 'object') {
+          GLASS_MASKS = { ...repoMasks, ...GLASS_MASKS };
+        }
+      }
+    } catch (_) {}
+
+    // 3. Онлайн-база масок (если подключён Google Apps Script)
+    if (MASK_SYNC_API_URL) {
+      try {
+        const apiRes = await fetch(MASK_SYNC_API_URL + (MASK_SYNC_API_URL.includes('?') ? '&' : '?') + 'v=' + Date.now());
+        if (apiRes.ok) {
+          const cloudMasks = await apiRes.json();
+          if (cloudMasks && typeof cloudMasks === 'object') {
+            GLASS_MASKS = { ...GLASS_MASKS, ...cloudMasks };
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  async function pushMaskToCloud(maskKey, maskRecord) {
+    if (!MASK_SYNC_API_URL) return { synced: false, reason: 'local_only' };
+    try {
+      const res = await fetch(MASK_SYNC_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ key: maskKey, mask: maskRecord })
+      });
+      if (res.ok) return { synced: true };
+      return { synced: false, reason: 'http_' + res.status };
+    } catch (err) {
+      return { synced: false, reason: 'network' };
+    }
+  }
+
+  function downloadGlassMasksFile() {
+    const jsonStr = JSON.stringify(GLASS_MASKS, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'glass_masks.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function getAllGlazedModelsInCurrentFactory() {
+    const list = [];
+    (DB.collections || []).forEach((col, cIdx) => {
+      (col.models || []).forEach(m => {
+        if (modelHasGlazing(m)) {
+          list.push({ cIdx, col, model: m });
+        }
+      });
+    });
+    return list;
+  }
+
+  function refreshMainMaskBadges() {
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const chips = document.querySelectorAll('#modelChips .model-chip');
+    if (col && chips.length) {
+      chips.forEach((btn, idx) => {
+        const m = col.models[idx];
+        if (!m) return;
+        const done = hasGlassMask(m);
+        btn.classList.toggle('has-mask', done);
+        btn.innerHTML = done ? `${m.code}<span class="mask-check" title="Маска стекла уже есть">✓</span>` : m.code;
+      });
+    }
+    const badge = document.getElementById('modelMaskStatusBadge');
+    if (badge && model) {
+      const done = hasGlassMask(model);
+      badge.classList.toggle('hidden', !done);
+      if (done) badge.textContent = '✓ Маска стекла готова';
+    }
+  }
+
+  // Интерактивный редактор масок стёкол
+  const maskEd = {
+    items: [],
+    idx: 0,
+    tool: 'rect', // 'rect' | 'poly'
+    shapes: [],
+    draftRect: null,
+    draftPoly: [],
+    isDrawing: false,
+    imgObj: null,
+    imgPath: '',
+    imgW: 0,
+    imgH: 0
+  };
+
+  function getCanvasNormPoint(canvas, clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (clientX - r.left) / (r.width || 1)));
+    const y = Math.max(0, Math.min(1, (clientY - r.top) / (r.height || 1)));
+    return { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) };
+  }
+
+  function redrawMaskCanvas() {
+    const canvas = document.getElementById('maskEditorCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (maskEd.imgObj && maskEd.imgObj.complete && maskEd.imgObj.naturalWidth > 0) {
+      ctx.drawImage(maskEd.imgObj, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('Загрузка фото двери...', 20, 40);
+      return;
+    }
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const drawShape = (sh, isDraft = false) => {
+      ctx.save();
+      ctx.fillStyle = isDraft ? 'rgba(56, 189, 248, 0.30)' : 'rgba(16, 185, 129, 0.36)';
+      ctx.strokeStyle = isDraft ? '#38bdf8' : '#34d399';
+      ctx.lineWidth = Math.max(2, Math.round(W / 240));
+      if (sh.type === 'rect') {
+        const rx = sh.x * W, ry = sh.y * H, rw = sh.w * W, rh = sh.h * H;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeRect(rx, ry, rw, rh);
+      } else if (sh.type === 'poly' && Array.isArray(sh.points) && sh.points.length >= 2) {
+        ctx.beginPath();
+        sh.points.forEach((pt, i) => {
+          if (i === 0) ctx.moveTo(pt[0] * W, pt[1] * H);
+          else ctx.lineTo(pt[0] * W, pt[1] * H);
+        });
+        if (!isDraft && sh.points.length >= 3) {
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.stroke();
+        sh.points.forEach((pt, i) => {
+          ctx.beginPath();
+          ctx.arc(pt[0] * W, pt[1] * H, i === 0 && isDraft ? 6 : 4, 0, Math.PI * 2);
+          ctx.fillStyle = i === 0 && isDraft ? '#fbbf24' : '#34d399';
+          ctx.fill();
+        });
+      }
+      ctx.restore();
+    };
+
+    maskEd.shapes.forEach(sh => drawShape(sh, false));
+    if (maskEd.draftRect) drawShape(maskEd.draftRect, true);
+    if (maskEd.draftPoly.length > 0) drawShape({ type: 'poly', points: maskEd.draftPoly }, true);
+  }
+
+  function updateMaskEditorUiMeta() {
+    const cur = maskEd.items[maskEd.idx];
+    const sel = document.getElementById('maskEdModelSelect');
+    const prog = document.getElementById('maskEdProgress');
+    const stPill = document.getElementById('maskEdStatusPill');
+    const closePolyBtn = document.getElementById('btnMaskClosePoly');
+
+    const total = maskEd.items.length;
+    const doneCount = maskEd.items.filter(it => hasGlassMask(it.model)).length;
+    if (prog) prog.textContent = `Размечено: ${doneCount} из ${total}`;
+
+    if (sel && sel.options.length === total) {
+      maskEd.items.forEach((it, i) => {
+        const done = hasGlassMask(it.model);
+        sel.options[i].textContent = `${done ? '✓ ' : ''}${it.col.name} — ${it.model.code}`;
+      });
+      sel.value = String(maskEd.idx);
+    }
+
+    if (stPill && cur) {
+      const existing = getGlassMaskForModel(cur.model);
+      if (existing) {
+        stPill.className = 'mask-status-pill done';
+        stPill.textContent = `✓ Маска уже есть (${(existing.shapes || []).length} обл.) — можно обновить`;
+      } else {
+        stPill.className = 'mask-status-pill';
+        stPill.textContent = `Маски ещё нет • выделено областей: ${maskEd.shapes.length}`;
+      }
+    }
+
+    if (closePolyBtn) {
+      closePolyBtn.classList.toggle('hidden', maskEd.tool !== 'poly' || maskEd.draftPoly.length < 3);
+    }
+  }
+
+  function loadDoorIntoMaskEditor(idx) {
+    if (!maskEd.items.length) return;
+    maskEd.idx = Math.max(0, Math.min(maskEd.items.length - 1, idx));
+    const cur = maskEd.items[maskEd.idx];
+    maskEd.draftRect = null;
+    maskEd.draftPoly = [];
+    maskEd.isDrawing = false;
+
+    const existing = getGlassMaskForModel(cur.model);
+    maskEd.shapes = existing && Array.isArray(existing.shapes)
+      ? JSON.parse(JSON.stringify(existing.shapes))
+      : [];
+
+    // Берём лучшее исходное (необрезанное) фото модели со стеклом
+    const pool = state.factory === 'doorline'
+      ? getDoorlinePhotoPoolForModel(cur.col, cur.model)
+      : getPhotoPoolForModel(cur.col, cur.model);
+    const glazedRec = pool.find(r => r.glazingTags && r.glazingTags.some(t => t.startsWith('glass_')));
+    const chosenPath = (existing && existing.imagePath) || (glazedRec && glazedRec.path) || (pool[0] && pool[0].path) || resolveModelImage(cur.col, cur.model);
+    maskEd.imgPath = chosenPath || '';
+
+    const canvas = document.getElementById('maskEditorCanvas');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    maskEd.imgObj = img;
+    img.onload = () => {
+      maskEd.imgW = img.naturalWidth || 600;
+      maskEd.imgH = img.naturalHeight || 1200;
+      const maxDim = 900;
+      const sc = Math.min(1, maxDim / Math.max(maskEd.imgW, maskEd.imgH));
+      if (canvas) {
+        canvas.width = Math.max(200, Math.round(maskEd.imgW * sc));
+        canvas.height = Math.max(200, Math.round(maskEd.imgH * sc));
+      }
+      redrawMaskCanvas();
+    };
+    img.onerror = () => {
+      const fb = resolveModelImage(cur.col, cur.model);
+      if (fb && img.getAttribute('src') !== encodeURI(fb)) {
+        maskEd.imgPath = fb;
+        img.src = encodeURI(fb);
+      }
+    };
+    img.src = encodeURI(maskEd.imgPath);
+
+    updateMaskEditorUiMeta();
+    redrawMaskCanvas();
+  }
+
+  function openMaskEditorModal() {
+    ensureDevHelpAndMaskEditorUi();
+    maskEd.items = getAllGlazedModelsInCurrentFactory();
+    const sel = document.getElementById('maskEdModelSelect');
+    if (sel) {
+      sel.innerHTML = '';
+      maskEd.items.forEach((it, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${hasGlassMask(it.model) ? '✓ ' : ''}${it.col.name} — ${it.model.code}`;
+        sel.appendChild(opt);
+      });
+    }
+    if (!maskEd.items.length) {
+      alert('В текущей фабрике не найдено моделей с остеклением.');
+      return;
+    }
+
+    // Если текущая открытая модель со стеклом — открываем сразу её, иначе первую без маски
+    const curModel = getCurrentModel();
+    let startIdx = maskEd.items.findIndex(it => curModel && it.model.id === curModel.id);
+    if (startIdx < 0) {
+      startIdx = maskEd.items.findIndex(it => !hasGlassMask(it.model));
+      if (startIdx < 0) startIdx = 0;
+    }
+
+    document.getElementById('maskIntroModal')?.classList.remove('open');
+    document.getElementById('maskEditorModal')?.classList.add('open');
+    loadDoorIntoMaskEditor(startIdx);
+  }
+
+  function ensureDevHelpAndMaskEditorUi() {
+    ensurePreviewStyles();
+
+    // Кнопка "Помощь разрабу" в левом верхнем углу рядом с версией
+    if (!document.getElementById('devHelpBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'devHelpBtn';
+      btn.title = 'Помочь с разметкой стёкол на дверях';
+      btn.innerHTML = `<span class="meme-thumb">${MEME_CAT_SVG}</span><span>Помощь разрабу</span>`;
+      btn.addEventListener('click', () => {
+        document.getElementById('maskIntroModal')?.classList.add('open');
+      });
+      document.body.appendChild(btn);
+    }
+
+    // Бейдж статуса маски на карточке двери
+    const titleEl = document.getElementById('modelTitle');
+    if (titleEl && !document.getElementById('modelMaskStatusBadge')) {
+      const b = document.createElement('div');
+      b.id = 'modelMaskStatusBadge';
+      b.className = 'hidden';
+      titleEl.parentNode.insertBefore(b, titleEl.nextSibling);
+    }
+
+    // Модалка 1: Инструкция + Согласен / Отмена
+    if (!document.getElementById('maskIntroModal')) {
+      const intro = document.createElement('div');
+      intro.id = 'maskIntroModal';
+      intro.className = 'mask-modal-backdrop';
+      intro.innerHTML = `
+        <div class="mask-intro-card">
+          <div class="mask-intro-hero">
+            <div style="width:68px;height:68px;flex-shrink:0;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,0.4);">
+              ${MEME_CAT_SVG}
+            </div>
+            <div>
+              <div style="font-size:16px;font-weight:800;color:#f8fafc;">Помощь разрабу: разметка стёкол</div>
+              <div style="font-size:12px;color:#fbbf24;margin-top:3px;">«It ain't much, but it's honest work» — помоги выделить стёкла, чтобы на сайте работали все виды остекления в любых цветах!</div>
+            </div>
+          </div>
+          <div class="mask-intro-body">
+            <strong>Как это работает (30 секунд на дверь):</strong>
+            <ol>
+              <li>Откроется редактор, где собраны только <strong>двери с остеклением</strong>.</li>
+              <li>Выдели все стёкла на фото инструментом <strong>«Прямоугольник»</strong> (тяни мышкой/пальцем) или <strong>«Полигон / Арка»</strong> (кликай по точкам контура).</li>
+              <li>Нажми <strong>«Сохранить маску»</strong> — на двери сразу появится отметка <strong>«✓ Маска уже есть»</strong>, а координаты попадут в базу <code>glass_masks.json</code>.</li>
+              <li>Нажми <strong>«Следующая без маски»</strong> и переходи к следующей двери!</li>
+            </ol>
+            <div style="font-size:12px;color:#94a3b8;">
+              По этим маскам скрипт автоматически сгенерирует все варианты стёкол (белый сатинат, чёрный триплекс, бронза, зеркало, рисунки) для любой плёнки.
+            </div>
+          </div>
+          <div class="mask-intro-actions">
+            <button type="button" id="btnMaskIntroAgree" class="mask-btn-agree">Согласен, погнали!</button>
+            <button type="button" id="btnMaskIntroCancel" class="mask-btn-cancel">Отмена</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(intro);
+
+      intro.addEventListener('click', (e) => {
+        if (e.target === intro || e.target.id === 'btnMaskIntroCancel') {
+          intro.classList.remove('open');
+        }
+      });
+      document.getElementById('btnMaskIntroAgree')?.addEventListener('click', () => {
+        openMaskEditorModal();
+      });
+    }
+
+    // Модалка 2: Интерактивный редактор масок
+    if (!document.getElementById('maskEditorModal')) {
+      const ed = document.createElement('div');
+      ed.id = 'maskEditorModal';
+      ed.className = 'mask-modal-backdrop';
+      ed.innerHTML = `
+        <div class="mask-editor-card">
+          <div class="mask-ed-head">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <strong style="color:#f0f6fc;font-size:15px;">Редактор масок остекления</strong>
+              <span id="maskEdProgress" style="padding:3px 9px;border-radius:999px;background:rgba(59,130,246,0.2);color:#93c5fd;font-size:12px;font-weight:700;"></span>
+            </div>
+            <button type="button" id="btnCloseMaskEd" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 11px;color:#e6edf3;cursor:pointer;font-size:14px;">✕ Закрыть</button>
+          </div>
+          <div class="mask-ed-main">
+            <div class="mask-ed-canvas-wrap">
+              <canvas id="maskEditorCanvas" width="420" height="760"></canvas>
+            </div>
+            <div class="mask-ed-side">
+              <div>
+                <label class="field-label" style="margin-bottom:4px;display:block;">Дверь со стеклом</label>
+                <select id="maskEdModelSelect" class="select-control"></select>
+              </div>
+
+              <div id="maskEdStatusPill" class="mask-status-pill"></div>
+
+              <div>
+                <label class="field-label" style="margin-bottom:5px;display:block;">Инструмент выделения</label>
+                <div class="mask-tool-row">
+                  <button type="button" id="btnToolRect" class="mask-tool-btn active">▭ Прямоугольник</button>
+                  <button type="button" id="btnToolPoly" class="mask-tool-btn">⬠ Полигон</button>
+                </div>
+              </div>
+
+              <button type="button" id="btnMaskClosePoly" class="mask-tool-btn hidden" style="border-color:#fbbf24;color:#fde68a;">✓ Замкнуть контур полигона</button>
+
+              <div class="mask-tool-row">
+                <button type="button" id="btnMaskUndo" class="mask-tool-btn">↩ Отменить</button>
+                <button type="button" id="btnMaskClear" class="mask-tool-btn" style="color:#fca5a5;">🗑 Очистить</button>
+              </div>
+
+              <div class="mask-ed-hint" id="maskEdToolHint">
+                Зажми и потяни по стеклу, чтобы выделить прямоугольник. Можно выделить несколько стёкол на одной двери.
+              </div>
+
+              <button type="button" id="btnMaskSave" class="mask-btn-agree" style="width:100%;">💾 Сохранить маску</button>
+              <div id="maskSaveFeedback" style="font-size:12px;color:#34d399;min-height:16px;"></div>
+
+              <div class="mask-tool-row">
+                <button type="button" id="btnMaskPrev" class="mask-tool-btn">← Пред.</button>
+                <button type="button" id="btnMaskNextUnmasked" class="mask-tool-btn" style="border-color:#3b82f6;color:#93c5fd;">След. без маски →</button>
+              </div>
+
+              <button type="button" id="btnMaskDownloadJson" class="mask-tool-btn" style="margin-top:auto;border-color:#475569;color:#e2e8f0;">
+                ⬇ Скачать glass_masks.json
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ed);
+
+      document.getElementById('btnCloseMaskEd')?.addEventListener('click', () => {
+        ed.classList.remove('open');
+        refreshMainMaskBadges();
+      });
+
+      document.getElementById('maskEdModelSelect')?.addEventListener('change', (e) => {
+        loadDoorIntoMaskEditor(Number(e.target.value) || 0);
+      });
+
+      const setTool = (t) => {
+        maskEd.tool = t;
+        maskEd.draftRect = null;
+        maskEd.draftPoly = [];
+        maskEd.isDrawing = false;
+        document.getElementById('btnToolRect')?.classList.toggle('active', t === 'rect');
+        document.getElementById('btnToolPoly')?.classList.toggle('active', t === 'poly');
+        const hint = document.getElementById('maskEdToolHint');
+        if (hint) {
+          hint.textContent = t === 'rect'
+            ? 'Зажми и потяни по стеклу, чтобы выделить прямоугольник. Можно выделить несколько стёкол на одной двери.'
+            : 'Кликай по углам/краю стекла (удобно для арок). Чтобы замкнуть, кликни по жёлтой первой точке или нажми «Замкнуть контур».';
+        }
+        updateMaskEditorUiMeta();
+        redrawMaskCanvas();
+      };
+
+      document.getElementById('btnToolRect')?.addEventListener('click', () => setTool('rect'));
+      document.getElementById('btnToolPoly')?.addEventListener('click', () => setTool('poly'));
+
+      const finishPoly = () => {
+        if (maskEd.draftPoly.length >= 3) {
+          maskEd.shapes.push({ type: 'poly', points: maskEd.draftPoly.slice() });
+          maskEd.draftPoly = [];
+          updateMaskEditorUiMeta();
+          redrawMaskCanvas();
+        }
+      };
+
+      document.getElementById('btnMaskClosePoly')?.addEventListener('click', finishPoly);
+
+      document.getElementById('btnMaskUndo')?.addEventListener('click', () => {
+        if (maskEd.draftPoly.length > 0) maskEd.draftPoly.pop();
+        else if (maskEd.shapes.length > 0) maskEd.shapes.pop();
+        updateMaskEditorUiMeta();
+        redrawMaskCanvas();
+      });
+
+      document.getElementById('btnMaskClear')?.addEventListener('click', () => {
+        maskEd.shapes = [];
+        maskEd.draftRect = null;
+        maskEd.draftPoly = [];
+        updateMaskEditorUiMeta();
+        redrawMaskCanvas();
+      });
+
+      document.getElementById('btnMaskPrev')?.addEventListener('click', () => {
+        if (maskEd.idx > 0) loadDoorIntoMaskEditor(maskEd.idx - 1);
+      });
+
+      document.getElementById('btnMaskNextUnmasked')?.addEventListener('click', () => {
+        const n = maskEd.items.length;
+        for (let step = 1; step <= n; step++) {
+          const cand = (maskEd.idx + step) % n;
+          if (!hasGlassMask(maskEd.items[cand].model)) {
+            loadDoorIntoMaskEditor(cand);
+            return;
+          }
+        }
+        loadDoorIntoMaskEditor((maskEd.idx + 1) % n);
+      });
+
+      document.getElementById('btnMaskDownloadJson')?.addEventListener('click', downloadGlassMasksFile);
+
+      document.getElementById('btnMaskSave')?.addEventListener('click', async () => {
+        const cur = maskEd.items[maskEd.idx];
+        const fb = document.getElementById('maskSaveFeedback');
+        if (!cur) return;
+        if (maskEd.draftPoly.length >= 3) finishPoly();
+        if (!maskEd.shapes.length) {
+          if (fb) {
+            fb.style.color = '#fbbf24';
+            fb.textContent = 'Сначала выдели хотя бы одно стекло на двери.';
+          }
+          return;
+        }
+
+        const key = getMaskKey(state.factory, cur.model.id);
+        const record = {
+          factory: state.factory,
+          collection: cur.col.name,
+          modelId: cur.model.id,
+          modelCode: cur.model.code,
+          imagePath: maskEd.imgPath,
+          imageWidth: maskEd.imgW,
+          imageHeight: maskEd.imgH,
+          availableVariants: (cur.model.variants || []).map(v => v.full_name),
+          shapes: JSON.parse(JSON.stringify(maskEd.shapes)),
+          updatedAt: new Date().toISOString()
+        };
+
+        GLASS_MASKS[key] = record;
+        saveGlassMasksLocal();
+        updateMaskEditorUiMeta();
+        refreshMainMaskBadges();
+
+        if (fb) {
+          fb.style.color = '#93c5fd';
+          fb.textContent = MASK_SYNC_API_URL ? 'Отправляю маску на сервер...' : 'Сохранено! (можно скачать glass_masks.json)';
+        }
+
+        if (MASK_SYNC_API_URL) {
+          const syncRes = await pushMaskToCloud(key, record);
+          if (fb) {
+            if (syncRes.synced) {
+              fb.style.color = '#34d399';
+              fb.textContent = '✓ Маска сохранена на сайте для всех!';
+            } else {
+              fb.style.color = '#fbbf24';
+              fb.textContent = 'Сохранено локально (сервер недоступен — можно скачать JSON).';
+            }
+          }
+        }
+      });
+
+      // События рисования на canvas (Pointer Events работают и для мыши, и для тачскрина)
+      const canvas = document.getElementById('maskEditorCanvas');
+      if (canvas) {
+        let startPt = null;
+
+        canvas.addEventListener('pointerdown', (e) => {
+          const pt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          if (maskEd.tool === 'rect') {
+            maskEd.isDrawing = true;
+            startPt = pt;
+            maskEd.draftRect = { type: 'rect', x: pt.x, y: pt.y, w: 0, h: 0 };
+            canvas.setPointerCapture?.(e.pointerId);
+            redrawMaskCanvas();
+          } else {
+            // Полигон: если кликнули рядом с первой точкой и точек >= 3 — замыкаем
+            if (maskEd.draftPoly.length >= 3) {
+              const first = maskEd.draftPoly[0];
+              const dx = (pt.x - first[0]) * canvas.width;
+              const dy = (pt.y - first[1]) * canvas.height;
+              if (Math.hypot(dx, dy) <= 14) {
+                finishPoly();
+                return;
+              }
+            }
+            maskEd.draftPoly.push([pt.x, pt.y]);
+            updateMaskEditorUiMeta();
+            redrawMaskCanvas();
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (maskEd.tool !== 'rect' || !maskEd.isDrawing || !startPt) return;
+          const pt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          maskEd.draftRect = {
+            type: 'rect',
+            x: Number(Math.min(startPt.x, pt.x).toFixed(4)),
+            y: Number(Math.min(startPt.y, pt.y).toFixed(4)),
+            w: Number(Math.abs(pt.x - startPt.x).toFixed(4)),
+            h: Number(Math.abs(pt.y - startPt.y).toFixed(4))
+          };
+          redrawMaskCanvas();
+        });
+
+        canvas.addEventListener('pointerup', () => {
+          if (maskEd.tool !== 'rect' || !maskEd.isDrawing) return;
+          maskEd.isDrawing = false;
+          if (maskEd.draftRect && maskEd.draftRect.w >= 0.01 && maskEd.draftRect.h >= 0.01) {
+            maskEd.shapes.push(maskEd.draftRect);
+          }
+          maskEd.draftRect = null;
+          startPt = null;
+          updateMaskEditorUiMeta();
+          redrawMaskCanvas();
+        });
+
+        canvas.addEventListener('dblclick', () => {
+          if (maskEd.tool === 'poly') finishPoly();
+        });
+      }
+    }
+  }
+
   function ensureVersionAndChangelogUi() {
     ensurePreviewStyles();
     if (!document.getElementById('appVersionBadge')) {
@@ -2345,6 +3238,7 @@
 
   function ensureControlsAndContainers() {
     ensureVersionAndChangelogUi();
+    ensureDevHelpAndMaskEditorUi();
     ensureFactorySwitcher();
     ensureLightboxModal();
     ensurePrintTagModalAndStyles();
@@ -3570,6 +4464,7 @@
     }
 
     renderColorsForType();
+    refreshMainMaskBadges();
   }
 
   function renderColorsForType() {
@@ -4669,6 +5564,7 @@
     const mInp = document.getElementById('markupInput');
     if (mInp) mInp.value = 60;
 
+    await loadAllGlassMasks();
     switchFactory('weststyle');
   }
 
