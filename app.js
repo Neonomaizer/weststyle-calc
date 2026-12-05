@@ -1,10 +1,17 @@
 (function () {
-  const APP_VERSION = 'v3.11';
+  const APP_VERSION = 'v3.12';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   let GLASS_MASKS = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.12',
+      date: '05.12.2026',
+      items: [
+        'Редактор масок: линии выделения, точки узлов, усики Безье и заливка стали заметно тоньше и полупрозрачнее, чтобы чётко видеть стык стекла и МДФ.'
+      ]
+    },
     {
       ver: 'v3.11',
       date: '05.12.2026',
@@ -2835,6 +2842,7 @@
     }
     const lbl = document.getElementById('maskCanvasZoomVal');
     if (lbl) lbl.textContent = Math.round(maskEd.canvasZoom * 100) + '%';
+    redrawMaskCanvas();
   }
 
   function snapPointWithShift(canvas, pt, anchor) {
@@ -3011,7 +3019,8 @@
 
     const W = canvas.width;
     const H = canvas.height;
-    const lw = Math.max(2, Math.round(W / 240));
+    const zoomScale = Math.max(1, maskEd.canvasZoom || 1);
+    const lw = Math.max(0.75, 1.25 / Math.sqrt(zoomScale));
 
     const tracePath = (tCtx, pts, closed) => {
       tCtx.beginPath();
@@ -3026,12 +3035,12 @@
       if (!pts || pts.length < 2) return;
       const isSub = opMode === 'subtract';
       ctx.save();
-      ctx.fillStyle = isSub ? 'rgba(249, 115, 22, 0.24)' : 'rgba(56, 189, 248, 0.25)';
-      ctx.strokeStyle = isSub ? '#fb923c' : '#38bdf8';
+      ctx.fillStyle = isSub ? 'rgba(249, 115, 22, 0.14)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.strokeStyle = isSub ? 'rgba(251, 146, 60, 0.58)' : 'rgba(56, 189, 248, 0.58)';
       ctx.lineWidth = lw;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      if (isSub) ctx.setLineDash([6, 4]);
+      if (isSub) ctx.setLineDash([4, 3]);
       tracePath(ctx, pts, closed);
       if (closed && pts.length >= 3) ctx.fill();
       ctx.stroke();
@@ -3054,7 +3063,7 @@
         off.width = W;
         off.height = H;
         const octx = off.getContext('2d');
-        octx.fillStyle = 'rgba(16, 185, 129, 0.40)';
+        octx.fillStyle = 'rgba(16, 185, 129, 0.22)';
         glassList.forEach(pts => {
           tracePath(octx, pts, true);
           octx.fill();
@@ -3070,10 +3079,10 @@
         ctx.drawImage(off, 0, 0);
       }
 
-      // Обводки слоёв: зелёная для стекла, оранжевая пунктирная для внутреннего выреза
+      // Тонкие полупрозрачные обводки слоёв, чтобы чётко видеть стык стекла и МДФ
       glassList.forEach(pts => {
         ctx.save();
-        ctx.strokeStyle = '#34d399';
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.52)';
         ctx.lineWidth = lw;
         ctx.lineJoin = 'round';
         tracePath(ctx, pts, true);
@@ -3082,13 +3091,13 @@
       });
       cutoutList.forEach(pts => {
         ctx.save();
-        ctx.strokeStyle = '#fb923c';
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.58)';
         ctx.lineWidth = lw;
         ctx.lineJoin = 'round';
-        ctx.setLineDash([6, 4]);
+        ctx.setLineDash([4, 3]);
         tracePath(ctx, pts, true);
         if (glassList.length === 0) {
-          ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.14)';
           ctx.fill();
         }
         ctx.stroke();
@@ -3117,9 +3126,9 @@
       if (maskEd.hoverPt && !maskEd.draggingBezier) {
         const last = maskEd.draftNodes[maskEd.draftNodes.length - 1];
         ctx.save();
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
-        ctx.setLineDash([5, 4]);
-        ctx.lineWidth = Math.max(1.5, lw * 0.8);
+        ctx.strokeStyle = maskEd.layerMode === 'subtract' ? 'rgba(251, 146, 60, 0.45)' : 'rgba(56, 189, 248, 0.45)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = Math.max(0.7, lw * 0.85);
         ctx.beginPath();
         ctx.moveTo(last.x * W, last.y * H);
         if (last.cxOut != null) {
@@ -3131,39 +3140,42 @@
         ctx.restore();
       }
 
-      // Рисуем узлы и «усики» Безье (как в Photoshop Pen Tool)
+      // Аккуратные тонкие узлы и «усики» Безье
+      const nodeR = Math.max(2.0, 2.8 / Math.sqrt(zoomScale));
+      const firstR = Math.max(3.0, 4.2 / Math.sqrt(zoomScale));
+      const handleR = Math.max(1.8, 2.4 / Math.sqrt(zoomScale));
       maskEd.draftNodes.forEach((n, i) => {
         ctx.save();
         if (n.cxIn != null) {
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+          ctx.lineWidth = Math.max(0.7, lw * 0.8);
           ctx.beginPath();
           ctx.moveTo(n.x * W, n.y * H);
           ctx.lineTo(n.cxIn * W, n.cyIn * H);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(n.cxIn * W, n.cyIn * H, 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#fbbf24';
+          ctx.arc(n.cxIn * W, n.cyIn * H, handleR, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
           ctx.fill();
         }
         if (n.cxOut != null) {
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+          ctx.lineWidth = Math.max(0.7, lw * 0.8);
           ctx.beginPath();
           ctx.moveTo(n.x * W, n.y * H);
           ctx.lineTo(n.cxOut * W, n.cyOut * H);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(n.cxOut * W, n.cyOut * H, 3.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#fbbf24';
+          ctx.arc(n.cxOut * W, n.cyOut * H, handleR, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
           ctx.fill();
         }
         ctx.beginPath();
-        ctx.arc(n.x * W, n.y * H, i === 0 ? 6 : 4.2, 0, Math.PI * 2);
-        ctx.fillStyle = i === 0 ? '#fbbf24' : '#34d399';
+        ctx.arc(n.x * W, n.y * H, i === 0 ? firstR : nodeR, 0, Math.PI * 2);
+        ctx.fillStyle = i === 0 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(52, 211, 153, 0.72)';
         ctx.fill();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.restore();
       });
