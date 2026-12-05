@@ -1,12 +1,19 @@
 (function () {
-  const APP_VERSION = 'v3.8';
-  // Вставь сюда URL развернутого Google Apps Script Web App (из mask_sync_apps_script.gs),
-  // чтобы маски от всех пользователей сразу сохранялись в облако и отображались на сайте у всех.
+  const APP_VERSION = 'v3.9';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   let GLASS_MASKS = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.9',
+      date: '05.12.2026',
+      items: [
+        'Редактор масок: добавлено радиусное скругление углов (как в Photoshop) для прямоугольников и полигонов, а также кривые Безье («Перо» — клик и потянуть для плавных арок).',
+        'Редактор масок: добавлена круглая лупа-зум при наведении на фото с пиксельной сеткой, прицелом и координатами X/Y (масштаб меняется колёсиком мыши 2×–8×).',
+        'Подключена онлайн-синхронизация масок с Google Drive (glass_masks.json).'
+      ]
+    },
     {
       ver: 'v3.8',
       date: '05.12.2026',
@@ -1395,6 +1402,58 @@
         color: #8b949e;
         line-height: 1.4;
       }
+      #maskLoupeWrap {
+        position: fixed;
+        z-index: 1450;
+        pointer-events: none;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      #maskLoupeWrap.visible { display: flex; }
+      #maskLoupeCanvas {
+        width: 148px;
+        height: 148px;
+        border-radius: 50%;
+        border: 2px solid #e2e8f0;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(15, 23, 42, 0.9);
+        background: #0f172a;
+      }
+      #maskLoupeCoords {
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid #334155;
+        color: #f8fafc;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      }
+      .mask-slider-box {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .mask-slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #cbd5e1;
+        font-weight: 600;
+      }
+      .mask-slider-box input[type="range"] {
+        width: 100%;
+        accent-color: #3b82f6;
+        cursor: pointer;
+      }
       @media (max-width: 780px) {
         .mask-ed-main { flex-direction: column; overflow-y: auto; }
         .mask-ed-side { width: 100%; border-left: none; border-top: 1px solid #30363d; }
@@ -2668,15 +2727,20 @@
     }
   }
 
-  // Интерактивный редактор масок стёкол
+  // Интерактивный редактор масок стёкол (Прямоугольник, Перо/Безье, Радиусное скругление, Лупа)
   const maskEd = {
     items: [],
     idx: 0,
-    tool: 'rect', // 'rect' | 'poly'
+    tool: 'poly', // 'rect' | 'poly'
     shapes: [],
     draftRect: null,
-    draftPoly: [],
+    draftNodes: [], // [{x, y, cxOut?, cyOut?, cxIn?, cyIn?}]
     isDrawing: false,
+    draggingBezier: false,
+    hoverPt: null,
+    cornerRadiusPx: 0,
+    loupeEnabled: true,
+    loupeZoom: 4,
     imgObj: null,
     imgPath: '',
     imgW: 0,
@@ -2688,6 +2752,135 @@
     const x = Math.max(0, Math.min(1, (clientX - r.left) / (r.width || 1)));
     const y = Math.max(0, Math.min(1, (clientY - r.top) / (r.height || 1)));
     return { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) };
+  }
+
+  function evalCubicBezier(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    const tt = t * t, uu = u * u;
+    const uuu = uu * u, ttt = tt * t;
+    return [
+      uuu * p0[0] + 3 * uu * t * p1[0] + 3 * u * tt * p2[0] + ttt * p3[0],
+      uuu * p0[1] + 3 * uu * t * p1[1] + 3 * u * tt * p2[1] + ttt * p3[1]
+    ];
+  }
+
+  // Преобразует фигуру (прямоугольник с радиусом или полигон/Безье с радиусом скругления) в плотный массив нормализованных точек [x, y]
+  function buildRoundedPolygonPoints(sh, W, H) {
+    const w = W || 600;
+    const h = H || 1200;
+    const rPx = Math.max(0, Number(sh.cornerRadiusPx) || 0);
+
+    if (sh.type === 'rect') {
+      const x = sh.x * w, y = sh.y * h, rw = sh.w * w, rh = sh.h * h;
+      const r = Math.min(rPx, rw / 2, rh / 2);
+      if (r < 0.5) {
+        return [
+          [sh.x, sh.y],
+          [sh.x + sh.w, sh.y],
+          [sh.x + sh.w, sh.y + sh.h],
+          [sh.x, sh.y + sh.h]
+        ];
+      }
+      const pts = [];
+      const steps = 10;
+      const corners = [
+        { cx: x + rw - r, cy: y + r, a0: -Math.PI / 2, a1: 0 },
+        { cx: x + rw - r, cy: y + rh - r, a0: 0, a1: Math.PI / 2 },
+        { cx: x + r, cy: y + rh - r, a0: Math.PI / 2, a1: Math.PI },
+        { cx: x + r, cy: y + r, a0: Math.PI, a1: Math.PI * 1.5 }
+      ];
+      for (const c of corners) {
+        for (let i = 0; i <= steps; i++) {
+          const ang = c.a0 + (c.a1 - c.a0) * (i / steps);
+          pts.push([Number(((c.cx + Math.cos(ang) * r) / w).toFixed(4)), Number(((c.cy + Math.sin(ang) * r) / h).toFixed(4))]);
+        }
+      }
+      return pts;
+    }
+
+    // Если есть Bezier nodes
+    if (Array.isArray(sh.nodes) && sh.nodes.length >= 2) {
+      const nodes = sh.nodes;
+      const closed = sh.closed !== false && nodes.length >= 3;
+      const hasAnyBezier = nodes.some(n => n.cxIn != null || n.cxOut != null);
+
+      if (hasAnyBezier) {
+        const pts = [];
+        const segCount = closed ? nodes.length : nodes.length - 1;
+        for (let i = 0; i < segCount; i++) {
+          const a = nodes[i];
+          const b = nodes[(i + 1) % nodes.length];
+          const p0 = [a.x, a.y];
+          const p3 = [b.x, b.y];
+          const hasCurve = (a.cxOut != null || b.cxIn != null);
+          if (!hasCurve) {
+            pts.push([Number(a.x.toFixed(4)), Number(a.y.toFixed(4))]);
+          } else {
+            const p1 = a.cxOut != null ? [a.cxOut, a.cyOut] : p0;
+            const p2 = b.cxIn != null ? [b.cxIn, b.cyIn] : p3;
+            const steps = 18;
+            for (let s = 0; s < steps; s++) {
+              const p = evalCubicBezier(p0, p1, p2, p3, s / steps);
+              pts.push([Number(p[0].toFixed(4)), Number(p[1].toFixed(4))]);
+            }
+          }
+        }
+        if (!closed) {
+          const last = nodes[nodes.length - 1];
+          pts.push([Number(last.x.toFixed(4)), Number(last.y.toFixed(4))]);
+        }
+        return pts;
+      }
+
+      // Если без Безье — применяем радиусное скругление углов (как Live Corners в Photoshop)
+      const rawPts = nodes.map(n => [n.x * w, n.y * h]);
+      if (rPx < 0.5 || rawPts.length < 3) {
+        return rawPts.map(p => [Number((p[0] / w).toFixed(4)), Number((p[1] / h).toFixed(4))]);
+      }
+      const out = [];
+      const n = rawPts.length;
+      for (let i = 0; i < n; i++) {
+        if (!closed && (i === 0 || i === n - 1)) {
+          out.push([Number((rawPts[i][0] / w).toFixed(4)), Number((rawPts[i][1] / h).toFixed(4))]);
+          continue;
+        }
+        const prev = rawPts[(i - 1 + n) % n];
+        const curr = rawPts[i];
+        const next = rawPts[(i + 1) % n];
+        const v1x = prev[0] - curr[0], v1y = prev[1] - curr[1];
+        const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+        const len1 = Math.hypot(v1x, v1y);
+        const len2 = Math.hypot(v2x, v2y);
+        if (len1 < 1 || len2 < 1) {
+          out.push([Number((curr[0] / w).toFixed(4)), Number((curr[1] / h).toFixed(4))]);
+          continue;
+        }
+        const d = Math.min(rPx, len1 * 0.45, len2 * 0.45);
+        const pStart = [curr[0] + (v1x / len1) * d, curr[1] + (v1y / len1) * d];
+        const pEnd = [curr[0] + (v2x / len2) * d, curr[1] + (v2y / len2) * d];
+        const steps = 10;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const u = 1 - t;
+          const px = u * u * pStart[0] + 2 * u * t * curr[0] + t * t * pEnd[0];
+          const py = u * u * pStart[1] + 2 * u * t * curr[1] + t * t * pEnd[1];
+          out.push([Number((px / w).toFixed(4)), Number((py / h).toFixed(4))]);
+        }
+      }
+      return out;
+    }
+
+    // Старый формат {type:'poly', points:[[x,y], ...]}
+    if (Array.isArray(sh.points) && sh.points.length >= 2) {
+      if (rPx < 0.5 || sh.points.length < 3) return sh.points;
+      return buildRoundedPolygonPoints({
+        type: 'poly',
+        nodes: sh.points.map(p => ({ x: p[0], y: p[1] })),
+        cornerRadiusPx: rPx,
+        closed: true
+      }, w, h);
+    }
+    return [];
   }
 
   function redrawMaskCanvas() {
@@ -2709,40 +2902,208 @@
 
     const W = canvas.width;
     const H = canvas.height;
+    const lw = Math.max(2, Math.round(W / 240));
 
-    const drawShape = (sh, isDraft = false) => {
+    const drawPolyPts = (pts, isDraft, closed) => {
+      if (!pts || pts.length < 2) return;
       ctx.save();
-      ctx.fillStyle = isDraft ? 'rgba(56, 189, 248, 0.30)' : 'rgba(16, 185, 129, 0.36)';
+      ctx.fillStyle = isDraft ? 'rgba(56, 189, 248, 0.25)' : 'rgba(16, 185, 129, 0.36)';
       ctx.strokeStyle = isDraft ? '#38bdf8' : '#34d399';
-      ctx.lineWidth = Math.max(2, Math.round(W / 240));
-      if (sh.type === 'rect') {
-        const rx = sh.x * W, ry = sh.y * H, rw = sh.w * W, rh = sh.h * H;
-        ctx.fillRect(rx, ry, rw, rh);
-        ctx.strokeRect(rx, ry, rw, rh);
-      } else if (sh.type === 'poly' && Array.isArray(sh.points) && sh.points.length >= 2) {
-        ctx.beginPath();
-        sh.points.forEach((pt, i) => {
-          if (i === 0) ctx.moveTo(pt[0] * W, pt[1] * H);
-          else ctx.lineTo(pt[0] * W, pt[1] * H);
-        });
-        if (!isDraft && sh.points.length >= 3) {
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.stroke();
-        sh.points.forEach((pt, i) => {
-          ctx.beginPath();
-          ctx.arc(pt[0] * W, pt[1] * H, i === 0 && isDraft ? 6 : 4, 0, Math.PI * 2);
-          ctx.fillStyle = i === 0 && isDraft ? '#fbbf24' : '#34d399';
-          ctx.fill();
-        });
+      ctx.lineWidth = lw;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(pt[0] * W, pt[1] * H);
+        else ctx.lineTo(pt[0] * W, pt[1] * H);
+      });
+      if (closed && pts.length >= 3) {
+        ctx.closePath();
+        ctx.fill();
       }
+      ctx.stroke();
       ctx.restore();
     };
 
-    maskEd.shapes.forEach(sh => drawShape(sh, false));
-    if (maskEd.draftRect) drawShape(maskEd.draftRect, true);
-    if (maskEd.draftPoly.length > 0) drawShape({ type: 'poly', points: maskEd.draftPoly }, true);
+    // 1. Готовые фигуры
+    maskEd.shapes.forEach(sh => {
+      const pts = buildRoundedPolygonPoints(sh, W, H);
+      drawPolyPts(pts, false, true);
+    });
+
+    // 2. Черновик прямоугольника
+    if (maskEd.draftRect) {
+      const pts = buildRoundedPolygonPoints(maskEd.draftRect, W, H);
+      drawPolyPts(pts, true, true);
+    }
+
+    // 3. Черновик Пера / Полигона
+    if (maskEd.draftNodes.length > 0) {
+      const draftShape = {
+        type: 'poly',
+        nodes: maskEd.draftNodes,
+        cornerRadiusPx: maskEd.cornerRadiusPx,
+        closed: false
+      };
+      const pts = buildRoundedPolygonPoints(draftShape, W, H);
+      drawPolyPts(pts, true, false);
+
+      // Превью сегмента к текущему положению курсора
+      if (maskEd.hoverPt && !maskEd.draggingBezier) {
+        const last = maskEd.draftNodes[maskEd.draftNodes.length - 1];
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = Math.max(1.5, lw * 0.8);
+        ctx.beginPath();
+        ctx.moveTo(last.x * W, last.y * H);
+        if (last.cxOut != null) {
+          ctx.quadraticCurveTo(last.cxOut * W, last.cyOut * H, maskEd.hoverPt.x * W, maskEd.hoverPt.y * H);
+        } else {
+          ctx.lineTo(maskEd.hoverPt.x * W, maskEd.hoverPt.y * H);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Рисуем узлы и «усики» Безье (как в Photoshop Pen Tool)
+      maskEd.draftNodes.forEach((n, i) => {
+        ctx.save();
+        if (n.cxIn != null) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(n.x * W, n.y * H);
+          ctx.lineTo(n.cxIn * W, n.cyIn * H);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(n.cxIn * W, n.cyIn * H, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fill();
+        }
+        if (n.cxOut != null) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(n.x * W, n.y * H);
+          ctx.lineTo(n.cxOut * W, n.cyOut * H);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(n.cxOut * W, n.cyOut * H, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(n.x * W, n.y * H, i === 0 ? 6 : 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = i === 0 ? '#fbbf24' : '#34d399';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+  }
+
+  function updateMaskLoupe(clientX, clientY) {
+    const wrap = document.getElementById('maskLoupeWrap');
+    const lCanvas = document.getElementById('maskLoupeCanvas');
+    const coordsEl = document.getElementById('maskLoupeCoords');
+    const srcCanvas = document.getElementById('maskEditorCanvas');
+    if (!wrap || !lCanvas || !srcCanvas || !maskEd.loupeEnabled) {
+      if (wrap) wrap.classList.remove('visible');
+      return;
+    }
+
+    const r = srcCanvas.getBoundingClientRect();
+    if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) {
+      wrap.classList.remove('visible');
+      return;
+    }
+
+    const normX = (clientX - r.left) / (r.width || 1);
+    const normY = (clientY - r.top) / (r.height || 1);
+    const cx = normX * srcCanvas.width;
+    const cy = normY * srcCanvas.height;
+
+    // Позиционируем лупу рядом с курсором, не вылезая за экран
+    const size = 148;
+    const offset = 26;
+    let left = clientX + offset;
+    let top = clientY + offset;
+    if (left + size + 16 > window.innerWidth) left = clientX - size - offset;
+    if (top + size + 42 > window.innerHeight) top = clientY - size - offset - 20;
+    left = Math.max(8, left);
+    top = Math.max(8, top);
+
+    wrap.style.left = left + 'px';
+    wrap.style.top = top + 'px';
+    wrap.classList.add('visible');
+
+    const zoom = maskEd.loupeZoom || 4;
+    const lctx = lCanvas.getContext('2d');
+    const lw = lCanvas.width;
+    const lh = lCanvas.height;
+    const srcSpanW = lw / zoom;
+    const srcSpanH = lh / zoom;
+
+    lctx.clearRect(0, 0, lw, lh);
+    lctx.fillStyle = '#0f172a';
+    lctx.fillRect(0, 0, lw, lh);
+    lctx.imageSmoothingEnabled = false;
+    lctx.drawImage(
+      srcCanvas,
+      cx - srcSpanW / 2,
+      cy - srcSpanH / 2,
+      srcSpanW,
+      srcSpanH,
+      0,
+      0,
+      lw,
+      lh
+    );
+
+    // Пиксельная сетка и центральный прицел (как в Photoshop)
+    const step = Math.max(8, Math.round(lw / 15));
+    const half = Math.floor(lw / 2);
+    const cellHalf = Math.floor(step / 2);
+
+    // Голубые направляющие полосы к центру
+    lctx.fillStyle = 'rgba(59, 130, 246, 0.24)';
+    lctx.fillRect(half - cellHalf, 0, step, lh);
+    lctx.fillRect(0, half - cellHalf, lw, step);
+
+    // Тонкая сетка
+    lctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+    lctx.lineWidth = 1;
+    lctx.beginPath();
+    for (let x = half % step; x < lw; x += step) {
+      lctx.moveTo(x + 0.5, 0);
+      lctx.lineTo(x + 0.5, lh);
+    }
+    for (let y = half % step; y < lh; y += step) {
+      lctx.moveTo(0, y + 0.5);
+      lctx.lineTo(lw, y + 0.5);
+    }
+    lctx.stroke();
+
+    // Центральный квадратик прицела
+    lctx.strokeStyle = '#0f172a';
+    lctx.lineWidth = 2;
+    lctx.strokeRect(half - cellHalf, half - cellHalf, step, step);
+    lctx.strokeStyle = '#ffffff';
+    lctx.lineWidth = 1;
+    lctx.strokeRect(half - cellHalf + 1, half - cellHalf + 1, step - 2, step - 2);
+
+    if (coordsEl) {
+      const px = Math.round(normX * (maskEd.imgW || srcCanvas.width));
+      const py = Math.round(normY * (maskEd.imgH || srcCanvas.height));
+      coordsEl.textContent = `X: ${px}  Y: ${py}  (${zoom}×)`;
+    }
+  }
+
+  function hideMaskLoupe() {
+    document.getElementById('maskLoupeWrap')?.classList.remove('visible');
   }
 
   function updateMaskEditorUiMeta() {
@@ -2776,7 +3137,7 @@
     }
 
     if (closePolyBtn) {
-      closePolyBtn.classList.toggle('hidden', maskEd.tool !== 'poly' || maskEd.draftPoly.length < 3);
+      closePolyBtn.classList.toggle('hidden', maskEd.tool !== 'poly' || maskEd.draftNodes.length < 3);
     }
   }
 
@@ -2785,15 +3146,17 @@
     maskEd.idx = Math.max(0, Math.min(maskEd.items.length - 1, idx));
     const cur = maskEd.items[maskEd.idx];
     maskEd.draftRect = null;
-    maskEd.draftPoly = [];
+    maskEd.draftNodes = [];
     maskEd.isDrawing = false;
+    maskEd.draggingBezier = false;
+    maskEd.hoverPt = null;
+    hideMaskLoupe();
 
     const existing = getGlassMaskForModel(cur.model);
     maskEd.shapes = existing && Array.isArray(existing.shapes)
       ? JSON.parse(JSON.stringify(existing.shapes))
       : [];
 
-    // Берём лучшее исходное (необрезанное) фото модели со стеклом
     const pool = state.factory === 'doorline'
       ? getDoorlinePhotoPoolForModel(cur.col, cur.model)
       : getPhotoPoolForModel(cur.col, cur.model);
@@ -2847,7 +3210,6 @@
       return;
     }
 
-    // Если текущая открытая модель со стеклом — открываем сразу её, иначе первую без маски
     const curModel = getCurrentModel();
     let startIdx = maskEd.items.findIndex(it => curModel && it.model.id === curModel.id);
     if (startIdx < 0) {
@@ -2863,7 +3225,6 @@
   function ensureDevHelpAndMaskEditorUi() {
     ensurePreviewStyles();
 
-    // Кнопка "Помощь разрабу" в левом верхнем углу рядом с версией
     if (!document.getElementById('devHelpBtn')) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -2876,13 +3237,23 @@
       document.body.appendChild(btn);
     }
 
-    // Бейдж статуса маски на карточке двери
     const titleEl = document.getElementById('modelTitle');
     if (titleEl && !document.getElementById('modelMaskStatusBadge')) {
       const b = document.createElement('div');
       b.id = 'modelMaskStatusBadge';
       b.className = 'hidden';
       titleEl.parentNode.insertBefore(b, titleEl.nextSibling);
+    }
+
+    // Плавающая круглая лупа
+    if (!document.getElementById('maskLoupeWrap')) {
+      const lw = document.createElement('div');
+      lw.id = 'maskLoupeWrap';
+      lw.innerHTML = `
+        <canvas id="maskLoupeCanvas" width="148" height="148"></canvas>
+        <div id="maskLoupeCoords">X: 0  Y: 0</div>
+      `;
+      document.body.appendChild(lw);
     }
 
     // Модалка 1: Инструкция + Согласен / Отмена
@@ -2905,8 +3276,8 @@
             <strong>Как это работает (30 секунд на дверь):</strong>
             <ol>
               <li>Откроется редактор, где собраны только <strong>двери с остеклением</strong>.</li>
-              <li>Выдели все стёкла на фото инструментом <strong>«Прямоугольник»</strong> (тяни мышкой/пальцем) или <strong>«Полигон / Арка»</strong> (кликай по точкам контура).</li>
-              <li>Нажми <strong>«Сохранить маску»</strong> — на двери сразу появится отметка <strong>«✓ Маска уже есть»</strong>, а координаты попадут в базу <code>glass_masks.json</code>.</li>
+              <li>Выдели стёкла инструментом <strong>«Прямоугольник»</strong> или <strong>«Перо / Полигон»</strong>: обычный клик — угол, <strong>клик + потянуть</strong> — плавная дуга/арка (как Перо в Photoshop). Плюс есть ползунок <strong>радиуса скругления</strong> и <strong>лупа при наведении</strong>.</li>
+              <li>Нажми <strong>«Сохранить маску»</strong> — на двери появится отметка <strong>«✓ Маска уже есть»</strong>, а координаты сразу сохранятся в общую базу.</li>
               <li>Нажми <strong>«Следующая без маски»</strong> и переходи к следующей двери!</li>
             </ol>
             <div style="font-size:12px;color:#94a3b8;">
@@ -2960,12 +3331,35 @@
               <div>
                 <label class="field-label" style="margin-bottom:5px;display:block;">Инструмент выделения</label>
                 <div class="mask-tool-row">
-                  <button type="button" id="btnToolRect" class="mask-tool-btn active">▭ Прямоугольник</button>
-                  <button type="button" id="btnToolPoly" class="mask-tool-btn">⬠ Полигон</button>
+                  <button type="button" id="btnToolRect" class="mask-tool-btn">▭ Прямоугольник</button>
+                  <button type="button" id="btnToolPoly" class="mask-tool-btn active">✒ Перо / Полигон</button>
                 </div>
               </div>
 
-              <button type="button" id="btnMaskClosePoly" class="mask-tool-btn hidden" style="border-color:#fbbf24;color:#fde68a;">✓ Замкнуть контур полигона</button>
+              <div class="mask-slider-box">
+                <div class="mask-slider-head">
+                  <span>Радиус скругления углов</span>
+                  <span id="maskRadiusVal" style="color:#93c5fd;">0 px</span>
+                </div>
+                <input type="range" id="maskRadiusSlider" min="0" max="80" step="1" value="0" />
+              </div>
+
+              <div class="mask-slider-box">
+                <div class="mask-slider-head">
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" id="maskLoupeChk" checked />
+                    <span>🔍 Лупа при наведении</span>
+                  </label>
+                  <span id="maskZoomVal" style="color:#93c5fd;">4×</span>
+                </div>
+                <div class="mask-tool-row">
+                  <button type="button" class="mask-tool-btn" data-lzoom="2">2×</button>
+                  <button type="button" class="mask-tool-btn active" data-lzoom="4">4×</button>
+                  <button type="button" class="mask-tool-btn" data-lzoom="6">6×</button>
+                </div>
+              </div>
+
+              <button type="button" id="btnMaskClosePoly" class="mask-tool-btn hidden" style="border-color:#fbbf24;color:#fde68a;">✓ Замкнуть контур</button>
 
               <div class="mask-tool-row">
                 <button type="button" id="btnMaskUndo" class="mask-tool-btn">↩ Отменить</button>
@@ -2973,7 +3367,7 @@
               </div>
 
               <div class="mask-ed-hint" id="maskEdToolHint">
-                Зажми и потяни по стеклу, чтобы выделить прямоугольник. Можно выделить несколько стёкол на одной двери.
+                Перо как в Photoshop: обычный клик — угол; <strong>клик и потянуть</strong> — плавная дуга/арка. Колёсико мыши меняет зум лупы.
               </div>
 
               <button type="button" id="btnMaskSave" class="mask-btn-agree" style="width:100%;">💾 Сохранить маску</button>
@@ -2995,6 +3389,7 @@
 
       document.getElementById('btnCloseMaskEd')?.addEventListener('click', () => {
         ed.classList.remove('open');
+        hideMaskLoupe();
         refreshMainMaskBadges();
       });
 
@@ -3005,15 +3400,16 @@
       const setTool = (t) => {
         maskEd.tool = t;
         maskEd.draftRect = null;
-        maskEd.draftPoly = [];
+        maskEd.draftNodes = [];
         maskEd.isDrawing = false;
+        maskEd.draggingBezier = false;
         document.getElementById('btnToolRect')?.classList.toggle('active', t === 'rect');
         document.getElementById('btnToolPoly')?.classList.toggle('active', t === 'poly');
         const hint = document.getElementById('maskEdToolHint');
         if (hint) {
-          hint.textContent = t === 'rect'
-            ? 'Зажми и потяни по стеклу, чтобы выделить прямоугольник. Можно выделить несколько стёкол на одной двери.'
-            : 'Кликай по углам/краю стекла (удобно для арок). Чтобы замкнуть, кликни по жёлтой первой точке или нажми «Замкнуть контур».';
+          hint.innerHTML = t === 'rect'
+            ? 'Зажми и потяни по стеклу. Двигай ползунок «Радиус скругления», чтобы закруглить углы прямоугольника.'
+            : 'Перо как в Photoshop: обычный клик — угол; <strong>клик и потянуть</strong> — плавная дуга/арка. Колёсико мыши меняет зум лупы.';
         }
         updateMaskEditorUiMeta();
         redrawMaskCanvas();
@@ -3022,10 +3418,49 @@
       document.getElementById('btnToolRect')?.addEventListener('click', () => setTool('rect'));
       document.getElementById('btnToolPoly')?.addEventListener('click', () => setTool('poly'));
 
+      // Ползунок радиуса скругления углов
+      const radSlider = document.getElementById('maskRadiusSlider');
+      const radVal = document.getElementById('maskRadiusVal');
+      radSlider?.addEventListener('input', (e) => {
+        const val = Number(e.target.value) || 0;
+        maskEd.cornerRadiusPx = val;
+        if (radVal) radVal.textContent = `${val} px`;
+        if (maskEd.draftRect) maskEd.draftRect.cornerRadiusPx = val;
+        else if (maskEd.draftNodes.length === 0 && maskEd.shapes.length > 0) {
+          // Вживую обновляем скругление на последней нарисованной фигуре
+          maskEd.shapes[maskEd.shapes.length - 1].cornerRadiusPx = val;
+        }
+        redrawMaskCanvas();
+      });
+
+      // Управление лупой
+      document.getElementById('maskLoupeChk')?.addEventListener('change', (e) => {
+        maskEd.loupeEnabled = Boolean(e.target.checked);
+        if (!maskEd.loupeEnabled) hideMaskLoupe();
+      });
+
+      ed.querySelectorAll('[data-lzoom]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          maskEd.loupeZoom = Number(btn.dataset.lzoom) || 4;
+          ed.querySelectorAll('[data-lzoom]').forEach(b => b.classList.toggle('active', b === btn));
+          const zv = document.getElementById('maskZoomVal');
+          if (zv) zv.textContent = `${maskEd.loupeZoom}×`;
+        });
+      });
+
       const finishPoly = () => {
-        if (maskEd.draftPoly.length >= 3) {
-          maskEd.shapes.push({ type: 'poly', points: maskEd.draftPoly.slice() });
-          maskEd.draftPoly = [];
+        if (maskEd.draftNodes.length >= 3) {
+          const canvas = document.getElementById('maskEditorCanvas');
+          const shape = {
+            type: 'poly',
+            nodes: JSON.parse(JSON.stringify(maskEd.draftNodes)),
+            cornerRadiusPx: maskEd.cornerRadiusPx,
+            closed: true
+          };
+          shape.points = buildRoundedPolygonPoints(shape, canvas?.width || maskEd.imgW, canvas?.height || maskEd.imgH);
+          maskEd.shapes.push(shape);
+          maskEd.draftNodes = [];
+          maskEd.draggingBezier = false;
           updateMaskEditorUiMeta();
           redrawMaskCanvas();
         }
@@ -3034,7 +3469,7 @@
       document.getElementById('btnMaskClosePoly')?.addEventListener('click', finishPoly);
 
       document.getElementById('btnMaskUndo')?.addEventListener('click', () => {
-        if (maskEd.draftPoly.length > 0) maskEd.draftPoly.pop();
+        if (maskEd.draftNodes.length > 0) maskEd.draftNodes.pop();
         else if (maskEd.shapes.length > 0) maskEd.shapes.pop();
         updateMaskEditorUiMeta();
         redrawMaskCanvas();
@@ -3043,7 +3478,8 @@
       document.getElementById('btnMaskClear')?.addEventListener('click', () => {
         maskEd.shapes = [];
         maskEd.draftRect = null;
-        maskEd.draftPoly = [];
+        maskEd.draftNodes = [];
+        maskEd.draggingBezier = false;
         updateMaskEditorUiMeta();
         redrawMaskCanvas();
       });
@@ -3070,7 +3506,7 @@
         const cur = maskEd.items[maskEd.idx];
         const fb = document.getElementById('maskSaveFeedback');
         if (!cur) return;
-        if (maskEd.draftPoly.length >= 3) finishPoly();
+        if (maskEd.draftNodes.length >= 3) finishPoly();
         if (!maskEd.shapes.length) {
           if (fb) {
             fb.style.color = '#fbbf24';
@@ -3078,6 +3514,17 @@
           }
           return;
         }
+
+        const canvas = document.getElementById('maskEditorCanvas');
+        const cW = canvas?.width || maskEd.imgW || 600;
+        const cH = canvas?.height || maskEd.imgH || 1200;
+
+        // Убеждаемся, что у каждой фигуры записаны готовые сглаженные points для Python-скрипта
+        const normalizedShapes = maskEd.shapes.map(sh => {
+          const copy = JSON.parse(JSON.stringify(sh));
+          copy.points = buildRoundedPolygonPoints(copy, cW, cH);
+          return copy;
+        });
 
         const key = getMaskKey(state.factory, cur.model.id);
         const record = {
@@ -3089,7 +3536,7 @@
           imageWidth: maskEd.imgW,
           imageHeight: maskEd.imgH,
           availableVariants: (cur.model.variants || []).map(v => v.full_name),
-          shapes: JSON.parse(JSON.stringify(maskEd.shapes)),
+          shapes: normalizedShapes,
           updatedAt: new Date().toISOString()
         };
 
@@ -3117,59 +3564,105 @@
         }
       });
 
-      // События рисования на canvas (Pointer Events работают и для мыши, и для тачскрина)
+      // События рисования и лупы на canvas
       const canvas = document.getElementById('maskEditorCanvas');
       if (canvas) {
         let startPt = null;
 
+        canvas.addEventListener('wheel', (e) => {
+          if (!maskEd.loupeEnabled) return;
+          e.preventDefault();
+          const dir = e.deltaY < 0 ? 1 : -1;
+          maskEd.loupeZoom = Math.max(2, Math.min(8, (maskEd.loupeZoom || 4) + dir));
+          const zv = document.getElementById('maskZoomVal');
+          if (zv) zv.textContent = `${maskEd.loupeZoom}×`;
+          ed.querySelectorAll('[data-lzoom]').forEach(b => b.classList.toggle('active', Number(b.dataset.lzoom) === maskEd.loupeZoom));
+          updateMaskLoupe(e.clientX, e.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('pointerleave', () => {
+          maskEd.hoverPt = null;
+          hideMaskLoupe();
+          redrawMaskCanvas();
+        });
+
         canvas.addEventListener('pointerdown', (e) => {
           const pt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          maskEd.hoverPt = pt;
+
           if (maskEd.tool === 'rect') {
             maskEd.isDrawing = true;
             startPt = pt;
-            maskEd.draftRect = { type: 'rect', x: pt.x, y: pt.y, w: 0, h: 0 };
+            maskEd.draftRect = { type: 'rect', x: pt.x, y: pt.y, w: 0, h: 0, cornerRadiusPx: maskEd.cornerRadiusPx };
             canvas.setPointerCapture?.(e.pointerId);
             redrawMaskCanvas();
+            updateMaskLoupe(e.clientX, e.clientY);
           } else {
-            // Полигон: если кликнули рядом с первой точкой и точек >= 3 — замыкаем
-            if (maskEd.draftPoly.length >= 3) {
-              const first = maskEd.draftPoly[0];
-              const dx = (pt.x - first[0]) * canvas.width;
-              const dy = (pt.y - first[1]) * canvas.height;
+            // Если кликнули рядом с первой жёлтой точкой и точек >= 3 — замыкаем контур
+            if (maskEd.draftNodes.length >= 3) {
+              const first = maskEd.draftNodes[0];
+              const dx = (pt.x - first.x) * canvas.width;
+              const dy = (pt.y - first.y) * canvas.height;
               if (Math.hypot(dx, dy) <= 14) {
                 finishPoly();
+                updateMaskLoupe(e.clientX, e.clientY);
                 return;
               }
             }
-            maskEd.draftPoly.push([pt.x, pt.y]);
+            maskEd.draftNodes.push({ x: pt.x, y: pt.y });
+            maskEd.draggingBezier = true;
+            canvas.setPointerCapture?.(e.pointerId);
             updateMaskEditorUiMeta();
             redrawMaskCanvas();
+            updateMaskLoupe(e.clientX, e.clientY);
           }
         });
 
         canvas.addEventListener('pointermove', (e) => {
-          if (maskEd.tool !== 'rect' || !maskEd.isDrawing || !startPt) return;
           const pt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
-          maskEd.draftRect = {
-            type: 'rect',
-            x: Number(Math.min(startPt.x, pt.x).toFixed(4)),
-            y: Number(Math.min(startPt.y, pt.y).toFixed(4)),
-            w: Number(Math.abs(pt.x - startPt.x).toFixed(4)),
-            h: Number(Math.abs(pt.y - startPt.y).toFixed(4))
-          };
+          maskEd.hoverPt = pt;
+
+          if (maskEd.tool === 'rect' && maskEd.isDrawing && startPt) {
+            maskEd.draftRect = {
+              type: 'rect',
+              x: Number(Math.min(startPt.x, pt.x).toFixed(4)),
+              y: Number(Math.min(startPt.y, pt.y).toFixed(4)),
+              w: Number(Math.abs(pt.x - startPt.x).toFixed(4)),
+              h: Number(Math.abs(pt.y - startPt.y).toFixed(4)),
+              cornerRadiusPx: maskEd.cornerRadiusPx
+            };
+          } else if (maskEd.tool === 'poly' && maskEd.draggingBezier && maskEd.draftNodes.length > 0) {
+            // Тянем «усики» кривой Безье как в Photoshop Pen Tool
+            const node = maskEd.draftNodes[maskEd.draftNodes.length - 1];
+            const distPx = Math.hypot((pt.x - node.x) * canvas.width, (pt.y - node.y) * canvas.height);
+            if (distPx > 5) {
+              node.cxOut = pt.x;
+              node.cyOut = pt.y;
+              node.cxIn = Number((node.x - (pt.x - node.x)).toFixed(4));
+              node.cyIn = Number((node.y - (pt.y - node.y)).toFixed(4));
+            }
+          }
+
           redrawMaskCanvas();
+          updateMaskLoupe(e.clientX, e.clientY);
         });
 
-        canvas.addEventListener('pointerup', () => {
-          if (maskEd.tool !== 'rect' || !maskEd.isDrawing) return;
-          maskEd.isDrawing = false;
-          if (maskEd.draftRect && maskEd.draftRect.w >= 0.01 && maskEd.draftRect.h >= 0.01) {
-            maskEd.shapes.push(maskEd.draftRect);
+        canvas.addEventListener('pointerup', (e) => {
+          if (maskEd.tool === 'rect' && maskEd.isDrawing) {
+            maskEd.isDrawing = false;
+            if (maskEd.draftRect && maskEd.draftRect.w >= 0.01 && maskEd.draftRect.h >= 0.01) {
+              maskEd.draftRect.points = buildRoundedPolygonPoints(maskEd.draftRect, canvas.width, canvas.height);
+              maskEd.shapes.push(maskEd.draftRect);
+            }
+            maskEd.draftRect = null;
+            startPt = null;
+            updateMaskEditorUiMeta();
+            redrawMaskCanvas();
+          } else if (maskEd.tool === 'poly' && maskEd.draggingBezier) {
+            maskEd.draggingBezier = false;
+            redrawMaskCanvas();
           }
-          maskEd.draftRect = null;
-          startPt = null;
-          updateMaskEditorUiMeta();
-          redrawMaskCanvas();
+          updateMaskLoupe(e.clientX, e.clientY);
         });
 
         canvas.addEventListener('dblclick', () => {
