@@ -1,10 +1,19 @@
 (function () {
-  const APP_VERSION = 'v3.13';
+  const APP_VERSION = 'v3.14';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   let GLASS_MASKS = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.14',
+      date: '06.12.2026',
+      items: [
+        'Запущен живой рендер вариантов остекления на <canvas> по маскам из glass_masks.json прямо поверх выбранной плёнки (Сатинат Белый/Бронза/Графит, Чёрный и Белоснежный триплекс, Зеркало/Сияние/Графитовое и Бронзовое зеркало, Прозрачное, Фацет, Lacobel).',
+        'Добавлена привязка координат масок к контуру двери (doorBbox) — маски корректно накладываются между фото из images/ и photos/ с разными полями.',
+        'Улучшено слияние glass_masks.json с localStorage: исправленные маски из репозитория не перетираются старыми локальными копиями.'
+      ]
+    },
     {
       ver: 'v3.13',
       date: '06.12.2026',
@@ -729,32 +738,138 @@
     return pool.some(rec => rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm) || rec.rawMeta.includes(cName));
   }
 
+  function parseGlassMaterialStyle(variantName) {
+    const raw = String(variantName || '');
+    const low = normToken(raw);
+    if (!low) return null;
+
+    // ДГЗ — глухая с зеркалом (рендерим зеркало); обычная "Глухая" — без стекла
+    const isDgz = /(?:^|[^a-zа-я0-9])дгз(?:$|[^a-zа-я0-9])/.test(low);
+    if (/глух|без\s*стекл/.test(low) && !isDgz && !/зеркал/.test(low)) return null;
+
+    const hasFacet = /фацет/.test(low);
+    const hasMirror = isDgz || /зеркал|сияние/.test(low);
+    const hasBronze = /бронз/.test(low);
+    const hasGraphite = /графит/.test(low);
+    const hasBlack = /черн|чёрн/.test(low);
+    const hasWhite = /бел|белоснеж|молочн|аляск/.test(low);
+    const hasBrown = /коричнев|шамуа/.test(low);
+    const hasClear = /прозрач|etereo|этерео|dragon|драгон/.test(low);
+    const hasSatin = /сатин|матов|matelac/.test(low);
+    const hasTriplex = /триплекс/.test(low);
+    const hasLacobel = /lacobel/.test(low);
+
+    let kind = null;
+    let label = '';
+
+    if (hasMirror) {
+      if (hasGraphite && !hasBlack) {
+        kind = 'mirror_graphite';
+        label = hasSatin ? 'Зеркало сатин графит' : 'Графитовое зеркало';
+      } else if (hasBronze) {
+        kind = 'mirror_bronze';
+        label = 'Зеркало сатин бронза';
+      } else if (hasBlack && !hasWhite) {
+        kind = 'black_gloss';
+        label = 'Чёрное / зеркало';
+      } else {
+        kind = 'mirror_silver';
+        label = hasFacet ? 'Фацет зеркальный' : (isDgz ? 'Зеркало (ДГЗ)' : 'Зеркало / Сияние');
+      }
+    } else if (hasBlack && !hasWhite) {
+      kind = 'black_gloss';
+      label = hasTriplex ? 'Чёрный триплекс' : 'Чёрное стекло';
+    } else if (hasGraphite) {
+      kind = (hasTriplex && !hasSatin) ? 'graphite_gloss' : 'graphite_satin';
+      label = kind === 'graphite_gloss' ? 'Графитовый триплекс' : 'Графит сатинат';
+    } else if (hasBronze) {
+      kind = 'bronze_satin';
+      label = 'Бронза сатинат';
+    } else if (hasBrown) {
+      kind = 'brown_lacobel';
+      label = 'Lacobel Коричневый / Шамуа';
+    } else if (/белоснеж|молочн|аляск/.test(low) || (hasLacobel && hasWhite)) {
+      kind = 'milky_white';
+      label = 'Белоснежное / Lacobel';
+    } else if (hasClear) {
+      kind = 'clear_glass';
+      label = hasFacet ? 'Фацет прозрачный' : (/etereo|этерео/.test(low) ? 'Etereo Glass' : (/dragon|драгон/.test(low) ? 'Dragon Glass' : 'Прозрачное'));
+    } else if (hasWhite || hasSatin) {
+      kind = 'white_satin';
+      label = hasFacet ? 'Фацет сатинат белый' : 'Белое сатинат';
+    } else if (hasLacobel) {
+      kind = 'milky_white';
+      label = 'Lacobel';
+    } else {
+      return null;
+    }
+
+    return {
+      kind,
+      facet: hasFacet,
+      label,
+      cacheKey: `${kind}${hasFacet ? '_facet' : ''}`
+    };
+  }
+
+  function photoMatchesGlassStyle(rec, glassStyle) {
+    if (!rec || !glassStyle) return false;
+    const tags = rec.glazingTags || [];
+    const k = glassStyle.kind;
+    if (glassStyle.facet && !tags.includes('glass_facet')) return false;
+    if (k === 'bronze_satin') return tags.includes('glass_bronze') && !tags.includes('glass_mirror');
+    if (k === 'graphite_satin' || k === 'graphite_gloss' || k === 'black_gloss') {
+      return tags.includes('glass_black') && !tags.includes('glass_mirror') && !tags.includes('glass_white');
+    }
+    if (k === 'mirror_silver' || k === 'mirror_graphite' || k === 'mirror_bronze') {
+      return tags.includes('glass_mirror');
+    }
+    if (k === 'white_satin' || k === 'milky_white') {
+      return tags.includes('glass_white') && !tags.includes('glass_bronze') && !tags.includes('glass_black') && !tags.includes('glass_mirror');
+    }
+    if (k === 'clear_glass') {
+      return (tags.includes('glass_etereo') || tags.includes('glass_dragon') || /прозрач/.test(rec.rawMeta || '')) && !tags.includes('glass_satin');
+    }
+    return false;
+  }
+
   function resolveDynamicDoorPreview(col, model) {
     if (state.factory === 'doorline') {
       return resolveDoorlineDynamicPreview(col, model);
     }
     const variantObj = getSelectedVariantObj(model);
+    const variantName = variantObj?.full_name || '';
+    const maskRec = getGlassMaskForModel(model);
+    const glassStyle = parseGlassMaterialStyle(variantName);
+    const canRenderMask = Boolean(maskRec && Array.isArray(maskRec.shapes) && maskRec.shapes.length > 0 && glassStyle);
+
     const customVarSrc = resolveVariantCustomImage(model, variantObj);
     const fallbackSrc = customVarSrc || resolveModelImage(col, model);
     const pool = getPhotoPoolForModel(col, model);
     if (!pool.length) {
-      return { src: fallbackSrc, matched: Boolean(customVarSrc), details: customVarSrc ? (variantObj?.full_name || '') : '' };
+      return {
+        src: fallbackSrc,
+        matched: Boolean(customVarSrc || canRenderMask),
+        details: canRenderMask ? `стекло: ${glassStyle.label} (маска)` : (customVarSrc ? variantName : ''),
+        applyGlassMask: canRenderMask && !customVarSrc,
+        maskRec,
+        glassStyle
+      };
     }
 
     const coatingObj = getSelectedCoatingObj();
     const colorTarget = normToken(fixCommonTypos(coatingObj?.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
     const seriesTarget = normToken(fixCommonTypos(coatingObj?.series || ''));
 
-    const variantName = variantObj?.full_name || '';
     const wantGlazing = parseGlazingTokens(variantName);
-
     const edgeMode = document.getElementById('edgeSelect')?.value || 'base';
     const wantEdge = edgeMode && edgeMode !== 'none' ? [edgeMode] : [];
 
-    // Оцениваем весь пул модели без сужения, приоритет зависит от последнего действия пользователя (стекло или плёнка)
+    // Если есть маска остекления — держимся на выбранной плёнке и перекрашиваем стекло на лету,
+    // не перепрыгивая на другую плёнку при переключении вида стекла
     const specificGlassTags = wantGlazing.filter(t => t !== 'glass_any');
     const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
-    const focusGlazing = state.previewFocus === 'glazing' && wantGlazing.length > 0;
+    const focusGlazing = !canRenderMask && state.previewFocus === 'glazing' && wantGlazing.length > 0;
 
     let best = pool[0];
     let bestScore = -1e9;
@@ -792,7 +907,7 @@
       let score = 1;
 
       if (focusGlazing) {
-        // Пользователь выбирает стекло: сначала показываем точное стекло, плёнка — вторичный критерий
+        // Нет маски: показываем точный образец стекла
         if (gMatches > 0) score += 200 + gMatches * 80;
         score -= gConflicts * 90;
         if (stExact) score += 180;
@@ -802,7 +917,7 @@
         if (colorHit) score += 60;
         else if (seriesHit) score += 15;
       } else {
-        // Пользователь выбирает плёнку: сначала показываем выбранную плёнку, стекло — вторичный критерий
+        // Выбор плёнки (или есть маска остекления): держим выбранную плёнку
         if (colorHit) score += 500;
         else if (seriesHit) score += 80;
 
@@ -829,8 +944,15 @@
       }
     }
 
+    const exactPhotoGlass = photoMatchesGlassStyle(best, glassStyle);
+    const applyGlassMask = canRenderMask && !exactPhotoGlass;
+
     const infoParts = [];
-    if (focusGlazing) {
+    if (applyGlassMask) {
+      if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+      else infoParts.push('базовое фото модели');
+      infoParts.push(`стекло: ${glassStyle.label} (маска)`);
+    } else if (focusGlazing) {
       if (bestGlazingMatched) {
         infoParts.push(`стекло: ${variantName}`);
         if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
@@ -843,7 +965,9 @@
     } else {
       if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
       else infoParts.push('базовое фото модели');
-      if (variantName && modelHasGlazing(model) && bestGlazingMatched) infoParts.push(`остекление: ${variantName}`);
+      if (variantName && modelHasGlazing(model) && (bestGlazingMatched || exactPhotoGlass)) {
+        infoParts.push(`остекление: ${variantName}`);
+      }
     }
     if (wantEdge.length > 0) {
       const edgeLbl = document.getElementById('edgeSelect')?.selectedOptions?.[0]?.textContent || edgeMode;
@@ -852,8 +976,11 @@
 
     return {
       src: best.path || fallbackSrc,
-      matched: focusGlazing ? (bestGlazingMatched || bestColorMatched) : bestColorMatched,
-      details: infoParts.join(' • ')
+      matched: applyGlassMask ? true : (focusGlazing ? (bestGlazingMatched || bestColorMatched) : bestColorMatched),
+      details: infoParts.join(' • '),
+      applyGlassMask,
+      maskRec,
+      glassStyle
     };
   }
 
@@ -1578,23 +1705,17 @@
   }
 
   const TRIMMED_IMG_CACHE = new Map();
+  const DOOR_BOUNDS_CACHE = new Map();
+  const RENDERED_PREVIEW_CACHE = new Map();
+  let PREVIEW_RENDER_SEQ = 0;
 
-  function autoTrimWhiteMargins(imgEl, origSrc) {
-    if (!imgEl || !origSrc || origSrc.startsWith('data:')) return;
-    if (TRIMMED_IMG_CACHE.has(origSrc)) {
-      const cached = TRIMMED_IMG_CACHE.get(origSrc);
-      if (cached && imgEl.getAttribute('src') !== cached) {
-        imgEl.dataset.origSrc = origSrc;
-        imgEl.src = cached;
-      }
-      return;
-    }
+  function detectDoorBoundsFromImage(imgEl) {
+    const nw = imgEl?.naturalWidth || 0;
+    const nh = imgEl?.naturalHeight || 0;
+    const full = { sx: 0, sy: 0, cw: nw, ch: nh, nw, nh, rx: 0, ry: 0, rw: 1, rh: 1, trimmed: false };
+    if (nw < 40 || nh < 40) return full;
+
     try {
-      const nw = imgEl.naturalWidth || 0;
-      const nh = imgEl.naturalHeight || 0;
-      if (nw < 40 || nh < 40) return;
-
-      // Быстрый анализ границ на уменьшенной копии (убираем и чёрные полосы рендера, и белые поля)
       const maxProbe = 280;
       const scale = Math.min(1, maxProbe / Math.max(nw, nh));
       const pw = Math.max(1, Math.round(nw * scale));
@@ -1646,14 +1767,8 @@
 
       const contentW = right - left + 1;
       const contentH = bottom - top + 1;
-      if (contentW < pw * 0.35 || contentH < ph * 0.50) {
-        TRIMMED_IMG_CACHE.set(origSrc, '');
-        return;
-      }
-      if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) {
-        TRIMMED_IMG_CACHE.set(origSrc, '');
-        return;
-      }
+      if (contentW < pw * 0.35 || contentH < ph * 0.50) return full;
+      if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) return full;
 
       const sx = Math.max(0, Math.floor(left / scale));
       const sy = Math.max(0, Math.floor(top / scale));
@@ -1661,21 +1776,401 @@
       const ey = Math.min(nh, Math.ceil((bottom + 1) / scale));
       const cw = Math.max(1, ex - sx);
       const ch = Math.max(1, ey - sy);
+      return {
+        sx, sy, cw, ch, nw, nh,
+        rx: sx / nw,
+        ry: sy / nh,
+        rw: cw / nw,
+        rh: ch / nh,
+        trimmed: true
+      };
+    } catch (_) {
+      return full;
+    }
+  }
 
+  function loadImageForBounds(imgPath) {
+    return new Promise((resolve) => {
+      if (!imgPath) { resolve(null); return; }
+      if (DOOR_BOUNDS_CACHE.has(imgPath)) {
+        resolve(DOOR_BOUNDS_CACHE.get(imgPath));
+        return;
+      }
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        const bb = detectDoorBoundsFromImage(im);
+        DOOR_BOUNDS_CACHE.set(imgPath, bb);
+        resolve(bb);
+      };
+      im.onerror = () => resolve(null);
+      im.src = encodeURI(imgPath);
+    });
+  }
+
+  function getShapePolyPointsNormalized(sh, refW, refH) {
+    if (Array.isArray(sh.points) && sh.points.length >= 3) return sh.points;
+    return buildRoundedPolygonPoints(sh, refW || 600, refH || 1200);
+  }
+
+  function paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, style, baseDoorCanvas) {
+    const k = style.kind;
+    gctx.save();
+
+    if (k === 'white_satin' || k === 'milky_white') {
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      if (k === 'milky_white') {
+        grad.addColorStop(0, '#f8fafc');
+        grad.addColorStop(0.48, '#eff3f7');
+        grad.addColorStop(1, '#e2e8f0');
+      } else {
+        grad.addColorStop(0, '#eef2f4');
+        grad.addColorStop(0.5, '#e3e9ec');
+        grad.addColorStop(1, '#d6dee3');
+      }
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      // Мягкий световой блик сатината / глянцевая полоса триплекса
+      const sheen = gctx.createLinearGradient(gx, gy, gx + gw * 0.9, gy + gh * 0.7);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.35, k === 'milky_white' ? 'rgba(255,255,255,0.58)' : 'rgba(255,255,255,0.34)');
+      sheen.addColorStop(0.55, 'rgba(255,255,255,0.06)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      gctx.fillStyle = sheen;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (k === 'bronze_satin') {
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, '#785c4b');
+      grad.addColorStop(0.45, '#947561');
+      grad.addColorStop(1, '#61493a');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      // Лёгкий перенос фактуры / узора с оригинального стекла (если он есть на фото)
+      if (baseDoorCanvas) {
+        gctx.globalCompositeOperation = 'multiply';
+        gctx.globalAlpha = 0.22;
+        gctx.drawImage(baseDoorCanvas, 0, 0);
+        gctx.globalCompositeOperation = 'source-over';
+        gctx.globalAlpha = 1;
+      }
+
+      const sheen = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.8);
+      sheen.addColorStop(0, 'rgba(255,236,216,0.04)');
+      sheen.addColorStop(0.42, 'rgba(255,238,220,0.24)');
+      sheen.addColorStop(0.7, 'rgba(255,236,216,0.03)');
+      sheen.addColorStop(1, 'rgba(40,24,14,0.16)');
+      gctx.fillStyle = sheen;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (k === 'graphite_satin') {
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, '#4f5966');
+      grad.addColorStop(0.45, '#6a7686');
+      grad.addColorStop(1, '#3e4652');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      if (baseDoorCanvas) {
+        gctx.globalCompositeOperation = 'multiply';
+        gctx.globalAlpha = 0.22;
+        gctx.drawImage(baseDoorCanvas, 0, 0);
+        gctx.globalCompositeOperation = 'source-over';
+        gctx.globalAlpha = 1;
+      }
+
+      const sheen = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.75);
+      sheen.addColorStop(0, 'rgba(226,232,240,0.04)');
+      sheen.addColorStop(0.4, 'rgba(241,245,249,0.22)');
+      sheen.addColorStop(0.68, 'rgba(226,232,240,0.02)');
+      sheen.addColorStop(1, 'rgba(15,23,42,0.18)');
+      gctx.fillStyle = sheen;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (k === 'graphite_gloss') {
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, '#2a313b');
+      grad.addColorStop(0.4, '#3e4756');
+      grad.addColorStop(1, '#1e242d');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      const sheen = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.65);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.28, 'rgba(255,255,255,0.28)');
+      sheen.addColorStop(0.36, 'rgba(255,255,255,0.04)');
+      sheen.addColorStop(0.55, 'rgba(255,255,255,0.14)');
+      sheen.addColorStop(0.62, 'rgba(255,255,255,0)');
+      gctx.fillStyle = sheen;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (k === 'black_gloss') {
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, '#0f1218');
+      grad.addColorStop(0.45, '#1d222c');
+      grad.addColorStop(1, '#090b0f');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      const sheen = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.7);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.26, 'rgba(255,255,255,0.26)');
+      sheen.addColorStop(0.33, 'rgba(255,255,255,0.03)');
+      sheen.addColorStop(0.48, 'rgba(255,255,255,0.12)');
+      sheen.addColorStop(0.55, 'rgba(255,255,255,0)');
+      gctx.fillStyle = sheen;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (k === 'brown_lacobel') {
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, '#594034');
+      grad.addColorStop(0.45, '#765748');
+      grad.addColorStop(1, '#443027');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      const sheen = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.7);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.3, 'rgba(255,244,235,0.26)');
+      sheen.addColorStop(0.4, 'rgba(255,244,235,0.03)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.12)');
+      gctx.fillStyle = sheen;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (k === 'mirror_silver' || k === 'mirror_graphite' || k === 'mirror_bronze') {
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      if (k === 'mirror_graphite') {
+        grad.addColorStop(0, '#363f4b');
+        grad.addColorStop(0.25, '#647080');
+        grad.addColorStop(0.48, '#2d3540');
+        grad.addColorStop(0.72, '#586475');
+        grad.addColorStop(1, '#262d36');
+      } else if (k === 'mirror_bronze') {
+        grad.addColorStop(0, '#6a5040');
+        grad.addColorStop(0.25, '#a2816b');
+        grad.addColorStop(0.5, '#5b4436');
+        grad.addColorStop(0.75, '#8c6d59');
+        grad.addColorStop(1, '#4d392d');
+      } else {
+        grad.addColorStop(0, '#c0ceda');
+        grad.addColorStop(0.24, '#f1f6fa');
+        grad.addColorStop(0.46, '#a9b8c6');
+        grad.addColorStop(0.7, '#e3ebf1');
+        grad.addColorStop(1, '#98a9b8');
+      }
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      // Характерные диагональные полосы отражения зеркала
+      const refl = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.65);
+      refl.addColorStop(0, 'rgba(255,255,255,0)');
+      refl.addColorStop(0.22, k === 'mirror_silver' ? 'rgba(255,255,255,0.62)' : 'rgba(255,255,255,0.34)');
+      refl.addColorStop(0.29, 'rgba(255,255,255,0.05)');
+      refl.addColorStop(0.36, k === 'mirror_silver' ? 'rgba(255,255,255,0.36)' : 'rgba(255,255,255,0.18)');
+      refl.addColorStop(0.44, 'rgba(255,255,255,0)');
+      gctx.fillStyle = refl;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (k === 'clear_glass') {
+      // Прозрачное / осветлённое стекло: прохладная стеклянная глубина + яркий диагональный блик
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, '#b9cad1');
+      grad.addColorStop(0.5, '#cedbe0');
+      grad.addColorStop(1, '#a9bcc5');
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+
+      if (baseDoorCanvas) {
+        gctx.globalAlpha = 0.25;
+        gctx.drawImage(baseDoorCanvas, 0, 0);
+        gctx.globalAlpha = 1;
+      }
+
+      const refl = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.65);
+      refl.addColorStop(0, 'rgba(255,255,255,0.12)');
+      refl.addColorStop(0.25, 'rgba(255,255,255,0.62)');
+      refl.addColorStop(0.33, 'rgba(255,255,255,0.08)');
+      refl.addColorStop(0.55, 'rgba(220,242,248,0.28)');
+      refl.addColorStop(0.64, 'rgba(255,255,255,0.05)');
+      gctx.fillStyle = refl;
+      gctx.fillRect(0, 0, cw, ch);
+    }
+
+    gctx.restore();
+  }
+
+  async function renderDoorPreviewWithOptionalGlass(imgEl, origSrc, previewInfo, renderSeq) {
+    if (!imgEl || !origSrc || origSrc.startsWith('data:')) return;
+    try {
+      const nw = imgEl.naturalWidth || 0;
+      const nh = imgEl.naturalHeight || 0;
+      if (nw < 40 || nh < 40) return;
+
+      const targetBbox = DOOR_BOUNDS_CACHE.get(origSrc) || detectDoorBoundsFromImage(imgEl);
+      DOOR_BOUNDS_CACHE.set(origSrc, targetBbox);
+
+      const { sx, sy, cw, ch } = targetBbox;
+      const wantGlass = Boolean(previewInfo?.applyGlassMask && previewInfo?.maskRec && previewInfo?.glassStyle);
+      const styleKey = wantGlass ? previewInfo.glassStyle.cacheKey : 'raw';
+      const maskStamp = wantGlass ? (previewInfo.maskRec.updatedAt || 'm1') : '';
+      const cacheKey = `${origSrc}||${maskStamp}||${styleKey}`;
+
+      if (RENDERED_PREVIEW_CACHE.has(cacheKey)) {
+        const cachedUrl = RENDERED_PREVIEW_CACHE.get(cacheKey);
+        if (renderSeq === PREVIEW_RENDER_SEQ && cachedUrl && imgEl.getAttribute('src') !== cachedUrl) {
+          imgEl.dataset.origSrc = origSrc;
+          imgEl.src = cachedUrl;
+        }
+        return;
+      }
+
+      // 1. Рисуем обрезанную дверь на базовый canvas (cw × ch)
       const out = document.createElement('canvas');
       out.width = cw;
       out.height = ch;
       const octx = out.getContext('2d');
       octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
 
-      const trimmedUrl = out.toDataURL('image/jpeg', 0.92);
-      TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
-      if (imgEl.dataset.origSrc === origSrc) {
-        imgEl.src = trimmedUrl;
+      if (!wantGlass) {
+        if (targetBbox.trimmed) {
+          const trimmedUrl = out.toDataURL('image/jpeg', 0.92);
+          TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
+          RENDERED_PREVIEW_CACHE.set(cacheKey, trimmedUrl);
+          if (renderSeq === PREVIEW_RENDER_SEQ) {
+            imgEl.dataset.origSrc = origSrc;
+            imgEl.src = trimmedUrl;
+          }
+        } else {
+          TRIMMED_IMG_CACHE.set(origSrc, '');
+        }
+        return;
+      }
+
+      // 2. Определяем эталонный bbox маски (Case 1: та же геометрия -> без пересчёта; Case 2: разные поля -> через doorBbox)
+      const maskRec = previewInfo.maskRec;
+      const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
+      const origIsPhotos = origSrc.startsWith('photos/');
+      const maskIsPhotos = String(maskRec.imagePath || '').startsWith('photos/');
+      const sameCameraSet = samePath || (
+        origIsPhotos === maskIsPhotos &&
+        nw === (maskRec.imageWidth || 0) &&
+        nh === (maskRec.imageHeight || 0)
+      );
+
+      let refBbox = targetBbox;
+      if (!sameCameraSet && maskRec.imagePath) {
+        const loadedRef = await loadImageForBounds(maskRec.imagePath);
+        if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+        if (loadedRef) refBbox = loadedRef;
+      }
+
+      // 3. Собираем слои маски: add (+) минус subtract (−)
+      const shapes = Array.isArray(maskRec.shapes) ? maskRec.shapes : [];
+      let addShapes = shapes.filter(s => s.op !== 'subtract');
+      let subShapes = shapes.filter(s => s.op === 'subtract');
+      // Защита: если вдруг осталась старая локальная маска только из subtract, берём самую крупную как add
+      if (addShapes.length === 0 && subShapes.length > 0) {
+        addShapes = [subShapes[subShapes.length - 1]];
+        subShapes = subShapes.slice(0, -1);
+      }
+      if (addShapes.length === 0) return;
+
+      const mapPoint = (pt) => {
+        if (sameCameraSet) {
+          return [pt[0] * nw - sx, pt[1] * nh - sy];
+        }
+        const ux = (pt[0] - refBbox.rx) / (refBbox.rw || 1);
+        const uy = (pt[1] - refBbox.ry) / (refBbox.rh || 1);
+        return [ux * cw, uy * ch];
+      };
+
+      const mappedAdds = [];
+      let minX = cw, minY = ch, maxX = 0, maxY = 0;
+      for (const sh of addShapes) {
+        const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+        if (pts.length < 3) continue;
+        const mPts = pts.map(mapPoint);
+        mappedAdds.push(mPts);
+        for (const p of mPts) {
+          if (p[0] < minX) minX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] > maxY) maxY = p[1];
+        }
+      }
+      const mappedSubs = [];
+      for (const sh of subShapes) {
+        const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+        if (pts.length < 3) continue;
+        mappedSubs.push(pts.map(mapPoint));
+      }
+      if (!mappedAdds.length) return;
+
+      const tracePts = (c, pts) => {
+        c.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          if (i === 0) c.moveTo(pts[i][0], pts[i][1]);
+          else c.lineTo(pts[i][0], pts[i][1]);
+        }
+        c.closePath();
+      };
+
+      // Альфа-маска
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = cw;
+      maskCanvas.height = ch;
+      const mctx = maskCanvas.getContext('2d');
+      mctx.fillStyle = '#ffffff';
+      mappedAdds.forEach(pts => { tracePts(mctx, pts); mctx.fill(); });
+      if (mappedSubs.length > 0) {
+        mctx.globalCompositeOperation = 'destination-out';
+        mctx.fillStyle = '#000000';
+        mappedSubs.forEach(pts => { tracePts(mctx, pts); mctx.fill(); });
+      }
+
+      // Слой материала стекла
+      const glassCanvas = document.createElement('canvas');
+      glassCanvas.width = cw;
+      glassCanvas.height = ch;
+      const gctx = glassCanvas.getContext('2d');
+
+      const gx = Math.max(0, minX);
+      const gy = Math.max(0, minY);
+      const gw = Math.max(10, maxX - minX);
+      const gh = Math.max(10, maxY - minY);
+      paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, previewInfo.glassStyle, out);
+
+      // Деликатная внутренняя тень по периметру рамки (эффект утопленного в МДФ стекла)
+      const shadowW = Math.max(2, Math.round(cw / 160));
+      gctx.save();
+      gctx.strokeStyle = 'rgba(10, 15, 25, 0.28)';
+      gctx.lineWidth = shadowW * 2;
+      gctx.lineJoin = 'round';
+      mappedAdds.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+      mappedSubs.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+
+      // Фацет (если выбран вариант с фацетом)
+      if (previewInfo.glassStyle.facet) {
+        const bevelW = Math.max(3, Math.round(cw / 65));
+        gctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        gctx.lineWidth = bevelW * 2;
+        mappedAdds.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+        gctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+        gctx.lineWidth = Math.max(1.5, bevelW * 0.45);
+        mappedAdds.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+      }
+      gctx.restore();
+
+      // Обрезаем слой стекла строго по альфа-маске
+      gctx.globalCompositeOperation = 'destination-in';
+      gctx.drawImage(maskCanvas, 0, 0);
+
+      // Накладываем готовое стекло на дверь
+      octx.drawImage(glassCanvas, 0, 0);
+
+      const renderedUrl = out.toDataURL('image/jpeg', 0.92);
+      RENDERED_PREVIEW_CACHE.set(cacheKey, renderedUrl);
+      if (renderSeq === PREVIEW_RENDER_SEQ) {
+        imgEl.dataset.origSrc = origSrc;
+        imgEl.src = renderedUrl;
       }
     } catch (_) {
-      // Если открыто локально через file:// (CORS), просто оставляем оригинал
-      TRIMMED_IMG_CACHE.set(origSrc, '');
+      // Если открыто локально через file:// (CORS), оставляем оригинал
     }
   }
 
@@ -1689,6 +2184,7 @@
     imgEl.style.filter = 'none';
     imgEl.style.cursor = 'zoom-in';
 
+    const renderSeq = ++PREVIEW_RENDER_SEQ;
     const preview = resolveDynamicDoorPreview(col, model);
     const targetSrc = preview.src || resolveModelImage(col, model);
 
@@ -1714,9 +2210,43 @@
         const rawPath = candidates[candIdx++];
         const isFallback = (rawPath === fallbackSrc || rawPath === colFallback) && rawPath !== targetSrc;
         imgEl.dataset.origSrc = rawPath;
-        const cached = TRIMMED_IMG_CACHE.get(rawPath);
-        imgEl.src = cached || encodeURI(rawPath);
+
+        const wantGlass = Boolean(preview.applyGlassMask && preview.maskRec && preview.glassStyle);
+        const styleKey = wantGlass ? preview.glassStyle.cacheKey : 'raw';
+        const maskStamp = wantGlass ? (preview.maskRec.updatedAt || 'm1') : '';
+        const cacheKey = `${rawPath}||${maskStamp}||${styleKey}`;
+
+        const cachedRendered = RENDERED_PREVIEW_CACHE.get(cacheKey);
+        if (cachedRendered) {
+          imgEl.onload = null;
+          imgEl.src = cachedRendered;
+          imgEl.style.display = 'block';
+          return;
+        }
+
+        if (!wantGlass) {
+          const cachedTrim = TRIMMED_IMG_CACHE.get(rawPath);
+          if (cachedTrim) {
+            imgEl.onload = null;
+            imgEl.src = cachedTrim;
+            imgEl.style.display = 'block';
+            return;
+          }
+        }
+
+        imgEl.crossOrigin = 'anonymous';
+        imgEl.onload = () => {
+          const curOrig = imgEl.dataset.origSrc || '';
+          if (curOrig && !imgEl.src.startsWith('data:')) {
+            renderDoorPreviewWithOptionalGlass(imgEl, curOrig, preview, renderSeq);
+          }
+        };
+        imgEl.onerror = () => {
+          tryNextCandidate();
+        };
+        imgEl.src = encodeURI(rawPath);
         imgEl.style.display = 'block';
+
         if (isFallback && state.factory === 'doorline' && DOORLINE_PHOTO_INDEX.length > 0) {
           const bEl = document.getElementById('previewMatchBadge');
           if (bEl) {
@@ -1726,15 +2256,6 @@
         }
       };
 
-      imgEl.onload = () => {
-        const curOrig = imgEl.dataset.origSrc || '';
-        if (curOrig && !imgEl.src.startsWith('data:')) {
-          autoTrimWhiteMargins(imgEl, curOrig);
-        }
-      };
-      imgEl.onerror = () => {
-        tryNextCandidate();
-      };
       tryNextCandidate();
     } else {
       imgEl.style.display = 'none';
@@ -1771,7 +2292,7 @@
           badgeEl.textContent = '';
           badgeEl.classList.remove('matched');
         }
-      } else if (PHOTO_INDEX.length > 0) {
+      } else if (PHOTO_INDEX.length > 0 || preview.applyGlassMask) {
         badgeEl.textContent = preview.details || 'нет фото для модели в папке';
         badgeEl.classList.toggle('matched', Boolean(preview.matched));
       } else {
@@ -2719,24 +3240,51 @@
     } catch (_) {}
   }
 
-  async function loadAllGlassMasks() {
-    // 1. Локально сохранённые в браузере
-    try {
-      const raw = localStorage.getItem(GLASS_MASKS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') Object.assign(GLASS_MASKS, parsed);
-      }
-    } catch (_) {}
+  function maskHasValidAddShape(rec) {
+    return Boolean(rec && Array.isArray(rec.shapes) && rec.shapes.some(s => s && s.op !== 'subtract'));
+  }
 
-    // 2. Файл glass_masks.json из репозитория сайта
+  function mergeMaskMapsSmart(target, incoming, preferIncomingOnTie = false) {
+    if (!incoming || typeof incoming !== 'object') return;
+    for (const [k, rec] of Object.entries(incoming)) {
+      if (!rec || !Array.isArray(rec.shapes) || rec.shapes.length === 0) continue;
+      const cur = target[k];
+      if (!cur) {
+        target[k] = rec;
+        continue;
+      }
+      const curValid = maskHasValidAddShape(cur);
+      const incValid = maskHasValidAddShape(rec);
+      if (!curValid && incValid) {
+        target[k] = rec;
+        continue;
+      }
+      if (curValid && !incValid) continue;
+      const curT = Date.parse(cur.updatedAt || '') || 0;
+      const incT = Date.parse(rec.updatedAt || '') || 0;
+      if (incT > curT || (preferIncomingOnTie && incT === curT)) {
+        target[k] = rec;
+      }
+    }
+  }
+
+  async function loadAllGlassMasks() {
+    const merged = {};
+    // 1. Файл glass_masks.json из репозитория сайта (базовый проверенный набор)
     try {
       const res = await fetch('glass_masks.json?v=' + Date.now());
       if (res.ok) {
         const repoMasks = await res.json();
-        if (repoMasks && typeof repoMasks === 'object') {
-          GLASS_MASKS = { ...repoMasks, ...GLASS_MASKS };
-        }
+        mergeMaskMapsSmart(merged, repoMasks, true);
+      }
+    } catch (_) {}
+
+    // 2. Локально сохранённые в браузере (подтягиваем только более свежие и валидные)
+    try {
+      const raw = localStorage.getItem(GLASS_MASKS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        mergeMaskMapsSmart(merged, parsed, false);
       }
     } catch (_) {}
 
@@ -2746,12 +3294,11 @@
         const apiRes = await fetch(MASK_SYNC_API_URL + (MASK_SYNC_API_URL.includes('?') ? '&' : '?') + 'v=' + Date.now());
         if (apiRes.ok) {
           const cloudMasks = await apiRes.json();
-          if (cloudMasks && typeof cloudMasks === 'object') {
-            GLASS_MASKS = { ...GLASS_MASKS, ...cloudMasks };
-          }
+          mergeMaskMapsSmart(merged, cloudMasks, false);
         }
       } catch (_) {}
     }
+    GLASS_MASKS = merged;
   }
 
   async function pushMaskToCloud(maskKey, maskRecord) {
@@ -3639,6 +4186,7 @@
         ed.classList.remove('open');
         hideMaskLoupe();
         refreshMainMaskBadges();
+        updateDoorPreviewImage();
       });
 
       document.getElementById('maskEdModelSelect')?.addEventListener('change', (e) => {
@@ -3807,9 +4355,11 @@
         };
 
         GLASS_MASKS[key] = record;
+        RENDERED_PREVIEW_CACHE.clear();
         saveGlassMasksLocal();
         updateMaskEditorUiMeta();
         refreshMainMaskBadges();
+        updateDoorPreviewImage();
 
         if (fb) {
           fb.style.color = '#93c5fd';
