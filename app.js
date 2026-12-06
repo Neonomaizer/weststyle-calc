@@ -1,10 +1,18 @@
 (function () {
-  const APP_VERSION = 'v3.12';
+  const APP_VERSION = 'v3.13';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   let GLASS_MASKS = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.13',
+      date: '06.12.2026',
+      items: [
+        'Редактор масок: при переключении на новую дверь тип слоя автоматически сбрасывается на «+ Стекло (наруж.)», чтобы исключить случайное рисование в режиме выреза.',
+        'Исправлена отправка масок в Google Apps Script (mode: no-cors, устранена блокировка CORS).'
+      ]
+    },
     {
       ver: 'v3.12',
       date: '05.12.2026',
@@ -3355,6 +3363,9 @@
     maskEd.isDrawing = false;
     maskEd.draggingBezier = false;
     maskEd.hoverPt = null;
+    maskEd.layerMode = 'add';
+    document.getElementById('btnLayerAdd')?.classList.add('active-glass');
+    document.getElementById('btnLayerSub')?.classList.remove('active-cutout');
     hideMaskLoupe();
 
     const existing = getGlassMaskForModel(cur.model);
