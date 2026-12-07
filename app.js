@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.17';
+  const APP_VERSION = 'v3.18';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,15 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.18',
+      date: '07.12.2026',
+      items: [
+        'Исправлено расхождение переноса плёнок между Студией и главным окном калькулятора: масштаб текстуры привязан к базовой высоте превью (680 px) — все 62+ сохранённых рецепта теперь выглядят в основном каталоге и при экспорте .webp 1-в-1 как в Студии.',
+        'Monte 10 Рифленое объединено в вариант остекления модели Monte 10 (использует реальные фото и маску Monte 10 вместо Monte 1) + добавлен визуальный рендер вертикальных рёбер рифлёного стекла.',
+        'IN40 Макиато: убрано некорректное фото с фальш-фрамугой (подставляется нормальное полотно IN40 без фрамуги в цвете Макиато); также сохранённые индивидуальные рецепты переноса плёнок теперь имеют приоритет поверх дефектных заводских фото.'
+      ]
+    },
     {
       ver: 'v3.17',
       date: '07.12.2026',
@@ -553,6 +562,14 @@
 
     // 1. Точные кандидаты ключа модели (без смешивания INM 3, INFLAIN3, IN 13 и т.д.)
     const exactKeys = new Set([mCompact]);
+    const strippedGlassSuffix = String(model.code || '').replace(/\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|рифл[её]н[а-я]*|рефл[её]н[а-я]*|стекло\b.*|зеркало\b.*)$/i, '').trim();
+    if (strippedGlassSuffix && strippedGlassSuffix !== String(model.code || '').trim()) {
+      const baseC = compactModelCode(fixCommonTypos(strippedGlassSuffix));
+      if (baseC) {
+        exactKeys.add(baseC);
+        if (colCompact && !baseC.startsWith(colCompact)) exactKeys.add(colCompact + baseC);
+      }
+    }
     if (colCompact) {
       if (!mCompact.startsWith(colCompact)) {
         exactKeys.add(colCompact + mCompact);
@@ -816,12 +833,36 @@
     return model.variants[state.variantIdx] || model.variants[0] || null;
   }
 
+  function isPhotoFramuga(rec) {
+    if (!rec) return false;
+    const txt = `${rec.path || ''} ${rec.rawMeta || ''}`.toLowerCase();
+    return /(?:фальш[\s_-]*)?фрамуг|framuga/.test(txt);
+  }
+
+  function isExcludedDoorPhoto(col, model, rec, allowFramuga = false) {
+    if (!rec) return false;
+    if (!allowFramuga && isPhotoFramuga(rec)) return true;
+    // IN40 в цвете Макиато имеет ошибочное превью с фальш-фрамугой — исключаем его при обычном просмотре
+    const mComp = compactModelCode(model?.code || '');
+    if (!allowFramuga && mComp === 'in40') {
+      const txt = `${rec.colorNorm || ''} ${rec.rawMeta || ''} ${rec.path || ''}`.toLowerCase();
+      if ((txt.includes('макиато') || txt.includes('macchiato')) && !/clean|normal|noframuga|без[\s_-]*фрамуг/.test(txt)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function hasPhotoForColor(col, model, coatingObj) {
     const pool = getPhotoPoolForModel(col, model);
     if (!pool.length || !coatingObj) return false;
     const cName = normToken(fixCommonTypos(coatingObj.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
     if (!cName) return false;
-    return pool.some(rec => rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm) || rec.rawMeta.includes(cName));
+    const wantFramuga = Boolean(document.getElementById('framugaChk')?.checked);
+    return pool.some(rec => {
+      if (isExcludedDoorPhoto(col, model, rec, wantFramuga)) return false;
+      return rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm) || rec.rawMeta.includes(cName);
+    });
   }
 
   function parseGlassMaterialStyle(variantName) {
@@ -834,6 +875,7 @@
     if (/глух|без\s*стекл/.test(low) && !isDgz && !/зеркал/.test(low)) return null;
 
     const hasFacet = /фацет/.test(low);
+    const hasFluted = /рифл[её]н|рефл[её]н|флут|fluted|мору|moru/.test(low);
     const hasMirror = isDgz || /зеркал|сияние/.test(low);
     const hasBronze = /бронз/.test(low);
     const hasGraphite = /графит/.test(low);
@@ -886,15 +928,23 @@
     } else if (hasLacobel) {
       kind = 'milky_white';
       label = 'Lacobel';
+    } else if (hasFluted) {
+      kind = 'clear_glass';
+      label = 'Рифлёное стекло';
     } else {
       return null;
+    }
+
+    if (hasFluted && !/рифл/i.test(label)) {
+      label += ' (рифлёное)';
     }
 
     return {
       kind,
       facet: hasFacet,
+      fluted: hasFluted,
       label,
-      cacheKey: `${kind}${hasFacet ? '_facet' : ''}`
+      cacheKey: `${kind}${hasFacet ? '_facet' : ''}${hasFluted ? '_fluted' : ''}`
     };
   }
 
@@ -924,6 +974,7 @@
     if (!rec || !glassStyle) return false;
     const pg = rec.photoGlass || parsePhotoGlazingMeta(rec.rawMeta || '');
     if (glassStyle.facet && !pg.facet) return false;
+    if (glassStyle.fluted && !/рифл[её]н|рефл[её]н|флут|fluted|мору|moru/i.test(rec.rawMeta || '')) return false;
     if (!pg.colorKind) return false;
     if (pg.colorKind === glassStyle.kind) return true;
     if (glassStyle.kind === 'milky_white' && pg.colorKind === 'white_satin') return false;
@@ -1050,18 +1101,22 @@
     const wantGlazing = parseGlazingTokens(variantName);
     const edgeMode = document.getElementById('edgeSelect')?.value || 'base';
     const wantEdge = edgeMode && edgeMode !== 'none' ? [edgeMode] : [];
+    const wantFramuga = Boolean(document.getElementById('framugaChk')?.checked);
+
+    const activePool = pool.filter(rec => !isExcludedDoorPhoto(col, model, rec, wantFramuga));
+    const searchPool = activePool.length ? activePool : pool;
 
     const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
     const specificGlassTags = wantGlazing.filter(t => t !== 'glass_any');
     const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
     const focusGlazing = !canRenderMask && state.previewFocus === 'glazing' && wantGlazing.length > 0;
 
-    let best = pool[0];
+    let best = searchPool[0];
     let bestScore = -1e9;
     let bestColorMatched = false;
     let bestGlazingMatched = false;
 
-    for (const rec of pool) {
+    for (const rec of searchPool) {
       const colorHit = Boolean(colorTarget && (rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget)));
       const seriesHit = Boolean(!colorHit && seriesTarget && rec.rawMeta.includes(seriesTarget));
 
@@ -1128,19 +1183,33 @@
       }
     }
 
-    // Если реального фото выбранной плёнки нет, проверяем рецепт переноса плёнки (сначала для модели, затем глобальный образец)
+    // 1. Индивидуальный рецепт модели имеет высший приоритет (позволяет перекрыть дефектное фото через «Перенос плёнок»).
+    // 2. Глобальный образец (swatch) применяется, если реального фото этой плёнки нет.
+    // 3. Если фото было исключено (например IN40 Макиато с фальш-фрамугой), автоматически переносим плёнку с чистого донора на нормальное полотно.
     let filmRecipe = null;
     let filmRecipeScope = '';
-    if (!bestColorMatched && coatingObj?.color) {
+    if (coatingObj?.color) {
       const exactRecipe = getFilmRecipeForModelAndColor(model, coatingObj.color);
       if (exactRecipe && exactRecipe.donorPath) {
         filmRecipe = exactRecipe;
         filmRecipeScope = 'model';
-      } else {
+      } else if (!bestColorMatched) {
         const swatchRecipe = getGlobalFilmSwatchForColor(coatingObj.color);
         if (swatchRecipe && swatchRecipe.donorPath) {
           filmRecipe = swatchRecipe;
           filmRecipeScope = 'swatch';
+        } else if (!wantFramuga && compactModelCode(model?.code || '') === 'in40' && /макиато|macchiato/i.test(colorTarget)) {
+          const macDonors = getDonorPhotosForFilm(coatingObj.color);
+          const cleanDonor = macDonors.find(d => !isExcludedDoorPhoto(col, model, d, false)) || macDonors[0];
+          if (cleanDonor && cleanDonor.path) {
+            filmRecipe = {
+              ...getDefaultFilmRecipe('', cleanDonor.path),
+              sampleBox: { x: 0.72, y: 0.36, w: 0.14, h: 0.44 },
+              filmName: coatingObj.color,
+              updatedAt: 'auto_in40_macchiato_v1'
+            };
+            filmRecipeScope = 'swatch';
+          }
         }
       }
     }
@@ -2635,6 +2704,10 @@
     const tctx = texCanvas.getContext('2d', { willReadFrequently: true });
 
     const scale = Math.max(0.35, Math.min(3.0, Number(recipe.scale) || 1));
+    // Привязываем масштаб тайла к эталонной высоте превью Студии (680 px),
+    // чтобы результат в Студии, в основном каталоге и при экспорте .webp был 1-в-1 идентичен на любом разрешении
+    const studioRefH = Math.max(200, Math.min(680, targetBbox?.ch || ch));
+    const effScale = scale * (ch / studioRefH);
     const offX = ((Number(recipe.offsetX) || 0) / 100) * cw;
     const offY = ((Number(recipe.offsetY) || 0) / 100) * ch;
     const tileMode = recipe.tileMode || 'vertical';
@@ -2652,9 +2725,9 @@
           ctx.rotate(Math.PI / 2);
           ctx.translate(-ch / 2, -cw / 2);
         }
-        ctx.scale(scale, scale);
+        ctx.scale(effScale, effScale);
         ctx.fillStyle = pat;
-        const pad = Math.max(cw, ch) * 3 / scale;
+        const pad = Math.max(cw, ch) * 3 / effScale;
         ctx.fillRect(-pad, -pad, pad * 2, pad * 2);
       }
       ctx.restore();
@@ -3078,6 +3151,23 @@
         gctx.lineJoin = 'round';
         mappedAdds.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
         mappedSubs.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+        gctx.restore();
+      }
+
+      // Рифлёное стекло (вертикальные преломляющие рёбра Флутс/Мору)
+      if (previewInfo.glassStyle.fluted) {
+        const ribW = Math.max(4, Math.round(cw / 42));
+        gctx.save();
+        for (let rx = gx; rx < gx + gw; rx += ribW) {
+          const ribGrad = gctx.createLinearGradient(rx, 0, rx + ribW, 0);
+          ribGrad.addColorStop(0.0, 'rgba(15, 23, 42, 0.24)');
+          ribGrad.addColorStop(0.22, 'rgba(255, 255, 255, 0.34)');
+          ribGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.05)');
+          ribGrad.addColorStop(0.85, 'rgba(15, 23, 42, 0.16)');
+          ribGrad.addColorStop(1.0, 'rgba(15, 23, 42, 0.24)');
+          gctx.fillStyle = ribGrad;
+          gctx.fillRect(rx, gy, ribW, gh);
+        }
         gctx.restore();
       }
 
@@ -5622,9 +5712,11 @@
   // СТУДИЯ ПЕРЕНОСА ПЛЁНОК (внутри «Помощь разрабу», Вариант C: рецепты + .webp)
   // =========================================================================
   function getBestBlankCandidatesForModel(col, model) {
-    const pool = state.factory === 'doorline'
+    const rawPool = state.factory === 'doorline'
       ? getDoorlinePhotoPoolForModel(col, model)
       : getPhotoPoolForModel(col, model);
+    const cleanPool = rawPool.filter(rec => !isExcludedDoorPhoto(col, model, rec, false));
+    const pool = cleanPool.length ? cleanPool : rawPool;
     if (!pool.length) {
       const fb = resolveModelImage(col, model);
       return fb ? [{ path: fb, colorNorm: 'базовое фото', rawMeta: fb }] : [];
@@ -8731,6 +8823,7 @@
 
     document.getElementById('framugaChk')?.addEventListener('change', () => {
       populateFramugaSelect();
+      updateDoorPreviewImage();
       recalculate();
     });
 
@@ -8871,7 +8964,7 @@
   function mergeGlassVariantModels(db) {
     if (!db || !Array.isArray(db.collections)) return;
     // Суффиксы видов стёкол и зеркал, которые должны быть вариантами остекления внутри базовой модели
-    const glassSuffixRe = /\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|стекло\b.*|зеркало\b.*)$/i;
+    const glassSuffixRe = /\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|рифл[её]н[а-я]*|рефл[её]н[а-я]*|стекло\b.*|зеркало\b.*)$/i;
 
     db.collections.forEach(col => {
       if (!Array.isArray(col.models) || col.models.length < 2) return;
