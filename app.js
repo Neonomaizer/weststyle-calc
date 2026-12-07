@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.24';
+  const APP_VERSION = 'v3.25';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,13 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.25',
+      date: '07.12.2026',
+      items: [
+        'Подключено новое изображение SE 1 FL.png для двери Sensation — SE 1 FL (автопоиск по стандартным папкам images/SENSATION/, images/, photos/Sensation/ и корню сайта с автоматическим подключением в предпросмотр, Студию переноса плёнок и Редактор масок).'
+      ]
+    },
     {
       ver: 'v3.24',
       date: '07.12.2026',
@@ -870,6 +877,79 @@
     PHOTO_INDEX = [];
     PHOTO_INDEX_MAP.clear();
     (Array.isArray(list) ? list : []).forEach(registerPhotoEntry);
+  }
+
+  const CUSTOM_MANUAL_PHOTOS = [
+    {
+      collection: 'Sensation',
+      model: 'SE 1FL',
+      file: 'SE 1 FL.png',
+      candidates: [
+        'images/SENSATION/SE 1 FL.png',
+        'images/Sensation/SE 1 FL.png',
+        'images/SE 1 FL.png',
+        'photos/Sensation/SE_1FL/SE 1 FL.png',
+        'photos/Sensation/SE_1_FL/SE 1 FL.png',
+        'photos/Sensation/SE 1 FL.png',
+        'SE 1 FL.png'
+      ]
+    }
+  ];
+
+  function probeSingleImagePath(imgPath) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (asset) => {
+        if (settled) return;
+        settled = true;
+        resolve(asset);
+      };
+      const timer = setTimeout(() => done(null), 2500);
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        clearTimeout(timer);
+        if ((im.naturalWidth || 0) > 0) {
+          const bb = detectDoorBoundsFromImage(im);
+          DOOR_BOUNDS_CACHE.set(imgPath, bb);
+          const asset = { img: im, bbox: bb };
+          LOADED_IMG_CACHE.set(imgPath, asset);
+          done(asset);
+        } else {
+          done(null);
+        }
+      };
+      im.onerror = () => {
+        clearTimeout(timer);
+        done(null);
+      };
+      im.src = encodeURI(imgPath);
+    });
+  }
+
+  async function probeAndRegisterCustomManualPhotos() {
+    for (const item of CUSTOM_MANUAL_PHOTOS) {
+      const fLow = String(item.file || '').toLowerCase();
+      const alreadyIndexed = PHOTO_INDEX.some(r => {
+        const pLow = String(r.path || '').toLowerCase();
+        return pLow === fLow || pLow.endsWith('/' + fLow);
+      });
+      if (alreadyIndexed) continue;
+
+      for (const cand of (item.candidates || [])) {
+        const asset = await probeSingleImagePath(cand);
+        if (asset) {
+          registerPhotoEntry({
+            path: cand,
+            collection: item.collection,
+            model: item.model,
+            file: item.file,
+            color: ''
+          });
+          break;
+        }
+      }
+    }
   }
 
   function indexLocalFolderFiles(fileList) {
@@ -9794,7 +9874,10 @@
     const mInp = document.getElementById('markupInput');
     if (mInp) mInp.value = 60;
 
-    await loadAllGlassMasks();
+    await Promise.all([
+      loadAllGlassMasks(),
+      probeAndRegisterCustomManualPhotos()
+    ]);
     switchFactory('weststyle');
   }
 
