@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.23';
+  const APP_VERSION = 'v3.24';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,14 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.24',
+      date: '07.12.2026',
+      items: [
+        'Поддержка кириллической метки «ФЛ» наравне с «FL» при индексации photos_index.json и поиске фото (SENSATION 3 ФЛ / 4 ФЛ, SE 3 ФЛ / 4 ФЛ и т.д.).',
+        'Исправлено наследование HD-маски в getGlassMaskForModel: FL-модель (например SE 4FL) больше не подхватывает маску от обычной модели SE 4 с другой геометрией стекла — наследование срабатывает только если маска базовой модели действительно была нарисована на FL-фото (как у Monte 11 FL и LVT1 FL).'
+      ]
+    },
     {
       ver: 'v3.23',
       date: '07.12.2026',
@@ -600,7 +608,7 @@
   }
 
   function hasFlMarker(text) {
-    return /(?:\d\s*fl|(?:^|[^a-zа-я0-9])fl)(?:$|[^a-zа-я0-9])/i.test(String(text || ''));
+    return /(?:\d\s*(?:fl|фл)|(?:^|[^a-zа-я0-9])(?:fl|фл))(?:$|[^a-zа-я0-9])/i.test(String(text || ''));
   }
 
   function doesModelOrVariantWantFl(model) {
@@ -825,14 +833,14 @@
     const flSource = `${modRaw} ${entry.folder || ''} ${entry.file || ''} ${pathBase} ${entry.color || ''}`;
     const isFl = hasFlMarker(flSource);
 
-    let modCompact = compactModelCode(modRaw);
+    let modCompact = compactModelCode(modRaw).replace(/фл$/i, 'fl');
     if (isFl && modCompact && !modCompact.endsWith('fl')) {
       modCompact += 'fl';
     }
 
     let colorNorm = normToken(entry.color || '');
     if (isFl && colorNorm) {
-      colorNorm = colorNorm.replace(/(?:^|\s)fl(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+      colorNorm = colorNorm.replace(/(?:^|\s)(?:fl|фл)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
     }
 
     const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${pathBase} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
@@ -4909,7 +4917,7 @@
       const baseId = String(model.id || '').replace(/[\s_-]*fl$/i, '');
       if (baseId && baseId !== model.id) {
         const sib = GLASS_MASKS[getMaskKey(state.factory, baseId)] || GLASS_MASKS[baseId] || null;
-        if (sib && (Number(sib.imageWidth) || 0) >= 300 && Array.isArray(sib.shapes) && sib.shapes.length > 0) {
+        if (sib && (Number(sib.imageWidth) || 0) >= 300 && hasFlMarker(sib.imagePath || '') && Array.isArray(sib.shapes) && sib.shapes.length > 0) {
           return sib;
         }
       }
