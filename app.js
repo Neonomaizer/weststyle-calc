@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.19';
+  const APP_VERSION = 'v3.22';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,32 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.22',
+      date: '07.12.2026',
+      items: [
+        'Исправлен баг совпадения плёнок (Серый vs Дуб серый, пустой colorNorm) и парсинг имени файла в registerPhotoEntry: Sensation (SE 2 / 4 / 8 / 14 / 16) и Monserrat теперь точно различают одноименные плёнки и подтягивают реальные заводские фото (Цветущий миндаль, Серый ст.0/ст.1, Океанская волна Бронза/Графит, Горный камень и др.).',
+        'Улучшен детектор границ белых дверей (LIGHT_THR 248 -> 252) — белые наличники (Белая вуаль, CV Белый, RAL 9003) больше не подрезаются при расчёте bbox, благодаря чему маски и доноры стёкол между photos/ и images/ ложатся точнее.',
+        'Откалиброван оттенок Бронза триплекс сатинат по реальным фото Sensation 2 и выпущен единый проверенный билд без дублей.'
+      ]
+    },
+    {
+      ver: 'v3.21',
+      date: '07.12.2026',
+      items: [
+        'Исправлено объединение пула фото (images/ + photos/) для всех коллекций с сокращёнными кодами (Sensation SE 2/4/8/14/16, Monserrat MNS2/4, Harmony HR, Chicago Ch, Palladium PL, Cezanne CZ, Zest Z/ZE, Element E7, Neo Relish NR, English Style En): раньше поиск останавливался на первом совпадении из photos/ и не подтягивал заводские фото стёкол и выкрасов из images/.',
+        'Sensation SE 2: добавлена точная ромбовидная гравировка ст.1 (сетка 3×5 ромбов по заводским пропорциям SENSATION 2) на всех цветах стёкол без наезда чужой ручки + исправлен рендер тройной рамки Monserrat (MNS2 / MNS4) ст.1.'
+      ]
+    },
+    {
+      ver: 'v3.20',
+      date: '07.12.2026',
+      items: [
+        'Monserrat (MNS2 / MNS4): исправлено распознавание рисунка ст.0 (гладкое) vs ст.1 (тройная гравированная рамка) — фото MONSERRAT 2 из images/ больше не путаются со ст.0, а на ст.1 корректно подтягивается и/или прорисовывается фирменная тройная рамка во всех цветах.',
+        'Разделены и оформлены декоративные стёкла Etereo Glass (осветлённый триплекс с воздушной шёлково-перламутровой вуалью) и Dragon Glass (осветлённый триплекс с объёмной кристально-чешуйчатой фактурой) — теперь все 4 крайние позиции (ст.0 / ст.1 × Etereo / Dragon) визуально различаются и не перебивают друг друга в кэше.',
+        'Добавлена авто-подгрузка реальных текстур образцов из images/glass/etereo.(webp|jpg|png) и images/glass/dragon.(webp|jpg|png), если захочется заменить процедурную текстуру на фото живого образца.'
+      ]
+    },
     {
       ver: 'v3.19',
       date: '07.12.2026',
@@ -618,25 +644,52 @@
       }
     }
 
-    // Поиск по точному ключу в PHOTO_INDEX_MAP
+    // Объединяем все совпадения из PHOTO_INDEX_MAP по всем синонимам кода модели
+    // (например SE 2 из photos/ + SENSATION 2 из images/, MNS2 + MONSERRAT 2 и т.д.)
+    const mergedPool = [];
+    const seenPaths = new Set();
+    const addIfMatchCol = (r, enforceCol) => {
+      if (!r || !r.path || seenPaths.has(r.path)) return;
+      if (enforceCol) {
+        const rCol = compactModelCode(r.collection || '');
+        const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
+        if (!colOk) return;
+      }
+      seenPaths.add(r.path);
+      mergedPool.push(r);
+    };
+
     for (const k of exactKeys) {
       const hit = PHOTO_INDEX_MAP.get(k);
-      if (hit && hit.length) return hit;
+      if (hit && hit.length) hit.forEach(r => addIfMatchCol(r, true));
     }
 
-    // Поиск по точному совпадению modelCompact (с отсечением префикса коллекции у записи)
-    const exactFiltered = PHOTO_INDEX.filter(r => {
+    // Дополняем точным совпадением modelCompact с отсечением префикса коллекции у записи
+    PHOTO_INDEX.forEach(r => {
+      if (seenPaths.has(r.path)) return;
       const rCol = compactModelCode(r.collection || '');
       const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
-      if (!colOk) return false;
-      if (exactKeys.has(r.modelCompact)) return true;
-      if (colCompact && r.modelCompact.startsWith(colCompact)) {
+      if (!colOk) return;
+      if (exactKeys.has(r.modelCompact)) {
+        seenPaths.add(r.path);
+        mergedPool.push(r);
+      } else if (colCompact && r.modelCompact.startsWith(colCompact)) {
         const rNoCol = r.modelCompact.slice(colCompact.length);
-        if (exactKeys.has(rNoCol)) return true;
+        if (exactKeys.has(rNoCol)) {
+          seenPaths.add(r.path);
+          mergedPool.push(r);
+        }
       }
-      return false;
     });
-    if (exactFiltered.length) return exactFiltered;
+
+    if (mergedPool.length) return mergedPool;
+
+    // Fallback: если коллекция в папке названа иначе, берём точные ключи без фильтра по коллекции
+    for (const k of exactKeys) {
+      const hit = PHOTO_INDEX_MAP.get(k);
+      if (hit && hit.length) hit.forEach(r => addIfMatchCol(r, false));
+    }
+    if (mergedPool.length) return mergedPool;
 
     // 2. Двустороннее сопоставление внутри той же коллекции (например: Enigma 1 <-> EN 1 / EG 1 / E 1)
     if (colCompact && partsMatch) {
@@ -726,6 +779,11 @@
       colorKind = 'clear_glass';
     }
 
+    // Заводские фото MONSERRAT 2 / 4 из папки images/ (сатинат/триплекс/сияние без пометки «без рисунка») имеют тройную гравировку ст.1
+    if (!pattern && colorKind && /(?:monserrat|mns)\s*[24]\b/.test(cleaned)) {
+      pattern = 'st_1';
+    }
+
     return { colorKind, pattern, facet: hasFacet };
   }
 
@@ -738,7 +796,8 @@
     const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
     const glazingTags = entry.glazingTags || parseGlazingTokens(fullMeta);
     const edgeTags = entry.edgeTags || parseEdgeTokens(fullMeta);
-    const photoGlass = parsePhotoGlazingMeta(`${entry.file || ''} ${entry.variant || ''}`);
+    const pathBase = String(entry.path || '').split('/').pop() || '';
+    const photoGlass = parsePhotoGlazingMeta(`${entry.file || ''} ${pathBase} ${entry.variant || ''}`);
 
     const rec = {
       path: entry.path,
@@ -964,7 +1023,9 @@
     const wantFramuga = Boolean(document.getElementById('framugaChk')?.checked);
     return pool.some(rec => {
       if (isExcludedDoorPhoto(col, model, rec, wantFramuga)) return false;
-      return rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm) || rec.rawMeta.includes(cName);
+      if (rec.colorNorm === cName) return true;
+      if (rec.colorNorm && rec.colorNorm.length >= 3 && (rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm))) return true;
+      return rec.rawMeta.includes(cName);
     });
   }
 
@@ -989,7 +1050,9 @@
     const hasBrown = /коричнев/.test(low);
     const hasSnowWhite = /белоснеж/.test(low);
     const hasWhite = /бел/.test(low);
-    const hasClear = /прозрач|etereo|этерео|dragon|драгон/.test(low);
+    const hasEtereo = /etereo|этерео/.test(low);
+    const hasDragon = /dragon|драгон/.test(low);
+    const hasClear = /прозрач/.test(low);
     const hasMatelac = /matelac|мателак/.test(low);
     const hasSatin = /сатин|матов/.test(low);
     const hasTriplex = /триплекс/.test(low);
@@ -1064,9 +1127,15 @@
     } else if (hasSnowWhite) {
       kind = 'milky_white';
       label = 'Белоснежное';
+    } else if (hasEtereo) {
+      kind = 'etereo_glass';
+      label = 'Etereo Glass';
+    } else if (hasDragon) {
+      kind = 'dragon_glass';
+      label = 'Dragon Glass';
     } else if (hasClear) {
       kind = 'clear_glass';
-      label = hasFacet ? 'Фацет прозрачный' : (/etereo|этерео/.test(low) ? 'Etereo Glass' : (/dragon|драгон/.test(low) ? 'Dragon Glass' : 'Прозрачное'));
+      label = hasFacet ? 'Фацет прозрачный' : 'Прозрачное';
     } else if (hasWhite || hasSatin) {
       kind = 'white_satin';
       label = hasFacet ? 'Фацет сатинат белый' : 'Белое сатинат';
@@ -1135,11 +1204,28 @@
 
   const CLEAN_SOLID_GLASS_KINDS = new Set([
     'lacobel_white', 'lacobel_alaska', 'lacobel_black', 'lacobel_brown', 'lacobel_milk', 'lacobel_chamois',
-    'matelac_alaska', 'matelac_black', 'mirror_silver', 'mirror_graphite', 'mirror_satin_graphite', 'mirror_satin_bronze'
+    'matelac_alaska', 'matelac_black', 'mirror_silver', 'mirror_graphite', 'mirror_satin_graphite', 'mirror_satin_bronze',
+    'etereo_glass', 'dragon_glass'
   ]);
 
-  function findBestGlassDonor(pool, glassStyle, wantPattern, maskRec) {
+  function hasCleanGeometricEngraving(modelCode, wantPattern) {
+    if (wantPattern !== 'st_1') return false;
+    const mc = String(modelCode || '').toLowerCase().trim();
+    return /^(?:mns|monserrat)\s*[24]\b/.test(mc) || /^(?:se|sensation)\s*2\b/.test(mc);
+  }
+
+  function findBestGlassDonor(pool, glassStyle, wantPattern, maskRec, modelCode = '') {
     if (!Array.isArray(pool) || !pool.length || !glassStyle) return null;
+    // Etereo Glass и Dragon Glass имеют собственную особую текстуру (не берём обычный сатинат-донор, чтобы не потерять фактуру)
+    if (glassStyle.kind === 'etereo_glass' || glassStyle.kind === 'dragon_glass') {
+      return null;
+    }
+    // Для Monserrat 2/4 и Sensation 2 (ст.0 и ст.1) рендерим чистую векторную гравировку без риска переноса ручки со старого фото
+    const mcLow = String(modelCode || '').toLowerCase().trim();
+    const isCleanGeoModel = /^(?:mns|monserrat)\s*[24]\b/.test(mcLow) || /^(?:se|sensation)\s*2\b/.test(mcLow);
+    if (isCleanGeoModel && (!wantPattern || wantPattern === 'st_0' || wantPattern === 'st_1')) {
+      return null;
+    }
     // Для чистых стёкол Lacobel / Matelac / Зеркал без гравировки рендерим идеально чисто без бликов, размытия и отпечатков
     if (CLEAN_SOLID_GLASS_KINDS.has(glassStyle.kind) && (!wantPattern || wantPattern === 'st_0')) {
       return null;
@@ -1268,8 +1354,16 @@
     let bestColorMatched = false;
     let bestGlazingMatched = false;
 
+    const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const colorWordRe = colorTarget ? new RegExp(`(?:^|[^a-zа-я0-9])${escapeRe(colorTarget)}(?:$|[^a-zа-я0-9])`, 'i') : null;
     for (const rec of searchPool) {
-      const colorHit = Boolean(colorTarget && (rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget)));
+      const rc = rec.colorNorm || '';
+      const exactColorHit = Boolean(colorTarget && (rc === colorTarget || (rc && rc.length >= 3 && colorWordRe && colorWordRe.test(rc) && rc.split(' ').length === colorTarget.split(' ').length)));
+      const partialColorHit = Boolean(!exactColorHit && colorTarget && (
+        (rc && rc.length >= 3 && (rc.includes(colorTarget) || colorTarget.includes(rc))) ||
+        (colorWordRe && colorWordRe.test(rec.rawMeta || ''))
+      ));
+      const colorHit = exactColorHit || partialColorHit;
       const seriesHit = Boolean(!colorHit && seriesTarget && rec.rawMeta.includes(seriesTarget));
 
       const exactColorGlass = photoMatchesGlassColor(rec, glassStyle);
@@ -1307,8 +1401,9 @@
         if (colorHit) score += 60;
         else if (seriesHit) score += 15;
       } else {
-        // Приоритет — выбранная плёнка; если для неё есть реальное фото с нужным стеклом/рисунком — берём именно его!
-        if (colorHit) score += 600;
+        // Приоритет — выбранная плёнка (точное совпадение выше частичного, чтобы «Серый» не путался с «Дуб серый»)
+        if (exactColorHit) score += 720;
+        else if (partialColorHit) score += 520;
         else if (seriesHit) score += 80;
 
         if (exactColorGlass && exactPatGlass) score += 180;
@@ -1319,7 +1414,7 @@
         }
         // Если плёнка есть в обеих папках (images/ и photos/) — при равных прочих предпочитаем родную папку маски (0 px сдвиг)
         if (canRenderMask && (rec.path.startsWith('images/') === maskIsImages)) {
-          score += 25;
+          score += 45;
         }
       }
 
@@ -1386,7 +1481,7 @@
     // Если пользователь выбрал конкретное стекло внутри группы (Lacobel/Matelac/Зеркало) и маска есть — всегда рендерим чистое стекло по маске
     const exactPhotoGlass = Boolean(!applyFilmRecipe && !selectedSubGlass && glassStyle && photoMatchesGlassColor(chosenRec, glassStyle) && photoMatchesGlassPattern(chosenRec, wantPattern));
     const applyGlassMask = canRenderMask && !exactPhotoGlass;
-    const donor = applyGlassMask ? findBestGlassDonor(pool, glassStyle, wantPattern, maskRec) : null;
+    const donor = applyGlassMask ? findBestGlassDonor(pool, glassStyle, wantPattern, maskRec, model?.code || '') : null;
 
     const infoParts = [];
     const patShort = formatPatternShort(wantPattern);
@@ -2401,7 +2496,7 @@
       const data = pctx.getImageData(0, 0, pw, ph).data;
 
       const DARK_THR = 32;
-      const LIGHT_THR = 248;
+      const LIGHT_THR = 252;
 
       const rowIsBorder = (y) => {
         let dark = 0, light = 0;
@@ -2506,11 +2601,240 @@
     milky_white:           { rgb: [236, 240, 244], finish: 'lacobel', contrast: 1.06 },
     graphite_satin:        { rgb: [155, 155, 159], finish: 'satin',   contrast: 1.24 },
     graphite_gloss:        { rgb: [92,  98,  108], finish: 'lacobel', contrast: 1.26 },
-    bronze_satin:          { rgb: [201, 172, 146], finish: 'satin',   contrast: 1.20 },
+    bronze_satin:          { rgb: [208, 172, 138], finish: 'satin',   contrast: 1.20 },
     black_gloss:           { rgb: [24,  26,  30],  finish: 'lacobel', contrast: 1.30 },
     brown_lacobel:         { rgb: [82,  62,  58],  finish: 'lacobel', contrast: 1.18 },
+    etereo_glass:          { rgb: [216, 224, 230], finish: 'etereo',  contrast: 1.14 },
+    dragon_glass:          { rgb: [204, 214, 222], finish: 'dragon',  contrast: 1.20 },
     clear_glass:           { rgb: [192, 206, 212], finish: 'satin',   contrast: 1.16 }
   };
+
+  // Опциональные фото-текстуры образцов стёкол (если положить в папку images/glass/ — подхватятся автоматически)
+  const CUSTOM_GLASS_SWATCH_CACHE = new Map();
+  const CUSTOM_GLASS_SWATCH_PATHS = {
+    etereo_glass: ['images/glass/etereo.webp', 'images/glass/etereo.jpg', 'images/glass/etereo.png'],
+    dragon_glass: ['images/glass/dragon.webp', 'images/glass/dragon.jpg', 'images/glass/dragon.png']
+  };
+
+  async function tryLoadCustomGlassSwatch(kind) {
+    const paths = CUSTOM_GLASS_SWATCH_PATHS[kind];
+    if (!paths || !paths.length) return null;
+    if (CUSTOM_GLASS_SWATCH_CACHE.has(kind)) return CUSTOM_GLASS_SWATCH_CACHE.get(kind);
+    for (const p of paths) {
+      const asset = await loadImageAsset(p);
+      if (asset && asset.img && asset.img.naturalWidth >= 16) {
+        CUSTOM_GLASS_SWATCH_CACHE.set(kind, asset);
+        return asset;
+      }
+    }
+    CUSTOM_GLASS_SWATCH_CACHE.set(kind, null);
+    return null;
+  }
+
+  function paintEtereoGlassTexture(gctx, gx, gy, gw, gh) {
+    // Etereo Glass (Осветлённый триплекс 8 мм): светло-серебристая база с мягкой воздушной шёлково-перламутровой вуалью
+    const baseGrad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    baseGrad.addColorStop(0.0, '#dde4ea');
+    baseGrad.addColorStop(0.35, '#eef3f7');
+    baseGrad.addColorStop(0.68, '#cfd8e0');
+    baseGrad.addColorStop(1.0, '#e3e9ef');
+    gctx.fillStyle = baseGrad;
+    gctx.fillRect(gx, gy, gw, gh);
+
+    // Воздушные многослойные шёлковые волны (без шума и без резких пятен)
+    gctx.save();
+    gctx.beginPath();
+    gctx.rect(gx, gy, gw, gh);
+    gctx.clip();
+
+    const waveCount = 11;
+    for (let i = 0; i < waveCount; i++) {
+      const t = i / (waveCount - 1);
+      const yBase = gy + gh * (0.05 + t * 0.90);
+      const amp = Math.max(8, gw * (0.08 + (i % 3) * 0.035));
+      const bandH = Math.max(14, gh * 0.085);
+      const gWave = gctx.createLinearGradient(gx, yBase - bandH, gx, yBase + bandH);
+      const isLight = (i % 2 === 0);
+      gWave.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      gWave.addColorStop(0.5, isLight ? 'rgba(255, 255, 255, 0.38)' : 'rgba(130, 146, 162, 0.16)');
+      gWave.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      gctx.beginPath();
+      const steps = 20;
+      for (let s = 0; s <= steps; s++) {
+        const u = s / steps;
+        const x = gx + u * gw;
+        const y = yBase + Math.sin(u * Math.PI * 1.6 + i * 1.15) * amp + Math.cos(u * Math.PI * 2.4 - i * 0.7) * (amp * 0.35);
+        if (s === 0) gctx.moveTo(x, y - bandH * 0.5);
+        else gctx.lineTo(x, y - bandH * 0.5);
+      }
+      for (let s = steps; s >= 0; s--) {
+        const u = s / steps;
+        const x = gx + u * gw;
+        const y = yBase + Math.sin(u * Math.PI * 1.6 + i * 1.15) * amp + Math.cos(u * Math.PI * 2.4 - i * 0.7) * (amp * 0.35);
+        gctx.lineTo(x, y + bandH * 0.5);
+      }
+      gctx.closePath();
+      gctx.fillStyle = gWave;
+      gctx.fill();
+    }
+
+    // Тончайшие шелковистые волокна перламутрового отлива
+    gctx.lineWidth = Math.max(0.8, gw / 260);
+    for (let i = 0; i < 18; i++) {
+      const y0 = gy + (i / 17) * gh;
+      gctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.30)' : 'rgba(120, 136, 152, 0.13)';
+      gctx.beginPath();
+      for (let s = 0; s <= 18; s++) {
+        const u = s / 18;
+        const x = gx + u * gw;
+        const y = y0 + Math.sin(u * Math.PI * 2.1 + i * 0.8) * (gw * 0.055);
+        if (s === 0) gctx.moveTo(x, y);
+        else gctx.lineTo(x, y);
+      }
+      gctx.stroke();
+    }
+    gctx.restore();
+  }
+
+  function paintDragonGlassTexture(gctx, gx, gy, gw, gh) {
+    // Dragon Glass (Осветлённый триплекс 8 мм): объёмная рельефная чешуйчато-кристаллическая (фасетная) текстура
+    const baseGrad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    baseGrad.addColorStop(0.0, '#ccd7e0');
+    baseGrad.addColorStop(0.5, '#dfe7ee');
+    baseGrad.addColorStop(1.0, '#becad4');
+    gctx.fillStyle = baseGrad;
+    gctx.fillRect(gx, gy, gw, gh);
+
+    gctx.save();
+    gctx.beginPath();
+    gctx.rect(gx, gy, gw, gh);
+    gctx.clip();
+
+    const cellW = Math.max(10, Math.round(gw / 11));
+    const cellH = Math.max(12, Math.round(cellW * 1.28));
+    const cols = Math.ceil(gw / cellW) + 2;
+    const rows = Math.ceil(gh / (cellH * 0.65)) + 2;
+
+    for (let row = -1; row < rows; row++) {
+      const cy = gy + row * cellH * 0.65;
+      const xShift = (row % 2 === 0) ? 0 : cellW * 0.5;
+      for (let col = -1; col < cols; col++) {
+        const cx = gx + col * cellW + xShift;
+        // Кристаллическая фасетная чешуйка (ромб/щиток с 2 гранями светотени)
+        const top = [cx, cy - cellH * 0.52];
+        const right = [cx + cellW * 0.5, cy];
+        const bottom = [cx, cy + cellH * 0.52];
+        const left = [cx - cellW * 0.5, cy];
+
+        // Верхняя освещённая грань
+        gctx.beginPath();
+        gctx.moveTo(top[0], top[1]);
+        gctx.lineTo(right[0], right[1]);
+        gctx.lineTo(cx, cy);
+        gctx.lineTo(left[0], left[1]);
+        gctx.closePath();
+        const lightShift = ((row * 7 + col * 13) % 5) * 0.025;
+        gctx.fillStyle = `rgba(255, 255, 255, ${(0.22 + lightShift).toFixed(3)})`;
+        gctx.fill();
+
+        // Нижняя затенённая грань
+        gctx.beginPath();
+        gctx.moveTo(left[0], left[1]);
+        gctx.lineTo(cx, cy);
+        gctx.lineTo(right[0], right[1]);
+        gctx.lineTo(bottom[0], bottom[1]);
+        gctx.closePath();
+        gctx.fillStyle = `rgba(74, 90, 108, ${(0.11 + lightShift * 0.8).toFixed(3)})`;
+        gctx.fill();
+
+        // Тонкая серебристая грань кристалла
+        gctx.beginPath();
+        gctx.moveTo(top[0], top[1]);
+        gctx.lineTo(right[0], right[1]);
+        gctx.lineTo(bottom[0], bottom[1]);
+        gctx.lineTo(left[0], left[1]);
+        gctx.closePath();
+        gctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+        gctx.lineWidth = Math.max(0.7, cellW / 24);
+        gctx.stroke();
+      }
+    }
+    gctx.restore();
+  }
+
+  function drawMonserratTripleFrameEngraving(gctx, gx, gy, gw, gh, glassKind) {
+    // Фирменная тройная прямоугольная гравировка Monserrat ст.1 (измерена по реальным фото MONSERRAT 2: отступ 2.6%, шаг 2.0%)
+    if (gw < 24 || gh < 40) return;
+    const isDark = ['black_gloss', 'lacobel_black', 'matelac_black', 'graphite_gloss', 'mirror_graphite', 'lacobel_brown'].includes(glassKind);
+    const inset0 = Math.max(3, Math.round(gw * 0.026));
+    const step = Math.max(2.5, Math.round(gw * 0.020));
+    const lw = Math.max(1.0, Math.min(2.4, gw / 145));
+
+    gctx.save();
+    gctx.lineJoin = 'miter';
+    for (let i = 0; i < 3; i++) {
+      const pad = inset0 + i * step;
+      const rx = gx + pad;
+      const ry = gy + pad;
+      const rw = gw - pad * 2;
+      const rh = gh - pad * 2;
+      if (rw < 8 || rh < 8) break;
+
+      // Основная линия гравировки (на светлом стекле — чёткая графитово-серебристая бороздка; на тёмном — матово-серебристая)
+      gctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.52)' : 'rgba(72, 80, 90, 0.44)';
+      gctx.lineWidth = lw;
+      gctx.strokeRect(rx, ry, rw, rh);
+
+      // Тонкая светлая кромка грани гравировки (эффект V-образной фрезеровки по стеклу)
+      gctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.58)';
+      gctx.lineWidth = Math.max(0.6, lw * 0.55);
+      gctx.strokeRect(rx + lw * 0.65, ry + lw * 0.65, rw - lw * 1.3, rh - lw * 1.3);
+    }
+    gctx.restore();
+  }
+
+  function drawSensation2DiamondEngraving(gctx, gx, gy, gw, gh, glassKind) {
+    // Фирменная ромбовидная гравировка Sensation 2 (SE 2 ст.1): точная сетка 3×5 ромбов по заводским фото
+    if (gw < 24 || gh < 40) return;
+    const isDark = ['black_gloss', 'lacobel_black', 'matelac_black', 'graphite_gloss', 'mirror_graphite', 'lacobel_brown'].includes(glassKind);
+    const cellW = gw / 3;
+    const cellH = gh / 5;
+    const lw = Math.max(1.0, Math.min(2.2, gw / 170));
+
+    const drawGridLines = (dx, dy, strokeStyle, lineWidth) => {
+      gctx.strokeStyle = strokeStyle;
+      gctx.lineWidth = lineWidth;
+      gctx.beginPath();
+      // Диагонали вниз-вправо (проходят через x = (k + 0.5)*cellW на y = 0)
+      for (let k = -6; k <= 4; k++) {
+        const x0 = gx + (k + 0.5) * cellW + dx;
+        const y0 = gy + dy;
+        const x1 = x0 + 6 * cellW;
+        const y1 = y0 + 6 * cellH;
+        gctx.moveTo(x0, y0);
+        gctx.lineTo(x1, y1);
+      }
+      // Диагонали вниз-влево (зеркальные)
+      for (let k = -1; k <= 9; k++) {
+        const x0 = gx + (k + 0.5) * cellW + dx;
+        const y0 = gy + dy;
+        const x1 = x0 - 6 * cellW;
+        const y1 = y0 + 6 * cellH;
+        gctx.moveTo(x0, y0);
+        gctx.lineTo(x1, y1);
+      }
+      gctx.stroke();
+    };
+
+    gctx.save();
+    gctx.beginPath();
+    gctx.rect(gx, gy, gw, gh);
+    gctx.clip();
+    drawGridLines(0, 0, isDark ? 'rgba(226, 232, 240, 0.48)' : 'rgba(62, 68, 76, 0.42)', lw);
+    drawGridLines(lw * 0.7, lw * 0.35, isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.52)', Math.max(0.6, lw * 0.55));
+    gctx.restore();
+  }
 
   function getGlassSwatchCss(kind) {
     const spec = FACTORY_GLASS_RGB[kind] || FACTORY_GLASS_RGB.white_satin;
@@ -2567,14 +2891,31 @@
   }
 
   // Чистый, чёткий рендер остекления: без бликов ламп, без размытия, без бейджей и отпечатков
-  function paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, style, baseDoorCanvas) {
+  function paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, style, baseDoorCanvas, customSwatchAsset = null, wantPattern = null) {
     const k = style.kind;
     const spec = FACTORY_GLASS_RGB[k] || FACTORY_GLASS_RGB.white_satin;
     const [r, g, b] = spec.rgb;
     const shade = (f) => `rgb(${Math.max(0, Math.min(255, Math.round(r * f)))}, ${Math.max(0, Math.min(255, Math.round(g * f)))}, ${Math.max(0, Math.min(255, Math.round(b * f)))})`;
 
     gctx.save();
-    if (spec.finish === 'matelac') {
+    if (customSwatchAsset && customSwatchAsset.img) {
+      // Бесшовное заполнение из реального фото-образца стекла (images/glass/etereo.* / dragon.*)
+      const tile = buildSeamlessMirrorTile(customSwatchAsset.img, customSwatchAsset.bbox, { x: 0.04, y: 0.04, w: 0.92, h: 0.92 });
+      const pat = gctx.createPattern(tile, 'repeat');
+      if (pat) {
+        const sc = Math.max(0.45, Math.min(1.6, gw / Math.max(120, tile.width * 0.7)));
+        gctx.save();
+        gctx.translate(gx, gy);
+        gctx.scale(sc, sc);
+        gctx.fillStyle = pat;
+        gctx.fillRect(0, 0, gw / sc + 4, gh / sc + 4);
+        gctx.restore();
+      }
+    } else if (spec.finish === 'etereo') {
+      paintEtereoGlassTexture(gctx, gx, gy, gw, gh);
+    } else if (spec.finish === 'dragon') {
+      paintDragonGlassTexture(gctx, gx, gy, gw, gh);
+    } else if (spec.finish === 'matelac') {
       // Бархатистый ровный матовый Matelac — абсолютно без бликов и глянца
       const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
       grad.addColorStop(0, shade(1.015));
@@ -2608,16 +2949,16 @@
       gctx.fillStyle = grad;
       gctx.fillRect(0, 0, cw, ch);
     } else {
-      // Сатинат / полупрозрачное
+      // Сатинат / полупрозрачное (на ст.0 не просвечиваем старую гравировку с базового фото)
       const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
       grad.addColorStop(0, shade(0.98));
       grad.addColorStop(0.5, shade(1.02));
       grad.addColorStop(1, shade(0.96));
       gctx.fillStyle = grad;
       gctx.fillRect(0, 0, cw, ch);
-      if (baseDoorCanvas && (k === 'bronze_satin' || k === 'graphite_satin' || k === 'clear_glass')) {
+      if (baseDoorCanvas && wantPattern !== 'st_0' && (k === 'bronze_satin' || k === 'graphite_satin' || k === 'clear_glass')) {
         gctx.globalCompositeOperation = 'multiply';
-        gctx.globalAlpha = 0.18;
+        gctx.globalAlpha = 0.14;
         gctx.drawImage(baseDoorCanvas, 0, 0);
         gctx.globalCompositeOperation = 'source-over';
         gctx.globalAlpha = 1;
@@ -3109,7 +3450,8 @@
       const wantFilm = Boolean(previewInfo?.applyFilmRecipe && previewInfo?.filmRecipe?.donorPath);
       const camKey = getCameraFitKey(origSrc, nw, nh);
       const donorKey = wantGlass && previewInfo.donor ? `${previewInfo.donor.mode}:${previewInfo.donor.path}` : 'synth';
-      const styleKey = wantGlass ? `${previewInfo.glassStyle.cacheKey}||${donorKey}` : 'raw';
+      const patKey = wantGlass ? (previewInfo.wantPattern || 'nopat') : 'nopat';
+      const styleKey = wantGlass ? `${previewInfo.glassStyle.cacheKey}||${patKey}||${donorKey}` : 'raw';
       const filmKey = wantFilm ? `${previewInfo.filmRecipe.updatedAt || 'f1'}@${previewInfo.filmRecipe.donorPath}` : 'nofilm';
       const cal = (wantGlass || wantFilm) ? previewInfo.maskRec?.fitCalibration?.[camKey] : null;
       const calKey = cal ? `${cal.dx},${cal.dy},${cal.sx},${cal.sy}` : '0';
@@ -3355,7 +3697,18 @@
       }
 
       if (!paintedFromDonor) {
-        paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, previewInfo.glassStyle, out);
+        const customSwatch = await tryLoadCustomGlassSwatch(previewInfo.glassStyle.kind);
+        if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+        paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, previewInfo.glassStyle, out, customSwatch, previewInfo.wantPattern);
+        // Фирменные геометрические гравировки ст.1 (Monserrat 2/4 — тройная рамка; Sensation 2 — ромбы 3×5)
+        const mCodeLow = String(previewInfo.model?.code || '').toLowerCase().trim();
+        if (previewInfo.wantPattern === 'st_1') {
+          if (/^(?:mns|monserrat)\s*[24]\b/.test(mCodeLow)) {
+            drawMonserratTripleFrameEngraving(gctx, gx, gy, gw, gh, previewInfo.glassStyle.kind);
+          } else if (/^(?:se|sensation)\s*2\b/.test(mCodeLow)) {
+            drawSensation2DiamondEngraving(gctx, gx, gy, gw, gh, previewInfo.glassStyle.kind);
+          }
+        }
       }
 
       // Лёгкая внутренняя тень по стыку со штапиком (для процедурного и перекрашенного стекла; на узких полосах < 8px не затемняем)
@@ -3476,7 +3829,8 @@
         if (cachedBbox && (wantGlass || wantFilm)) {
           const camKey = getCameraFitKey(rawPath, cachedBbox.nw, cachedBbox.nh);
           const donorKey = wantGlass && preview.donor ? `${preview.donor.mode}:${preview.donor.path}` : 'synth';
-          const styleKey = wantGlass ? `${preview.glassStyle.cacheKey}||${donorKey}` : 'raw';
+          const patKey = wantGlass ? (preview.wantPattern || 'nopat') : 'nopat';
+          const styleKey = wantGlass ? `${preview.glassStyle.cacheKey}||${patKey}||${donorKey}` : 'raw';
           const filmKey = wantFilm ? `${preview.filmRecipe.updatedAt || 'f1'}@${preview.filmRecipe.donorPath}` : 'nofilm';
           const cal = preview.maskRec?.fitCalibration?.[camKey];
           const calKey = cal ? `${cal.dx},${cal.dy},${cal.sx},${cal.sy}` : '0';
