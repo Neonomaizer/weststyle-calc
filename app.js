@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.22';
+  const APP_VERSION = 'v3.23';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,15 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.23',
+      date: '07.12.2026',
+      items: [
+        'Исправлено строгое разделение обычных и рифлёных (FL) моделей: Monte 9 / Monte 9 FL, Monte 11 / Monte 11 FL, LVT1 / LVT1 FL, LVT3 (обычная и FL), SE 4 / SE 4FL, Venezia 4 / Venezia 4FL.',
+        'При загрузке photos_index.json фото с меткой FL из папки images/ (MONTE 9 FL, MONTE 11 FL, LEVITATE 1 FL, LEVITATE 3 FL и др.) теперь автоматически привязываются именно к FL-моделям в высоком качестве (вместо мелкой превьюшки из прайса) и больше не подмешиваются в обычные гладкие модели.',
+        'Для FL-моделей, у которых маска стекла раньше была нарисована на мелкой превьюшке (< 300 px), автоматически подхватывается HD-маска с реального FL-фото; также в редакторе масок и при переносе плёнок отсекаются несовпадающие FL/не-FL болванки.'
+      ]
+    },
     {
       ver: 'v3.22',
       date: '07.12.2026',
@@ -590,11 +599,29 @@
     return i === shortStr.length;
   }
 
+  function hasFlMarker(text) {
+    return /(?:\d\s*fl|(?:^|[^a-zа-я0-9])fl)(?:$|[^a-zа-я0-9])/i.test(String(text || ''));
+  }
+
+  function doesModelOrVariantWantFl(model) {
+    if (!model) return false;
+    if (hasFlMarker(model.code || '')) return true;
+    // Для моделей, объединяющих обычные и FL-варианты (например LVT3), смотрим на выбранный вариант
+    if (model.id && model.id === state.modelId) {
+      const v = getSelectedVariantObj(model);
+      if (v && hasFlMarker(v.full_name || '')) return true;
+    }
+    return false;
+  }
+
   function getPhotoPoolForModel(col, model) {
     if (!model || !PHOTO_INDEX.length) return [];
-    const mCompact = compactModelCode(fixCommonTypos(model.code || ''));
+    const wantFl = doesModelOrVariantWantFl(model);
+    let mCompact = compactModelCode(fixCommonTypos(model.code || ''));
     const colCompact = compactModelCode(fixCommonTypos(col?.name || ''));
     if (!mCompact) return [];
+    if (wantFl && !mCompact.endsWith('fl')) mCompact += 'fl';
+    else if (!wantFl && mCompact.endsWith('fl')) mCompact = mCompact.slice(0, -2);
 
     // 1. Точные кандидаты ключа модели (без смешивания INM 3, INFLAIN3, IN 13 и т.д.)
     const exactKeys = new Set([mCompact]);
@@ -650,6 +677,7 @@
     const seenPaths = new Set();
     const addIfMatchCol = (r, enforceCol) => {
       if (!r || !r.path || seenPaths.has(r.path)) return;
+      if (Boolean(r.isFl) !== wantFl) return;
       if (enforceCol) {
         const rCol = compactModelCode(r.collection || '');
         const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
@@ -667,6 +695,7 @@
     // Дополняем точным совпадением modelCompact с отсечением префикса коллекции у записи
     PHOTO_INDEX.forEach(r => {
       if (seenPaths.has(r.path)) return;
+      if (Boolean(r.isFl) !== wantFl) return;
       const rCol = compactModelCode(r.collection || '');
       const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
       if (!colOk) return;
@@ -698,6 +727,7 @@
       const mIsColPrefix = (mPrefix === colCompact) || (mPrefix.length <= 3 && isSubsequence(mPrefix, colCompact) && !['inm', 'ins'].includes(mPrefix));
       if (mIsColPrefix) {
         const byColAndNum = PHOTO_INDEX.filter(r => {
+          if (Boolean(r.isFl) !== wantFl) return false;
           const rCol = compactModelCode(r.collection || '');
           const sameCol = rCol && (rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol));
           if (!sameCol) return false;
@@ -791,18 +821,30 @@
     if (!entry || !entry.path) return;
     const colNorm = normToken(entry.collection || '');
     const modRaw = entry.model || '';
-    const modCompact = compactModelCode(modRaw);
-    const colorNorm = normToken(entry.color || '');
-    const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
+    const pathBase = String(entry.path || '').split('/').pop() || '';
+    const flSource = `${modRaw} ${entry.folder || ''} ${entry.file || ''} ${pathBase} ${entry.color || ''}`;
+    const isFl = hasFlMarker(flSource);
+
+    let modCompact = compactModelCode(modRaw);
+    if (isFl && modCompact && !modCompact.endsWith('fl')) {
+      modCompact += 'fl';
+    }
+
+    let colorNorm = normToken(entry.color || '');
+    if (isFl && colorNorm) {
+      colorNorm = colorNorm.replace(/(?:^|\s)fl(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${pathBase} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
     const glazingTags = entry.glazingTags || parseGlazingTokens(fullMeta);
     const edgeTags = entry.edgeTags || parseEdgeTokens(fullMeta);
-    const pathBase = String(entry.path || '').split('/').pop() || '';
     const photoGlass = parsePhotoGlazingMeta(`${entry.file || ''} ${pathBase} ${entry.variant || ''}`);
 
     const rec = {
       path: entry.path,
       collection: colNorm,
       modelCompact: modCompact,
+      isFl,
       colorNorm,
       glazingTags,
       edgeTags,
@@ -1463,8 +1505,15 @@
 
     let chosenSrc = best.path || fallbackSrc;
     let chosenRec = best;
+    const wantFlModel = doesModelOrVariantWantFl(model);
     if (filmRecipe) {
-      if (filmRecipeScope === 'model' && filmRecipe.targetPath) {
+      const targetPathOk = Boolean(
+        filmRecipeScope === 'model' &&
+        filmRecipe.targetPath &&
+        hasFlMarker(filmRecipe.targetPath) === wantFlModel &&
+        !/^images\/image\d+\.png$/i.test(filmRecipe.targetPath)
+      );
+      if (targetPathOk) {
         chosenSrc = filmRecipe.targetPath;
         const foundRec = pool.find(r => r.path === filmRecipe.targetPath);
         if (foundRec) chosenRec = foundRec;
@@ -4854,7 +4903,18 @@
 
   function getGlassMaskForModel(model) {
     if (!model) return null;
-    return GLASS_MASKS[getMaskKey(state.factory, model.id)] || GLASS_MASKS[model.id] || null;
+    const own = GLASS_MASKS[getMaskKey(state.factory, model.id)] || GLASS_MASKS[model.id] || null;
+    // Если для FL-модели маска была нарисована на мелкой превьюшке (< 300px), а у базовой модели есть HD-маска — используем HD-маску
+    if (hasFlMarker(model.code || '') && (!own || (Number(own.imageWidth) || 0) < 300)) {
+      const baseId = String(model.id || '').replace(/[\s_-]*fl$/i, '');
+      if (baseId && baseId !== model.id) {
+        const sib = GLASS_MASKS[getMaskKey(state.factory, baseId)] || GLASS_MASKS[baseId] || null;
+        if (sib && (Number(sib.imageWidth) || 0) >= 300 && Array.isArray(sib.shapes) && sib.shapes.length > 0) {
+          return sib;
+        }
+      }
+    }
+    return own;
   }
 
   function saveGlassMasksLocal() {
@@ -5637,8 +5697,16 @@
     const pool = state.factory === 'doorline'
       ? getDoorlinePhotoPoolForModel(cur.col, cur.model)
       : getPhotoPoolForModel(cur.col, cur.model);
+    const wantFlEd = hasFlMarker(cur.model?.code || '');
+    const existingImgOk = Boolean(
+      existing &&
+      existing.imagePath &&
+      (Number(existing.imageWidth) || 0) >= 300 &&
+      !/^images\/image\d+\.png$/i.test(existing.imagePath) &&
+      hasFlMarker(existing.imagePath) === wantFlEd
+    );
     const glazedRec = pool.find(r => r.glazingTags && r.glazingTags.some(t => t.startsWith('glass_')));
-    const chosenPath = (existing && existing.imagePath) || (glazedRec && glazedRec.path) || (pool[0] && pool[0].path) || resolveModelImage(cur.col, cur.model);
+    const chosenPath = (existingImgOk && existing.imagePath) || (glazedRec && glazedRec.path) || (pool[0] && pool[0].path) || resolveModelImage(cur.col, cur.model);
     maskEd.imgPath = chosenPath || '';
 
     const canvas = document.getElementById('maskEditorCanvas');
@@ -9476,7 +9544,11 @@
       state.variantIdx = Number(e.target.value) || 0;
       state.glassSubIdx = 0;
       state.previewFocus = 'glazing';
-      renderGlassSubOptionsUi(getCurrentModel());
+      const curM = getCurrentModel();
+      renderGlassSubOptionsUi(curM);
+      if (curM && Array.isArray(curM.variants) && curM.variants.some(v => hasFlMarker(v.full_name)) && curM.variants.some(v => !hasFlMarker(v.full_name))) {
+        renderColorsForType();
+      }
       updateDoorPreviewImage();
       recalculate();
     });
