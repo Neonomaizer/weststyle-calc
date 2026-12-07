@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.18';
+  const APP_VERSION = 'v3.19';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,15 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.19',
+      date: '07.12.2026',
+      items: [
+        'В блоке «1. Исполнение / Остекление» добавлен выбор конкретного стекла внутри ценовой группы (Lacobel Белое / Черное / Аляска / Коричневый / Молочный / Шамуа, Matelac Аляска сатин / Черное сатин, Зеркало 4 мм, Графитовое зеркало, Зеркало сатин графит, Зеркало сатин бронза) с цветными образцами.',
+        'Палитра стёкол откалибрована по реальным физическим образцам WestStyle (отдельные чистые цвета для Белое vs Аляска, Коричневый vs Шамуа vs Молочный, Matelac сатин vs Lacobel глянец).',
+        'Убраны искусственные блики ламп, засветы и размытие при рендере стёкол — остекление на превью двери отображается чисто, ровно и чётко (без бейджей, бликов и отпечатков), а выбранное стекло автоматически подставляется в расчёт и ценник.'
+      ]
+    },
     {
       ver: 'v3.18',
       date: '07.12.2026',
@@ -290,6 +299,7 @@
     collectionIdx: 0,
     modelId: null,
     variantIdx: 0,
+    glassSubIdx: 0,
     previewFocus: 'film',
     coatingType: 'type1',
     coatingId: null,
@@ -833,6 +843,99 @@
     return model.variants[state.variantIdx] || model.variants[0] || null;
   }
 
+  function extractGlassSubOptions(fullName) {
+    const raw = String(fullName || '').trim();
+    const low = raw.toLowerCase().replace(/ё/g, 'е');
+    if (!low) return [];
+    // Не разбиваем двухсторонний триплекс ("Зеркало/Зеркало", "Черное + Зеркало")
+    if (low.includes('триплекс') || low.includes('зеркало/зеркало')) return [];
+
+    const hasGrav = /гравировк/.test(low);
+    const hasUf = /уф[\s-]*печат/.test(low);
+    const suffix = hasGrav ? ' (гравировка)' : (hasUf ? ' (УФ-печать)' : '');
+
+    const found = [];
+    const addIf = (re, key, label, kind) => {
+      const m = low.match(re);
+      if (m && !found.some(x => x.key === key)) {
+        found.push({ pos: m.index || 0, key, label: label + suffix, kind });
+      }
+    };
+
+    const isLacobel = low.includes('lacobel') || low.includes('лакобел');
+    const isMatelac = low.includes('matelac') || low.includes('мателак');
+
+    if (isMatelac) {
+      let hasSpecific = false;
+      if (/аляск|бел/.test(low)) {
+        addIf(/аляск|бел/, 'matelac_alaska', 'Matelac Аляска сатин', 'matelac_alaska');
+        hasSpecific = true;
+      }
+      if (/черн/.test(low)) {
+        addIf(/черн/, 'matelac_black', 'Matelac Черное сатин', 'matelac_black');
+        hasSpecific = true;
+      }
+      if (!hasSpecific) {
+        return [
+          { key: 'matelac_alaska', label: 'Matelac Аляска сатин' + suffix, kind: 'matelac_alaska' },
+          { key: 'matelac_black', label: 'Matelac Черное сатин' + suffix, kind: 'matelac_black' }
+        ];
+      }
+    }
+
+    if (isLacobel) {
+      addIf(/бел(?:ое|ый|ая)/, 'lacobel_white', 'Lacobel Белое', 'lacobel_white');
+      addIf(/черн(?:ое|ый|ая)/, 'lacobel_black', 'Lacobel Черное', 'lacobel_black');
+      addIf(/аляск[а-я]*/, 'lacobel_alaska', 'Lacobel Аляска', 'lacobel_alaska');
+      addIf(/коричнев[а-я]*/, 'lacobel_brown', 'Lacobel Коричневый', 'lacobel_brown');
+      addIf(/молочн[а-я]*/, 'lacobel_milk', 'Lacobel Молочный', 'lacobel_milk');
+      addIf(/шамуа/, 'lacobel_chamois', 'Lacobel Шамуа', 'lacobel_chamois');
+    }
+
+    addIf(/графитов[а-я]*\s+зеркал[а-я]*/, 'mirror_graphite', 'Графитовое зеркало', 'mirror_graphite');
+    addIf(/зеркал[а-я]*\s+сатин\s+графит/, 'mirror_satin_graphite', 'Зеркало сатин графит', 'mirror_satin_graphite');
+    addIf(/зеркал[а-я]*\s+сатин\s+бронз[а-я]*/, 'mirror_satin_bronze', 'Зеркало сатин бронза', 'mirror_satin_bronze');
+
+    const cleanedMirrors = low
+      .replace(/графитов[а-я]*\s+зеркал[а-я]*/g, ' ')
+      .replace(/зеркал[а-я]*\s+сатин\s+(?:графит|бронз[а-я]*)/g, ' ');
+    const plainMirrorM = cleanedMirrors.match(/(?:^|[^а-яa-z])зеркал[оа](?:$|[^а-яa-z])/);
+    if (plainMirrorM && !found.some(x => x.key === 'mirror_silver')) {
+      found.push({ pos: plainMirrorM.index || 0, key: 'mirror_silver', label: 'Зеркало 4 мм' + suffix, kind: 'mirror_silver' });
+    }
+
+    if (isLacobel && found.length === 0) {
+      return [
+        { key: 'lacobel_white', label: 'Lacobel Белое' + suffix, kind: 'lacobel_white' },
+        { key: 'lacobel_black', label: 'Lacobel Черное' + suffix, kind: 'lacobel_black' },
+        { key: 'lacobel_alaska', label: 'Lacobel Аляска' + suffix, kind: 'lacobel_alaska' }
+      ];
+    }
+
+    found.sort((a, b) => a.pos - b.pos);
+    return found.length > 1 ? found : [];
+  }
+
+  function getSelectedGlassSubOption(model) {
+    const v = getSelectedVariantObj(model);
+    if (!v) return null;
+    const subs = extractGlassSubOptions(v.full_name || '');
+    if (!subs.length) return null;
+    const idx = Math.max(0, Math.min(subs.length - 1, Number(state.glassSubIdx) || 0));
+    return subs[idx] || subs[0];
+  }
+
+  function getEffectiveVariantName(model) {
+    const v = getSelectedVariantObj(model);
+    if (!v) return '';
+    const sub = getSelectedGlassSubOption(model);
+    if (sub) {
+      const code = String(model?.code || '').trim();
+      return code ? `${code} — ${sub.label}` : sub.label;
+    }
+    return v.full_name || '';
+  }
+
   function isPhotoFramuga(rec) {
     if (!rec) return false;
     const txt = `${rec.path || ''} ${rec.rawMeta || ''}`.toLowerCase();
@@ -880,54 +983,93 @@
     const hasBronze = /бронз/.test(low);
     const hasGraphite = /графит/.test(low);
     const hasBlack = /черн|чёрн/.test(low);
-    const hasWhite = /бел|белоснеж|молочн|аляск/.test(low);
-    const hasBrown = /коричнев|шамуа/.test(low);
+    const hasAlaska = /аляск/.test(low);
+    const hasMilk = /молочн/.test(low);
+    const hasChamois = /шамуа/.test(low);
+    const hasBrown = /коричнев/.test(low);
+    const hasSnowWhite = /белоснеж/.test(low);
+    const hasWhite = /бел/.test(low);
     const hasClear = /прозрач|etereo|этерео|dragon|драгон/.test(low);
-    const hasSatin = /сатин|матов|matelac/.test(low);
+    const hasMatelac = /matelac|мателак/.test(low);
+    const hasSatin = /сатин|матов/.test(low);
     const hasTriplex = /триплекс/.test(low);
-    const hasLacobel = /lacobel/.test(low);
+    const hasLacobel = /lacobel|лакобел/.test(low);
 
     let kind = null;
     let label = '';
 
-    if (hasMirror) {
+    if (hasMatelac) {
+      if (hasBlack && !hasAlaska && !hasWhite) {
+        kind = 'matelac_black';
+        label = 'Matelac Черное сатин';
+      } else {
+        kind = 'matelac_alaska';
+        label = 'Matelac Аляска сатин';
+      }
+    } else if (hasMirror) {
       if (hasGraphite && !hasBlack) {
-        kind = 'mirror_graphite';
+        kind = hasSatin ? 'mirror_satin_graphite' : 'mirror_graphite';
         label = hasSatin ? 'Зеркало сатин графит' : 'Графитовое зеркало';
       } else if (hasBronze) {
-        kind = 'mirror_bronze';
-        label = 'Зеркало сатин бронза';
-      } else if (hasBlack && !hasWhite) {
+        kind = hasSatin ? 'mirror_satin_bronze' : 'mirror_bronze';
+        label = hasSatin ? 'Зеркало сатин бронза' : 'Бронзовое зеркало';
+      } else if (hasBlack && !hasWhite && !hasAlaska) {
         kind = 'black_gloss';
         label = 'Чёрное / зеркало';
       } else {
         kind = 'mirror_silver';
-        label = hasFacet ? 'Фацет зеркальный' : (isDgz ? 'Зеркало (ДГЗ)' : 'Зеркало / Сияние');
+        label = hasFacet ? 'Фацет зеркальный' : (isDgz ? 'Зеркало (ДГЗ)' : 'Зеркало 4 мм');
       }
+    } else if (hasLacobel) {
+      if (hasBrown) {
+        kind = 'lacobel_brown';
+        label = 'Lacobel Коричневый';
+      } else if (hasChamois) {
+        kind = 'lacobel_chamois';
+        label = 'Lacobel Шамуа';
+      } else if (hasMilk) {
+        kind = 'lacobel_milk';
+        label = 'Lacobel Молочный';
+      } else if (hasBlack) {
+        kind = 'lacobel_black';
+        label = 'Lacobel Черное';
+      } else if (hasAlaska) {
+        kind = 'lacobel_alaska';
+        label = 'Lacobel Аляска';
+      } else {
+        kind = 'lacobel_white';
+        label = 'Lacobel Белое';
+      }
+    } else if (hasChamois) {
+      kind = 'lacobel_chamois';
+      label = 'Lacobel Шамуа';
+    } else if (hasBrown) {
+      kind = 'lacobel_brown';
+      label = 'Lacobel Коричневый';
+    } else if (hasMilk) {
+      kind = 'lacobel_milk';
+      label = 'Lacobel Молочный';
+    } else if (hasAlaska) {
+      kind = hasSatin ? 'matelac_alaska' : 'lacobel_alaska';
+      label = hasSatin ? 'Matelac Аляска сатин' : 'Lacobel Аляска';
     } else if (hasBlack && !hasWhite) {
-      kind = 'black_gloss';
-      label = hasTriplex ? 'Чёрный триплекс' : 'Чёрное стекло';
+      kind = hasSatin ? 'matelac_black' : 'black_gloss';
+      label = hasSatin ? 'Черное сатин' : (hasTriplex ? 'Чёрный триплекс' : 'Чёрное стекло');
     } else if (hasGraphite) {
       kind = (hasTriplex && !hasSatin) ? 'graphite_gloss' : 'graphite_satin';
       label = kind === 'graphite_gloss' ? 'Графитовый триплекс' : 'Графит сатинат';
     } else if (hasBronze) {
       kind = 'bronze_satin';
       label = 'Бронза сатинат';
-    } else if (hasBrown) {
-      kind = 'brown_lacobel';
-      label = 'Lacobel Коричневый / Шамуа';
-    } else if (/белоснеж|молочн|аляск/.test(low) || (hasLacobel && hasWhite)) {
+    } else if (hasSnowWhite) {
       kind = 'milky_white';
-      label = 'Белоснежное / Lacobel';
+      label = 'Белоснежное';
     } else if (hasClear) {
       kind = 'clear_glass';
       label = hasFacet ? 'Фацет прозрачный' : (/etereo|этерео/.test(low) ? 'Etereo Glass' : (/dragon|драгон/.test(low) ? 'Dragon Glass' : 'Прозрачное'));
     } else if (hasWhite || hasSatin) {
       kind = 'white_satin';
       label = hasFacet ? 'Фацет сатинат белый' : 'Белое сатинат';
-    } else if (hasLacobel) {
-      kind = 'milky_white';
-      label = 'Lacobel';
     } else if (hasFluted) {
       kind = 'clear_glass';
       label = 'Рифлёное стекло';
@@ -991,8 +1133,17 @@
     return pg.pattern === wantPattern;
   }
 
+  const CLEAN_SOLID_GLASS_KINDS = new Set([
+    'lacobel_white', 'lacobel_alaska', 'lacobel_black', 'lacobel_brown', 'lacobel_milk', 'lacobel_chamois',
+    'matelac_alaska', 'matelac_black', 'mirror_silver', 'mirror_graphite', 'mirror_satin_graphite', 'mirror_satin_bronze'
+  ]);
+
   function findBestGlassDonor(pool, glassStyle, wantPattern, maskRec) {
     if (!Array.isArray(pool) || !pool.length || !glassStyle) return null;
+    // Для чистых стёкол Lacobel / Matelac / Зеркал без гравировки рендерим идеально чисто без бликов, размытия и отпечатков
+    if (CLEAN_SOLID_GLASS_KINDS.has(glassStyle.kind) && (!wantPattern || wantPattern === 'st_0')) {
+      return null;
+    }
     const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
     let bestDonor = null;
     let bestScore = -1;
@@ -1054,7 +1205,8 @@
       return resolveDoorlineDynamicPreview(col, model);
     }
     const variantObj = getSelectedVariantObj(model);
-    const variantName = variantObj?.full_name || '';
+    const selectedSubGlass = getSelectedGlassSubOption(model);
+    const variantName = selectedSubGlass ? getEffectiveVariantName(model) : (variantObj?.full_name || '');
     const maskRec = getGlassMaskForModel(model);
     const glassStyle = parseGlassMaterialStyle(variantName);
     const wantPattern = parseVariantGlassPattern(variantName);
@@ -1231,7 +1383,8 @@
     }
 
     const applyFilmRecipe = Boolean(filmRecipe);
-    const exactPhotoGlass = Boolean(!applyFilmRecipe && glassStyle && photoMatchesGlassColor(chosenRec, glassStyle) && photoMatchesGlassPattern(chosenRec, wantPattern));
+    // Если пользователь выбрал конкретное стекло внутри группы (Lacobel/Matelac/Зеркало) и маска есть — всегда рендерим чистое стекло по маске
+    const exactPhotoGlass = Boolean(!applyFilmRecipe && !selectedSubGlass && glassStyle && photoMatchesGlassColor(chosenRec, glassStyle) && photoMatchesGlassPattern(chosenRec, wantPattern));
     const applyGlassMask = canRenderMask && !exactPhotoGlass;
     const donor = applyGlassMask ? findBestGlassDonor(pool, glassStyle, wantPattern, maskRec) : null;
 
@@ -1370,6 +1523,47 @@
       }
       #previewMatchBadge:empty {
         display: none;
+      }
+      .glass-sub-wrap {
+        margin-top: 10px;
+      }
+      .glass-sub-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .glass-sub-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .glass-sub-chip:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .glass-sub-chip.active {
+        background: rgba(37, 99, 235, 0.22);
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+      }
+      .glass-sub-swatch {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        flex-shrink: 0;
+        box-sizing: border-box;
       }
       .factory-switcher {
         display: flex;
@@ -2293,22 +2487,45 @@
     return buildRoundedPolygonPoints(sh, refW || 600, refH || 1200);
   }
 
-  // Заводские калиброванные оттенки стёкол WestStyle (измерены по реальным фото фабрики)
+  // Заводские калиброванные оттенки стёкол WestStyle (сняты с физических образцов без бликов, размытия, бейджей и отпечатков)
   const FACTORY_GLASS_RGB = {
-    white_satin:     { rgb: [220, 220, 219], contrast: 1.05, gloss: 0.08 },
-    milky_white:     { rgb: [238, 240, 243], contrast: 1.06, gloss: 0.22 },
-    graphite_satin:  { rgb: [155, 155, 159], contrast: 1.24, gloss: 0.08 },
-    graphite_gloss:  { rgb: [92,  98,  108], contrast: 1.28, gloss: 0.28 },
-    bronze_satin:    { rgb: [201, 172, 146], contrast: 1.20, gloss: 0.08 },
-    black_gloss:     { rgb: [34,  38,  45],  contrast: 1.35, gloss: 0.34 },
-    brown_lacobel:   { rgb: [128, 96,  78],  contrast: 1.22, gloss: 0.24 },
-    mirror_silver:   { rgb: [202, 212, 222], contrast: 1.18, gloss: 0.45 },
-    mirror_graphite: { rgb: [112, 120, 130], contrast: 1.26, gloss: 0.38 },
-    mirror_bronze:   { rgb: [168, 136, 112], contrast: 1.24, gloss: 0.34 },
-    clear_glass:     { rgb: [192, 206, 212], contrast: 1.18, gloss: 0.38 }
+    lacobel_white:         { rgb: [210, 218, 213], finish: 'lacobel', contrast: 1.04 },
+    lacobel_alaska:        { rgb: [236, 240, 244], finish: 'lacobel', contrast: 1.04 },
+    lacobel_black:         { rgb: [22,  23,  27],  finish: 'lacobel', contrast: 1.25 },
+    lacobel_brown:         { rgb: [82,  62,  58],  finish: 'lacobel', contrast: 1.18 },
+    lacobel_milk:          { rgb: [214, 198, 166], finish: 'lacobel', contrast: 1.08 },
+    lacobel_chamois:       { rgb: [150, 130, 117], finish: 'lacobel', contrast: 1.12 },
+    matelac_alaska:        { rgb: [220, 224, 226], finish: 'matelac', contrast: 1.04 },
+    matelac_black:         { rgb: [56,  54,  59],  finish: 'matelac', contrast: 1.18 },
+    mirror_silver:         { rgb: [206, 214, 222], finish: 'mirror',  contrast: 1.15 },
+    mirror_graphite:       { rgb: [68,  72,  82],  finish: 'mirror',  contrast: 1.22 },
+    mirror_bronze:         { rgb: [168, 136, 112], finish: 'mirror',  contrast: 1.20 },
+    mirror_satin_graphite: { rgb: [172, 178, 182], finish: 'satin_mirror', contrast: 1.12 },
+    mirror_satin_bronze:   { rgb: [176, 146, 122], finish: 'satin_mirror', contrast: 1.12 },
+    white_satin:           { rgb: [220, 220, 219], finish: 'satin',   contrast: 1.05 },
+    milky_white:           { rgb: [236, 240, 244], finish: 'lacobel', contrast: 1.06 },
+    graphite_satin:        { rgb: [155, 155, 159], finish: 'satin',   contrast: 1.24 },
+    graphite_gloss:        { rgb: [92,  98,  108], finish: 'lacobel', contrast: 1.26 },
+    bronze_satin:          { rgb: [201, 172, 146], finish: 'satin',   contrast: 1.20 },
+    black_gloss:           { rgb: [24,  26,  30],  finish: 'lacobel', contrast: 1.30 },
+    brown_lacobel:         { rgb: [82,  62,  58],  finish: 'lacobel', contrast: 1.18 },
+    clear_glass:           { rgb: [192, 206, 212], finish: 'satin',   contrast: 1.16 }
   };
 
-  // Тонировка реального стекла-донора с сохранением каждой линии фрезеровки/гравировки
+  function getGlassSwatchCss(kind) {
+    const spec = FACTORY_GLASS_RGB[kind] || FACTORY_GLASS_RGB.white_satin;
+    const [r, g, b] = spec.rgb;
+    const c = (f) => `rgb(${Math.max(0, Math.min(255, Math.round(r * f)))}, ${Math.max(0, Math.min(255, Math.round(g * f)))}, ${Math.max(0, Math.min(255, Math.round(b * f)))})`;
+    if (spec.finish === 'mirror') {
+      return `linear-gradient(135deg, ${c(0.90)} 0%, ${c(1.08)} 48%, ${c(0.92)} 100%)`;
+    }
+    if (spec.finish === 'satin_mirror') {
+      return `linear-gradient(135deg, ${c(0.95)} 0%, ${c(1.04)} 50%, ${c(0.96)} 100%)`;
+    }
+    return c(1);
+  }
+
+  // Тонировка реального стекла-донора с сохранением линий фрезеровки/гравировки (без бликов и пятен)
   function recolorDonorGlassPatch(donorPatchCanvas, style) {
     const pw = donorPatchCanvas.width;
     const ph = donorPatchCanvas.height;
@@ -2317,7 +2534,6 @@
     const imgData = pctx.getImageData(0, 0, pw, ph);
     const d = imgData.data;
 
-    // 1. Вычисляем медианную яркость стекла-донора (игнорируя возможные крайние 5% теней/линий)
     const hist = new Uint32Array(256);
     let total = 0;
     for (let i = 0; i < d.length; i += 4) {
@@ -2336,76 +2552,77 @@
       }
     }
 
-    // 2. Переносим относительную фактуру и линии фрезеровки (rel = lum / med) на целевой заводской оттенок
     const [tr, tg, tb] = spec.rgb;
-    const contrast = spec.contrast || 1.2;
+    const contrast = spec.contrast || 1.18;
     for (let i = 0; i < d.length; i += 4) {
       const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
       const rel = lum / med;
-      // Линии фрезеровки имеют rel < 0.90 — слегка усиливаем их чёткость, чтобы были идеально видны на графите/бронзе/чёрном
-      const enh = Math.max(0.14, Math.min(1.22, 1 + (rel - 1) * contrast));
+      const enh = Math.max(0.16, Math.min(1.16, 1 + (rel - 1) * contrast));
       d[i]     = Math.max(0, Math.min(255, Math.round(tr * enh)));
       d[i + 1] = Math.max(0, Math.min(255, Math.round(tg * enh)));
       d[i + 2] = Math.max(0, Math.min(255, Math.round(tb * enh)));
     }
     pctx.putImageData(imgData, 0, 0);
-
-    // 3. Для зеркал / глянца / прозрачного добавляем мягкий диагональный блик отражения поверх фактуры
-    if (spec.gloss >= 0.20) {
-      pctx.save();
-      const refl = pctx.createLinearGradient(0, 0, pw, ph * 0.65);
-      const a1 = spec.gloss;
-      refl.addColorStop(0, 'rgba(255,255,255,0)');
-      refl.addColorStop(0.24, `rgba(255,255,255,${a1.toFixed(2)})`);
-      refl.addColorStop(0.32, 'rgba(255,255,255,0.03)');
-      refl.addColorStop(0.45, `rgba(255,255,255,${(a1 * 0.5).toFixed(2)})`);
-      refl.addColorStop(0.56, 'rgba(255,255,255,0)');
-      pctx.fillStyle = refl;
-      pctx.fillRect(0, 0, pw, ph);
-      pctx.restore();
-    }
     return donorPatchCanvas;
   }
 
+  // Чистый, чёткий рендер остекления: без бликов ламп, без размытия, без бейджей и отпечатков
   function paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, style, baseDoorCanvas) {
     const k = style.kind;
     const spec = FACTORY_GLASS_RGB[k] || FACTORY_GLASS_RGB.white_satin;
     const [r, g, b] = spec.rgb;
-    const shade = (f) => `rgb(${Math.min(255, Math.round(r * f))}, ${Math.min(255, Math.round(g * f))}, ${Math.min(255, Math.round(b * f))})`;
+    const shade = (f) => `rgb(${Math.max(0, Math.min(255, Math.round(r * f)))}, ${Math.max(0, Math.min(255, Math.round(g * f)))}, ${Math.max(0, Math.min(255, Math.round(b * f)))})`;
 
     gctx.save();
-    const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
-    if (k === 'mirror_silver' || k === 'mirror_graphite' || k === 'mirror_bronze') {
-      grad.addColorStop(0, shade(0.88));
-      grad.addColorStop(0.26, shade(1.12));
-      grad.addColorStop(0.48, shade(0.84));
-      grad.addColorStop(0.74, shade(1.06));
-      grad.addColorStop(1, shade(0.80));
-    } else {
+    if (spec.finish === 'matelac') {
+      // Бархатистый ровный матовый Matelac — абсолютно без бликов и глянца
+      const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
+      grad.addColorStop(0, shade(1.015));
+      grad.addColorStop(1, shade(0.985));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (spec.finish === 'lacobel') {
+      // Чистое однородное крашеное стекло Lacobel — без бликов ламп и пятен
+      const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
+      grad.addColorStop(0, shade(1.025));
+      grad.addColorStop(0.5, shade(1.00));
+      grad.addColorStop(1, shade(0.97));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (spec.finish === 'satin_mirror') {
+      // Матовое сатинированное зеркало (графит / бронза) — ровный деликатный металлический тон
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
       grad.addColorStop(0, shade(0.95));
-      grad.addColorStop(0.46, shade(1.06));
-      grad.addColorStop(1, shade(0.88));
+      grad.addColorStop(0.5, shade(1.04));
+      grad.addColorStop(1, shade(0.96));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (spec.finish === 'mirror') {
+      // Чистое зеркало (серебро / графит / бронза) — мягкий ровный градиент без засветов и отпечатков
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, shade(0.90));
+      grad.addColorStop(0.32, shade(1.07));
+      grad.addColorStop(0.58, shade(0.93));
+      grad.addColorStop(0.82, shade(1.02));
+      grad.addColorStop(1, shade(0.91));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else {
+      // Сатинат / полупрозрачное
+      const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
+      grad.addColorStop(0, shade(0.98));
+      grad.addColorStop(0.5, shade(1.02));
+      grad.addColorStop(1, shade(0.96));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+      if (baseDoorCanvas && (k === 'bronze_satin' || k === 'graphite_satin' || k === 'clear_glass')) {
+        gctx.globalCompositeOperation = 'multiply';
+        gctx.globalAlpha = 0.18;
+        gctx.drawImage(baseDoorCanvas, 0, 0);
+        gctx.globalCompositeOperation = 'source-over';
+        gctx.globalAlpha = 1;
+      }
     }
-    gctx.fillStyle = grad;
-    gctx.fillRect(0, 0, cw, ch);
-
-    if (baseDoorCanvas && (k === 'bronze_satin' || k === 'graphite_satin' || k === 'clear_glass')) {
-      gctx.globalCompositeOperation = 'multiply';
-      gctx.globalAlpha = 0.24;
-      gctx.drawImage(baseDoorCanvas, 0, 0);
-      gctx.globalCompositeOperation = 'source-over';
-      gctx.globalAlpha = 1;
-    }
-
-    const refl = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh * 0.7);
-    const a = Math.max(0.14, spec.gloss || 0.16);
-    refl.addColorStop(0, 'rgba(255,255,255,0)');
-    refl.addColorStop(0.28, `rgba(255,255,255,${a.toFixed(2)})`);
-    refl.addColorStop(0.38, 'rgba(255,255,255,0.03)');
-    refl.addColorStop(0.55, `rgba(255,255,255,${(a * 0.45).toFixed(2)})`);
-    refl.addColorStop(0.68, 'rgba(255,255,255,0)');
-    gctx.fillStyle = refl;
-    gctx.fillRect(0, 0, cw, ch);
     gctx.restore();
   }
 
@@ -4223,6 +4440,7 @@
     state.collectionIdx = 0;
     state.modelId = null;
     state.variantIdx = 0;
+    state.glassSubIdx = 0;
     state.coatingId = null;
     state.reverseMode = false;
 
@@ -7633,6 +7851,7 @@
     const targetModel = (preferredModelId && col.models.find(m => m.id === preferredModelId)) || col.models[0];
     state.modelId = targetModel ? targetModel.id : null;
     state.variantIdx = 0;
+    state.glassSubIdx = 0;
 
     if (chips) {
       col.models.forEach(m => {
@@ -7643,6 +7862,7 @@
         btn.addEventListener('click', () => {
           state.modelId = m.id;
           state.variantIdx = 0;
+          state.glassSubIdx = 0;
           selectCollection(colIdx, m.id);
         });
         chips.appendChild(btn);
@@ -7888,6 +8108,61 @@
     return { allowed: true, reason: 'Доступно (' + note + ')' };
   }
 
+  function renderGlassSubOptionsUi(model) {
+    const varCard = document.getElementById('variantCard');
+    const varSel = document.getElementById('variantSelect');
+    if (!varCard) return;
+
+    let wrap = document.getElementById('glassSubOptionWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'glassSubOptionWrap';
+      wrap.className = 'glass-sub-wrap hidden';
+      wrap.innerHTML = `
+        <label class="field-label" style="margin-bottom:2px;display:block;">Конкретное стекло в группе</label>
+        <div id="glassSubOptionGrid" class="glass-sub-grid"></div>
+      `;
+      if (varSel && varSel.parentNode) {
+        varSel.parentNode.insertBefore(wrap, varSel.nextSibling);
+      } else {
+        varCard.appendChild(wrap);
+      }
+    }
+
+    const grid = document.getElementById('glassSubOptionGrid');
+    const vObj = getSelectedVariantObj(model);
+    const subs = (state.factory === 'weststyle' && vObj) ? extractGlassSubOptions(vObj.full_name || '') : [];
+
+    if (!subs.length) {
+      wrap.classList.add('hidden');
+      if (grid) grid.innerHTML = '';
+      return;
+    }
+
+    if (state.glassSubIdx < 0 || state.glassSubIdx >= subs.length) {
+      state.glassSubIdx = 0;
+    }
+
+    wrap.classList.remove('hidden');
+    if (!grid) return;
+    grid.innerHTML = '';
+    subs.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'glass-sub-chip' + (idx === state.glassSubIdx ? ' active' : '');
+      const swCss = getGlassSwatchCss(opt.kind);
+      btn.innerHTML = `<span class="glass-sub-swatch" style="background:${swCss};"></span><span>${opt.label}</span>`;
+      btn.addEventListener('click', () => {
+        state.glassSubIdx = idx;
+        state.previewFocus = 'glazing';
+        grid.querySelectorAll('.glass-sub-chip').forEach((el, i) => el.classList.toggle('active', i === idx));
+        updateDoorPreviewImage();
+        recalculate();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
   function renderModelDetails() {
     const col = getCurrentCollection();
     const model = getCurrentModel();
@@ -7931,6 +8206,8 @@
       varSel.value = String(state.variantIdx);
       varSel.classList.toggle('hidden', !hasGlazing && hasMoldings);
     }
+
+    renderGlassSubOptionsUi(model);
 
     if (varCard) {
       let mWrap = document.getElementById('moldingColorWrap');
@@ -8292,7 +8569,8 @@
 
     const baseLeaf = getBaseLeafPrice(variant);
     let leafExtra = 0;
-    const leafSubLines = [{ name: `База полотна (${variant.full_name})`, val: baseLeaf }];
+    const effectiveVariantName = getEffectiveVariantName(model) || variant.full_name;
+    const leafSubLines = [{ name: `База полотна (${effectiveVariantName})`, val: baseLeaf }];
     const twoToneChk = document.getElementById('twoToneEnamelChk')?.checked || false;
 
     if (state.coatingType === 'enamel') {
@@ -8689,7 +8967,7 @@
         : coatingLabel;
     } else {
       const wsColorShort = selectedCoating?.color || coatingLabel;
-      const wsCleanModel = normalizeDoorPrefix(variant.full_name, modelHasGlazing(model));
+      const wsCleanModel = normalizeDoorPrefix(effectiveVariantName, modelHasGlazing(model));
       formattedDoorName = [
         wsCleanModel,
         `${sizeRes.effW}×${sizeRes.effH}`,
@@ -8842,7 +9120,9 @@
 
     document.getElementById('variantSelect')?.addEventListener('change', e => {
       state.variantIdx = Number(e.target.value) || 0;
+      state.glassSubIdx = 0;
       state.previewFocus = 'glazing';
+      renderGlassSubOptionsUi(getCurrentModel());
       updateDoorPreviewImage();
       recalculate();
     });
