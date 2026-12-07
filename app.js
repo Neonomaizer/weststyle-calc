@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.16';
+  const APP_VERSION = 'v3.17';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,14 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.17',
+      date: '07.12.2026',
+      items: [
+        'Редактор масок и Студия переноса плёнок: снят жёсткий порог 1% ширины/высоты для инструмента «Прямоугольник» — теперь корректно выделяются и сохраняются узкие вертикальные и горизонтальные стеклянные вставки (от 1.5 px), а также тонкие молдинги в исключениях.',
+        'Рендер стёкол: убраны ограничения минимального размера 8–10 px при вырезке и отрисовке узких стёкол, а внутренняя тень рамки автоматически отключается на сверхтонких полосах, чтобы не затемнять стекло.'
+      ]
+    },
     {
       ver: 'v3.16',
       date: '07.12.2026',
@@ -2999,8 +3007,8 @@
 
       const gx = Math.max(0, minX);
       const gy = Math.max(0, minY);
-      const gw = Math.max(10, maxX - minX);
-      const gh = Math.max(10, maxY - minY);
+      const gw = Math.max(2, maxX - minX);
+      const gh = Math.max(2, maxY - minY);
 
       let paintedFromDonor = false;
       if (donorAsset && donorAsset.img && donorAsset.bbox) {
@@ -3032,7 +3040,7 @@
         }
         const dW = Math.round(dMaxX - dMinX);
         const dH = Math.round(dMaxY - dMinY);
-        if (dW >= 8 && dH >= 8) {
+        if (dW >= 2 && dH >= 2) {
           const patch = document.createElement('canvas');
           patch.width = Math.max(1, Math.round(gw));
           patch.height = Math.max(1, Math.round(gh));
@@ -3060,9 +3068,10 @@
         paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, previewInfo.glassStyle, out);
       }
 
-      // Лёгкая внутренняя тень по стыку со штапиком (для процедурного и перекрашенного стекла)
-      if (!paintedFromDonor || previewInfo.donor?.mode === 'recolor') {
-        const shadowW = Math.max(1.5, Math.round(cw / 200));
+      // Лёгкая внутренняя тень по стыку со штапиком (для процедурного и перекрашенного стекла; на узких полосах < 8px не затемняем)
+      const minGlassDim = Math.min(gw, gh);
+      if ((!paintedFromDonor || previewInfo.donor?.mode === 'recolor') && minGlassDim >= 8) {
+        const shadowW = Math.max(1, Math.min(Math.round(cw / 200), Math.floor(minGlassDim / 6)));
         gctx.save();
         gctx.strokeStyle = 'rgba(15, 20, 30, 0.20)';
         gctx.lineWidth = shadowW * 2;
@@ -5582,9 +5591,13 @@
         canvas.addEventListener('pointerup', (e) => {
           if (maskEd.tool === 'rect' && maskEd.isDrawing) {
             maskEd.isDrawing = false;
-            if (maskEd.draftRect && maskEd.draftRect.w >= 0.01 && maskEd.draftRect.h >= 0.01) {
-              maskEd.draftRect.points = buildRoundedPolygonPoints(maskEd.draftRect, canvas.width, canvas.height);
-              maskEd.shapes.push(maskEd.draftRect);
+            if (maskEd.draftRect) {
+              const wPx = maskEd.draftRect.w * (canvas.width || 1);
+              const hPx = maskEd.draftRect.h * (canvas.height || 1);
+              if (wPx >= 1.5 && hPx >= 1.5 && Math.max(wPx, hPx) >= 4) {
+                maskEd.draftRect.points = buildRoundedPolygonPoints(maskEd.draftRect, canvas.width, canvas.height);
+                maskEd.shapes.push(maskEd.draftRect);
+              }
             }
             maskEd.draftRect = null;
             startPt = null;
@@ -6526,9 +6539,13 @@
       });
       tCanvas.addEventListener('pointerup', () => {
         if (filmSt.dragMode === 'excl_draw') {
-          if (filmSt.draftExclRect && filmSt.draftExclRect.w >= 0.01 && filmSt.draftExclRect.h >= 0.01) {
-            filmSt.recipe.excludeRects = filmSt.recipe.excludeRects || [];
-            filmSt.recipe.excludeRects.push(filmSt.draftExclRect);
+          if (filmSt.draftExclRect) {
+            const wPx = filmSt.draftExclRect.w * (tCanvas.width || 1);
+            const hPx = filmSt.draftExclRect.h * (tCanvas.height || 1);
+            if (wPx >= 1.5 && hPx >= 1.5 && Math.max(wPx, hPx) >= 4) {
+              filmSt.recipe.excludeRects = filmSt.recipe.excludeRects || [];
+              filmSt.recipe.excludeRects.push(filmSt.draftExclRect);
+            }
           }
           filmSt.draftExclRect = null;
           filmSt.dragMode = null;
