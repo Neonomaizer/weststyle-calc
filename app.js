@@ -1,10 +1,22 @@
 (function () {
-  const APP_VERSION = 'v3.15';
+  const APP_VERSION = 'v3.16';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
+  const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
   let GLASS_MASKS = {};
+  let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.16',
+      date: '07.12.2026',
+      items: [
+        'В «Помощь разрабу» добавлена «Студия переноса плёнок» с двумя превью: слева — целевая дверь и список разрешённых плёнок без фото, справа — двери-доноры с реальным фото выбранной плёнки и перетаскиваемой рамкой образца.',
+        'Движок переноса плёнок с сохранением фрезеровки и теней: бесшовное наложение текстуры донора, выбор направления волокон (вертикаль / горизонталь / рама-царги), ползунки масштаба, сдвига, рельефа, яркости, контраста, насыщенности и оттенка.',
+        'Автоматическая защита стёкол по glass_masks.json + ручное обведение исключений (ручка, петли, молдинги) прямо на левом превью и кнопка «До / После».',
+        'Гибридное сохранение (Вариант C): живой рендер в основном каталоге по рецептам (film_recipes.json + синк с облаком) для конкретной двери или как глобальный образец плёнки для всех моделей + кнопка «⬇ Скачать готовое .webp».'
+      ]
+    },
     {
       ver: 'v3.15',
       date: '07.12.2026',
@@ -993,15 +1005,33 @@
     const fallbackSrc = customVarSrc || resolveModelImage(col, model);
     const pool = getPhotoPoolForModel(col, model);
     if (!pool.length) {
+      const coatingObjEmpty = getSelectedCoatingObj();
+      let emptyRecipe = null;
+      let emptyScope = '';
+      if (coatingObjEmpty?.color) {
+        const er = getFilmRecipeForModelAndColor(model, coatingObjEmpty.color);
+        if (er && er.donorPath) { emptyRecipe = er; emptyScope = 'model'; }
+        else {
+          const sw = getGlobalFilmSwatchForColor(coatingObjEmpty.color);
+          if (sw && sw.donorPath) { emptyRecipe = sw; emptyScope = 'swatch'; }
+        }
+      }
+      const partsEmpty = [];
+      if (emptyRecipe) partsEmpty.push(`плёнка: ${coatingObjEmpty?.color || ''} (${emptyScope === 'model' ? 'перенос' : 'авто-образец'})`);
+      if (canRenderMask) partsEmpty.push(`стекло: ${glassStyle.label} (маска)`);
       return {
-        src: fallbackSrc,
-        matched: Boolean(customVarSrc || canRenderMask),
-        details: canRenderMask ? `стекло: ${glassStyle.label} (маска)` : (customVarSrc ? variantName : ''),
+        src: (emptyRecipe && emptyScope === 'model' && emptyRecipe.targetPath) || fallbackSrc,
+        matched: Boolean(customVarSrc || canRenderMask || emptyRecipe),
+        details: partsEmpty.length ? partsEmpty.join(' • ') : (customVarSrc ? variantName : ''),
         applyGlassMask: canRenderMask && !customVarSrc,
+        applyFilmRecipe: Boolean(emptyRecipe),
+        filmRecipe: emptyRecipe,
+        filmRecipeScope: emptyScope,
         maskRec,
         glassStyle,
         wantPattern,
-        donor: null
+        donor: null,
+        model
       };
     }
 
@@ -1090,13 +1120,54 @@
       }
     }
 
-    const exactPhotoGlass = Boolean(glassStyle && photoMatchesGlassColor(best, glassStyle) && photoMatchesGlassPattern(best, wantPattern));
+    // Если реального фото выбранной плёнки нет, проверяем рецепт переноса плёнки (сначала для модели, затем глобальный образец)
+    let filmRecipe = null;
+    let filmRecipeScope = '';
+    if (!bestColorMatched && coatingObj?.color) {
+      const exactRecipe = getFilmRecipeForModelAndColor(model, coatingObj.color);
+      if (exactRecipe && exactRecipe.donorPath) {
+        filmRecipe = exactRecipe;
+        filmRecipeScope = 'model';
+      } else {
+        const swatchRecipe = getGlobalFilmSwatchForColor(coatingObj.color);
+        if (swatchRecipe && swatchRecipe.donorPath) {
+          filmRecipe = swatchRecipe;
+          filmRecipeScope = 'swatch';
+        }
+      }
+    }
+
+    let chosenSrc = best.path || fallbackSrc;
+    let chosenRec = best;
+    if (filmRecipe) {
+      if (filmRecipeScope === 'model' && filmRecipe.targetPath) {
+        chosenSrc = filmRecipe.targetPath;
+        const foundRec = pool.find(r => r.path === filmRecipe.targetPath);
+        if (foundRec) chosenRec = foundRec;
+      } else {
+        const bestBlank = getBestBlankCandidatesForModel(col, model)[0];
+        if (bestBlank) {
+          chosenSrc = bestBlank.path;
+          chosenRec = bestBlank;
+        }
+      }
+    }
+
+    const applyFilmRecipe = Boolean(filmRecipe);
+    const exactPhotoGlass = Boolean(!applyFilmRecipe && glassStyle && photoMatchesGlassColor(chosenRec, glassStyle) && photoMatchesGlassPattern(chosenRec, wantPattern));
     const applyGlassMask = canRenderMask && !exactPhotoGlass;
     const donor = applyGlassMask ? findBestGlassDonor(pool, glassStyle, wantPattern, maskRec) : null;
 
     const infoParts = [];
     const patShort = formatPatternShort(wantPattern);
-    if (applyGlassMask) {
+    if (applyFilmRecipe) {
+      infoParts.push(`плёнка: ${coatingObj?.color || filmRecipe.filmName || ''} (${filmRecipeScope === 'model' ? 'перенос' : 'авто-образец'})`);
+      if (applyGlassMask) {
+        if (donor && donor.mode === 'direct') infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (реальное)`);
+        else if (donor && donor.mode === 'recolor') infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (фрезеровка)`);
+        else infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (маска)`);
+      }
+    } else if (applyGlassMask) {
       if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
       else infoParts.push('базовое фото модели');
       if (donor && donor.mode === 'direct') {
@@ -1133,10 +1204,13 @@
     }
 
     return {
-      src: best.path || fallbackSrc,
-      matched: (applyGlassMask || exactPhotoGlass) ? true : (focusGlazing ? (bestGlazingMatched || bestColorMatched) : bestColorMatched),
+      src: chosenSrc,
+      matched: (applyFilmRecipe || applyGlassMask || exactPhotoGlass) ? true : (focusGlazing ? (bestGlazingMatched || bestColorMatched) : bestColorMatched),
       details: infoParts.join(' • '),
       applyGlassMask,
+      applyFilmRecipe,
+      filmRecipe,
+      filmRecipeScope,
       maskRec,
       glassStyle,
       wantPattern,
@@ -1830,13 +1904,164 @@
         accent-color: #3b82f6;
         cursor: pointer;
       }
+      .dev-mode-tabs {
+        display: inline-flex;
+        gap: 6px;
+        background: #0d1117;
+        padding: 3px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+      }
+      .dev-mode-tab {
+        padding: 5px 11px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .dev-mode-tab:hover { color: #e2e8f0; }
+      .dev-mode-tab.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .film-studio-card {
+        background: #0d1117;
+        border: 1px solid #30363d;
+        border-radius: 16px;
+        max-width: 1240px;
+        width: 100%;
+        max-height: 95vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 22px 60px rgba(0,0,0,0.78);
+      }
+      .film-studio-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 295px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .film-pane {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid #262c36;
+        background: #090d12;
+        padding: 12px;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .film-pane-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .film-pane-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #e2e8f0;
+      }
+      .film-canvas-stage {
+        flex: 1 1 auto;
+        min-height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #05080c;
+        border: 1px solid #1f2937;
+        border-radius: 10px;
+        overflow: hidden;
+        padding: 10px;
+        position: relative;
+      }
+      .film-canvas-stage canvas {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 6px;
+        touch-action: none;
+        display: block;
+      }
+      .film-pane-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .film-swatch-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid #262c36;
+        background: #0d1117;
+      }
+      #filmSwatchPreview {
+        width: 46px;
+        height: 46px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: #111827;
+        flex-shrink: 0;
+      }
+      .film-studio-side {
+        background: #161b22;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        overflow-y: auto;
+      }
+      .film-btn-secondary {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #3b82f6;
+        background: rgba(37, 99, 235, 0.18);
+        color: #bfdbfe;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .film-btn-secondary:hover {
+        background: rgba(37, 99, 235, 0.32);
+        color: #ffffff;
+      }
+      @media (max-width: 1020px) {
+        .film-studio-body {
+          grid-template-columns: 1fr 1fr;
+          overflow-y: auto;
+        }
+        .film-studio-side {
+          grid-column: 1 / -1;
+          border-top: 1px solid #30363d;
+        }
+      }
       @media (max-width: 780px) {
         .mask-ed-main { flex-direction: column; overflow-y: auto; }
         .mask-ed-side { width: 100%; border-left: none; border-top: 1px solid #30363d; }
+        .film-studio-body { grid-template-columns: 1fr; overflow-y: auto; }
+        .film-pane { border-right: none; border-bottom: 1px solid #262c36; min-height: 420px; }
         #devHelpBtn { top: 46px; left: 12px; }
       }
       @media print {
-        #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal { display: none !important; }
+        #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal, #filmStudioModal { display: none !important; }
       }
       @media (max-width: 640px) {
         .hero-layout-fixed {
@@ -2245,6 +2470,332 @@
     if (msg) msg.textContent = '';
   }
 
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return [h, s, l];
+  }
+
+  function hslToRgb(h, s, l) {
+    h = ((h % 1) + 1) % 1;
+    s = Math.max(0, Math.min(1, s));
+    l = Math.max(0, Math.min(1, l));
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [
+      Math.round(hue2rgb(h + 1 / 3) * 255),
+      Math.round(hue2rgb(h) * 255),
+      Math.round(hue2rgb(h - 1 / 3) * 255)
+    ];
+  }
+
+  function buildSeamlessMirrorTile(donorImg, donorBbox, sampleBox) {
+    const sb = sampleBox || { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+    const sx = Math.max(0, Math.round(donorBbox.sx + sb.x * donorBbox.cw));
+    const sy = Math.max(0, Math.round(donorBbox.sy + sb.y * donorBbox.ch));
+    const sw = Math.max(12, Math.min(donorBbox.nw - sx, Math.round(sb.w * donorBbox.cw)));
+    const sh = Math.max(12, Math.min(donorBbox.nh - sy, Math.round(sb.h * donorBbox.ch)));
+
+    // Ограничиваем размер базового тайла до 320px для высокой скорости в браузере
+    const maxTile = 320;
+    const sc = Math.min(1, maxTile / Math.max(sw, sh));
+    const tw = Math.max(12, Math.round(sw * sc));
+    const th = Math.max(12, Math.round(sh * sc));
+
+    const tile = document.createElement('canvas');
+    tile.width = tw * 2;
+    tile.height = th * 2;
+    const tctx = tile.getContext('2d');
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = 'high';
+
+    // Top-left (normal)
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    // Top-right (flip X)
+    tctx.save();
+    tctx.translate(tw * 2, 0);
+    tctx.scale(-1, 1);
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    tctx.restore();
+    // Bottom-left (flip Y)
+    tctx.save();
+    tctx.translate(0, th * 2);
+    tctx.scale(1, -1);
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    tctx.restore();
+    // Bottom-right (flip XY)
+    tctx.save();
+    tctx.translate(tw * 2, th * 2);
+    tctx.scale(-1, -1);
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    tctx.restore();
+
+    return tile;
+  }
+
+  function buildMappedGlassPolysForTarget(maskRec, origSrc, targetBbox, refBbox, cal) {
+    if (!maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return null;
+    const { sx, sy, cw, ch, nw, nh } = targetBbox;
+    const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
+    const origIsPhotos = String(origSrc || '').startsWith('photos/');
+    const maskIsPhotos = String(maskRec.imagePath || '').startsWith('photos/');
+    const sameCameraSet = samePath || (
+      origIsPhotos === maskIsPhotos &&
+      nw === (maskRec.imageWidth || 0) &&
+      nh === (maskRec.imageHeight || 0)
+    );
+
+    const shapes = maskRec.shapes;
+    let addShapes = shapes.filter(s => s.op !== 'subtract');
+    let subShapes = shapes.filter(s => s.op === 'subtract');
+    if (addShapes.length === 0 && subShapes.length > 0) {
+      addShapes = [subShapes[subShapes.length - 1]];
+      subShapes = subShapes.slice(0, -1);
+    }
+    if (!addShapes.length) return null;
+
+    const mapPt = (pt) => {
+      if (sameCameraSet) return [pt[0] * nw - sx, pt[1] * nh - sy];
+      const rb = refBbox || targetBbox;
+      return [((pt[0] - rb.rx) / (rb.rw || 1)) * cw, ((pt[1] - rb.ry) / (rb.rh || 1)) * ch];
+    };
+
+    let tMinX = cw, tMinY = ch, tMaxX = 0, tMaxY = 0;
+    const rawAdds = [];
+    for (const sh of addShapes) {
+      const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+      if (pts.length < 3) continue;
+      const mPts = pts.map(mapPt);
+      rawAdds.push(mPts);
+      for (const p of mPts) {
+        if (p[0] < tMinX) tMinX = p[0];
+        if (p[1] < tMinY) tMinY = p[1];
+        if (p[0] > tMaxX) tMaxX = p[0];
+        if (p[1] > tMaxY) tMaxY = p[1];
+      }
+    }
+    if (!rawAdds.length) return null;
+
+    const cx = (tMinX + tMaxX) / 2;
+    const cy = (tMinY + tMaxY) / 2;
+    const pxCal = cal ? { dx: (cal.dx || 0) * cw, dy: (cal.dy || 0) * ch, sx: cal.sx || 1, sy: cal.sy || 1 } : null;
+
+    const mappedAdds = rawAdds.map(mPts => pxCal ? mPts.map(p => applyFitCalibrationToPoint(p, cx, cy, pxCal)) : mPts);
+    const mappedSubs = [];
+    for (const sh of subShapes) {
+      const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+      if (pts.length < 3) continue;
+      const mPts = pts.map(mapPt);
+      mappedSubs.push(pxCal ? mPts.map(p => applyFitCalibrationToPoint(p, cx, cy, pxCal)) : mPts);
+    }
+    return { mappedAdds, mappedSubs };
+  }
+
+  function applyFilmTransferOnCanvas(targetCanvas, targetBbox, donorAsset, recipe, glassExclPolys) {
+    if (!targetCanvas || !donorAsset?.img || !recipe) return;
+    const cw = targetCanvas.width;
+    const ch = targetCanvas.height;
+    if (cw < 20 || ch < 20) return;
+
+    // 1. Строим бесшовный зеркальный тайл из рамки образца на двери-доноре
+    const tile = buildSeamlessMirrorTile(donorAsset.img, donorAsset.bbox, recipe.sampleBox);
+
+    // 2. Заполняем слой текстуры плёнки в размер целевой двери с учётом масштаба, сдвига и направления волокон
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = cw;
+    texCanvas.height = ch;
+    const tctx = texCanvas.getContext('2d', { willReadFrequently: true });
+
+    const scale = Math.max(0.35, Math.min(3.0, Number(recipe.scale) || 1));
+    const offX = ((Number(recipe.offsetX) || 0) / 100) * cw;
+    const offY = ((Number(recipe.offsetY) || 0) / 100) * ch;
+    const tileMode = recipe.tileMode || 'vertical';
+
+    const fillWithPattern = (ctx, x, y, w, h, rotated) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      const pat = ctx.createPattern(tile, 'repeat');
+      if (pat) {
+        ctx.translate(offX, offY);
+        if (rotated) {
+          ctx.translate(cw / 2, ch / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.translate(-ch / 2, -cw / 2);
+        }
+        ctx.scale(scale, scale);
+        ctx.fillStyle = pat;
+        const pad = Math.max(cw, ch) * 3 / scale;
+        ctx.fillRect(-pad, -pad, pad * 2, pad * 2);
+      }
+      ctx.restore();
+    };
+
+    if (tileMode === 'horizontal') {
+      fillWithPattern(tctx, 0, 0, cw, ch, true);
+    } else {
+      fillWithPattern(tctx, 0, 0, cw, ch, false);
+      if (tileMode === 'frame_split') {
+        // Горизонтальное направление волокон для верхних и нижних поперечин (царг)
+        const stileW = Math.round(cw * 0.17);
+        const topRailH = Math.round(ch * 0.16);
+        const botRailY = Math.round(ch * 0.84);
+        fillWithPattern(tctx, stileW, 0, cw - stileW * 2, topRailH, true);
+        fillWithPattern(tctx, stileW, botRailY, cw - stileW * 2, ch - botRailY, true);
+      }
+    }
+
+    // 3. Строим маску исключений (белое = красим плёнкой, прозрачное = оставляем оригинал: стекло, ручка, молдинг)
+    const keepMaskCanvas = document.createElement('canvas');
+    keepMaskCanvas.width = cw;
+    keepMaskCanvas.height = ch;
+    const kctx = keepMaskCanvas.getContext('2d', { willReadFrequently: true });
+    kctx.fillStyle = '#ffffff';
+    kctx.fillRect(0, 0, cw, ch);
+
+    const tracePts = (c, pts) => {
+      c.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) c.moveTo(pts[i][0], pts[i][1]);
+        else c.lineTo(pts[i][0], pts[i][1]);
+      }
+      c.closePath();
+    };
+
+    // Авто-исключение стекла по glass_masks.json (add минус subtract)
+    if (recipe.autoExcludeGlass !== false && glassExclPolys && glassExclPolys.mappedAdds?.length) {
+      const gMask = document.createElement('canvas');
+      gMask.width = cw;
+      gMask.height = ch;
+      const gmctx = gMask.getContext('2d');
+      gmctx.fillStyle = '#ffffff';
+      glassExclPolys.mappedAdds.forEach(pts => { tracePts(gmctx, pts); gmctx.fill(); });
+      if (glassExclPolys.mappedSubs?.length) {
+        gmctx.globalCompositeOperation = 'destination-out';
+        gmctx.fillStyle = '#000000';
+        glassExclPolys.mappedSubs.forEach(pts => { tracePts(gmctx, pts); gmctx.fill(); });
+      }
+      kctx.globalCompositeOperation = 'destination-out';
+      kctx.drawImage(gMask, 0, 0);
+      kctx.globalCompositeOperation = 'source-over';
+    }
+
+    // Ручные исключения (ручка, петли, металлические молдинги и др.)
+    const exclRects = Array.isArray(recipe.excludeRects) ? recipe.excludeRects : [];
+    if (exclRects.length > 0) {
+      kctx.globalCompositeOperation = 'destination-out';
+      kctx.fillStyle = '#000000';
+      for (const r of exclRects) {
+        if (!r || r.w <= 0 || r.h <= 0) continue;
+        kctx.fillRect(r.x * cw, r.y * ch, r.w * cw, r.h * ch);
+      }
+      kctx.globalCompositeOperation = 'source-over';
+    }
+
+    // 4. Пиксельный композитинг: переносим текстуру плёнки + цветокоррекцию + карту теней/фрезеровки целевой двери
+    const octx = targetCanvas.getContext('2d', { willReadFrequently: true });
+    const dstImg = octx.getImageData(0, 0, cw, ch);
+    const texImg = tctx.getImageData(0, 0, cw, ch);
+    const mskImg = kctx.getImageData(0, 0, cw, ch);
+    const dst = dstImg.data;
+    const tex = texImg.data;
+    const msk = mskImg.data;
+
+    // Измеряем опорную яркость ровной поверхности целевой двери (75-й перцентиль в зоне плёнки)
+    const hist = new Uint32Array(256);
+    let sampleCnt = 0;
+    for (let i = 0; i < dst.length; i += 4) {
+      if (msk[i + 3] < 128) continue;
+      const lum = Math.min(255, Math.round(0.299 * dst[i] + 0.587 * dst[i + 1] + 0.114 * dst[i + 2]));
+      if (lum > 250 || lum < 25) continue; // пропускаем чистый белый фон/чёрную рамку
+      hist[lum]++;
+      sampleCnt++;
+    }
+    let refLum = 222;
+    if (sampleCnt > 100) {
+      const targetRank = sampleCnt * 0.76;
+      let acc = 0;
+      for (let v = 0; v < 256; v++) {
+        acc += hist[v];
+        if (acc >= targetRank) { refLum = Math.max(95, v); break; }
+      }
+    }
+
+    const brightDelta = (Number(recipe.brightness) || 0) * 2.2;
+    const contrastFactor = 1 + (Number(recipe.contrast) || 0) / 100;
+    const satDelta = (Number(recipe.saturation) || 0) / 100;
+    const hueShift = (Number(recipe.hue) || 0) / 360;
+    const relief = Math.max(0.2, Math.min(2.2, Number(recipe.reliefStrength) || 1));
+    const needHsl = Math.abs(satDelta) > 0.005 || Math.abs(hueShift) > 0.001;
+
+    for (let i = 0; i < dst.length; i += 4) {
+      const alphaMask = msk[i + 3];
+      if (alphaMask === 0) continue;
+
+      const tr = dst[i], tg = dst[i + 1], tb = dst[i + 2];
+      // Не закрашиваем чисто-белый фон снаружи двери (если остались 1-2px уголки)
+      if (tr >= 251 && tg >= 251 && tb >= 251) continue;
+
+      const tLum = 0.299 * tr + 0.587 * tg + 0.114 * tb;
+      const sh = tLum / refLum;
+      const shade = Math.max(0.18, Math.min(1.24, 1 + (sh - 1) * relief));
+      // Лёгкий блик на гранях багета/фрезеровки (чтобы рельеф был виден даже на тёмных плёнках)
+      const specLift = sh > 1.015 ? Math.min(48, (sh - 1.015) * relief * 95) : 0;
+
+      let dr = tex[i], dg = tex[i + 1], db = tex[i + 2];
+
+      if (needHsl) {
+        const [h, s, l] = rgbToHsl(dr, dg, db);
+        const [nr, ng, nb] = hslToRgb(h + hueShift, s * (1 + satDelta), l);
+        dr = nr; dg = ng; db = nb;
+      }
+
+      if (contrastFactor !== 1 || brightDelta !== 0) {
+        dr = (dr - 128) * contrastFactor + 128 + brightDelta;
+        dg = (dg - 128) * contrastFactor + 128 + brightDelta;
+        db = (db - 128) * contrastFactor + 128 + brightDelta;
+      }
+
+      const nr = Math.max(0, Math.min(255, Math.round(dr * shade + specLift)));
+      const ng = Math.max(0, Math.min(255, Math.round(dg * shade + specLift)));
+      const nb = Math.max(0, Math.min(255, Math.round(db * shade + specLift)));
+
+      if (alphaMask === 255) {
+        dst[i] = nr;
+        dst[i + 1] = ng;
+        dst[i + 2] = nb;
+      } else {
+        const a = alphaMask / 255;
+        dst[i] = Math.round(tr * (1 - a) + nr * a);
+        dst[i + 1] = Math.round(tg * (1 - a) + ng * a);
+        dst[i + 2] = Math.round(tb * (1 - a) + nb * a);
+      }
+    }
+
+    octx.putImageData(dstImg, 0, 0);
+  }
+
   async function renderDoorPreviewWithOptionalGlass(imgEl, origSrc, previewInfo, renderSeq) {
     if (!imgEl || !origSrc || origSrc.startsWith('data:')) return;
     try {
@@ -2257,13 +2808,15 @@
 
       const { sx, sy, cw, ch } = targetBbox;
       const wantGlass = Boolean(previewInfo?.applyGlassMask && previewInfo?.maskRec && previewInfo?.glassStyle);
+      const wantFilm = Boolean(previewInfo?.applyFilmRecipe && previewInfo?.filmRecipe?.donorPath);
       const camKey = getCameraFitKey(origSrc, nw, nh);
       const donorKey = wantGlass && previewInfo.donor ? `${previewInfo.donor.mode}:${previewInfo.donor.path}` : 'synth';
       const styleKey = wantGlass ? `${previewInfo.glassStyle.cacheKey}||${donorKey}` : 'raw';
-      const cal = wantGlass ? previewInfo.maskRec?.fitCalibration?.[camKey] : null;
+      const filmKey = wantFilm ? `${previewInfo.filmRecipe.updatedAt || 'f1'}@${previewInfo.filmRecipe.donorPath}` : 'nofilm';
+      const cal = (wantGlass || wantFilm) ? previewInfo.maskRec?.fitCalibration?.[camKey] : null;
       const calKey = cal ? `${cal.dx},${cal.dy},${cal.sx},${cal.sy}` : '0';
-      const maskStamp = wantGlass ? (previewInfo.maskRec.updatedAt || 'm1') : '';
-      const cacheKey = `${origSrc}||${maskStamp}||${styleKey}||${calKey}`;
+      const maskStamp = (wantGlass || wantFilm) ? (previewInfo.maskRec?.updatedAt || 'm1') : '';
+      const cacheKey = `${origSrc}||${maskStamp}||${filmKey}||${styleKey}||${calKey}`;
 
       if (wantGlass && previewInfo.model) {
         ACTIVE_FIT_CTX.maskKey = getMaskKey(state.factory, previewInfo.model.id);
@@ -2293,14 +2846,38 @@
       const octx = out.getContext('2d');
       octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
 
+      // 1.5. Если задан рецепт переноса плёнки — накладываем плёнку донора с сохранением рельефа и защитой стекла/ручек
+      if (wantFilm) {
+        const filmDonorAsset = await loadImageAsset(previewInfo.filmRecipe.donorPath);
+        if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+        let glassExcl = null;
+        if (previewInfo.maskRec && previewInfo.filmRecipe.autoExcludeGlass !== false) {
+          let mRefBbox = targetBbox;
+          const mSame = normToken(origSrc) === normToken(previewInfo.maskRec.imagePath || '') || (
+            origSrc.startsWith('photos/') === String(previewInfo.maskRec.imagePath || '').startsWith('photos/') &&
+            nw === (previewInfo.maskRec.imageWidth || 0) &&
+            nh === (previewInfo.maskRec.imageHeight || 0)
+          );
+          if (!mSame && previewInfo.maskRec.imagePath) {
+            const lr = await loadImageForBounds(previewInfo.maskRec.imagePath);
+            if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+            if (lr) mRefBbox = lr;
+          }
+          glassExcl = buildMappedGlassPolysForTarget(previewInfo.maskRec, origSrc, targetBbox, mRefBbox, cal);
+        }
+        if (filmDonorAsset) {
+          applyFilmTransferOnCanvas(out, targetBbox, filmDonorAsset, previewInfo.filmRecipe, glassExcl);
+        }
+      }
+
       if (!wantGlass) {
-        if (targetBbox.trimmed) {
-          const trimmedUrl = out.toDataURL('image/jpeg', 0.92);
-          TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
-          RENDERED_PREVIEW_CACHE.set(cacheKey, trimmedUrl);
+        if (wantFilm || targetBbox.trimmed) {
+          const outUrl = out.toDataURL('image/jpeg', 0.92);
+          if (!wantFilm) TRIMMED_IMG_CACHE.set(origSrc, outUrl);
+          RENDERED_PREVIEW_CACHE.set(cacheKey, outUrl);
           if (renderSeq === PREVIEW_RENDER_SEQ) {
             imgEl.dataset.origSrc = origSrc;
-            imgEl.src = trimmedUrl;
+            imgEl.src = outUrl;
           }
         } else {
           TRIMMED_IMG_CACHE.set(origSrc, '');
@@ -2578,20 +3155,28 @@
         imgEl.dataset.origSrc = rawPath;
 
         const wantGlass = Boolean(preview.applyGlassMask && preview.maskRec && preview.glassStyle);
+        const wantFilm = Boolean(preview.applyFilmRecipe && preview.filmRecipe?.donorPath);
         const cachedBbox = DOOR_BOUNDS_CACHE.get(rawPath);
-        if (cachedBbox && wantGlass) {
+        if (cachedBbox && (wantGlass || wantFilm)) {
           const camKey = getCameraFitKey(rawPath, cachedBbox.nw, cachedBbox.nh);
-          const donorKey = preview.donor ? `${preview.donor.mode}:${preview.donor.path}` : 'synth';
-          const styleKey = `${preview.glassStyle.cacheKey}||${donorKey}`;
+          const donorKey = wantGlass && preview.donor ? `${preview.donor.mode}:${preview.donor.path}` : 'synth';
+          const styleKey = wantGlass ? `${preview.glassStyle.cacheKey}||${donorKey}` : 'raw';
+          const filmKey = wantFilm ? `${preview.filmRecipe.updatedAt || 'f1'}@${preview.filmRecipe.donorPath}` : 'nofilm';
           const cal = preview.maskRec?.fitCalibration?.[camKey];
           const calKey = cal ? `${cal.dx},${cal.dy},${cal.sx},${cal.sy}` : '0';
-          const maskStamp = preview.maskRec.updatedAt || 'm1';
-          const cacheKey = `${rawPath}||${maskStamp}||${styleKey}||${calKey}`;
+          const maskStamp = preview.maskRec?.updatedAt || 'm1';
+          const cacheKey = `${rawPath}||${maskStamp}||${filmKey}||${styleKey}||${calKey}`;
           const cachedRendered = RENDERED_PREVIEW_CACHE.get(cacheKey);
           if (cachedRendered) {
-            ACTIVE_FIT_CTX.maskKey = getMaskKey(state.factory, model.id);
-            ACTIVE_FIT_CTX.camKey = camKey;
-            ACTIVE_FIT_CTX.maskRec = preview.maskRec;
+            if (wantGlass) {
+              ACTIVE_FIT_CTX.maskKey = getMaskKey(state.factory, model.id);
+              ACTIVE_FIT_CTX.camKey = camKey;
+              ACTIVE_FIT_CTX.maskRec = preview.maskRec;
+            } else {
+              ACTIVE_FIT_CTX.maskRec = null;
+              ACTIVE_FIT_CTX.camKey = '';
+              ACTIVE_FIT_CTX.open = false;
+            }
             syncFitCalibrationPanel();
             imgEl.onload = null;
             imgEl.src = cachedRendered;
@@ -2600,7 +3185,7 @@
           }
         }
 
-        if (!wantGlass) {
+        if (!wantGlass && !wantFilm) {
           ACTIVE_FIT_CTX.maskRec = null;
           ACTIVE_FIT_CTX.camKey = '';
           ACTIVE_FIT_CTX.open = false;
@@ -3611,9 +4196,77 @@
     return Boolean(rec && Array.isArray(rec.shapes) && rec.shapes.some(s => s && s.op !== 'subtract'));
   }
 
+  function cleanFilmKey(name) {
+    return normKey(fixCommonTypos(String(name || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, ''));
+  }
+
+  function getFilmRecipeKey(factoryKey, modelId, filmName) {
+    return `film::${factoryKey || state.factory}::${modelId}::${cleanFilmKey(filmName)}`;
+  }
+
+  function getFilmSwatchKey(factoryKey, filmName) {
+    return `swatch::${factoryKey || state.factory}::${cleanFilmKey(filmName)}`;
+  }
+
+  function getFilmRecipeForModelAndColor(model, filmName) {
+    if (!model || !filmName) return null;
+    const k = getFilmRecipeKey(state.factory, model.id, filmName);
+    const rec = FILM_RECIPES[k];
+    return (rec && !rec.deleted && rec.donorPath) ? rec : null;
+  }
+
+  function getGlobalFilmSwatchForColor(filmName) {
+    if (!filmName) return null;
+    const k = getFilmSwatchKey(state.factory, filmName);
+    const rec = FILM_RECIPES[k];
+    return (rec && !rec.deleted && rec.donorPath) ? rec : null;
+  }
+
+  function saveFilmRecipesLocal() {
+    try {
+      localStorage.setItem(FILM_RECIPES_STORAGE_KEY, JSON.stringify(FILM_RECIPES));
+    } catch (_) {}
+  }
+
+  function downloadFilmRecipesFile() {
+    const cleanOut = {};
+    for (const [k, v] of Object.entries(FILM_RECIPES)) {
+      if (v && !v.deleted) cleanOut[k] = v;
+    }
+    const jsonStr = JSON.stringify(cleanOut, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'film_recipes.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function mergeFilmRecipesSmart(target, incoming, preferIncomingOnTie = false) {
+    if (!incoming || typeof incoming !== 'object') return;
+    for (const [k, rec] of Object.entries(incoming)) {
+      if (!k.startsWith('film::') && !k.startsWith('swatch::')) continue;
+      if (!rec || typeof rec !== 'object') continue;
+      const cur = target[k];
+      if (!cur) {
+        target[k] = rec;
+        continue;
+      }
+      const curT = Date.parse(cur.updatedAt || '') || 0;
+      const incT = Date.parse(rec.updatedAt || '') || 0;
+      if (incT > curT || (preferIncomingOnTie && incT === curT)) {
+        target[k] = rec;
+      }
+    }
+  }
+
   function mergeMaskMapsSmart(target, incoming, preferIncomingOnTie = false) {
     if (!incoming || typeof incoming !== 'object') return;
     for (const [k, rec] of Object.entries(incoming)) {
+      if (k.startsWith('film::') || k.startsWith('swatch::')) continue;
       if (!rec || !Array.isArray(rec.shapes) || rec.shapes.length === 0) continue;
       const cur = target[k];
       if (!cur) {
@@ -3636,36 +4289,59 @@
   }
 
   async function loadAllGlassMasks() {
-    const merged = {};
-    // 1. Файл glass_masks.json из репозитория сайта (базовый проверенный набор)
+    const mergedMasks = {};
+    const mergedFilms = {};
+
+    // 1. Файл glass_masks.json из репозитория сайта
     try {
       const res = await fetch('glass_masks.json?v=' + Date.now());
       if (res.ok) {
         const repoMasks = await res.json();
-        mergeMaskMapsSmart(merged, repoMasks, true);
+        mergeMaskMapsSmart(mergedMasks, repoMasks, true);
+        mergeFilmRecipesSmart(mergedFilms, repoMasks, true);
       }
     } catch (_) {}
 
-    // 2. Локально сохранённые в браузере (подтягиваем только более свежие и валидные)
+    // 1.5. Файл film_recipes.json из репозитория сайта (если загружен)
+    try {
+      const fRes = await fetch('film_recipes.json?v=' + Date.now());
+      if (fRes.ok) {
+        const repoFilms = await fRes.json();
+        mergeFilmRecipesSmart(mergedFilms, repoFilms, true);
+      }
+    } catch (_) {}
+
+    // 2. Локально сохранённые в браузере
     try {
       const raw = localStorage.getItem(GLASS_MASKS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        mergeMaskMapsSmart(merged, parsed, false);
+        mergeMaskMapsSmart(mergedMasks, parsed, false);
+        mergeFilmRecipesSmart(mergedFilms, parsed, false);
+      }
+    } catch (_) {}
+    try {
+      const rawF = localStorage.getItem(FILM_RECIPES_STORAGE_KEY);
+      if (rawF) {
+        const parsedF = JSON.parse(rawF);
+        mergeFilmRecipesSmart(mergedFilms, parsedF, false);
       }
     } catch (_) {}
 
-    // 3. Онлайн-база масок (если подключён Google Apps Script)
+    // 3. Онлайн-база (Google Apps Script хранит и маски, и рецепты плёнок по префиксу ключа)
     if (MASK_SYNC_API_URL) {
       try {
         const apiRes = await fetch(MASK_SYNC_API_URL + (MASK_SYNC_API_URL.includes('?') ? '&' : '?') + 'v=' + Date.now());
         if (apiRes.ok) {
-          const cloudMasks = await apiRes.json();
-          mergeMaskMapsSmart(merged, cloudMasks, false);
+          const cloudAll = await apiRes.json();
+          mergeMaskMapsSmart(mergedMasks, cloudAll, false);
+          mergeFilmRecipesSmart(mergedFilms, cloudAll, false);
         }
       } catch (_) {}
     }
-    GLASS_MASKS = merged;
+
+    GLASS_MASKS = mergedMasks;
+    FILM_RECIPES = mergedFilms;
   }
 
   async function pushMaskToCloud(maskKey, maskRecord) {
@@ -4393,7 +5069,7 @@
       document.body.appendChild(lw);
     }
 
-    // Модалка 1: Инструкция + Согласен / Отмена
+    // Модалка 1: Выбор инструмента «Помощь разрабу» (Маски стёкол / Перенос плёнок)
     if (!document.getElementById('maskIntroModal')) {
       const intro = document.createElement('div');
       intro.id = 'maskIntroModal';
@@ -4405,24 +5081,25 @@
               ${MEME_CAT_SVG}
             </div>
             <div>
-              <div style="font-size:16px;font-weight:800;color:#f8fafc;">Помощь разрабу: разметка стёкол</div>
-              <div style="font-size:12px;color:#fbbf24;margin-top:3px;">«It ain't much, but it's honest work» — помоги выделить стёкла, чтобы на сайте работали все виды остекления в любых цветах!</div>
+              <div style="font-size:16px;font-weight:800;color:#f8fafc;">Помощь разрабу: студия каталога</div>
+              <div style="font-size:12px;color:#fbbf24;margin-top:3px;">«It ain't much, but it's honest work» — выбери, чем поможем сегодня: разметкой стёкол или переносом недостающих плёнок!</div>
             </div>
           </div>
           <div class="mask-intro-body">
-            <strong>Как это работает (30 секунд на дверь):</strong>
-            <ol>
-              <li>Откроется редактор, где собраны только <strong>двери с остеклением</strong>.</li>
-              <li>Выдели стёкла инструментом <strong>«Прямоугольник»</strong> или <strong>«Перо / Полигон»</strong>: обычный клик — угол, <strong>клик + потянуть</strong> — плавная дуга/арка (как Перо в Photoshop). Плюс есть ползунок <strong>радиуса скругления</strong> и <strong>лупа при наведении</strong>.</li>
-              <li>Нажми <strong>«Сохранить маску»</strong> — на двери появится отметка <strong>«✓ Маска уже есть»</strong>, а координаты сразу сохранятся в общую базу.</li>
-              <li>Нажми <strong>«Следующая без маски»</strong> и переходи к следующей двери!</li>
-            </ol>
-            <div style="font-size:12px;color:#94a3b8;">
-              По этим маскам скрипт автоматически сгенерирует все варианты стёкол (белый сатинат, чёрный триплекс, бронза, зеркало, рисунки) для любой плёнки.
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="padding:10px 12px;border-radius:10px;border:1px solid #262c36;background:#0d1117;">
+                <strong style="color:#34d399;">🪟 1. Маски остекления</strong>
+                <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">Выделяй стёкла (Прямоугольник / Перо Безье + вырезы), чтобы на дверях работали все виды остекления и рисунков в любых плёнках.</div>
+              </div>
+              <div style="padding:10px 12px;border-radius:10px;border:1px solid #262c36;background:#0d1117;">
+                <strong style="color:#93c5fd;">🎨 2. Перенос плёнок (два превью)</strong>
+                <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">Слева — дверь и разрешённые плёнки без фото, справа — двери-доноры с реальным фото этой плёнки. Переноси текстуру с сохранением фрезеровки, правив яркость/рельеф/исключения ручек, и сохраняй в базу или в .webp!</div>
+              </div>
             </div>
           </div>
-          <div class="mask-intro-actions">
-            <button type="button" id="btnMaskIntroAgree" class="mask-btn-agree">Согласен, погнали!</button>
+          <div class="mask-intro-actions" style="flex-wrap:wrap;">
+            <button type="button" id="btnMaskIntroAgree" class="mask-btn-agree">🪟 Маски стёкол</button>
+            <button type="button" id="btnFilmIntroOpen" class="mask-btn-agree" style="background:#2563eb;border-color:#60a5fa;">🎨 Перенос плёнок</button>
             <button type="button" id="btnMaskIntroCancel" class="mask-btn-cancel">Отмена</button>
           </div>
         </div>
@@ -4437,6 +5114,9 @@
       document.getElementById('btnMaskIntroAgree')?.addEventListener('click', () => {
         openMaskEditorModal();
       });
+      document.getElementById('btnFilmIntroOpen')?.addEventListener('click', () => {
+        openFilmStudioModal();
+      });
     }
 
     // Модалка 2: Интерактивный редактор масок
@@ -4448,7 +5128,10 @@
         <div class="mask-editor-card">
           <div class="mask-ed-head">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <strong style="color:#f0f6fc;font-size:15px;">Редактор масок остекления</strong>
+              <div class="dev-mode-tabs">
+                <button type="button" class="dev-mode-tab active">🪟 Маски стёкол</button>
+                <button type="button" class="dev-mode-tab" id="btnSwitchToFilmStudio">🎨 Перенос плёнок</button>
+              </div>
               <span id="maskEdProgress" style="padding:3px 9px;border-radius:999px;background:rgba(59,130,246,0.2);color:#93c5fd;font-size:12px;font-weight:700;"></span>
             </div>
             <button type="button" id="btnCloseMaskEd" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 11px;color:#e6edf3;cursor:pointer;font-size:14px;">✕ Закрыть</button>
@@ -4548,6 +5231,12 @@
         </div>
       `;
       document.body.appendChild(ed);
+
+      document.getElementById('btnSwitchToFilmStudio')?.addEventListener('click', () => {
+        ed.classList.remove('open');
+        hideMaskLoupe();
+        openFilmStudioModal();
+      });
 
       document.getElementById('btnCloseMaskEd')?.addEventListener('click', () => {
         ed.classList.remove('open');
@@ -4913,6 +5602,980 @@
         });
       }
     }
+  }
+
+
+  // =========================================================================
+  // СТУДИЯ ПЕРЕНОСА ПЛЁНОК (внутри «Помощь разрабу», Вариант C: рецепты + .webp)
+  // =========================================================================
+  function getBestBlankCandidatesForModel(col, model) {
+    const pool = state.factory === 'doorline'
+      ? getDoorlinePhotoPoolForModel(col, model)
+      : getPhotoPoolForModel(col, model);
+    if (!pool.length) {
+      const fb = resolveModelImage(col, model);
+      return fb ? [{ path: fb, colorNorm: 'базовое фото', rawMeta: fb }] : [];
+    }
+    const maskRec = getGlassMaskForModel(model);
+    const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
+
+    const scoreBlank = (rec) => {
+      const txt = `${rec.colorNorm || ''} ${rec.rawMeta || ''}`.toLowerCase();
+      let sc = 0;
+      if (/ral\s*9003|ral\s*тон\s*бел|белая\s*вуаль|cv\s*белый|бел(?:ый|ое|ая)\s*(?:мат|софт|глян|эмал)?|ncs\s*s\s*0502/.test(txt)) sc += 120;
+      else if (/светл|бел|крем|слонов|шампань|миндал|агат|сер(?:ый|ая)|лайт|молоч/.test(txt)) sc += 75;
+      else if (/дуб|ясен|беж|капучин|орех/.test(txt)) sc += 30;
+      else if (/черн|чёрн|антрацит|венге|графит|темн/.test(txt)) sc -= 40;
+      if (maskRec && (rec.path.startsWith('images/') === maskIsImages)) sc += 35;
+      if (rec.path.startsWith('images/')) sc += 10;
+      return sc;
+    };
+
+    return [...pool].sort((a, b) => scoreBlank(b) - scoreBlank(a));
+  }
+
+  function getAllowedCoatingsForStudio(col, model, showAll = false) {
+    if (!col || !model) return [];
+    if (state.factory === 'doorline') {
+      const films = Array.isArray(model.films) ? model.films : [];
+      return films
+        .filter(f => showAll || !hasDoorlinePhotoForFilm(col, model, f.name))
+        .map((f, idx) => ({
+          id: `dl_film_${idx}`,
+          series: f.tier || 'ПВХ',
+          color: f.name,
+          hasRealPhoto: hasDoorlinePhotoForFilm(col, model, f.name)
+        }));
+    }
+
+    const out = [];
+    const seen = new Set();
+    (DB.coatings || []).forEach(c => {
+      if (!c || !c.color || c.price_key === 'grunt') return;
+      const check = isCoatingAllowedForModel(c, col, model);
+      if (!check.allowed) return;
+      const cKey = cleanFilmKey(c.color);
+      if (!cKey || seen.has(cKey)) return;
+      seen.add(cKey);
+      const hasReal = hasPhotoForColor(col, model, c);
+      if (!showAll && hasReal) return;
+      out.push({
+        id: c.id,
+        series: c.series || c.type || '',
+        color: c.color,
+        hasRealPhoto: hasReal
+      });
+    });
+    return out;
+  }
+
+  function getDonorPhotosForFilm(filmName) {
+    const cTarget = normToken(fixCommonTypos(filmName || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').trim();
+    if (!cTarget) return [];
+    const index = state.factory === 'doorline' ? DOORLINE_PHOTO_INDEX : PHOTO_INDEX;
+    const cClean = state.factory === 'doorline' ? cleanDlFilmToken(filmName) : '';
+
+    const matches = [];
+    const seenModelSrc = new Set();
+    for (const rec of index) {
+      let hit = false;
+      if (rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget)) {
+        hit = true;
+      } else if (cClean && cClean.length >= 3) {
+        const rClean = cleanDlFilmToken(rec.colorNorm);
+        if (rClean && (rClean === cClean || rClean.includes(cClean) || cClean.includes(rClean))) hit = true;
+      }
+      if (!hit) continue;
+
+      const srcTag = rec.path.startsWith('photos/') ? 'photos' : 'images';
+      const dedupKey = `${rec.collection}::${rec.modelCompact}::${srcTag}`;
+      if (seenModelSrc.has(dedupKey)) continue;
+      seenModelSrc.add(dedupKey);
+
+      // Приоритет гладким/глухим дверям — на них больше ровной чистой площади плёнки
+      let sc = 0;
+      const gTags = rec.glazingTags || [];
+      const hasGlass = gTags.some(t => t.startsWith('glass_')) || rec.isGlazed;
+      if (!hasGlass || gTags.includes('blind') || rec.isBlind) sc += 100;
+      if (/^in(?:1|9)|^f0|^re\d|^enika1|^demiss1|^брюгге1/.test(rec.modelCompact || '')) sc += 40;
+      if (rec.path.startsWith('images/')) sc += 15;
+
+      matches.push({ rec, score: sc });
+    }
+
+    matches.sort((a, b) => b.score - a.score);
+    return matches.map(m => m.rec);
+  }
+
+  const filmSt = {
+    allModels: [],
+    modelIdx: 0,
+    showAllFilms: false,
+    filmList: [],
+    filmIdx: 0,
+    blankList: [],
+    blankIdx: 0,
+    donorList: [],
+    donorIdx: 0,
+    targetAsset: null,
+    donorAsset: null,
+    targetGlassExcl: null,
+    compareBefore: false,
+    drawExclMode: false,
+    dragMode: null, // 'sample_move' | 'sample_draw' | 'excl_draw'
+    dragStart: null,
+    dragOriginBox: null,
+    draftExclRect: null,
+    renderTimer: null,
+    recipe: {
+      targetPath: '',
+      donorPath: '',
+      sampleBox: { x: 0.08, y: 0.22, w: 0.14, h: 0.56 },
+      tileMode: 'vertical',
+      scale: 1.0,
+      offsetX: 0,
+      offsetY: 0,
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+      hue: 0,
+      reliefStrength: 1.0,
+      autoExcludeGlass: true,
+      excludeRects: []
+    }
+  };
+
+  function getDefaultFilmRecipe(targetPath, donorPath) {
+    return {
+      targetPath: targetPath || '',
+      donorPath: donorPath || '',
+      sampleBox: { x: 0.08, y: 0.22, w: 0.14, h: 0.56 },
+      tileMode: 'vertical',
+      scale: 1.0,
+      offsetX: 0,
+      offsetY: 0,
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+      hue: 0,
+      reliefStrength: 1.0,
+      autoExcludeGlass: true,
+      excludeRects: []
+    };
+  }
+
+  function syncFilmSlidersFromRecipe() {
+    const r = filmSt.recipe;
+    const setVal = (id, val, lblId, fmt) => {
+      const el = document.getElementById(id);
+      if (el) el.value = String(val);
+      const lb = document.getElementById(lblId);
+      if (lb) lb.textContent = fmt(val);
+    };
+    setVal('fsScale', Math.round((r.scale || 1) * 100), 'fsScaleVal', v => `${v}%`);
+    setVal('fsOffX', Math.round(r.offsetX || 0), 'fsOffXVal', v => `${v}%`);
+    setVal('fsOffY', Math.round(r.offsetY || 0), 'fsOffYVal', v => `${v}%`);
+    setVal('fsRelief', Math.round((r.reliefStrength || 1) * 100), 'fsReliefVal', v => `${v}%`);
+    setVal('fsBright', Math.round(r.brightness || 0), 'fsBrightVal', v => `${v > 0 ? '+' : ''}${v}`);
+    setVal('fsContrast', Math.round(r.contrast || 0), 'fsContrastVal', v => `${v > 0 ? '+' : ''}${v}`);
+    setVal('fsSat', Math.round(r.saturation || 0), 'fsSatVal', v => `${v > 0 ? '+' : ''}${v}`);
+    setVal('fsHue', Math.round(r.hue || 0), 'fsHueVal', v => `${v > 0 ? '+' : ''}${v}°`);
+
+    const gChk = document.getElementById('fsAutoExclGlass');
+    if (gChk) gChk.checked = r.autoExcludeGlass !== false;
+
+    document.querySelectorAll('#filmStudioModal [data-tilemode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tilemode === (r.tileMode || 'vertical'));
+    });
+
+    const exCnt = document.getElementById('fsExclCount');
+    if (exCnt) exCnt.textContent = String((r.excludeRects || []).length);
+  }
+
+  function updateFilmStudioProgress() {
+    const prog = document.getElementById('filmStudioProgress');
+    if (!prog) return;
+    const keys = Object.keys(FILM_RECIPES).filter(k => FILM_RECIPES[k] && !FILM_RECIPES[k].deleted);
+    const modCnt = keys.filter(k => k.startsWith('film::')).length;
+    const swCnt = keys.filter(k => k.startsWith('swatch::')).length;
+    prog.textContent = `Рецептов: ${modCnt} • Образцов: ${swCnt}`;
+  }
+
+  function redrawFilmDonorCanvas() {
+    const canvas = document.getElementById('filmDonorCanvas');
+    const swCanvas = document.getElementById('filmSwatchPreview');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    if (!filmSt.donorAsset || !filmSt.donorAsset.img) {
+      canvas.width = 320;
+      canvas.height = 560;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('Нет дверей-доноров для этой плёнки', 28, 280);
+      if (swCanvas) {
+        const sctx = swCanvas.getContext('2d');
+        sctx.clearRect(0, 0, swCanvas.width, swCanvas.height);
+      }
+      return;
+    }
+
+    const { img, bbox } = filmSt.donorAsset;
+    const maxH = 620;
+    const sc = Math.min(1, maxH / Math.max(1, bbox.ch));
+    const dw = Math.max(120, Math.round(bbox.cw * sc));
+    const dh = Math.max(200, Math.round(bbox.ch * sc));
+    if (canvas.width !== dw || canvas.height !== dh) {
+      canvas.width = dw;
+      canvas.height = dh;
+    }
+    ctx.clearRect(0, 0, dw, dh);
+    ctx.drawImage(img, bbox.sx, bbox.sy, bbox.cw, bbox.ch, 0, 0, dw, dh);
+
+    // Рисуем перетаскиваемую рамку образца плёнки
+    const sb = filmSt.recipe.sampleBox || { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+    const rx = sb.x * dw;
+    const ry = sb.y * dh;
+    const rw = sb.w * dw;
+    const rh = sb.h * dh;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rx, ry, rw, rh);
+
+    // Маркеры углов
+    ctx.fillStyle = '#f8fafc';
+    const hs = 6;
+    [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].forEach(([hx, hy]) => {
+      ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+      ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+    });
+    ctx.restore();
+
+    // Превью бесшовного образца
+    if (swCanvas) {
+      const tile = buildSeamlessMirrorTile(img, bbox, sb);
+      const sctx = swCanvas.getContext('2d');
+      sctx.clearRect(0, 0, swCanvas.width, swCanvas.height);
+      sctx.drawImage(tile, 0, 0, swCanvas.width, swCanvas.height);
+    }
+  }
+
+  function redrawFilmTargetCanvas() {
+    const canvas = document.getElementById('filmTargetCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    if (!filmSt.targetAsset || !filmSt.targetAsset.img) {
+      canvas.width = 320;
+      canvas.height = 560;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('Загрузка целевой двери...', 50, 280);
+      return;
+    }
+
+    const { img, bbox } = filmSt.targetAsset;
+    const maxH = 680;
+    const sc = Math.min(1, maxH / Math.max(1, bbox.ch));
+    const dw = Math.max(120, Math.round(bbox.cw * sc));
+    const dh = Math.max(200, Math.round(bbox.ch * sc));
+    if (canvas.width !== dw || canvas.height !== dh) {
+      canvas.width = dw;
+      canvas.height = dh;
+    }
+
+    ctx.clearRect(0, 0, dw, dh);
+    ctx.drawImage(img, bbox.sx, bbox.sy, bbox.cw, bbox.ch, 0, 0, dw, dh);
+
+    // Масштабируем glassExcl в координаты превью-канваса (dw × dh)
+    let scaledGlassExcl = null;
+    if (filmSt.targetGlassExcl) {
+      const kX = dw / Math.max(1, bbox.cw);
+      const kY = dh / Math.max(1, bbox.ch);
+      scaledGlassExcl = {
+        mappedAdds: (filmSt.targetGlassExcl.mappedAdds || []).map(pts => pts.map(p => [p[0] * kX, p[1] * kY])),
+        mappedSubs: (filmSt.targetGlassExcl.mappedSubs || []).map(pts => pts.map(p => [p[0] * kX, p[1] * kY]))
+      };
+    }
+
+    if (!filmSt.compareBefore && filmSt.donorAsset && filmSt.donorAsset.img) {
+      applyFilmTransferOnCanvas(canvas, bbox, filmSt.donorAsset, filmSt.recipe, scaledGlassExcl);
+    }
+
+    // Отрисовка рамок ручных исключений (если включён режим редактирования исключений или рисуем сейчас)
+    const rects = filmSt.recipe.excludeRects || [];
+    if (filmSt.drawExclMode || filmSt.draftExclRect) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.9)';
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.14)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 3]);
+      rects.forEach(r => {
+        ctx.fillRect(r.x * dw, r.y * dh, r.w * dw, r.h * dh);
+        ctx.strokeRect(r.x * dw, r.y * dh, r.w * dw, r.h * dh);
+      });
+      if (filmSt.draftExclRect) {
+        const d = filmSt.draftExclRect;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.fillRect(d.x * dw, d.y * dh, d.w * dw, d.h * dh);
+        ctx.strokeRect(d.x * dw, d.y * dh, d.w * dw, d.h * dh);
+      }
+      ctx.restore();
+    }
+  }
+
+  function scheduleFilmStudioRender() {
+    clearTimeout(filmSt.renderTimer);
+    filmSt.renderTimer = setTimeout(() => {
+      redrawFilmDonorCanvas();
+      redrawFilmTargetCanvas();
+    }, 16);
+  }
+
+  async function loadFilmStudioDonor(idx) {
+    const donorSel = document.getElementById('fsDonorSelect');
+    if (!filmSt.donorList.length) {
+      filmSt.donorAsset = null;
+      filmSt.recipe.donorPath = '';
+      redrawFilmDonorCanvas();
+      redrawFilmTargetCanvas();
+      return;
+    }
+    filmSt.donorIdx = Math.max(0, Math.min(filmSt.donorList.length - 1, idx));
+    if (donorSel) donorSel.value = String(filmSt.donorIdx);
+    const chosen = filmSt.donorList[filmSt.donorIdx];
+    filmSt.recipe.donorPath = chosen.path;
+    filmSt.donorAsset = await loadImageAsset(chosen.path);
+    redrawFilmDonorCanvas();
+    redrawFilmTargetCanvas();
+  }
+
+  async function loadFilmStudioBlank(idx) {
+    const blankSel = document.getElementById('fsBlankSelect');
+    if (!filmSt.blankList.length) {
+      filmSt.targetAsset = null;
+      filmSt.recipe.targetPath = '';
+      redrawFilmTargetCanvas();
+      return;
+    }
+    filmSt.blankIdx = Math.max(0, Math.min(filmSt.blankList.length - 1, idx));
+    if (blankSel) blankSel.value = String(filmSt.blankIdx);
+    const chosen = filmSt.blankList[filmSt.blankIdx];
+    filmSt.recipe.targetPath = chosen.path;
+    filmSt.targetAsset = await loadImageAsset(chosen.path);
+
+    // Подготавливаем карту исключения стекла для выбранной целевой болванки
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const maskRec = curItem ? getGlassMaskForModel(curItem.model) : null;
+    filmSt.targetGlassExcl = null;
+    if (maskRec && filmSt.targetAsset) {
+      const tb = filmSt.targetAsset.bbox;
+      let refBbox = tb;
+      const sameCam = normToken(chosen.path) === normToken(maskRec.imagePath || '') || (
+        chosen.path.startsWith('photos/') === String(maskRec.imagePath || '').startsWith('photos/') &&
+        tb.nw === (maskRec.imageWidth || 0) &&
+        tb.nh === (maskRec.imageHeight || 0)
+      );
+      if (!sameCam && maskRec.imagePath) {
+        const lr = await loadImageForBounds(maskRec.imagePath);
+        if (lr) refBbox = lr;
+      }
+      const camKey = getCameraFitKey(chosen.path, tb.nw, tb.nh);
+      const cal = maskRec.fitCalibration?.[camKey] || null;
+      filmSt.targetGlassExcl = buildMappedGlassPolysForTarget(maskRec, chosen.path, tb, refBbox, cal);
+    }
+    redrawFilmTargetCanvas();
+  }
+
+  async function loadFilmStudioFilm(idx) {
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const filmSel = document.getElementById('fsFilmSelect');
+    const donorSel = document.getElementById('fsDonorSelect');
+    const donorCountEl = document.getElementById('fsDonorCount');
+    const fb = document.getElementById('fsFeedback');
+    if (fb) fb.textContent = '';
+
+    if (!curItem || !filmSt.filmList.length) {
+      filmSt.donorList = [];
+      if (donorSel) donorSel.innerHTML = '<option>Нет недостающих плёнок</option>';
+      if (donorCountEl) donorCountEl.textContent = '0';
+      await loadFilmStudioDonor(0);
+      return;
+    }
+
+    filmSt.filmIdx = Math.max(0, Math.min(filmSt.filmList.length - 1, idx));
+    if (filmSel) filmSel.value = String(filmSt.filmIdx);
+    const chosenFilm = filmSt.filmList[filmSt.filmIdx];
+
+    // Заполняем список дверей-доноров с этой плёнкой
+    filmSt.donorList = getDonorPhotosForFilm(chosenFilm.color);
+    if (donorCountEl) donorCountEl.textContent = String(filmSt.donorList.length);
+    if (donorSel) {
+      donorSel.innerHTML = '';
+      if (!filmSt.donorList.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Нет дверей с реальным фото этой плёнки';
+        donorSel.appendChild(opt);
+      } else {
+        filmSt.donorList.forEach((d, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          const srcLbl = d.path.startsWith('photos/') ? 'photos' : 'images';
+          opt.textContent = `${d.collection || 'Каталог'} — ${d.modelCompact.toUpperCase()} (${d.colorNorm || 'фото'}) [${srcLbl}]`;
+          donorSel.appendChild(opt);
+        });
+      }
+    }
+
+    // Подхватываем существующий рецепт (для двери или глобальный образец) либо чистые настройки
+    const savedModelRec = getFilmRecipeForModelAndColor(curItem.model, chosenFilm.color);
+    const savedSwatch = getGlobalFilmSwatchForColor(chosenFilm.color);
+    const baseRec = savedModelRec || savedSwatch;
+
+    const defaultBlank = filmSt.blankList[0]?.path || '';
+    const defaultDonor = filmSt.donorList[0]?.path || '';
+
+    if (baseRec) {
+      filmSt.recipe = {
+        ...getDefaultFilmRecipe(defaultBlank, defaultDonor),
+        ...JSON.parse(JSON.stringify(baseRec))
+      };
+      if (!savedModelRec) {
+        filmSt.recipe.targetPath = defaultBlank;
+        filmSt.recipe.excludeRects = [];
+      }
+    } else {
+      filmSt.recipe = getDefaultFilmRecipe(defaultBlank, defaultDonor);
+    }
+
+    // Подбираем индексы болванки и донора под загруженный рецепт
+    let bIdx = filmSt.blankList.findIndex(b => b.path === filmSt.recipe.targetPath);
+    if (bIdx < 0) bIdx = 0;
+    let dIdx = filmSt.donorList.findIndex(d => d.path === filmSt.recipe.donorPath);
+    if (dIdx < 0) dIdx = 0;
+
+    syncFilmSlidersFromRecipe();
+    await loadFilmStudioBlank(bIdx);
+    await loadFilmStudioDonor(dIdx);
+  }
+
+  async function loadFilmStudioModel(idx) {
+    if (!filmSt.allModels.length) return;
+    filmSt.modelIdx = Math.max(0, Math.min(filmSt.allModels.length - 1, idx));
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const modSel = document.getElementById('fsModelSelect');
+    const filmSel = document.getElementById('fsFilmSelect');
+    const blankSel = document.getElementById('fsBlankSelect');
+    const missCountEl = document.getElementById('fsMissingCount');
+
+    if (modSel) modSel.value = String(filmSt.modelIdx);
+
+    // 1. Болванки целевой двери (самые светлые сверху)
+    filmSt.blankList = getBestBlankCandidatesForModel(curItem.col, curItem.model);
+    if (blankSel) {
+      blankSel.innerHTML = '';
+      filmSt.blankList.forEach((b, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        const srcLbl = b.path.startsWith('photos/') ? 'photos' : 'images';
+        opt.textContent = `${b.colorNorm || 'базовое фото'} [${srcLbl}]`;
+        blankSel.appendChild(opt);
+      });
+    }
+
+    // 2. Плёнки без фото (разрешённые для этой двери)
+    filmSt.filmList = getAllowedCoatingsForStudio(curItem.col, curItem.model, filmSt.showAllFilms);
+    if (missCountEl) missCountEl.textContent = String(filmSt.filmList.length);
+    if (filmSel) {
+      filmSel.innerHTML = '';
+      if (!filmSt.filmList.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Все разрешённые плёнки уже имеют фото!';
+        filmSel.appendChild(opt);
+      } else {
+        filmSt.filmList.forEach((f, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          const mark = getFilmRecipeForModelAndColor(curItem.model, f.color)
+            ? ' [✦ сохранено]'
+            : (getGlobalFilmSwatchForColor(f.color) ? ' [✧ авто-образец]' : (f.hasRealPhoto ? ' [● фото]' : ''));
+          opt.textContent = `${f.series ? '[' + f.series + '] ' : ''}${f.color}${mark}`;
+          filmSel.appendChild(opt);
+        });
+      }
+    }
+
+    // Если текущая выбранная в калькуляторе плёнка есть в списке — откроем сразу её
+    const activeCoating = getSelectedCoatingObj();
+    let startFilmIdx = 0;
+    if (activeCoating?.color) {
+      const fHit = filmSt.filmList.findIndex(f => cleanFilmKey(f.color) === cleanFilmKey(activeCoating.color));
+      if (fHit >= 0) startFilmIdx = fHit;
+    }
+    await loadFilmStudioFilm(startFilmIdx);
+  }
+
+  function exportFilmStudioWebp() {
+    if (!filmSt.targetAsset?.img || !filmSt.donorAsset?.img) return;
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const curFilm = filmSt.filmList[filmSt.filmIdx];
+    const { img, bbox } = filmSt.targetAsset;
+
+    // Рендерим в полном разрешении целевой двери!
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = bbox.cw;
+    fullCanvas.height = bbox.ch;
+    const fctx = fullCanvas.getContext('2d');
+    fctx.drawImage(img, bbox.sx, bbox.sy, bbox.cw, bbox.ch, 0, 0, bbox.cw, bbox.ch);
+    applyFilmTransferOnCanvas(fullCanvas, bbox, filmSt.donorAsset, filmSt.recipe, filmSt.targetGlassExcl);
+
+    const safeMod = String(curItem?.model?.code || 'door').replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, '_');
+    const safeFilm = String(curFilm?.color || 'film').replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, '_');
+    const fileName = `${safeMod}__${safeFilm}__v0__base.webp`;
+
+    const triggerDownload = (blob, name) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    fullCanvas.toBlob((blob) => {
+      if (blob) triggerDownload(blob, fileName);
+      else fullCanvas.toBlob((pngBlob) => pngBlob && triggerDownload(pngBlob, fileName.replace('.webp', '.png')), 'image/png');
+    }, 'image/webp', 0.92);
+  }
+
+  function ensureFilmStudioModalUi() {
+    if (document.getElementById('filmStudioModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'filmStudioModal';
+    modal.className = 'mask-modal-backdrop';
+    modal.innerHTML = `
+      <div class="film-studio-card">
+        <div class="mask-ed-head">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="dev-mode-tabs">
+              <button type="button" class="dev-mode-tab" id="btnSwitchToMaskEditor">🪟 Маски стёкол</button>
+              <button type="button" class="dev-mode-tab active">🎨 Перенос плёнок</button>
+            </div>
+            <span id="filmStudioProgress" style="padding:3px 9px;border-radius:999px;background:rgba(59,130,246,0.2);color:#93c5fd;font-size:12px;font-weight:700;"></span>
+          </div>
+          <button type="button" id="btnCloseFilmStudio" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 11px;color:#e6edf3;cursor:pointer;font-size:14px;">✕ Закрыть</button>
+        </div>
+
+        <div class="film-studio-body">
+          <!-- ЛЕВОЕ ПРЕВЬЮ: Целевая дверь + недостающие плёнки -->
+          <div class="film-pane">
+            <div class="film-pane-head">
+              <div class="film-pane-title">
+                <span>1. Целевая дверь (результат)</span>
+                <span style="font-size:11px;color:#93c5fd;">Без фото: <strong id="fsMissingCount">0</strong></span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <select id="fsModelSelect" class="select-control" title="Целевая модель двери"></select>
+                <select id="fsBlankSelect" class="select-control" title="Фото-болванка (лучше светлая)"></select>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <select id="fsFilmSelect" class="select-control" style="flex:1;" title="Разрешённые плёнки без фото"></select>
+                <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;white-space:nowrap;cursor:pointer;" title="Показать также плёнки, у которых уже есть фото">
+                  <input type="checkbox" id="fsShowAllFilmsChk" /> Все
+                </label>
+              </div>
+            </div>
+            <div class="film-canvas-stage">
+              <canvas id="filmTargetCanvas" width="320" height="580"></canvas>
+            </div>
+            <div class="film-pane-toolbar">
+              <button type="button" id="btnFsCompare" class="mask-tool-btn" style="flex:0 0 auto;">👁 До / После</button>
+              <button type="button" id="btnFsDrawExcl" class="mask-tool-btn" style="flex:1;">🚫 Исключить зону (<span id="fsExclCount">0</span>)</button>
+              <button type="button" id="btnFsUndoExcl" class="mask-tool-btn" style="flex:0 0 auto;" title="Удалить последнее исключение">↩</button>
+            </div>
+          </div>
+
+          <!-- ПРАВОЕ ПРЕВЬЮ: Дверь-донор с выбранной плёнкой -->
+          <div class="film-pane">
+            <div class="film-pane-head">
+              <div class="film-pane-title">
+                <span>2. Дверь-донор (источник плёнки)</span>
+                <span style="font-size:11px;color:#34d399;">Доноров: <strong id="fsDonorCount">0</strong></span>
+              </div>
+              <select id="fsDonorSelect" class="select-control" title="Двери с реальным фото выбранной плёнки"></select>
+              <div class="film-swatch-row">
+                <canvas id="filmSwatchPreview" width="46" height="46"></canvas>
+                <div style="font-size:11.5px;color:#94a3b8;line-height:1.35;">
+                  <strong style="color:#e2e8f0;">Образец текстуры (бесшовный)</strong><br/>
+                  Двигай синюю рамку на фото ниже или нарисуй новую на чистом участке плёнки.
+                </div>
+              </div>
+            </div>
+            <div class="film-canvas-stage">
+              <canvas id="filmDonorCanvas" width="320" height="580" style="cursor:crosshair;"></canvas>
+            </div>
+            <div class="film-pane-toolbar">
+              <button type="button" id="btnFsResetSample" class="mask-tool-btn">↺ Авто-рамка (стоевая)</button>
+              <button type="button" id="btnFsNextDonor" class="mask-tool-btn">Следующий донор →</button>
+            </div>
+          </div>
+
+          <!-- ПАНЕЛЬ НАСТРОЕК И СОХРАНЕНИЯ -->
+          <div class="film-studio-side">
+            <div>
+              <label class="field-label" style="margin-bottom:4px;display:block;">Направление волокон</label>
+              <div class="mask-tool-row">
+                <button type="button" class="mask-tool-btn active" data-tilemode="vertical">↕ Верт.</button>
+                <button type="button" class="mask-tool-btn" data-tilemode="horizontal">↔ Гориз.</button>
+                <button type="button" class="mask-tool-btn" data-tilemode="frame_split">⊞ Царги</button>
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+              <input type="checkbox" id="fsAutoExclGlass" checked />
+              <span>Не закрашивать стекло (по маске)</span>
+            </label>
+
+            <div class="mask-slider-box">
+              <div class="mask-slider-head"><span>Масштаб текстуры</span><span id="fsScaleVal" style="color:#93c5fd;">100%</span></div>
+              <input type="range" id="fsScale" min="40" max="220" step="2" value="100" />
+              <div class="mask-slider-head"><span>Сдвиг X</span><span id="fsOffXVal" style="color:#93c5fd;">0%</span></div>
+              <input type="range" id="fsOffX" min="-100" max="100" step="2" value="0" />
+              <div class="mask-slider-head"><span>Сдвиг Y</span><span id="fsOffYVal" style="color:#93c5fd;">0%</span></div>
+              <input type="range" id="fsOffY" min="-100" max="100" step="2" value="0" />
+            </div>
+
+            <div class="mask-slider-box">
+              <div class="mask-slider-head"><span>Глубина фрезеровки/теней</span><span id="fsReliefVal" style="color:#93c5fd;">100%</span></div>
+              <input type="range" id="fsRelief" min="30" max="180" step="5" value="100" />
+              <div class="mask-slider-head"><span>Яркость</span><span id="fsBrightVal" style="color:#93c5fd;">0</span></div>
+              <input type="range" id="fsBright" min="-40" max="40" step="1" value="0" />
+              <div class="mask-slider-head"><span>Контраст</span><span id="fsContrastVal" style="color:#93c5fd;">0</span></div>
+              <input type="range" id="fsContrast" min="-40" max="40" step="1" value="0" />
+              <div class="mask-slider-head"><span>Насыщенность</span><span id="fsSatVal" style="color:#93c5fd;">0</span></div>
+              <input type="range" id="fsSat" min="-60" max="60" step="2" value="0" />
+              <div class="mask-slider-head"><span>Оттенок (Hue)</span><span id="fsHueVal" style="color:#93c5fd;">0°</span></div>
+              <input type="range" id="fsHue" min="-30" max="30" step="1" value="0" />
+            </div>
+
+            <button type="button" id="btnFsSaveModel" class="mask-btn-agree" style="width:100%;">💾 Сохранить для этой двери</button>
+            <button type="button" id="btnFsSaveSwatch" class="film-btn-secondary">🌐 Сохранить образец для всех дверей</button>
+            <div id="fsFeedback" style="font-size:11.5px;color:#34d399;min-height:15px;"></div>
+
+            <div class="mask-tool-row">
+              <button type="button" id="btnFsResetSliders" class="mask-tool-btn">↺ Сбросить</button>
+              <button type="button" id="btnFsDeleteRecipe" class="mask-tool-btn" style="color:#fca5a5;">🗑 Удалить</button>
+            </div>
+
+            <div class="mask-tool-row" style="margin-top:auto;">
+              <button type="button" id="btnFsExportWebp" class="mask-tool-btn" style="border-color:#34d399;color:#6ee7b7;">⬇ .webp</button>
+              <button type="button" id="btnFsDownloadJson" class="mask-tool-btn" style="border-color:#475569;color:#e2e8f0;">⬇ JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    // Переключение между Масками стёкол и Студией переноса плёнок
+    document.getElementById('btnSwitchToMaskEditor')?.addEventListener('click', () => {
+      modal.classList.remove('open');
+      openMaskEditorModal();
+    });
+    document.getElementById('btnCloseFilmStudio')?.addEventListener('click', () => {
+      modal.classList.remove('open');
+      renderColorsForType();
+      updateDoorPreviewImage();
+    });
+
+    // Селекторы
+    document.getElementById('fsModelSelect')?.addEventListener('change', (e) => loadFilmStudioModel(Number(e.target.value) || 0));
+    document.getElementById('fsBlankSelect')?.addEventListener('change', (e) => loadFilmStudioBlank(Number(e.target.value) || 0));
+    document.getElementById('fsFilmSelect')?.addEventListener('change', (e) => loadFilmStudioFilm(Number(e.target.value) || 0));
+    document.getElementById('fsDonorSelect')?.addEventListener('change', (e) => loadFilmStudioDonor(Number(e.target.value) || 0));
+    document.getElementById('fsShowAllFilmsChk')?.addEventListener('change', (e) => {
+      filmSt.showAllFilms = Boolean(e.target.checked);
+      loadFilmStudioModel(filmSt.modelIdx);
+    });
+
+    document.getElementById('btnFsNextDonor')?.addEventListener('click', () => {
+      if (filmSt.donorList.length > 1) {
+        loadFilmStudioDonor((filmSt.donorIdx + 1) % filmSt.donorList.length);
+      }
+    });
+    document.getElementById('btnFsResetSample')?.addEventListener('click', () => {
+      filmSt.recipe.sampleBox = { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+      scheduleFilmStudioRender();
+    });
+
+    // До / После
+    const cmpBtn = document.getElementById('btnFsCompare');
+    cmpBtn?.addEventListener('click', () => {
+      filmSt.compareBefore = !filmSt.compareBefore;
+      cmpBtn.classList.toggle('active', filmSt.compareBefore);
+      cmpBtn.textContent = filmSt.compareBefore ? '👁 Оригинал (До)' : '👁 До / После';
+      redrawFilmTargetCanvas();
+    });
+
+    // Режим обведения исключений (ручки/молдинги)
+    const exclBtn = document.getElementById('btnFsDrawExcl');
+    exclBtn?.addEventListener('click', () => {
+      filmSt.drawExclMode = !filmSt.drawExclMode;
+      exclBtn.classList.toggle('active-cutout', filmSt.drawExclMode);
+      const tc = document.getElementById('filmTargetCanvas');
+      if (tc) tc.style.cursor = filmSt.drawExclMode ? 'crosshair' : 'default';
+      redrawFilmTargetCanvas();
+    });
+    document.getElementById('btnFsUndoExcl')?.addEventListener('click', () => {
+      if (Array.isArray(filmSt.recipe.excludeRects) && filmSt.recipe.excludeRects.length > 0) {
+        filmSt.recipe.excludeRects.pop();
+        syncFilmSlidersFromRecipe();
+        redrawFilmTargetCanvas();
+      }
+    });
+
+    // Направление волокон
+    modal.querySelectorAll('[data-tilemode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filmSt.recipe.tileMode = btn.dataset.tilemode;
+        syncFilmSlidersFromRecipe();
+        scheduleFilmStudioRender();
+      });
+    });
+
+    document.getElementById('fsAutoExclGlass')?.addEventListener('change', (e) => {
+      filmSt.recipe.autoExcludeGlass = Boolean(e.target.checked);
+      scheduleFilmStudioRender();
+    });
+
+    // Ползунки
+    const bindSlider = (id, key, scaleDiv, lblId, fmt) => {
+      document.getElementById(id)?.addEventListener('input', (e) => {
+        const raw = Number(e.target.value) || 0;
+        filmSt.recipe[key] = scaleDiv ? raw / scaleDiv : raw;
+        const lb = document.getElementById(lblId);
+        if (lb) lb.textContent = fmt(raw);
+        scheduleFilmStudioRender();
+      });
+    };
+    bindSlider('fsScale', 'scale', 100, 'fsScaleVal', v => `${v}%`);
+    bindSlider('fsOffX', 'offsetX', 0, 'fsOffXVal', v => `${v}%`);
+    bindSlider('fsOffY', 'offsetY', 0, 'fsOffYVal', v => `${v}%`);
+    bindSlider('fsRelief', 'reliefStrength', 100, 'fsReliefVal', v => `${v}%`);
+    bindSlider('fsBright', 'brightness', 0, 'fsBrightVal', v => `${v > 0 ? '+' : ''}${v}`);
+    bindSlider('fsContrast', 'contrast', 0, 'fsContrastVal', v => `${v > 0 ? '+' : ''}${v}`);
+    bindSlider('fsSat', 'saturation', 0, 'fsSatVal', v => `${v > 0 ? '+' : ''}${v}`);
+    bindSlider('fsHue', 'hue', 0, 'fsHueVal', v => `${v > 0 ? '+' : ''}${v}°`);
+
+    // Сохранение рецепта (для конкретной двери или как глобальный образец плёнки)
+    const saveFilmRec = async (asGlobalSwatch) => {
+      const curItem = filmSt.allModels[filmSt.modelIdx];
+      const curFilm = filmSt.filmList[filmSt.filmIdx];
+      const fb = document.getElementById('fsFeedback');
+      if (!curItem || !curFilm || !filmSt.recipe.donorPath) {
+        if (fb) { fb.style.color = '#fbbf24'; fb.textContent = 'Сначала выбери плёнку и дверь-донор.'; }
+        return;
+      }
+
+      const key = asGlobalSwatch
+        ? getFilmSwatchKey(state.factory, curFilm.color)
+        : getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color);
+
+      const recToSave = {
+        ...JSON.parse(JSON.stringify(filmSt.recipe)),
+        factory: state.factory,
+        scope: asGlobalSwatch ? 'swatch' : 'model',
+        modelId: asGlobalSwatch ? '' : curItem.model.id,
+        modelCode: asGlobalSwatch ? '' : curItem.model.code,
+        filmName: curFilm.color,
+        deleted: false,
+        updatedAt: new Date().toISOString()
+      };
+      if (asGlobalSwatch) {
+        recToSave.targetPath = '';
+        recToSave.excludeRects = [];
+      }
+
+      FILM_RECIPES[key] = recToSave;
+      RENDERED_PREVIEW_CACHE.clear();
+      saveFilmRecipesLocal();
+      updateFilmStudioProgress();
+
+      // Обновляем метку в селекте плёнок
+      const fSel = document.getElementById('fsFilmSelect');
+      if (fSel && fSel.options[filmSt.filmIdx]) {
+        const f = curFilm;
+        const mark = getFilmRecipeForModelAndColor(curItem.model, f.color) ? ' [✦ сохранено]' : ' [✧ авто-образец]';
+        fSel.options[filmSt.filmIdx].textContent = `${f.series ? '[' + f.series + '] ' : ''}${f.color}${mark}`;
+      }
+
+      if (fb) { fb.style.color = '#93c5fd'; fb.textContent = 'Сохраняю в базу...'; }
+      await pushMaskToCloud(key, recToSave);
+      if (fb) {
+        fb.style.color = '#34d399';
+        fb.textContent = asGlobalSwatch
+          ? '✓ Образец плёнки сохранён для всех моделей без фото!'
+          : '✓ Рецепт сохранён для этой двери!';
+      }
+      renderColorsForType();
+      updateDoorPreviewImage();
+    };
+
+    document.getElementById('btnFsSaveModel')?.addEventListener('click', () => saveFilmRec(false));
+    document.getElementById('btnFsSaveSwatch')?.addEventListener('click', () => saveFilmRec(true));
+    document.getElementById('btnFsExportWebp')?.addEventListener('click', exportFilmStudioWebp);
+    document.getElementById('btnFsDownloadJson')?.addEventListener('click', downloadFilmRecipesFile);
+
+    document.getElementById('btnFsResetSliders')?.addEventListener('click', () => {
+      filmSt.recipe = getDefaultFilmRecipe(filmSt.recipe.targetPath, filmSt.recipe.donorPath);
+      syncFilmSlidersFromRecipe();
+      scheduleFilmStudioRender();
+    });
+
+    document.getElementById('btnFsDeleteRecipe')?.addEventListener('click', async () => {
+      const curItem = filmSt.allModels[filmSt.modelIdx];
+      const curFilm = filmSt.filmList[filmSt.filmIdx];
+      if (!curItem || !curFilm) return;
+      const kMod = getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color);
+      const delObj = { deleted: true, updatedAt: new Date().toISOString() };
+      FILM_RECIPES[kMod] = delObj;
+      saveFilmRecipesLocal();
+      RENDERED_PREVIEW_CACHE.clear();
+      await pushMaskToCloud(kMod, delObj);
+      updateFilmStudioProgress();
+      const fb = document.getElementById('fsFeedback');
+      if (fb) { fb.style.color = '#fca5a5'; fb.textContent = 'Рецепт для этой двери удалён.'; }
+      await loadFilmStudioModel(filmSt.modelIdx);
+      renderColorsForType();
+      updateDoorPreviewImage();
+    });
+
+    // Интерактивная рамка образца на ПРАВОМ превью (донор)
+    const dCanvas = document.getElementById('filmDonorCanvas');
+    if (dCanvas) {
+      dCanvas.addEventListener('pointerdown', (e) => {
+        if (!filmSt.donorAsset) return;
+        const pt = getCanvasNormPoint(dCanvas, e.clientX, e.clientY);
+        const sb = filmSt.recipe.sampleBox || { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+        const inside = pt.x >= sb.x && pt.x <= sb.x + sb.w && pt.y >= sb.y && pt.y <= sb.y + sb.h;
+        filmSt.dragStart = pt;
+        filmSt.dragOriginBox = { ...sb };
+        filmSt.dragMode = inside ? 'sample_move' : 'sample_draw';
+        dCanvas.setPointerCapture?.(e.pointerId);
+      });
+      dCanvas.addEventListener('pointermove', (e) => {
+        if (!filmSt.dragMode || !filmSt.dragStart) return;
+        const pt = getCanvasNormPoint(dCanvas, e.clientX, e.clientY);
+        if (filmSt.dragMode === 'sample_move') {
+          const ob = filmSt.dragOriginBox;
+          const nx = Math.max(0, Math.min(1 - ob.w, ob.x + (pt.x - filmSt.dragStart.x)));
+          const ny = Math.max(0, Math.min(1 - ob.h, ob.y + (pt.y - filmSt.dragStart.y)));
+          filmSt.recipe.sampleBox = { x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)), w: ob.w, h: ob.h };
+          scheduleFilmStudioRender();
+        } else if (filmSt.dragMode === 'sample_draw') {
+          const x0 = Math.min(filmSt.dragStart.x, pt.x);
+          const y0 = Math.min(filmSt.dragStart.y, pt.y);
+          const w = Math.max(0.03, Math.abs(pt.x - filmSt.dragStart.x));
+          const h = Math.max(0.03, Math.abs(pt.y - filmSt.dragStart.y));
+          filmSt.recipe.sampleBox = { x: Number(x0.toFixed(4)), y: Number(y0.toFixed(4)), w: Number(Math.min(1 - x0, w).toFixed(4)), h: Number(Math.min(1 - y0, h).toFixed(4)) };
+          scheduleFilmStudioRender();
+        }
+      });
+      dCanvas.addEventListener('pointerup', () => {
+        if (filmSt.dragMode === 'sample_move' || filmSt.dragMode === 'sample_draw') {
+          filmSt.dragMode = null;
+          filmSt.dragStart = null;
+          scheduleFilmStudioRender();
+        }
+      });
+    }
+
+    // Интерактивное выделение исключений (ручка/молдинг) на ЛЕВОМ превью (целевая дверь)
+    const tCanvas = document.getElementById('filmTargetCanvas');
+    if (tCanvas) {
+      tCanvas.addEventListener('pointerdown', (e) => {
+        if (!filmSt.drawExclMode || !filmSt.targetAsset) return;
+        const pt = getCanvasNormPoint(tCanvas, e.clientX, e.clientY);
+        filmSt.dragStart = pt;
+        filmSt.dragMode = 'excl_draw';
+        filmSt.draftExclRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+        tCanvas.setPointerCapture?.(e.pointerId);
+      });
+      tCanvas.addEventListener('pointermove', (e) => {
+        if (filmSt.dragMode !== 'excl_draw' || !filmSt.dragStart) return;
+        const pt = getCanvasNormPoint(tCanvas, e.clientX, e.clientY);
+        filmSt.draftExclRect = {
+          x: Number(Math.min(filmSt.dragStart.x, pt.x).toFixed(4)),
+          y: Number(Math.min(filmSt.dragStart.y, pt.y).toFixed(4)),
+          w: Number(Math.abs(pt.x - filmSt.dragStart.x).toFixed(4)),
+          h: Number(Math.abs(pt.y - filmSt.dragStart.y).toFixed(4))
+        };
+        redrawFilmTargetCanvas();
+      });
+      tCanvas.addEventListener('pointerup', () => {
+        if (filmSt.dragMode === 'excl_draw') {
+          if (filmSt.draftExclRect && filmSt.draftExclRect.w >= 0.01 && filmSt.draftExclRect.h >= 0.01) {
+            filmSt.recipe.excludeRects = filmSt.recipe.excludeRects || [];
+            filmSt.recipe.excludeRects.push(filmSt.draftExclRect);
+          }
+          filmSt.draftExclRect = null;
+          filmSt.dragMode = null;
+          filmSt.dragStart = null;
+          syncFilmSlidersFromRecipe();
+          redrawFilmTargetCanvas();
+        }
+      });
+    }
+  }
+
+  async function openFilmStudioModal() {
+    ensureDevHelpAndMaskEditorUi();
+    ensureFilmStudioModalUi();
+
+    filmSt.allModels = [];
+    (DB.collections || []).forEach((col, cIdx) => {
+      (col.models || []).forEach(m => {
+        filmSt.allModels.push({ cIdx, col, model: m });
+      });
+    });
+
+    const modSel = document.getElementById('fsModelSelect');
+    if (modSel) {
+      modSel.innerHTML = '';
+      filmSt.allModels.forEach((it, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${it.col.name} — ${it.model.code}`;
+        modSel.appendChild(opt);
+      });
+    }
+
+    const curModel = getCurrentModel();
+    let startIdx = filmSt.allModels.findIndex(it => curModel && it.model.id === curModel.id);
+    if (startIdx < 0) startIdx = 0;
+
+    filmSt.compareBefore = false;
+    const cmpBtn = document.getElementById('btnFsCompare');
+    if (cmpBtn) { cmpBtn.classList.remove('active'); cmpBtn.textContent = '👁 До / После'; }
+
+    document.getElementById('maskIntroModal')?.classList.remove('open');
+    document.getElementById('maskEditorModal')?.classList.remove('open');
+    document.getElementById('filmStudioModal')?.classList.add('open');
+
+    updateFilmStudioProgress();
+    await loadFilmStudioModel(startIdx);
   }
 
   function ensureVersionAndChangelogUi() {
@@ -6321,7 +7984,14 @@
       const opt = document.createElement('option');
       opt.value = c.id;
       opt.disabled = !check.allowed;
-      const photoMark = (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) ? ' [● фото]' : '';
+      let photoMark = '';
+      if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) {
+        photoMark = ' [● фото]';
+      } else if (getFilmRecipeForModelAndColor(model, c.color)) {
+        photoMark = ' [✦ перенос]';
+      } else if (getGlobalFilmSwatchForColor(c.color)) {
+        photoMark = ' [✧ авто-плёнка]';
+      }
       opt.textContent = (c.series ? `[${c.series}] ` : '') + c.color + photoMark + (check.allowed ? '' : ' (недоступно)');
       colorSel.appendChild(opt);
       if (check.allowed && !firstAllowedId) firstAllowedId = c.id;
