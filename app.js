@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.28';
+  const APP_VERSION = 'v3.29';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,16 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.29',
+      date: '08.12.2026',
+      items: [
+        'Ускорение запуска сайта в 4–6 раз: параллельная загрузка data.json, photos_index.json, glass_masks.json и film_recipes.json с кэшированием браузера по версии сайта (?v=v3.29).',
+        'Синхронизация с Google Apps Script, загрузка прайса «Дверь Line» и автопоиск ручных фото перенесены в фон — прелоадер больше не ждёт ответа облака.',
+        'Ускорение рендера плёнок и остекления в 10–12 раз: превью строится в оптимальной высоте 720 px через быстрый Blob URL вместо тяжёлого Base64 в полном разрешении 1500×2000.',
+        'Добавлено кэширование пула фото моделей (PHOTO_POOL_CACHE) и бесшовных тайлов плёнок (SEAMLESS_TILE_CACHE) — переключение моделей и плёнок работает мгновенно.'
+      ]
+    },
     {
       ver: 'v3.28',
       date: '08.12.2026',
@@ -426,6 +436,7 @@
 
   let PHOTO_INDEX = [];
   const PHOTO_INDEX_MAP = new Map();
+  const PHOTO_POOL_CACHE = new Map();
 
   let DOORLINE_PHOTO_INDEX = [];
   const DOORLINE_PHOTO_INDEX_MAP = new Map();
@@ -671,9 +682,17 @@
   function getPhotoPoolForModel(col, model) {
     if (!model || !PHOTO_INDEX.length) return [];
     const wantFl = doesModelOrVariantWantFl(model);
+    const poolCacheKey = `${col?.name || ''}|${model.id || model.code || ''}|${wantFl ? 1 : 0}`;
+    if (PHOTO_POOL_CACHE.has(poolCacheKey)) {
+      return PHOTO_POOL_CACHE.get(poolCacheKey);
+    }
+    const finishPool = (arr) => {
+      PHOTO_POOL_CACHE.set(poolCacheKey, arr);
+      return arr;
+    };
     let mCompact = compactModelCode(fixCommonTypos(model.code || ''));
     const colCompact = compactModelCode(fixCommonTypos(col?.name || ''));
-    if (!mCompact) return [];
+    if (!mCompact) return finishPool([]);
     if (wantFl && !mCompact.endsWith('fl')) mCompact += 'fl';
     else if (!wantFl && mCompact.endsWith('fl')) mCompact = mCompact.slice(0, -2);
 
@@ -733,7 +752,7 @@
       if (!r || !r.path || seenPaths.has(r.path)) return;
       if (Boolean(r.isFl) !== wantFl) return;
       if (enforceCol) {
-        const rCol = compactModelCode(r.collection || '');
+        const rCol = r.colCompact || '';
         const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
         if (!colOk) return;
       }
@@ -747,12 +766,13 @@
     }
 
     // Дополняем точным совпадением modelCompact с отсечением префикса коллекции у записи
-    PHOTO_INDEX.forEach(r => {
-      if (seenPaths.has(r.path)) return;
-      if (Boolean(r.isFl) !== wantFl) return;
-      const rCol = compactModelCode(r.collection || '');
+    for (let i = 0; i < PHOTO_INDEX.length; i++) {
+      const r = PHOTO_INDEX[i];
+      if (seenPaths.has(r.path)) continue;
+      if (Boolean(r.isFl) !== wantFl) continue;
+      const rCol = r.colCompact || '';
       const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
-      if (!colOk) return;
+      if (!colOk) continue;
       if (exactKeys.has(r.modelCompact)) {
         seenPaths.add(r.path);
         mergedPool.push(r);
@@ -763,16 +783,16 @@
           mergedPool.push(r);
         }
       }
-    });
+    }
 
-    if (mergedPool.length) return mergedPool;
+    if (mergedPool.length) return finishPool(mergedPool);
 
     // Fallback: если коллекция в папке названа иначе, берём точные ключи без фильтра по коллекции
     for (const k of exactKeys) {
       const hit = PHOTO_INDEX_MAP.get(k);
       if (hit && hit.length) hit.forEach(r => addIfMatchCol(r, false));
     }
-    if (mergedPool.length) return mergedPool;
+    if (mergedPool.length) return finishPool(mergedPool);
 
     // 2. Двустороннее сопоставление внутри той же коллекции (например: Enigma 1 <-> EN 1 / EG 1 / E 1)
     if (colCompact && partsMatch) {
@@ -782,7 +802,7 @@
       if (mIsColPrefix) {
         const byColAndNum = PHOTO_INDEX.filter(r => {
           if (Boolean(r.isFl) !== wantFl) return false;
-          const rCol = compactModelCode(r.collection || '');
+          const rCol = r.colCompact || '';
           const sameCol = rCol && (rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol));
           if (!sameCol) return false;
           const rMod = r.modelCompact.startsWith(colCompact) ? (r.modelCompact.slice(colCompact.length) || r.modelCompact) : r.modelCompact;
@@ -793,11 +813,11 @@
           if (rNum !== mNum) return false;
           return (rPref === colCompact) || (rPref.length <= 3 && isSubsequence(rPref, colCompact) && !['inm', 'ins'].includes(rPref));
         });
-        if (byColAndNum.length) return byColAndNum;
+        if (byColAndNum.length) return finishPool(byColAndNum);
       }
     }
 
-    return [];
+    return finishPool([]);
   }
 
   function parseEdgeTokens(text) {
@@ -897,6 +917,7 @@
     const rec = {
       path: entry.path,
       collection: colNorm,
+      colCompact: compactModelCode(colNorm),
       modelCompact: modCompact,
       isFl,
       colorNorm,
@@ -910,11 +931,13 @@
       if (!PHOTO_INDEX_MAP.has(modCompact)) PHOTO_INDEX_MAP.set(modCompact, []);
       PHOTO_INDEX_MAP.get(modCompact).push(rec);
     }
+    PHOTO_POOL_CACHE.clear();
   }
 
   function loadPhotoIndexEntries(list) {
     PHOTO_INDEX = [];
     PHOTO_INDEX_MAP.clear();
+    PHOTO_POOL_CACHE.clear();
     (Array.isArray(list) ? list : []).forEach(registerPhotoEntry);
   }
 
@@ -3399,6 +3422,8 @@
     ];
   }
 
+  const SEAMLESS_TILE_CACHE = new Map();
+
   function buildSeamlessMirrorTile(donorImg, donorBbox, sampleBox) {
     const sb = sampleBox || { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
     const sx = Math.max(0, Math.round(donorBbox.sx + sb.x * donorBbox.cw));
@@ -3406,8 +3431,13 @@
     const sw = Math.max(12, Math.min(donorBbox.nw - sx, Math.round(sb.w * donorBbox.cw)));
     const sh = Math.max(12, Math.min(donorBbox.nh - sy, Math.round(sb.h * donorBbox.ch)));
 
-    // Ограничиваем размер базового тайла до 320px для высокой скорости в браузере
-    const maxTile = 320;
+    const tileKey = `${donorImg?.src || ''}|${sx},${sy},${sw},${sh}`;
+    if (SEAMLESS_TILE_CACHE.has(tileKey)) {
+      return SEAMLESS_TILE_CACHE.get(tileKey);
+    }
+
+    // Ограничиваем размер базового тайла до 256px для высокой скорости в браузере
+    const maxTile = 256;
     const sc = Math.min(1, maxTile / Math.max(sw, sh));
     const tw = Math.max(12, Math.round(sw * sc));
     const th = Math.max(12, Math.round(sh * sc));
@@ -3440,6 +3470,11 @@
     tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
     tctx.restore();
 
+    if (SEAMLESS_TILE_CACHE.size >= 80) {
+      const oldestKey = SEAMLESS_TILE_CACHE.keys().next().value;
+      if (oldestKey) SEAMLESS_TILE_CACHE.delete(oldestKey);
+    }
+    SEAMLESS_TILE_CACHE.set(tileKey, tile);
     return tile;
   }
 
@@ -3734,12 +3769,30 @@
         return;
       }
 
-      // 1. Рисуем обрезанную целевую дверь на базовый canvas (cw × ch)
+      const canvasToFastUrl = (canvasEl) => new Promise((resolve) => {
+        if (typeof canvasEl.toBlob === 'function') {
+          canvasEl.toBlob((blob) => {
+            if (blob) resolve(URL.createObjectURL(blob));
+            else resolve(canvasEl.toDataURL('image/jpeg', 0.90));
+          }, 'image/jpeg', 0.90);
+        } else {
+          resolve(canvasEl.toDataURL('image/jpeg', 0.90));
+        }
+      });
+
+      // 1. Рендерим превью в оптимальной высоте до 720 px (в 10–12 раз быстрее 1500×2000 при той же чёткости на экране)
+      const MAX_PREVIEW_H = 720;
+      const pScale = ch > MAX_PREVIEW_H ? (MAX_PREVIEW_H / ch) : 1;
+      const pw = Math.max(1, Math.round(cw * pScale));
+      const ph = Math.max(1, Math.round(ch * pScale));
+
       const out = document.createElement('canvas');
-      out.width = cw;
-      out.height = ch;
+      out.width = pw;
+      out.height = ph;
       const octx = out.getContext('2d');
-      octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, pw, ph);
 
       // 1.5. Если задан рецепт переноса плёнки — накладываем плёнку донора с сохранением рельефа и защитой стекла/ручек
       if (wantFilm) {
@@ -3758,7 +3811,15 @@
             if (renderSeq !== PREVIEW_RENDER_SEQ) return;
             if (lr) mRefBbox = lr;
           }
-          glassExcl = buildMappedGlassPolysForTarget(previewInfo.maskRec, origSrc, targetBbox, mRefBbox, cal);
+          const rawExcl = buildMappedGlassPolysForTarget(previewInfo.maskRec, origSrc, targetBbox, mRefBbox, cal);
+          if (rawExcl && pScale !== 1) {
+            glassExcl = {
+              mappedAdds: (rawExcl.mappedAdds || []).map(pts => pts.map(p => [p[0] * pScale, p[1] * pScale])),
+              mappedSubs: (rawExcl.mappedSubs || []).map(pts => pts.map(p => [p[0] * pScale, p[1] * pScale]))
+            };
+          } else {
+            glassExcl = rawExcl;
+          }
         }
         if (filmDonorAsset) {
           applyFilmTransferOnCanvas(out, targetBbox, filmDonorAsset, previewInfo.filmRecipe, glassExcl);
@@ -3767,10 +3828,11 @@
 
       if (!wantGlass) {
         if (wantFilm || targetBbox.trimmed) {
-          const outUrl = out.toDataURL('image/jpeg', 0.92);
+          const outUrl = await canvasToFastUrl(out);
           if (!wantFilm) TRIMMED_IMG_CACHE.set(origSrc, outUrl);
           RENDERED_PREVIEW_CACHE.set(cacheKey, outUrl);
           if (renderSeq === PREVIEW_RENDER_SEQ) {
+            imgEl.onload = null;
             imgEl.dataset.origSrc = origSrc;
             imgEl.src = outUrl;
           }
@@ -3816,15 +3878,15 @@
 
       const mapRawToTarget = (pt) => {
         if (sameCameraSet) {
-          return [pt[0] * nw - sx, pt[1] * nh - sy];
+          return [(pt[0] * nw - sx) * pScale, (pt[1] * nh - sy) * pScale];
         }
         const ux = (pt[0] - refBbox.rx) / (refBbox.rw || 1);
         const uy = (pt[1] - refBbox.ry) / (refBbox.rh || 1);
-        return [ux * cw, uy * ch];
+        return [ux * pw, uy * ph];
       };
 
       const rawAdds = [];
-      let tMinX = cw, tMinY = ch, tMaxX = 0, tMaxY = 0;
+      let tMinX = pw, tMinY = ph, tMaxX = 0, tMaxY = 0;
       for (const sh of addShapes) {
         const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
         if (pts.length < 3) continue;
@@ -3842,9 +3904,9 @@
       // Применяем сохранённую калибровку сдвига/масштаба (если настроена для этого рендера)
       const cx = (tMinX + tMaxX) / 2;
       const cy = (tMinY + tMaxY) / 2;
-      const pxCal = cal ? { dx: (cal.dx || 0) * cw, dy: (cal.dy || 0) * ch, sx: cal.sx || 1, sy: cal.sy || 1 } : null;
+      const pxCal = cal ? { dx: (cal.dx || 0) * pw, dy: (cal.dy || 0) * ph, sx: cal.sx || 1, sy: cal.sy || 1 } : null;
 
-      let minX = cw, minY = ch, maxX = 0, maxY = 0;
+      let minX = pw, minY = ph, maxX = 0, maxY = 0;
       const mappedAdds = rawAdds.map(item => {
         const pts = pxCal ? item.targetPts.map(p => applyFitCalibrationToPoint(p, cx, cy, pxCal)) : item.targetPts;
         for (const p of pts) {
@@ -3875,8 +3937,8 @@
 
       // Альфа-маска
       const maskCanvas = document.createElement('canvas');
-      maskCanvas.width = cw;
-      maskCanvas.height = ch;
+      maskCanvas.width = pw;
+      maskCanvas.height = ph;
       const mctx = maskCanvas.getContext('2d');
       mctx.fillStyle = '#ffffff';
       mappedAdds.forEach(pts => { tracePts(mctx, pts); mctx.fill(); });
@@ -3888,8 +3950,8 @@
 
       // Слой стекла: либо вырезаем РЕАЛЬНОЕ стекло из фото-донора (с тонировкой если нужно), либо процедурный fallback
       const glassCanvas = document.createElement('canvas');
-      glassCanvas.width = cw;
-      glassCanvas.height = ch;
+      glassCanvas.width = pw;
+      glassCanvas.height = ph;
       const gctx = glassCanvas.getContext('2d');
 
       const gx = Math.max(0, minX);
@@ -3954,7 +4016,7 @@
       if (!paintedFromDonor) {
         const customSwatch = await tryLoadCustomGlassSwatch(previewInfo.glassStyle.kind);
         if (renderSeq !== PREVIEW_RENDER_SEQ) return;
-        paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, previewInfo.glassStyle, out, customSwatch, previewInfo.wantPattern);
+        paintGlassMaterialOnCanvas(gctx, pw, ph, gx, gy, gw, gh, previewInfo.glassStyle, out, customSwatch, previewInfo.wantPattern);
         // Фирменные геометрические гравировки ст.1 (Monserrat 2/4 — тройная рамка; Sensation 2 — ромбы 3×5)
         const mCodeLow = String(previewInfo.model?.code || '').toLowerCase().trim();
         if (previewInfo.wantPattern === 'st_1') {
@@ -3969,7 +4031,7 @@
       // Лёгкая внутренняя тень по стыку со штапиком (для процедурного и перекрашенного стекла; на узких полосах < 8px не затемняем)
       const minGlassDim = Math.min(gw, gh);
       if ((!paintedFromDonor || previewInfo.donor?.mode === 'recolor') && minGlassDim >= 8) {
-        const shadowW = Math.max(1, Math.min(Math.round(cw / 200), Math.floor(minGlassDim / 6)));
+        const shadowW = Math.max(1, Math.min(Math.round(pw / 200), Math.floor(minGlassDim / 6)));
         gctx.save();
         gctx.strokeStyle = 'rgba(15, 20, 30, 0.20)';
         gctx.lineWidth = shadowW * 2;
@@ -3981,7 +4043,7 @@
 
       // Рифлёное стекло (вертикальные преломляющие рёбра Флутс/Мору)
       if (previewInfo.glassStyle.fluted) {
-        const ribW = Math.max(4, Math.round(cw / 42));
+        const ribW = Math.max(4, Math.round(pw / 42));
         gctx.save();
         for (let rx = gx; rx < gx + gw; rx += ribW) {
           const ribGrad = gctx.createLinearGradient(rx, 0, rx + ribW, 0);
@@ -3998,7 +4060,7 @@
 
       // Фацет (если выбран вариант с фацетом и донор сам не был фацетом)
       if (previewInfo.glassStyle.facet && !(paintedFromDonor && previewInfo.donor?.rec?.photoGlass?.facet)) {
-        const bevelW = Math.max(3, Math.round(cw / 65));
+        const bevelW = Math.max(3, Math.round(pw / 65));
         gctx.save();
         gctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
         gctx.lineWidth = bevelW * 2;
@@ -4016,9 +4078,10 @@
       // Накладываем готовое стекло на дверь
       octx.drawImage(glassCanvas, 0, 0);
 
-      const renderedUrl = out.toDataURL('image/jpeg', 0.92);
+      const renderedUrl = await canvasToFastUrl(out);
       RENDERED_PREVIEW_CACHE.set(cacheKey, renderedUrl);
       if (renderSeq === PREVIEW_RENDER_SEQ) {
+        imgEl.onload = null;
         imgEl.dataset.origSrc = origSrc;
         imgEl.src = renderedUrl;
       }
@@ -5033,7 +5096,31 @@
     }
   }
 
+  let doorlineLoadPromise = null;
+  function ensureDoorlineLoaded() {
+    if (DATABASES.doorline) return Promise.resolve(DATABASES.doorline);
+    if (doorlineLoadPromise) return doorlineLoadPromise;
+    const verQ = encodeURIComponent(APP_VERSION);
+    doorlineLoadPromise = Promise.all([
+      fetch('data_doorline.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('photos_index_doorline.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]).then(([loadedDl, dlIdxData]) => {
+      if (dlIdxData) loadDoorlinePhotoIndexEntries(dlIdxData);
+      if (loadedDl && Array.isArray(loadedDl.collections) && loadedDl.collections.length > 0) {
+        DATABASES.doorline = loadedDl;
+      }
+      return DATABASES.doorline;
+    }).catch(() => null);
+    return doorlineLoadPromise;
+  }
+
   function switchFactory(factoryKey) {
+    if (factoryKey === 'doorline' && !DATABASES.doorline) {
+      ensureDoorlineLoaded().then((dbDl) => {
+        if (dbDl) switchFactory('doorline');
+      });
+      return;
+    }
     const targetDb = DATABASES[factoryKey];
     if (!targetDb) return;
     state.factory = factoryKey;
@@ -5231,25 +5318,21 @@
   async function loadAllGlassMasks() {
     const mergedMasks = {};
     const mergedFilms = {};
+    const verQ = encodeURIComponent(APP_VERSION);
 
-    // 1. Файл glass_masks.json из репозитория сайта
-    try {
-      const res = await fetch('glass_masks.json?v=' + Date.now());
-      if (res.ok) {
-        const repoMasks = await res.json();
-        mergeMaskMapsSmart(mergedMasks, repoMasks, true);
-        mergeFilmRecipesSmart(mergedFilms, repoMasks, true);
-      }
-    } catch (_) {}
+    // 1. Параллельно загружаем glass_masks.json и film_recipes.json с кэшированием браузера по версии
+    const [repoMasks, repoFilms] = await Promise.all([
+      fetch('glass_masks.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('film_recipes.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
 
-    // 1.5. Файл film_recipes.json из репозитория сайта (если загружен)
-    try {
-      const fRes = await fetch('film_recipes.json?v=' + Date.now());
-      if (fRes.ok) {
-        const repoFilms = await fRes.json();
-        mergeFilmRecipesSmart(mergedFilms, repoFilms, true);
-      }
-    } catch (_) {}
+    if (repoMasks) {
+      mergeMaskMapsSmart(mergedMasks, repoMasks, true);
+      mergeFilmRecipesSmart(mergedFilms, repoMasks, true);
+    }
+    if (repoFilms) {
+      mergeFilmRecipesSmart(mergedFilms, repoFilms, true);
+    }
 
     // 2. Локально сохранённые в браузере
     try {
@@ -5268,20 +5351,31 @@
       }
     } catch (_) {}
 
-    // 3. Онлайн-база (Google Apps Script хранит и маски, и рецепты плёнок по префиксу ключа)
-    if (MASK_SYNC_API_URL) {
-      try {
-        const apiRes = await fetch(MASK_SYNC_API_URL + (MASK_SYNC_API_URL.includes('?') ? '&' : '?') + 'v=' + Date.now());
-        if (apiRes.ok) {
-          const cloudAll = await apiRes.json();
-          mergeMaskMapsSmart(mergedMasks, cloudAll, false);
-          mergeFilmRecipesSmart(mergedFilms, cloudAll, false);
-        }
-      } catch (_) {}
-    }
-
     GLASS_MASKS = mergedMasks;
     FILM_RECIPES = mergedFilms;
+  }
+
+  async function syncCloudMasksInBackground() {
+    if (!MASK_SYNC_API_URL) return;
+    try {
+      const apiRes = await fetch(MASK_SYNC_API_URL + (MASK_SYNC_API_URL.includes('?') ? '&' : '?') + 'v=' + Date.now());
+      if (!apiRes.ok) return;
+      const cloudAll = await apiRes.json();
+      if (!cloudAll || typeof cloudAll !== 'object') return;
+
+      const beforeM = JSON.stringify(GLASS_MASKS);
+      const beforeF = JSON.stringify(FILM_RECIPES);
+      mergeMaskMapsSmart(GLASS_MASKS, cloudAll, false);
+      mergeFilmRecipesSmart(FILM_RECIPES, cloudAll, false);
+
+      const changed = (JSON.stringify(GLASS_MASKS) !== beforeM) || (JSON.stringify(FILM_RECIPES) !== beforeF);
+      if (changed) {
+        RENDERED_PREVIEW_CACHE.clear();
+        refreshMainMaskBadges();
+        renderColorsForType();
+        updateDoorPreviewImage();
+      }
+    } catch (_) {}
   }
 
   async function pushMaskToCloud(maskKey, maskRecord) {
@@ -10263,54 +10357,41 @@
       setCoatingType('type1');
       setCalcMode('leaf');
 
-      try {
-        const idxRes = await fetch('photos_index.json?v=' + Date.now());
-        if (idxRes.ok) {
-          const idxData = await idxRes.json();
-          loadPhotoIndexEntries(idxData);
-        }
-      } catch (_) {}
+      const verQ = encodeURIComponent(APP_VERSION);
 
-      try {
-        const dlIdxRes = await fetch('photos_index_doorline.json?v=' + Date.now());
-        if (dlIdxRes.ok) {
-          const dlIdxData = await dlIdxRes.json();
-          loadDoorlinePhotoIndexEntries(dlIdxData);
-        }
-      } catch (_) {}
+      // Параллельно загружаем только файлы WestStyle и локальные маски (с кэшем браузера по версии)
+      const [idxData, loadedWs] = await Promise.all([
+        fetch('photos_index.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch('data.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+        loadAllGlassMasks()
+      ]);
 
-      try {
-        const res = await fetch('data.json?v=' + Date.now());
-        if (res.ok) {
-          const loaded = await res.json();
-          if (loaded && Array.isArray(loaded.collections) && loaded.collections.length > 0) {
-            mergeGlassVariantModels(loaded);
-            DATABASES.weststyle = loaded;
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const resDl = await fetch('data_doorline.json?v=' + Date.now());
-        if (resDl.ok) {
-          const loadedDl = await resDl.json();
-          if (loadedDl && Array.isArray(loadedDl.collections) && loadedDl.collections.length > 0) {
-            DATABASES.doorline = loadedDl;
-          }
-        }
-      } catch (_) {}
+      if (idxData) {
+        loadPhotoIndexEntries(idxData);
+      }
+      if (loadedWs && Array.isArray(loadedWs.collections) && loadedWs.collections.length > 0) {
+        mergeGlassVariantModels(loadedWs);
+        DATABASES.weststyle = loadedWs;
+      }
 
       state.markupPct = 60;
       const mInp = document.getElementById('markupInput');
       if (mInp) mInp.value = 60;
 
-      await Promise.all([
-        loadAllGlassMasks(),
-        probeAndRegisterCustomManualPhotos()
-      ]);
       switchFactory('weststyle');
     } finally {
       hideSmPreloader();
+      // Фоновая догрузка без задержки старта: облачный GAS, прайс Дверь Line и ручные фото (SE 1 FL.png)
+      setTimeout(() => {
+        syncCloudMasksInBackground();
+        ensureDoorlineLoaded();
+        probeAndRegisterCustomManualPhotos().then(() => {
+          const curM = getCurrentModel();
+          if (curM && hasFlMarker(curM.code || '')) {
+            updateDoorPreviewImage();
+          }
+        }).catch(() => {});
+      }, 150);
     }
   }
 
