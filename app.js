@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.27';
+  const APP_VERSION = 'v3.28';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,13 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.28',
+      date: '08.12.2026',
+      items: [
+        'Добавлен фирменный анимированный прелоадер «СТРОЙМАГНАТ — Тюменская дверная компания» на время открытия сайта и загрузки прайсов, индексов фото и масок.'
+      ]
+    },
     {
       ver: 'v3.27',
       date: '08.12.2026',
@@ -10050,61 +10057,265 @@
     });
   }
 
+  const SM_PRELOADER_STATE = {
+    startTime: Date.now(),
+    minDisplayMs: 900,
+    maxWaitMs: 6000,
+    isClosing: false,
+    safetyTimer: null
+  };
+
+  function ensureSmPreloaderMounted() {
+    try {
+      if (!document.getElementById('smPreloaderFontLink')) {
+        const lnk = document.createElement('link');
+        lnk.id = 'smPreloaderFontLink';
+        lnk.rel = 'stylesheet';
+        lnk.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;800&display=swap';
+        document.head?.appendChild(lnk);
+      }
+
+      if (!document.getElementById('smPreloaderStyle')) {
+        const st = document.createElement('style');
+        st.id = 'smPreloaderStyle';
+        st.textContent = `
+          .sm-preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+          }
+          .sm-preloader.is-hidden { display: none; }
+          .sm-logo-lockup { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 20px); }
+          .sm-door-stage { width: clamp(32px, 6vw, 44px); height: clamp(54px, 10vw, 72px); flex-shrink: 0; perspective: 600px; }
+          .sm-door-svg { width: 100%; height: 100%; overflow: visible; display: block; }
+          .sm-brand-text { display: flex; flex-direction: column; user-select: none; }
+          .sm-brand-title-wrap { position: relative; overflow: hidden; line-height: 1; }
+          .sm-brand-title {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: clamp(24px, 5.2vw, 46px);
+            line-height: 0.96;
+            letter-spacing: 0.02em;
+            color: #1d130e;
+            text-transform: uppercase;
+            white-space: nowrap;
+            position: relative;
+            display: inline-block;
+          }
+          .sm-brand-subtitle {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            font-size: clamp(9.5px, 1.9vw, 15.5px);
+            color: #b82620;
+            text-transform: uppercase;
+            letter-spacing: 0.145em;
+            margin-top: clamp(4px, 0.8vw, 7px);
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            white-space: nowrap;
+          }
+          .sm-brand-subtitle .sm-cap { font-size: 1.18em; font-weight: 600; }
+          .sm-door-left-l {
+            stroke-dasharray: 160;
+            stroke-dashoffset: 160;
+            fill-opacity: 0;
+            stroke: #c7342e;
+            stroke-width: 1.4;
+            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards, smFillSolid 0.35s ease 0.55s forwards;
+          }
+          .sm-door-right-l {
+            stroke-dasharray: 160;
+            stroke-dashoffset: 160;
+            fill-opacity: 0;
+            stroke: #c7342e;
+            stroke-width: 1.4;
+            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.18s forwards, smFillSolid 0.35s ease 0.65s forwards;
+          }
+          .sm-door-handle {
+            opacity: 0;
+            transform: scaleY(0);
+            transform-origin: center;
+            animation: smHandlePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s forwards;
+          }
+          .sm-brand-title-wrap {
+            opacity: 0;
+            transform: translateX(-14px);
+            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+          }
+          .sm-brand-subtitle {
+            opacity: 0;
+            transform: translateX(-10px);
+            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+          }
+          .sm-progress-track {
+            width: clamp(180px, 40vw, 280px);
+            height: 2px;
+            background: rgba(184, 38, 32, 0.12);
+            border-radius: 99px;
+            margin-top: 28px;
+            overflow: hidden;
+            opacity: 0;
+            animation: smSubReveal 0.4s ease 0.55s forwards;
+          }
+          .sm-progress-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #dc4c45, #b0211b);
+            transform-origin: left center;
+            transform: scaleX(0);
+            animation: smProgressFill 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards;
+          }
+          .sm-preloader.is-exiting {
+            animation: smOverlaySlideUp 0.6s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+            pointer-events: none;
+          }
+          @keyframes smDrawStroke { to { stroke-dashoffset: 0; } }
+          @keyframes smFillSolid { to { fill-opacity: 1; stroke-opacity: 0; } }
+          @keyframes smHandlePop { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
+          @keyframes smSlideInRight { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+          @keyframes smSubReveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+          @keyframes smProgressFill { 0% { transform: scaleX(0); } 65% { transform: scaleX(0.78); } 100% { transform: scaleX(1); } }
+          @keyframes smOverlaySlideUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }
+          @media print { #sm-preloader { display: none !important; } }
+        `;
+        document.head?.appendChild(st);
+      }
+
+      if (!document.getElementById('sm-preloader') && document.body) {
+        const el = document.createElement('div');
+        el.id = 'sm-preloader';
+        el.className = 'sm-preloader';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-label', 'Загрузка сайта и прайсов');
+        el.innerHTML = `
+          <div class="sm-logo-lockup">
+            <div class="sm-door-stage">
+              <svg class="sm-door-svg" viewBox="0 0 38 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="smDoorGrad" x1="0" y1="0" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#dc4c45"/>
+                    <stop offset="100%" stop-color="#b0211b"/>
+                  </linearGradient>
+                </defs>
+                <g class="sm-door-frame-static">
+                  <path class="sm-door-left-l" d="M0 0 H7.5 V54.5 H38 V62 H0 Z" fill="url(#smDoorGrad)"/>
+                </g>
+                <g class="sm-door-leaf">
+                  <path class="sm-door-right-l" d="M11 0 H38 V51 H30.5 V7.5 H11 Z" fill="url(#smDoorGrad)"/>
+                  <rect class="sm-door-handle" x="25.2" y="30.5" width="3.2" height="8.5" rx="0.6" fill="url(#smDoorGrad)"/>
+                </g>
+              </svg>
+            </div>
+            <div class="sm-brand-text">
+              <div class="sm-brand-title-wrap"><div class="sm-brand-title">СТРОЙМАГНАТ</div></div>
+              <div class="sm-brand-subtitle">
+                <span><span class="sm-cap">Т</span>ЮМЕНСКАЯ</span>
+                <span><span class="sm-cap">Д</span>ВЕРНАЯ</span>
+                <span><span class="sm-cap">К</span>ОМПАНИЯ</span>
+              </div>
+            </div>
+          </div>
+          <div class="sm-progress-track" aria-hidden="true"><div class="sm-progress-bar"></div></div>
+        `;
+        document.body.insertBefore(el, document.body.firstChild);
+      }
+
+      if (!SM_PRELOADER_STATE.safetyTimer) {
+        SM_PRELOADER_STATE.safetyTimer = setTimeout(hideSmPreloader, SM_PRELOADER_STATE.maxWaitMs);
+      }
+    } catch (_) {}
+  }
+
+  function hideSmPreloader() {
+    if (SM_PRELOADER_STATE.isClosing) return;
+    const preloader = document.getElementById('sm-preloader');
+    if (!preloader) return;
+    SM_PRELOADER_STATE.isClosing = true;
+    if (SM_PRELOADER_STATE.safetyTimer) {
+      clearTimeout(SM_PRELOADER_STATE.safetyTimer);
+      SM_PRELOADER_STATE.safetyTimer = null;
+    }
+    const elapsed = Date.now() - SM_PRELOADER_STATE.startTime;
+    const delay = Math.max(0, SM_PRELOADER_STATE.minDisplayMs - elapsed);
+    setTimeout(() => {
+      preloader.classList.add('is-exiting');
+      setTimeout(() => {
+        preloader.classList.add('is-hidden');
+      }, 650);
+    }, delay);
+  }
+
   async function boot() {
-    ensureControlsAndContainers();
-    ensureGruntCatalogEntries();
-    populateSmartThresholdSelect();
-    populateFramugaSelect();
-    bindEvents();
-    setCoatingType('type1');
-    setCalcMode('leaf');
-
+    ensureSmPreloaderMounted();
     try {
-      const idxRes = await fetch('photos_index.json?v=' + Date.now());
-      if (idxRes.ok) {
-        const idxData = await idxRes.json();
-        loadPhotoIndexEntries(idxData);
-      }
-    } catch (_) {}
+      ensureControlsAndContainers();
+      ensureGruntCatalogEntries();
+      populateSmartThresholdSelect();
+      populateFramugaSelect();
+      bindEvents();
+      setCoatingType('type1');
+      setCalcMode('leaf');
 
-    try {
-      const dlIdxRes = await fetch('photos_index_doorline.json?v=' + Date.now());
-      if (dlIdxRes.ok) {
-        const dlIdxData = await dlIdxRes.json();
-        loadDoorlinePhotoIndexEntries(dlIdxData);
-      }
-    } catch (_) {}
-
-    try {
-      const res = await fetch('data.json?v=' + Date.now());
-      if (res.ok) {
-        const loaded = await res.json();
-        if (loaded && Array.isArray(loaded.collections) && loaded.collections.length > 0) {
-          mergeGlassVariantModels(loaded);
-          DATABASES.weststyle = loaded;
+      try {
+        const idxRes = await fetch('photos_index.json?v=' + Date.now());
+        if (idxRes.ok) {
+          const idxData = await idxRes.json();
+          loadPhotoIndexEntries(idxData);
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
 
-    try {
-      const resDl = await fetch('data_doorline.json?v=' + Date.now());
-      if (resDl.ok) {
-        const loadedDl = await resDl.json();
-        if (loadedDl && Array.isArray(loadedDl.collections) && loadedDl.collections.length > 0) {
-          DATABASES.doorline = loadedDl;
+      try {
+        const dlIdxRes = await fetch('photos_index_doorline.json?v=' + Date.now());
+        if (dlIdxRes.ok) {
+          const dlIdxData = await dlIdxRes.json();
+          loadDoorlinePhotoIndexEntries(dlIdxData);
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
 
-    state.markupPct = 60;
-    const mInp = document.getElementById('markupInput');
-    if (mInp) mInp.value = 60;
+      try {
+        const res = await fetch('data.json?v=' + Date.now());
+        if (res.ok) {
+          const loaded = await res.json();
+          if (loaded && Array.isArray(loaded.collections) && loaded.collections.length > 0) {
+            mergeGlassVariantModels(loaded);
+            DATABASES.weststyle = loaded;
+          }
+        }
+      } catch (_) {}
 
-    await Promise.all([
-      loadAllGlassMasks(),
-      probeAndRegisterCustomManualPhotos()
-    ]);
-    switchFactory('weststyle');
+      try {
+        const resDl = await fetch('data_doorline.json?v=' + Date.now());
+        if (resDl.ok) {
+          const loadedDl = await resDl.json();
+          if (loadedDl && Array.isArray(loadedDl.collections) && loadedDl.collections.length > 0) {
+            DATABASES.doorline = loadedDl;
+          }
+        }
+      } catch (_) {}
+
+      state.markupPct = 60;
+      const mInp = document.getElementById('markupInput');
+      if (mInp) mInp.value = 60;
+
+      await Promise.all([
+        loadAllGlassMasks(),
+        probeAndRegisterCustomManualPhotos()
+      ]);
+      switchFactory('weststyle');
+    } finally {
+      hideSmPreloader();
+    }
+  }
+
+  if (document.body) {
+    ensureSmPreloaderMounted();
   }
 
   if (document.readyState === 'loading') {
