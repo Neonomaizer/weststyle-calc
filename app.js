@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.25';
+  const APP_VERSION = 'v3.26';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,15 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.26',
+      date: '08.12.2026',
+      items: [
+        'Чистый основной интерфейс: технические индикаторы (галочки масок на кнопках моделей, бейдж «Маска стекла готова», кнопка «Подогнать маску», строка отладки плёнки/стекла под фото, кнопка тестовой папки фото и тех. пометки [● фото]/[✦ перенос]/[✧ авто-плёнка]) скрыты в обычном режиме и автоматически включаются в режиме разработчика под PIN-кодом.',
+        'Кнопки «История изменений» (переименовано с «Ченжлог») и «Помощь разрабу» перенесены из верхнего угла в аккуратный нижний блок в самом низу сайта под кнопкой «Печать ценника».',
+        'В окне настроек под PIN-кодом добавлен переключатель режима разработчика и кнопка быстрого выхода в обычный режим.'
+      ]
+    },
     {
       ver: 'v3.25',
       date: '07.12.2026',
@@ -368,8 +377,23 @@
     reverseMode: false,
     markupPct: 60,
     showFactoryPrice: false,
+    devMode: false,
     unlocked: false
   };
+
+  function isDevModeActive() {
+    return Boolean(state.unlocked && state.devMode);
+  }
+
+  function syncDevModeUi() {
+    const devOn = isDevModeActive();
+    document.body?.classList.toggle('dev-mode-on', devOn);
+    if (!devOn) ACTIVE_FIT_CTX.open = false;
+    refreshMainMaskBadges();
+    syncFitCalibrationPanel();
+    renderColorsForType();
+    updateDoorPreviewImage();
+  }
 
   const fmtRub = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU') + ' ₽';
 
@@ -1688,7 +1712,16 @@
     st.textContent = `
       .hero-card-with-badge {
         position: relative !important;
+      }
+      body.dev-mode-on .hero-card-with-badge {
         padding-bottom: 42px !important;
+      }
+      body:not(.dev-mode-on) #previewMatchBadge,
+      body:not(.dev-mode-on) #btnToggleMaskFit,
+      body:not(.dev-mode-on) #maskFitCalibPanel,
+      body:not(.dev-mode-on) #modelMaskStatusBadge,
+      body:not(.dev-mode-on) #testPhotosLoaderWrap {
+        display: none !important;
       }
       .hero-layout-fixed {
         display: flex !important;
@@ -1963,25 +1996,31 @@
         border-color: #3b82f6;
         color: #ffffff;
       }
+      #siteFooterActions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 14px auto 26px;
+        padding: 6px 0;
+        width: 100%;
+      }
       #appVersionBadge {
-        position: fixed;
-        top: 10px;
-        left: 12px;
-        z-index: 950;
+        position: static;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 5px 10px;
+        padding: 6px 12px;
         border-radius: 999px;
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        background: rgba(15, 23, 42, 0.88);
-        backdrop-filter: blur(6px);
+        border: 1px solid rgba(148, 163, 184, 0.26);
+        background: rgba(15, 23, 42, 0.85);
         color: #cbd5e1;
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 700;
         letter-spacing: 0.2px;
         cursor: pointer;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
         transition: all 0.15s ease;
       }
       #appVersionBadge:hover {
@@ -2073,23 +2112,19 @@
         margin-bottom: 4px;
       }
       #devHelpBtn {
-        position: fixed;
-        top: 10px;
-        left: 148px;
-        z-index: 950;
+        position: static;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 4px 11px 4px 6px;
+        padding: 5px 12px 5px 7px;
         border-radius: 999px;
-        border: 1px solid rgba(251, 191, 36, 0.45);
-        background: rgba(30, 27, 18, 0.90);
-        backdrop-filter: blur(6px);
+        border: 1px solid rgba(251, 191, 36, 0.42);
+        background: rgba(30, 27, 18, 0.88);
         color: #fde68a;
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
         transition: all 0.15s ease;
       }
       #devHelpBtn:hover {
@@ -2561,10 +2596,9 @@
         .mask-ed-side { width: 100%; border-left: none; border-top: 1px solid #30363d; }
         .film-studio-body { grid-template-columns: 1fr; overflow-y: auto; }
         .film-pane { border-right: none; border-bottom: 1px solid #262c36; min-height: 420px; }
-        #devHelpBtn { top: 46px; left: 12px; }
       }
       @media print {
-        #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal, #filmStudioModal { display: none !important; }
+        #siteFooterActions, #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal, #filmStudioModal { display: none !important; }
       }
       @media (max-width: 640px) {
         .hero-layout-fixed {
@@ -3215,7 +3249,7 @@
   function syncFitCalibrationPanel() {
     const btn = document.getElementById('btnToggleMaskFit');
     const panel = document.getElementById('maskFitCalibPanel');
-    const hasCtx = Boolean(ACTIVE_FIT_CTX.maskRec && ACTIVE_FIT_CTX.camKey);
+    const hasCtx = Boolean(isDevModeActive() && ACTIVE_FIT_CTX.maskRec && ACTIVE_FIT_CTX.camKey);
     if (btn) btn.classList.toggle('hidden', !hasCtx);
     if (!panel) return;
     if (!hasCtx || !ACTIVE_FIT_CTX.open) {
@@ -4043,7 +4077,10 @@
     }
 
     if (badgeEl) {
-      if (state.factory === 'doorline') {
+      if (!isDevModeActive()) {
+        badgeEl.textContent = '';
+        badgeEl.classList.remove('matched');
+      } else if (state.factory === 'doorline') {
         if (DOORLINE_PHOTO_INDEX.length > 0 && preview.details) {
           badgeEl.textContent = preview.details;
           badgeEl.classList.toggle('matched', Boolean(preview.matched));
@@ -5204,6 +5241,7 @@
   }
 
   function refreshMainMaskBadges() {
+    const devOn = isDevModeActive();
     const col = getCurrentCollection();
     const model = getCurrentModel();
     const chips = document.querySelectorAll('#modelChips .model-chip');
@@ -5211,14 +5249,14 @@
       chips.forEach((btn, idx) => {
         const m = col.models[idx];
         if (!m) return;
-        const done = hasGlassMask(m);
+        const done = devOn && hasGlassMask(m);
         btn.classList.toggle('has-mask', done);
         btn.innerHTML = done ? `${m.code}<span class="mask-check" title="Маска стекла уже есть">✓</span>` : m.code;
       });
     }
     const badge = document.getElementById('modelMaskStatusBadge');
     if (badge && model) {
-      const done = hasGlassMask(model);
+      const done = devOn && hasGlassMask(model);
       badge.classList.toggle('hidden', !done);
       if (done) badge.textContent = '✓ Маска стекла готова';
     }
@@ -5865,6 +5903,7 @@
   function ensureDevHelpAndMaskEditorUi() {
     ensurePreviewStyles();
 
+    const footerBar = ensureFooterActionBar();
     if (!document.getElementById('devHelpBtn')) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -5874,7 +5913,7 @@
       btn.addEventListener('click', () => {
         document.getElementById('maskIntroModal')?.classList.add('open');
       });
-      document.body.appendChild(btn);
+      (footerBar || document.body).appendChild(btn);
     }
 
     const titleEl = document.getElementById('modelTitle');
@@ -7415,18 +7454,36 @@
     await loadFilmStudioModel(startIdx);
   }
 
+  function ensureFooterActionBar() {
+    let footer = document.getElementById('siteFooterActions');
+    if (!footer) {
+      footer = document.createElement('div');
+      footer.id = 'siteFooterActions';
+    }
+    const summaryCard = document.getElementById('summaryCard') || document.querySelector('.summary-card');
+    if (summaryCard && summaryCard.parentNode) {
+      if (footer.parentNode !== summaryCard.parentNode || summaryCard.nextSibling !== footer) {
+        summaryCard.parentNode.insertBefore(footer, summaryCard.nextSibling);
+      }
+    } else if (!footer.parentNode) {
+      document.body.appendChild(footer);
+    }
+    return footer;
+  }
+
   function ensureVersionAndChangelogUi() {
     ensurePreviewStyles();
+    const footerBar = ensureFooterActionBar();
     if (!document.getElementById('appVersionBadge')) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.id = 'appVersionBadge';
       btn.title = 'Открыть историю изменений';
-      btn.innerHTML = `<span class="ver-dot"></span><span>${APP_VERSION}</span><span style="opacity:.7;font-weight:500;">Ченжлог</span>`;
+      btn.innerHTML = `<span class="ver-dot"></span><span>${APP_VERSION}</span><span style="opacity:.78;font-weight:600;">История изменений</span>`;
       btn.addEventListener('click', () => {
         document.getElementById('changelogModal')?.classList.add('open');
       });
-      document.body.appendChild(btn);
+      (footerBar || document.body).appendChild(btn);
     }
 
     if (!document.getElementById('changelogModal')) {
@@ -7662,6 +7719,7 @@
         else summaryCard.appendChild(btnPrint);
       }
     }
+    ensureFooterActionBar();
   }
 
   function populateSmartThresholdSelect() {
@@ -8789,7 +8847,7 @@
         opt.dataset.tier = f.tier;
         opt.dataset.filmName = f.name;
         const prefix = tiersUsed.size > 1 ? `[${tierLabels[f.tier] || f.tier}] ` : '';
-        const photoMark = (DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
+        const photoMark = (isDevModeActive() && DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
         opt.textContent = prefix + f.name + photoMark;
         colorSel.appendChild(opt);
       });
@@ -8811,12 +8869,12 @@
     }
 
     const testWrap = document.getElementById('testPhotosLoaderWrap');
-    if (testWrap) testWrap.style.display = 'flex';
+    if (testWrap) testWrap.style.display = isDevModeActive() ? 'flex' : 'none';
     if (ralBox) ralBox.classList.toggle('hidden', state.coatingType !== 'enamel');
     if (colorSel.parentNode && !document.getElementById('testPhotosLoaderWrap')) {
       const wrap = document.createElement('div');
       wrap.id = 'testPhotosLoaderWrap';
-      wrap.style.cssText = 'margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+      wrap.style.cssText = 'margin-top:8px;display:' + (isDevModeActive() ? 'flex' : 'none') + ';gap:8px;align-items:center;flex-wrap:wrap;';
       wrap.innerHTML = `
         <label style="cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #30363d;background:#1f2630;color:#e6edf3;font-size:12px;font-weight:600;">
           📂 Подключить папку фото (тест)
@@ -8881,12 +8939,14 @@
       opt.value = c.id;
       opt.disabled = !check.allowed;
       let photoMark = '';
-      if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) {
-        photoMark = ' [● фото]';
-      } else if (getFilmRecipeForModelAndColor(model, c.color)) {
-        photoMark = ' [✦ перенос]';
-      } else if (getGlobalFilmSwatchForColor(c.color)) {
-        photoMark = ' [✧ авто-плёнка]';
+      if (isDevModeActive()) {
+        if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) {
+          photoMark = ' [● фото]';
+        } else if (getFilmRecipeForModelAndColor(model, c.color)) {
+          photoMark = ' [✦ перенос]';
+        } else if (getGlobalFilmSwatchForColor(c.color)) {
+          photoMark = ' [✧ авто-плёнка]';
+        }
       }
       opt.textContent = (c.series ? `[${c.series}] ` : '') + c.color + photoMark + (check.allowed ? '' : ' (недоступно)');
       colorSel.appendChild(opt);
@@ -8918,7 +8978,7 @@
       const withPhoto = DOORLINE_PHOTO_INDEX.length > 0
         ? films.filter(f => hasDoorlinePhotoForFilm(col, model, f.name)).length
         : 0;
-      const photoTxt = withPhoto > 0 ? ` • с HD-фото: ${withPhoto}` : '';
+      const photoTxt = (isDevModeActive() && withPhoto > 0) ? ` • с HD-фото: ${withPhoto}` : '';
       box.textContent = `Доступно пленок для модели ${model?.code || ''}: ${cnt}${photoTxt}`;
       box.className = 'restriction-note';
       return;
@@ -9564,6 +9624,40 @@
     box.classList.remove('hidden');
   }
 
+  function ensureDevModeSettingsControl() {
+    const settingsStep = document.getElementById('settingsStep');
+    if (!settingsStep || document.getElementById('devModeChkWrap')) return;
+    const fChk = document.getElementById('showFactoryChk');
+    const anchor = fChk?.closest('label, .check-row, div') || settingsStep.firstElementChild;
+
+    const wrap = document.createElement('label');
+    wrap.id = 'devModeChkWrap';
+    wrap.className = 'check-row';
+    wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;';
+    wrap.innerHTML = `<input type="checkbox" id="devModeChk" ${state.devMode ? 'checked' : ''} /><span>Режим разработчика (маски, подгонка, тех. статусы фото)</span>`;
+
+    if (anchor && anchor.parentNode === settingsStep) {
+      settingsStep.insertBefore(wrap, anchor.nextSibling);
+    } else {
+      settingsStep.appendChild(wrap);
+    }
+
+    const lockBtn = document.createElement('button');
+    lockBtn.type = 'button';
+    lockBtn.id = 'btnLockDevMode';
+    lockBtn.style.cssText = 'width:100%;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid #30363d;background:#1f2630;color:#fca5a5;font-size:12.5px;font-weight:700;cursor:pointer;';
+    lockBtn.textContent = '🔒 Выйти в обычный режим (закрыть PIN)';
+    lockBtn.addEventListener('click', () => {
+      state.unlocked = false;
+      state.devMode = false;
+      state.showFactoryPrice = false;
+      syncDevModeUi();
+      recalculate();
+      document.getElementById('pinModal')?.classList.add('hidden');
+    });
+    settingsStep.appendChild(lockBtn);
+  }
+
   function openPinModal() {
     const modal = document.getElementById('pinModal');
     if (!modal) return;
@@ -9571,13 +9665,16 @@
     document.getElementById('pinError')?.classList.add('hidden');
     const pinInput = document.getElementById('pinInput');
     if (pinInput) pinInput.value = '';
+    ensureDevModeSettingsControl();
     if (state.unlocked) {
       document.getElementById('pinStep')?.classList.add('hidden');
       document.getElementById('settingsStep')?.classList.remove('hidden');
       const mInp = document.getElementById('markupInput');
       const fChk = document.getElementById('showFactoryChk');
+      const dChk = document.getElementById('devModeChk');
       if (mInp) mInp.value = state.markupPct;
       if (fChk) fChk.checked = state.showFactoryPrice;
+      if (dChk) dChk.checked = state.devMode;
     } else {
       document.getElementById('pinStep')?.classList.remove('hidden');
       document.getElementById('settingsStep')?.classList.add('hidden');
@@ -9722,13 +9819,18 @@
       if (val === String(DB?.meta?.pin_code || '2304')) {
         state.unlocked = true;
         state.showFactoryPrice = true;
+        state.devMode = true;
+        ensureDevModeSettingsControl();
+        syncDevModeUi();
         recalculate();
         document.getElementById('pinStep')?.classList.add('hidden');
         document.getElementById('settingsStep')?.classList.remove('hidden');
         const mInp = document.getElementById('markupInput');
         const fChk = document.getElementById('showFactoryChk');
+        const dChk = document.getElementById('devModeChk');
         if (mInp) mInp.value = state.markupPct;
         if (fChk) fChk.checked = state.showFactoryPrice;
+        if (dChk) dChk.checked = state.devMode;
       } else {
         document.getElementById('pinError')?.classList.remove('hidden');
       }
@@ -9738,6 +9840,9 @@
       const newPct = Number(document.getElementById('markupInput')?.value);
       if (!Number.isNaN(newPct) && newPct >= 0) state.markupPct = newPct;
       state.showFactoryPrice = Boolean(document.getElementById('showFactoryChk')?.checked);
+      const dChk = document.getElementById('devModeChk');
+      if (dChk) state.devMode = Boolean(dChk.checked);
+      syncDevModeUi();
       recalculate();
       document.getElementById('pinModal')?.classList.add('hidden');
     });
