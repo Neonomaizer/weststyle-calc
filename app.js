@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.26';
+  const APP_VERSION = 'v3.27';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,14 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.27',
+      date: '08.12.2026',
+      items: [
+        'Компактный объединённый дизайн карточки двери: блоки «1. Исполнение / Остекление» и «2. Покрытие и цвет» перенесены в правую часть карточки прямо рядом с превью двери — фото двери всегда на глазах при выборе стекла и плёнки без лишней прокрутки.',
+        'Оптимизированы отступы, высота превью и компактная адаптивная вёрстка для мобильных экранов.'
+      ]
+    },
     {
       ver: 'v3.26',
       date: '08.12.2026',
@@ -1725,15 +1733,15 @@
       }
       .hero-layout-fixed {
         display: flex !important;
-        align-items: center !important;
-        gap: 24px !important;
+        align-items: flex-start !important;
+        gap: 22px !important;
       }
       .hero-img-box {
         flex: 0 0 auto !important;
         width: auto !important;
-        min-width: 160px !important;
-        max-width: 260px !important;
-        height: 380px !important;
+        min-width: 150px !important;
+        max-width: 230px !important;
+        height: 360px !important;
         padding: 0 !important;
         background: transparent !important;
         border: none !important;
@@ -1744,9 +1752,77 @@
         overflow: hidden !important;
         box-sizing: border-box !important;
       }
-      .hero-layout-fixed > :not(.hero-img-box):not(#previewMatchBadge) {
+      .hero-layout-fixed > :not(.hero-img-box):not(#previewMatchBadge):not(#btnToggleMaskFit) {
         flex: 1 1 auto !important;
         min-width: 0 !important;
+      }
+      .hero-info-col {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .hero-info-col #modelTitle {
+        margin: 2px 0 0 !important;
+        font-size: 20px !important;
+        line-height: 1.2 !important;
+      }
+      .hero-info-col #modelNotes {
+        margin: 2px 0 0 !important;
+        font-size: 12px !important;
+        line-height: 1.35 !important;
+        color: #94a3b8;
+      }
+      #heroInlineControls {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .hero-embedded-block {
+        margin: 0 !important;
+        padding: 10px 0 0 !important;
+        background: transparent !important;
+        border: none !important;
+        border-top: 1px solid rgba(48, 54, 61, 0.8) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      .hero-embedded-block > .card-title,
+      .hero-embedded-block > .section-title,
+      .hero-embedded-block > h2,
+      .hero-embedded-block > h3 {
+        font-size: 11.5px !important;
+        margin: 0 0 7px !important;
+        letter-spacing: 0.4px;
+        opacity: 0.85;
+      }
+      .hero-embedded-block #typeTabs {
+        gap: 6px !important;
+        margin-bottom: 8px !important;
+      }
+      .hero-embedded-block .type-tab {
+        padding: 6px 10px !important;
+        font-size: 12.5px !important;
+      }
+      .hero-embedded-block .field-row {
+        margin-bottom: 6px !important;
+      }
+      .hero-embedded-block .field-label {
+        font-size: 11.5px !important;
+        margin-bottom: 4px !important;
+      }
+      .hero-embedded-block #coatingRestrictionBox {
+        margin-top: 7px !important;
+        padding: 6px 10px !important;
+        font-size: 12px !important;
+      }
+      .hero-embedded-block .glass-sub-wrap {
+        margin-top: 8px !important;
+      }
+      .hero-embedded-block .glass-sub-chip {
+        padding: 4px 8px !important;
+        font-size: 11.5px !important;
       }
       #modelImg {
         width: auto !important;
@@ -2600,7 +2676,7 @@
       @media print {
         #siteFooterActions, #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal, #filmStudioModal { display: none !important; }
       }
-      @media (max-width: 640px) {
+      @media (max-width: 740px) {
         .hero-layout-fixed {
           flex-direction: column !important;
           align-items: stretch !important;
@@ -2609,8 +2685,9 @@
         .hero-img-box {
           flex: 0 0 auto !important;
           width: 100% !important;
+          max-width: none !important;
           min-width: 0 !important;
-          height: 360px !important;
+          height: 320px !important;
         }
         .hero-card-with-badge {
           padding-bottom: 16px !important;
@@ -7529,12 +7606,56 @@
     }
   }
 
+  function ensureUnifiedHeroLayout() {
+    const imgEl = document.getElementById('modelImg');
+    const titleEl = document.getElementById('modelTitle');
+    if (!imgEl || !titleEl) return;
+
+    const imgBox = imgEl.closest('.hero-img-box') || imgEl.parentNode;
+    const layoutRow = imgBox?.parentNode;
+    const heroCard = imgBox?.closest('.card, .hero-card, section') || layoutRow;
+    const infoCol = titleEl.parentNode;
+    if (!infoCol || !heroCard) return;
+
+    if (layoutRow) layoutRow.classList.add('hero-layout-fixed');
+    infoCol.classList.add('hero-info-col');
+
+    let inlineWrap = document.getElementById('heroInlineControls');
+    if (!inlineWrap) {
+      inlineWrap = document.createElement('div');
+      inlineWrap.id = 'heroInlineControls';
+      infoCol.appendChild(inlineWrap);
+    }
+
+    const varCard = document.getElementById('variantCard');
+    if (varCard && varCard !== heroCard && varCard.parentNode !== inlineWrap) {
+      varCard.classList.add('hero-embedded-block');
+      inlineWrap.appendChild(varCard);
+    }
+
+    let coatingCard = document.getElementById('coatingCard');
+    if (!coatingCard) {
+      const colorSel = document.getElementById('colorSelect');
+      const typeTabs = document.getElementById('typeTabs');
+      const cand = colorSel?.closest('.card, section') || typeTabs?.closest('.card, section');
+      if (cand && cand !== heroCard && cand !== varCard) {
+        coatingCard = cand;
+        if (!coatingCard.id) coatingCard.id = 'coatingCard';
+      }
+    }
+    if (coatingCard && coatingCard !== heroCard && coatingCard.parentNode !== inlineWrap) {
+      coatingCard.classList.add('hero-embedded-block');
+      inlineWrap.appendChild(coatingCard);
+    }
+  }
+
   function ensureControlsAndContainers() {
     ensureVersionAndChangelogUi();
     ensureDevHelpAndMaskEditorUi();
     ensureFactorySwitcher();
     ensureLightboxModal();
     ensurePrintTagModalAndStyles();
+    ensureUnifiedHeroLayout();
 
     const typeTabs = document.getElementById('typeTabs');
     if (typeTabs && !typeTabs.querySelector('[data-type="grunt"]')) {
