@@ -403,7 +403,7 @@
         "group": "1",
         "groupLabel": "Группа 1",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Сатинат_Белое.webp"
       },
       {
         "id": "ilg_2",
@@ -411,7 +411,7 @@
         "group": "1",
         "groupLabel": "Группа 1",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Бронзовое_закаленное.webp"
       },
       {
         "id": "ilg_3",
@@ -419,7 +419,7 @@
         "group": "1",
         "groupLabel": "Группа 1",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Графитовое_закаленное.webp"
       },
       {
         "id": "ilg_4",
@@ -435,7 +435,7 @@
         "group": "3",
         "groupLabel": "Группа 3",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Черное_триплекс.webp"
       },
       {
         "id": "ilg_6",
@@ -467,7 +467,7 @@
         "group": "5",
         "groupLabel": "Группа 5",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Зеркало_триплекс.webp"
       },
       {
         "id": "ilg_10",
@@ -483,7 +483,7 @@
         "group": "6",
         "groupLabel": "Группа 6",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Черное_триплекс.webp"
       },
       {
         "id": "ilg_12",
@@ -491,7 +491,7 @@
         "group": "6",
         "groupLabel": "Группа 6",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-медный_стекло-8мм_Белое_триплекс.webp"
       },
       {
         "id": "ilg_13",
@@ -499,7 +499,7 @@
         "group": "6",
         "groupLabel": "Группа 6",
         "maxHeight": 2500,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Бронзовое_закаленное.webp"
       },
       {
         "id": "ilg_14",
@@ -507,7 +507,7 @@
         "group": "6",
         "groupLabel": "Группа 6",
         "maxHeight": 2500,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Графитовое_закаленное.webp"
       },
       {
         "id": "ilg_15",
@@ -515,7 +515,7 @@
         "group": "6",
         "groupLabel": "Группа 6",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Сатинат_Бронза.webp"
       },
       {
         "id": "ilg_16",
@@ -523,7 +523,7 @@
         "group": "6",
         "groupLabel": "Группа 6",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Сатинат_Графит.webp"
       },
       {
         "id": "ilg_17",
@@ -539,7 +539,7 @@
         "group": "7",
         "groupLabel": "Группа 7",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Графитовое_зеркало_триплекс_—_копия.webp"
       },
       {
         "id": "ilg_19",
@@ -579,7 +579,7 @@
         "group": "8",
         "groupLabel": "Группа 8",
         "maxHeight": 3000,
-        "image": ""
+        "image": "img/WestStyleAlu/Glass/InterioLin/Перегородка_InterioLIn_цвет-черный_стекло-8мм_Сатинат_Белое.webp"
       },
       {
         "id": "ilg_24",
@@ -1295,7 +1295,39 @@
       }
     },
     "wc_image": "img/WestStyleAlu/Handles/wc_round.webp",
-    "cyl_image": "img/WestStyleAlu/Handles/cyl_round.webp"
+    "cyl_image": "img/WestStyleAlu/Handles/cyl_round.webp",
+    "interiolin": [
+      {
+        "id": "il_h_ae986839",
+        "name": "Ручка круглая 110",
+        "profileColor": "Черный анодированный",
+        "image": "img/WestStyleAlu/Handles/InterioLin/InterioLIn_черный_Ручка_круглая-110.webp"
+      },
+      {
+        "id": "il_h_cd34c423",
+        "name": "Ручка круглая 135",
+        "profileColor": "Черный анодированный",
+        "image": "img/WestStyleAlu/Handles/InterioLin/InterioLIn_черный_Ручка_круглая-135.webp"
+      },
+      {
+        "id": "il_h_9a418779",
+        "name": "Ручка скоба",
+        "profileColor": "Черный анодированный",
+        "image": "img/WestStyleAlu/Handles/InterioLin/InterioLIn_черный_Ручка_скоба_цвет_Темно-коричневый.webp"
+      },
+      {
+        "id": "il_h_36d788ae",
+        "name": "Ручка трапеция",
+        "profileColor": "Черный анодированный",
+        "image": "img/WestStyleAlu/Handles/InterioLin/InterioLIn_черный_Ручка_трапеция_цвет_Темно-коричневый.webp"
+      },
+      {
+        "id": "il_h_35e7ac86",
+        "name": "Ручка для распашной двери",
+        "profileColor": "Медный анодированный",
+        "image": "img/WestStyleAlu/Handles/InterioLin/InterioLin_фурнитура_Ручка_для_распашной_двери_цвет_Медь-темная.webp"
+      }
+    ]
   },
   "hingeMatrices": {
     "aldeghi": {
@@ -5514,5 +5546,117 @@
         }
       }
     }
+  },
+  "profiles": {
+    "interiolin": [
+      {
+        "id": "il_p_a9e46696",
+        "code": "OPK-A102",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A102.webp"
+      },
+      {
+        "id": "il_p_68b72dbf",
+        "code": "OPK-A201-40",
+        "profileColor": "Медный анодированный",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A201-40_цвет_медный.webp"
+      },
+      {
+        "id": "il_p_ea31e9f6",
+        "code": "OPK-A202-40",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A202-40.webp"
+      },
+      {
+        "id": "il_p_5c3246c5",
+        "code": "OPK-A203-40",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A203-40.webp"
+      },
+      {
+        "id": "il_p_9c06820e",
+        "code": "OPK-A204-40",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A204-40.webp"
+      },
+      {
+        "id": "il_p_7d4fde24",
+        "code": "OPK-A207-40",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A207-40.webp"
+      },
+      {
+        "id": "il_p_2efc089c",
+        "code": "OPK-A208-40",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A208-40.webp"
+      },
+      {
+        "id": "il_p_42b8e69b",
+        "code": "OPK-A217-40",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A217-40.webp"
+      },
+      {
+        "id": "il_p_82d55d13",
+        "code": "OPK-A309-40",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A309-40.webp"
+      },
+      {
+        "id": "il_p_98b8aecd",
+        "code": "OPK-A310",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A310.webp"
+      },
+      {
+        "id": "il_p_d1e8e316",
+        "code": "OPK-A321",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A321.webp"
+      },
+      {
+        "id": "il_p_ab803cc4",
+        "code": "OPK-A351",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_OPK-A351.webp"
+      },
+      {
+        "id": "il_p_9a7a8574",
+        "code": "Заглушка",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_Заглушка.webp"
+      },
+      {
+        "id": "il_p_7db8213e",
+        "code": "Короб добор-132мм",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_Короб_добор-132мм.webp"
+      },
+      {
+        "id": "il_p_7e7a83bb",
+        "code": "Короб добор-90мм",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_Короб_добор-90мм.webp"
+      },
+      {
+        "id": "il_p_6b965048",
+        "code": "Короб наличник",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_Короб_наличник.webp"
+      },
+      {
+        "id": "il_p_4a3cc332",
+        "code": "Короб наличник",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_Короб_наличник_на-себя.webp"
+      },
+      {
+        "id": "il_p_20bdaa5a",
+        "code": "Короб наличник",
+        "profileColor": "",
+        "image": "img/WestStyleAlu/Profiles/InterioLin/InterioLin_профиль_Короб_наличник_от-себя.webp"
+      }
+    ]
   }
 }

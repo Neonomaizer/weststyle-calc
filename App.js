@@ -1,12 +1,92 @@
 (function () {
-  const APP_VERSION = 'v3.34';
+  const APP_VERSION = 'v3.37';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
   let GLASS_MASKS = {};
   let FILM_RECIPES = {};
+  let IMG_PATH_MAP = {};
+  let IMG_PATH_MAP_LOWER = {};
+  const PHOTO_SRC_GROUP_MAP = new Map();
+
+  function loadImgPathMap(mapObj) {
+    IMG_PATH_MAP = {};
+    IMG_PATH_MAP_LOWER = {};
+    if (!mapObj || typeof mapObj !== 'object') return;
+    for (const [k, v] of Object.entries(mapObj)) {
+      if (typeof k !== 'string' || typeof v !== 'string' || !v) continue;
+      const nk = k.replace(/\\/g, '/').replace(/^\.\//, '');
+      const nv = v.replace(/\\/g, '/').replace(/^\.\//, '');
+      IMG_PATH_MAP[nk] = nv;
+      IMG_PATH_MAP_LOWER[nk.toLowerCase()] = nv;
+    }
+  }
+
+  function remapLegacyImgPath(p) {
+    if (!p || typeof p !== 'string') return p || '';
+    const norm = p.replace(/\\/g, '/').replace(/^\.\//, '');
+    if (IMG_PATH_MAP[norm]) return IMG_PATH_MAP[norm];
+    const low = norm.toLowerCase();
+    if (IMG_PATH_MAP_LOWER[low]) return IMG_PATH_MAP_LOWER[low];
+    return p;
+  }
+
+  function getPhotoSourceGroup(imgPath, recOrMask) {
+    if (recOrMask && (recOrMask.srcGroup === 'photos' || recOrMask.srcGroup === 'images')) {
+      return recOrMask.srcGroup;
+    }
+    const p = String(imgPath || '');
+    if (PHOTO_SRC_GROUP_MAP.has(p)) return PHOTO_SRC_GROUP_MAP.get(p);
+    if (p.startsWith('photos/')) return 'photos';
+    return 'images';
+  }
+
+  function remapMaskRecordPaths(rec) {
+    if (!rec || typeof rec !== 'object') return rec;
+    if (rec.imagePath) {
+      if (!rec.srcGroup) {
+        rec.srcGroup = String(rec.imagePath).startsWith('photos/') ? 'photos' : 'images';
+      }
+      rec.imagePath = remapLegacyImgPath(rec.imagePath);
+      if (rec.imagePath && !PHOTO_SRC_GROUP_MAP.has(rec.imagePath)) {
+        PHOTO_SRC_GROUP_MAP.set(rec.imagePath, rec.srcGroup);
+      }
+    }
+    if (rec.targetPath) rec.targetPath = remapLegacyImgPath(rec.targetPath);
+    if (rec.donorPath) rec.donorPath = remapLegacyImgPath(rec.donorPath);
+    return rec;
+  }
+
+  function remapAllLoadedMasksAndRecipes() {
+    for (const rec of Object.values(GLASS_MASKS || {})) remapMaskRecordPaths(rec);
+    for (const rec of Object.values(FILM_RECIPES || {})) remapMaskRecordPaths(rec);
+  }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.37',
+      date: '09.12.2026',
+      items: [
+        'Полная поддержка новой единой структуры папок img/ (img/WestStyle/<Коллекция>/<Модель>, img/DoorLine/<Серия>/<Модель>, img/WestStyleAlu/...) и формата WebP.',
+        'Подключена карта авто-переадресации img_path_map.json и сохранение исходной группы рендера (srcGroup) — все маски стёкол, рецепты переноса плёнок, localStorage и облачная синхронизация Google Apps Script работают без единого сдвига и битых ссылок.'
+      ]
+    },
+    {
+      ver: 'v3.36',
+      date: '09.12.2026',
+      items: [
+        'В режиме «📷 HD-фото сайта» для «WestStyle Алюминий» добавлен умный автоподбор реального заводского фото по комбинации «Вид исполнения / Система открывания» + «Цвет профиля» + «Остекление» (из alu_hd_index.json, собранного через Tampermonkey + download_alu_hd.py).'
+      ]
+    },
+    {
+      ver: 'v3.35',
+      date: '09.12.2026',
+      items: [
+        'В разделе «WestStyle Алюминий» запущен чистый студийный HD-конструктор на <canvas> (высокое разрешение без мыльных миниатюр из Excel): точная заводская геометрия всех 21 моделей Slim (1–21) и InterioLin, объёмный металлический профиль с фасками (Чёрный, Золото, Бронза, Серебро, Шампань, Медный, RAL/NCS), многостворчатые и раздвижные схемы с треками, полками, фрамугой и арками.',
+        'На самой двери в конструкторе отображаются все 30 видов стёкол (прозрачные, тонированные, сатинаты, зеркала, Stopsol, рифлёные, Estriado, кафедральные, Дихроник, Etereo/Dragon/Aurum Glass), гравировки (Molis, Chocolate, Неоклассика, Arch Design), арки №1–3, а также выбранная ручка (нажимная с квадратной/круглой розеткой, профильная 400–1200, HALO, Slim P&D, Split, скоба/трапеция/круг), завёртка WC, накладка цилиндра и замковый карман.',
+        'Добавлен переключатель «🎨 Конструктор» ↔ «📷 HD-фото (с сайта)» с автоматической подгрузкой alu_hd_index.json (от парсера parse_weststyle_alu_hd.py) и галереей реальных студийных фото с weststyledoors.ru.'
+      ]
+    },
     {
       ver: 'v3.34',
       date: '09.12.2026',
@@ -498,7 +578,7 @@
       const colorNorm = normToken(entry.color || '');
       const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${entry.variant || ''} ${entry.color || ''}`;
       const rec = {
-        path: entry.path,
+        path: remapLegacyImgPath(entry.path),
         collection: colNorm,
         modelCompact: modCompact,
         modelNoPrefix: modNoPrefix,
@@ -636,7 +716,7 @@
     const vName = String(variant?.full_name || '').trim();
     for (const rule of VARIANT_IMAGE_RULES) {
       if (rule.model.test(mCode) && rule.variant.test(vName)) {
-        return rule.src;
+        return remapLegacyImgPath(rule.src);
       }
     }
     return '';
@@ -960,8 +1040,14 @@
     const edgeTags = entry.edgeTags || parseEdgeTokens(fullMeta);
     const photoGlass = parsePhotoGlazingMeta(`${entry.file || ''} ${pathBase} ${entry.variant || ''}`);
 
+    const rawEntryPath = String(entry.path || '');
+    const srcGroup = entry.srcGroup || (rawEntryPath.startsWith('photos/') ? 'photos' : 'images');
+    const resolvedPath = remapLegacyImgPath(rawEntryPath);
+    PHOTO_SRC_GROUP_MAP.set(resolvedPath, srcGroup);
+
     const rec = {
-      path: entry.path,
+      path: resolvedPath,
+      srcGroup,
       collection: colNorm,
       colCompact: compactModelCode(colNorm),
       modelCompact: modCompact,
@@ -993,6 +1079,9 @@
       model: 'SE 1FL',
       file: 'SE 1 FL.png',
       candidates: [
+        'img/WestStyle/Sensation/SE1FL/SE1FL.webp',
+        'img/WestStyle/Sensation/SE1FL/SE1FL_base.webp',
+        'img/WestStyle/Sensation/SE1FL/SE_1_FL.webp',
         'images/SENSATION/SE 1 FL.png',
         'images/Sensation/SE 1 FL.png',
         'images/SE 1 FL.png',
@@ -1038,9 +1127,10 @@
   async function probeAndRegisterCustomManualPhotos() {
     for (const item of CUSTOM_MANUAL_PHOTOS) {
       const fLow = String(item.file || '').toLowerCase();
+      const modCompCheck = compactModelCode(item.model || '');
       const alreadyIndexed = PHOTO_INDEX.some(r => {
         const pLow = String(r.path || '').toLowerCase();
-        return pLow === fLow || pLow.endsWith('/' + fLow);
+        return pLow === fLow || pLow.endsWith('/' + fLow) || (modCompCheck && r.modelCompact === modCompCheck);
       });
       if (alreadyIndexed) continue;
 
@@ -1578,7 +1668,7 @@
     if (CLEAN_SOLID_GLASS_KINDS.has(glassStyle.kind) && (!wantPattern || wantPattern === 'st_0')) {
       return null;
     }
-    const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
+    const maskIsImages = getPhotoSourceGroup(maskRec?.imagePath, maskRec) === 'images';
     let bestDonor = null;
     let bestScore = -1;
     let bestMode = null;
@@ -1589,7 +1679,7 @@
 
       const colorOk = photoMatchesGlassColor(rec, glassStyle);
       const patOk = photoMatchesGlassPattern(rec, wantPattern);
-      const sameSrcFolder = (rec.path.startsWith('images/') === maskIsImages);
+      const sameSrcFolder = ((getPhotoSourceGroup(rec.path, rec) === 'images') === maskIsImages);
       const isWhiteBase = (pg.colorKind === 'white_satin' || pg.colorKind === 'milky_white');
 
       // 1. Идеальный донор: совпадает и рисунок (ст.0/1/2/3...), и цвет стекла -> вырезаем 1-в-1 без перекраски!
@@ -1692,7 +1782,7 @@
     const activePool = pool.filter(rec => !isExcludedDoorPhoto(col, model, rec, wantFramuga));
     const searchPool = activePool.length ? activePool : pool;
 
-    const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
+    const maskIsImages = getPhotoSourceGroup(maskRec?.imagePath, maskRec) === 'images';
     const specificGlassTags = wantGlazing.filter(t => t !== 'glass_any');
     const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
     const focusGlazing = !canRenderMask && state.previewFocus === 'glazing' && wantGlazing.length > 0;
@@ -1756,7 +1846,7 @@
           if (patConflict) score -= 60;
         }
         // Если плёнка есть в обеих папках (images/ и photos/) — при равных прочих предпочитаем родную папку маски (0 px сдвиг)
-        if (canRenderMask && (rec.path.startsWith('images/') === maskIsImages)) {
+        if (canRenderMask && ((getPhotoSourceGroup(rec.path, rec) === 'images') === maskIsImages)) {
           score += 45;
         }
       }
@@ -3001,7 +3091,7 @@
   };
 
   function getCameraFitKey(imgPath, nw, nh) {
-    const src = String(imgPath || '').startsWith('photos/') ? 'photos' : 'images';
+    const src = getPhotoSourceGroup(imgPath);
     return `${src}_${nw || 0}x${nh || 0}`;
   }
 
@@ -3174,8 +3264,8 @@
   // Опциональные фото-текстуры образцов стёкол (если положить в папку images/glass/ — подхватятся автоматически)
   const CUSTOM_GLASS_SWATCH_CACHE = new Map();
   const CUSTOM_GLASS_SWATCH_PATHS = {
-    etereo_glass: ['images/glass/etereo.webp', 'images/glass/etereo.jpg', 'images/glass/etereo.png'],
-    dragon_glass: ['images/glass/dragon.webp', 'images/glass/dragon.jpg', 'images/glass/dragon.png']
+    etereo_glass: ['img/WestStyle/_Glass/etereo.webp', 'images/glass/etereo.webp', 'images/glass/etereo.jpg', 'images/glass/etereo.png'],
+    dragon_glass: ['img/WestStyle/_Glass/dragon.webp', 'images/glass/dragon.webp', 'images/glass/dragon.jpg', 'images/glass/dragon.png']
   };
 
   async function tryLoadCustomGlassSwatch(kind) {
@@ -3766,8 +3856,8 @@
     if (!maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return null;
     const { sx, sy, cw, ch, nw, nh } = targetBbox;
     const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
-    const origIsPhotos = String(origSrc || '').startsWith('photos/');
-    const maskIsPhotos = String(maskRec.imagePath || '').startsWith('photos/');
+    const origIsPhotos = getPhotoSourceGroup(origSrc) === 'photos';
+    const maskIsPhotos = getPhotoSourceGroup(maskRec.imagePath, maskRec) === 'photos';
     const sameCameraSet = samePath || (
       origIsPhotos === maskIsPhotos &&
       nw === (maskRec.imageWidth || 0) &&
@@ -4149,7 +4239,7 @@
         if (previewInfo.maskRec && previewInfo.filmRecipe.autoExcludeGlass !== false) {
           let mRefBbox = targetBbox;
           const mSame = normToken(origSrc) === normToken(previewInfo.maskRec.imagePath || '') || (
-            origSrc.startsWith('photos/') === String(previewInfo.maskRec.imagePath || '').startsWith('photos/') &&
+            getPhotoSourceGroup(origSrc) === getPhotoSourceGroup(previewInfo.maskRec.imagePath, previewInfo.maskRec) &&
             nw === (previewInfo.maskRec.imageWidth || 0) &&
             nh === (previewInfo.maskRec.imageHeight || 0)
           );
@@ -4192,8 +4282,8 @@
       // 2. Определяем эталонный bbox маски + при наличии загружаем реальное фото-донор стекла
       const maskRec = previewInfo.maskRec;
       const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
-      const origIsPhotos = origSrc.startsWith('photos/');
-      const maskIsPhotos = String(maskRec.imagePath || '').startsWith('photos/');
+      const origIsPhotos = getPhotoSourceGroup(origSrc) === 'photos';
+      const maskIsPhotos = getPhotoSourceGroup(maskRec.imagePath, maskRec) === 'photos';
       const sameCameraSet = samePath || (
         origIsPhotos === maskIsPhotos &&
         nw === (maskRec.imageWidth || 0) &&
@@ -4311,7 +4401,7 @@
         const dImg = donorAsset.img;
         const dBbox = donorAsset.bbox;
         const dPath = previewInfo.donor.path;
-        const donorSameCam = (dPath.startsWith('photos/') === maskIsPhotos) &&
+        const donorSameCam = ((getPhotoSourceGroup(dPath, previewInfo.donor?.rec) === 'photos') === maskIsPhotos) &&
           dBbox.nw === (maskRec.imageWidth || 0) &&
           dBbox.nh === (maskRec.imageHeight || 0);
 
@@ -4593,9 +4683,9 @@
   }
 
   function resolveModelImage(col, model) {
-    if (model && model.image) return model.image;
+    if (model && model.image) return remapLegacyImgPath(model.image);
     const allColImgs = (col?.models || []).map(m => m.image).filter(Boolean);
-    return allColImgs[0] || 'images/image120.png';
+    return remapLegacyImgPath(allColImgs[0] || 'images/image120.png');
   }
 
   function ensurePrintTagModalAndStyles() {
@@ -5711,6 +5801,7 @@
     for (const [k, rec] of Object.entries(incoming)) {
       if (!k.startsWith('film::') && !k.startsWith('swatch::')) continue;
       if (!rec || typeof rec !== 'object') continue;
+      remapMaskRecordPaths(rec);
       const cur = target[k];
       if (!cur) {
         target[k] = rec;
@@ -5729,6 +5820,7 @@
     for (const [k, rec] of Object.entries(incoming)) {
       if (k.startsWith('film::') || k.startsWith('swatch::')) continue;
       if (!rec || !Array.isArray(rec.shapes) || rec.shapes.length === 0) continue;
+      remapMaskRecordPaths(rec);
       const cur = target[k];
       if (!cur) {
         target[k] = rec;
@@ -7101,7 +7193,7 @@
       return fb ? [{ path: fb, colorNorm: 'базовое фото', rawMeta: fb }] : [];
     }
     const maskRec = getGlassMaskForModel(model);
-    const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
+    const maskIsImages = getPhotoSourceGroup(maskRec?.imagePath, maskRec) === 'images';
 
     const scoreBlank = (rec) => {
       const txt = `${rec.colorNorm || ''} ${rec.rawMeta || ''}`.toLowerCase();
@@ -7110,8 +7202,8 @@
       else if (/светл|бел|крем|слонов|шампань|миндал|агат|сер(?:ый|ая)|лайт|молоч/.test(txt)) sc += 75;
       else if (/дуб|ясен|беж|капучин|орех/.test(txt)) sc += 30;
       else if (/черн|чёрн|антрацит|венге|графит|темн/.test(txt)) sc -= 40;
-      if (maskRec && (rec.path.startsWith('images/') === maskIsImages)) sc += 35;
-      if (rec.path.startsWith('images/')) sc += 10;
+      if (maskRec && ((getPhotoSourceGroup(rec.path, rec) === 'images') === maskIsImages)) sc += 35;
+      if (getPhotoSourceGroup(rec.path, rec) === 'images') sc += 10;
       return sc;
     };
 
@@ -7182,7 +7274,7 @@
       }
       if (!hit) continue;
 
-      const srcTag = rec.path.startsWith('photos/') ? 'photos' : 'images';
+      const srcTag = getPhotoSourceGroup(rec.path, rec);
       const dedupKey = `${rec.collection}::${rec.modelCompact}::${srcTag}`;
       if (seenModelSrc.has(dedupKey)) continue;
       seenModelSrc.add(dedupKey);
@@ -7193,7 +7285,7 @@
       const hasGlass = gTags.some(t => t.startsWith('glass_')) || rec.isGlazed;
       if (!hasGlass || gTags.includes('blind') || rec.isBlind) sc += 100;
       if (/^in(?:1|9)|^f0|^re\d|^enika1|^demiss1|^брюгге1/.test(rec.modelCompact || '')) sc += 40;
-      if (rec.path.startsWith('images/')) sc += 15;
+      if (getPhotoSourceGroup(rec.path, rec) === 'images') sc += 15;
 
       matches.push({ rec, score: sc });
     }
@@ -7475,7 +7567,7 @@
       const tb = filmSt.targetAsset.bbox;
       let refBbox = tb;
       const sameCam = normToken(chosen.path) === normToken(maskRec.imagePath || '') || (
-        chosen.path.startsWith('photos/') === String(maskRec.imagePath || '').startsWith('photos/') &&
+        getPhotoSourceGroup(chosen.path, chosen) === getPhotoSourceGroup(maskRec.imagePath, maskRec) &&
         tb.nw === (maskRec.imageWidth || 0) &&
         tb.nh === (maskRec.imageHeight || 0)
       );
@@ -10879,20 +10971,22 @@
   // =========================================================================
   // WESTSTYLE ALUMIN TECHNOLOGY MODULE (Slim Door, Slim P&D, Split, Book, InterioLin, Evo)
   // =========================================================================
+  let ALU_HD_INDEX = null;
   let aluLoadPromise = null;
   function ensureAluLoaded() {
     if (DATABASES.weststyle_alu) return Promise.resolve(DATABASES.weststyle_alu);
     if (aluLoadPromise) return aluLoadPromise;
     const verQ = encodeURIComponent(APP_VERSION);
-    aluLoadPromise = fetch('data_weststyle_alu.json?v=' + verQ)
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (data && data.systems && data.systems.slim_door) {
-          DATABASES.weststyle_alu = data;
-        }
-        return DATABASES.weststyle_alu;
-      })
-      .catch(() => null);
+    aluLoadPromise = Promise.all([
+      fetch('data_weststyle_alu.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('alu_hd_index.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]).then(([data, hdIdx]) => {
+      if (hdIdx && hdIdx.systems) ALU_HD_INDEX = hdIdx;
+      if (data && data.systems && data.systems.slim_door) {
+        DATABASES.weststyle_alu = data;
+      }
+      return DATABASES.weststyle_alu;
+    }).catch(() => null);
     return aluLoadPromise;
   }
 
@@ -10904,6 +10998,8 @@
     profileColor: 'black',
     ralCode: '',
     ralHex: '#7c8594',
+    previewMode: 'studio', // 'studio' (HD-конструктор) | 'photo' (HD-фото с weststyledoors.ru)
+    hdPhotoIdx: 0,
     // Slim Door
     sdLeafCount: 1, // 1 | 2
     sdEqualLeaves: true,
@@ -11066,25 +11162,86 @@
         .alu-hero-grid { flex-direction: column; }
       }
       .alu-preview-col {
-        flex: 0 0 190px;
+        flex: 0 0 260px;
         display: flex;
         flex-direction: column;
         gap: 8px;
         align-items: center;
       }
-      @media (max-width: 720px) {
+      @media (max-width: 760px) {
         .alu-preview-col { width: 100%; flex: 0 0 auto; }
       }
+      .alu-mode-switch {
+        display: flex;
+        gap: 4px;
+        width: 100%;
+        background: #0d1117;
+        padding: 3px;
+        border-radius: 9px;
+        border: 1px solid #30363d;
+      }
+      .alu-mode-btn {
+        flex: 1 1 0;
+        padding: 5px 6px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+        white-space: nowrap;
+      }
+      .alu-mode-btn:hover { color: #e2e8f0; }
+      .alu-mode-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
       .alu-preview-img {
-        max-height: 310px;
-        max-width: 190px;
-        width: auto;
+        max-height: 430px;
+        max-width: 260px;
+        width: 100%;
         height: auto;
         object-fit: contain;
-        border-radius: 8px;
-        background: #ffffff;
-        padding: 6px;
+        border-radius: 10px;
+        background: #eef1f5;
+        padding: 0;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
         cursor: zoom-in;
+      }
+      .alu-hd-thumbs {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+      }
+      .alu-hd-thumb {
+        width: 46px;
+        height: 46px;
+        border-radius: 6px;
+        object-fit: cover;
+        border: 2px solid #30363d;
+        background: #fff;
+        cursor: pointer;
+        opacity: 0.78;
+        transition: all 0.14s ease;
+      }
+      .alu-hd-thumb:hover { opacity: 1; border-color: #60a5fa; }
+      .alu-hd-thumb.active { opacity: 1; border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+      .alu-hd-hint {
+        font-size: 11px;
+        color: #94a3b8;
+        text-align: center;
+        line-height: 1.35;
+        padding: 4px 6px;
+        border-radius: 7px;
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px dashed #334155;
+        width: 100%;
+        box-sizing: border-box;
       }
       .alu-scheme-img {
         max-height: 150px;
@@ -11825,18 +11982,18 @@
 
 
   // =========================================================================
-  // ЖИВОЙ РЕНДЕР АЛЮМИНИЕВОГО ПРОФИЛЯ И СТЁКОЛ ДЛЯ WESTSTYLE ALUMIN TECHNOLOGY
+  // СТУДИЙНЫЙ HD-КОНСТРУКТОР + ГАЛЕРЕЯ РЕАЛЬНЫХ HD-ФОТО (weststyledoors.ru)
   // =========================================================================
   const ALU_RENDER_CACHE = new Map();
   let ALU_RENDER_SEQ = 0;
 
   const ALU_PROFILE_RGB = {
-    black:     { rgb: [34, 36, 40],   metallic: false, keepOriginal: true },
-    gold:      { rgb: [212, 178, 108], metallic: true },
-    bronze:    { rgb: [132, 94, 62],   metallic: true },
-    silver:    { rgb: [206, 213, 222], metallic: true },
-    champagne: { rgb: [198, 180, 148], metallic: true },
-    copper:    { rgb: [182, 110, 74],  metallic: true }
+    black:     { rgb: [30, 32, 36],    hi: [72, 76, 84],    lo: [14, 15, 18],   metallic: false },
+    gold:      { rgb: [204, 171, 102], hi: [244, 224, 166], lo: [128, 102, 52], metallic: true },
+    bronze:    { rgb: [124, 88, 58],   hi: [176, 134, 96],  lo: [68, 46, 28],   metallic: true },
+    silver:    { rgb: [196, 204, 214], hi: [240, 245, 250], lo: [124, 132, 144],metallic: true },
+    champagne: { rgb: [192, 174, 144], hi: [232, 218, 192], lo: [120, 106, 84], metallic: true },
+    copper:    { rgb: [176, 106, 72],  hi: [224, 154, 118], lo: [102, 54, 34],  metallic: true }
   };
 
   const ALU_RAL_MAP = {
@@ -11880,7 +12037,114 @@
     let hex = aluState.ralHex || '#7c8594';
     if (m4 && ALU_RAL_MAP[m4[1]]) hex = ALU_RAL_MAP[m4[1]];
     else if (ALU_RAL_MAP[codeRaw]) hex = ALU_RAL_MAP[codeRaw];
-    return { rgb: hexToRgbArr(hex), metallic: false, hex };
+    const [r, g, b] = hexToRgbArr(hex);
+    return {
+      rgb: [r, g, b],
+      hi: [Math.min(255, r + 42), Math.min(255, g + 42), Math.min(255, b + 42)],
+      lo: [Math.max(0, r - 48), Math.max(0, g - 48), Math.max(0, b - 48)],
+      metallic: false,
+      hex
+    };
+  }
+
+  function resolveAluHandleColorRgb(colorStr, profSpec) {
+    const low = normToken(colorStr || '');
+    if (/бел/.test(low)) return { rgb: [236, 238, 242], hi: [255, 255, 255], lo: [182, 188, 196] };
+    if (/золот/.test(low)) return ALU_PROFILE_RGB.gold;
+    if (/шампан/.test(low)) return ALU_PROFILE_RGB.champagne;
+    if (/бронз/.test(low)) return ALU_PROFILE_RGB.bronze;
+    if (/хром|серебр/.test(low)) return ALU_PROFILE_RGB.silver;
+    if (/графит/.test(low)) return { rgb: [64, 68, 76], hi: [108, 114, 126], lo: [32, 35, 40] };
+    if (/ral|ncs|в цвет/.test(low)) return profSpec || ALU_PROFILE_RGB.black;
+    return ALU_PROFILE_RGB.black;
+  }
+
+  function scoreAluHdVariantMatch(photoRec, res) {
+    if (!photoRec || !res) return 0;
+    let score = 0;
+
+    // 1. Совпадение цвета профиля (Чёрный / Медный / Золото / Бронза / Шампань / Серебро)
+    const pTxt = normToken(photoRec.profileColor || '');
+    if (pTxt) {
+      const pid = aluState.profileColor || 'black';
+      const pMap = {
+        black: /черн|чёрн/,
+        copper: /медн/,
+        gold: /золот/,
+        bronze: /бронз/,
+        champagne: /шампан|1035/,
+        silver: /серебр|хром/
+      };
+      if (pMap[pid] && pMap[pid].test(pTxt)) score += 140;
+      else if (pid !== 'ral') score -= 40;
+    }
+
+    // 2. Совпадение стекла (сатинат, триплекс, рифлёное, бронза, графит, зеркало, осветлённое и т.д.)
+    const gTxt = normToken(photoRec.glass || '');
+    const wantG = normToken(res.glassObj?.name || '');
+    if (gTxt && wantG) {
+      const keys = [
+        'рифлен', 'кафедральн', 'estriado', 'дихроник', 'stopsol', 'etereo', 'dragon', 'aurum',
+        'зеркал', 'отражен', 'сатинат', 'триплекс', 'бронз', 'графит', 'черн', 'бел', 'осветлен', 'прозрач'
+      ];
+      let matchedKw = 0;
+      let mismatchKw = 0;
+      for (const kw of keys) {
+        const inP = gTxt.includes(kw);
+        const inW = wantG.includes(kw);
+        if (inP && inW) matchedKw++;
+        else if (inP !== inW && ['рифлен', 'зеркал', 'сатинат', 'бронз', 'графит', 'черн', 'бел', 'триплекс'].includes(kw)) {
+          mismatchKw++;
+        }
+      }
+      score += matchedKw * 55 - mismatchKw * 18;
+    }
+
+    // 3. Совпадение системы открывания / вида исполнения (Synchro Pro 3/4, 2 створки, 3 створки, стационарные и т.д.)
+    const oTxt = normToken(photoRec.opening || '');
+    const wantO = normToken(res.title || '');
+    if (oTxt && wantO) {
+      if (oTxt.includes('synchro pro 4') && wantO.includes('synchro pro 4')) score += 160;
+      else if (oTxt.includes('synchro pro 3') && wantO.includes('synchro pro 3')) score += 160;
+      else if (oTxt.includes('неподв') && wantO.includes('неподв')) score += 160;
+      else {
+        const mP = oTxt.match(/(\d)\s*ств/);
+        const mW = wantO.match(/(\d)\s*ств/);
+        if (mP && mW && mP[1] === mW[1]) score += 90;
+        if (oTxt.includes('стац') && wantO.includes('стац')) score += 45;
+        if (oTxt.includes('подв') && wantO.includes('подв')) score += 20;
+      }
+    }
+
+    return score;
+  }
+
+  function getAluHdPhotosForCurrentSelection(res) {
+    if (!ALU_HD_INDEX || !ALU_HD_INDEX.systems) return [];
+    const sysMap = ALU_HD_INDEX.systems[aluState.system] || {};
+    const isIL = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
+    const key = isIL ? 'interiolin_1' : String(aluState.modelNum || 1);
+    const entry = sysMap[key] || (ALU_HD_INDEX.systems.slim_door && !isIL ? ALU_HD_INDEX.systems.slim_door[key] : null);
+    const list = Array.isArray(entry?.images) ? entry.images : [];
+    if (!list.length || !res) return list;
+
+    // Сортируем фото по наилучшему совпадению с выбранным исполнением, профилем и стеклом
+    const scored = list.map((item, origIdx) => ({
+      item,
+      origIdx,
+      score: scoreAluHdVariantMatch(item, res)
+    }));
+    scored.sort((a, b) => (b.score - a.score) || (a.origIdx - b.origIdx));
+
+    // Убираем дубли одинакового файла, оставляя запись с наибольшим совпадением
+    const out = [];
+    const seenPath = new Set();
+    for (const s of scored) {
+      if (!s.item?.path || seenPath.has(s.item.path)) continue;
+      seenPath.add(s.item.path);
+      out.push({ ...s.item, _matchScore: s.score });
+    }
+    return out;
   }
 
   function parseAluGlassRenderSpec(glassObj) {
@@ -11902,11 +12166,10 @@
     const isDragon = /dragon/.test(low);
     const isAurum = /aurum/.test(low);
 
-    let tintRgb = [226, 232, 236];
-    let tintAlpha = 0.08;
-    let blurPx = 0;
     let mode = 'clear'; // clear | tinted | satin | mirror | opaque | dichroic
-    let pattern = 'none'; // none | fluted | estriado | cathedral | etereo | dragon | aurum
+    let pattern = 'none';
+    let rgb = [214, 228, 232];
+    let opacity = 0.24;
 
     if (isFluted) pattern = 'fluted';
     else if (isEstriado) pattern = 'estriado';
@@ -11916,143 +12179,575 @@
     else if (isAurum) pattern = 'aurum';
 
     if (isDichroic) {
-      mode = 'dichroic';
-      tintAlpha = 0.42;
-      blurPx = pattern === 'none' ? 0 : 1.5;
+      mode = 'dichroic'; opacity = 0.56;
     } else if (isEtereo) {
-      mode = 'satin';
-      tintRgb = [226, 232, 238];
-      tintAlpha = 0.62;
-      blurPx = 3;
+      mode = 'satin'; rgb = [226, 232, 238]; opacity = 0.85;
     } else if (isDragon) {
-      mode = 'satin';
-      tintRgb = [194, 202, 212];
-      tintAlpha = 0.60;
-      blurPx = 2.5;
+      mode = 'satin'; rgb = [196, 206, 216]; opacity = 0.85;
     } else if (isAurum) {
-      mode = 'satin';
-      tintRgb = [214, 192, 148];
-      tintAlpha = 0.62;
-      blurPx = 3;
+      mode = 'satin'; rgb = [218, 198, 152]; opacity = 0.85;
     } else if (isStopsol) {
-      mode = 'mirror';
-      tintRgb = [152, 114, 82];
-      tintAlpha = 0.72;
-      blurPx = 1;
+      mode = 'mirror'; rgb = [148, 110, 78]; opacity = 0.88;
     } else if (isMirror) {
       mode = 'mirror';
-      if (isGraphite) { tintRgb = [74, 80, 92]; tintAlpha = 0.84; }
-      else if (isBronze) { tintRgb = [174, 136, 106]; tintAlpha = 0.84; }
-      else if (isBlack) { tintRgb = [44, 48, 56]; tintAlpha = 0.88; }
-      else { tintRgb = [208, 216, 224]; tintAlpha = 0.84; }
-      blurPx = 2;
+      if (isGraphite) { rgb = [78, 84, 96]; opacity = 0.94; }
+      else if (isBronze) { rgb = [174, 136, 106]; opacity = 0.94; }
+      else if (isBlack) { rgb = [40, 44, 52]; opacity = 0.96; }
+      else { rgb = [206, 214, 222]; opacity = 0.95; }
     } else if (isSatin) {
       mode = 'satin';
-      blurPx = 5;
-      if (isBronze) { tintRgb = [194, 152, 114]; tintAlpha = 0.76; }
-      else if (isGraphite) { tintRgb = [122, 128, 138]; tintAlpha = 0.76; }
-      else if (isClearLight) { tintRgb = [244, 248, 250]; tintAlpha = 0.78; }
-      else { tintRgb = [232, 236, 238]; tintAlpha = 0.76; }
-    } else if (isTriplex && isBlack && !isMirror) {
-      mode = 'opaque';
-      tintRgb = [24, 26, 30];
-      tintAlpha = 0.94;
-      blurPx = 2;
+      if (isBronze) { rgb = [192, 150, 114]; opacity = 0.86; }
+      else if (isGraphite) { rgb = [126, 132, 142]; opacity = 0.86; }
+      else if (isClearLight) { rgb = [242, 246, 249]; opacity = 0.88; }
+      else { rgb = [228, 233, 236]; opacity = 0.86; }
+    } else if (isTriplex && isBlack) {
+      mode = 'opaque'; rgb = [22, 24, 28]; opacity = 0.98;
     } else if (isTriplex && isWhite) {
-      mode = 'opaque';
-      tintRgb = [240, 243, 246];
-      tintAlpha = 0.92;
-      blurPx = 3;
+      mode = 'opaque'; rgb = [242, 244, 247]; opacity = 0.98;
     } else if (isBlack) {
-      mode = 'tinted';
-      tintRgb = [34, 38, 46];
-      tintAlpha = 0.74;
-      blurPx = pattern === 'none' ? 0 : 1.5;
+      mode = 'tinted'; rgb = [34, 38, 46]; opacity = 0.80;
     } else if (isBronze) {
-      mode = 'tinted';
-      tintRgb = [154, 102, 58];
-      tintAlpha = 0.56;
-      blurPx = pattern === 'none' ? 0 : 1.5;
+      mode = 'tinted'; rgb = [144, 94, 52]; opacity = 0.62;
     } else if (isGraphite) {
-      mode = 'tinted';
-      tintRgb = [76, 84, 96];
-      tintAlpha = 0.58;
-      blurPx = pattern === 'none' ? 0 : 1.5;
+      mode = 'tinted'; rgb = [74, 82, 94]; opacity = 0.62;
     } else if (isClearLight) {
-      mode = 'clear';
-      tintRgb = [238, 246, 250];
-      tintAlpha = 0.16;
-      blurPx = pattern === 'none' ? 0 : 1.5;
+      mode = 'clear'; rgb = [234, 245, 250]; opacity = 0.22;
     } else {
-      mode = 'clear';
-      tintRgb = [212, 224, 224];
-      tintAlpha = 0.08;
-      blurPx = pattern === 'none' ? 0 : 1.5;
+      mode = 'clear'; rgb = [206, 224, 224]; opacity = 0.24;
     }
 
-    return { mode, pattern, tintRgb, tintAlpha, blurPx };
+    return { mode, pattern, rgb, opacity };
   }
 
-  function aluPaintGlassPatternOverlay(ctx, w, h, spec) {
-    const pat = spec.pattern;
-    if (pat === 'fluted' || pat === 'estriado') {
-      const ribW = pat === 'estriado' ? Math.max(4, Math.round(w / 56)) : Math.max(7, Math.round(w / 28));
-      for (let x = 0; x < w; x += ribW) {
-        const g = ctx.createLinearGradient(x, 0, x + ribW, 0);
-        g.addColorStop(0.0, 'rgba(15, 23, 42, 0.32)');
-        g.addColorStop(0.24, 'rgba(255, 255, 255, 0.36)');
-        g.addColorStop(0.55, 'rgba(255, 255, 255, 0.04)');
-        g.addColorStop(0.84, 'rgba(15, 23, 42, 0.22)');
-        g.addColorStop(1.0, 'rgba(15, 23, 42, 0.32)');
-        ctx.fillStyle = g;
-        ctx.fillRect(x, 0, ribW, h);
+  // Точная заводская геометрия всех 21 моделей WestStyle Slim (измерена напрямую с прайса)
+  function getSlimModelBars(num) {
+    // Возвращает массивы { dir: 'v'|'h', pos: 0..1, from: 0..1, to: 0..1, thin?: boolean }
+    const bars = [];
+    const addV = (x, y0 = 0, y1 = 1, thin = false) => bars.push({ dir: 'v', pos: x, from: y0, to: y1, thin });
+    const addH = (y, x0 = 0, x1 = 1, thin = false) => bars.push({ dir: 'h', pos: y, from: x0, to: x1, thin });
+    switch (Number(num) || 1) {
+      case 1: break;
+      case 2:
+        addV(0.5); addH(0.70); break;
+      case 3:
+        addV(0.5); addH(0.34); addH(0.68); break;
+      case 4:
+        addV(0.5); addH(0.20); addH(0.408); addH(0.615); addH(0.822); break;
+      case 5:
+        addH(0.185); addH(0.84); addV(0.5, 0, 0.185); addV(0.5, 0.84, 1); break;
+      case 6:
+        addH(0.34); addH(0.68); break;
+      case 7:
+        addH(0.254); addH(0.512); addH(0.77); break;
+      case 8:
+        addH(0.908); break;
+      case 9:
+        addH(0.574); addH(0.671); break;
+      case 10:
+        addV(0.14); addV(0.86); addH(0.05); addH(0.95); break;
+      case 11:
+        addV(0.72);
+        for (let i = 1; i <= 32; i++) addH(i / 33, 0, 0.72, true);
+        break;
+      case 12:
+        for (let i = 1; i <= 32; i++) addH(i / 33, 0, 1, true);
+        break;
+      case 13:
+        for (let i = 1; i <= 11; i++) addV(i / 12, 0, 1, true);
+        break;
+      case 14:
+        addV(0.66); addV(0.73); addV(0.80); break;
+      case 15:
+        for (let i = 1; i <= 54; i++) addH(i / 55, 0, 1, true);
+        break;
+      case 16:
+        for (let i = 1; i <= 19; i++) addV(i / 20, 0, 1, true);
+        break;
+      case 17:
+        addV(0.16); addV(0.84);
+        addH(0.058, 0.16, 0.84); addH(0.36, 0.16, 0.84); addH(0.663, 0.16, 0.84); addH(0.96, 0.16, 0.84);
+        break;
+      case 18:
+        addV(0.16); addV(0.84);
+        addH(0.058, 0.16, 0.84); addH(0.574, 0.16, 0.84); addH(0.671, 0.16, 0.84); addH(0.96, 0.16, 0.84);
+        break;
+      case 19:
+        // Три вложенные концентрические рамки
+        addV(0.14, 0.05, 0.95); addV(0.86, 0.05, 0.95); addH(0.05, 0.14, 0.86); addH(0.95, 0.14, 0.86);
+        addV(0.29, 0.10, 0.90); addV(0.71, 0.10, 0.90); addH(0.10, 0.29, 0.71); addH(0.90, 0.29, 0.71);
+        addV(0.44, 0.15, 0.85); addV(0.56, 0.15, 0.85); addH(0.15, 0.44, 0.56); addH(0.85, 0.44, 0.56);
+        break;
+      case 20:
+        // Диагональный каскад: сверху справа горизонтальные ламели, снизу слева 11 вертикальных
+        for (let i = 1; i <= 11; i++) {
+          const x = i / 12;
+          addV(x, x * 0.29, 1, true);
+        }
+        for (let k = 1; k <= 10; k++) {
+          const y = k * 0.029;
+          addH(y, Math.min(0.98, y / 0.29), 1, true);
+        }
+        break;
+      case 21:
+        addV(0.262); addH(0.714); addH(0.813); break;
+    }
+    return bars;
+  }
+
+  function aluFillMetallicRect(ctx, x, y, w, h, spec, isVert) {
+    const [r, g, b] = spec.rgb;
+    const [hr, hg, hb] = spec.hi;
+    const [lr, lg, lb] = spec.lo;
+    const grad = isVert
+      ? ctx.createLinearGradient(x, y, x + w, y)
+      : ctx.createLinearGradient(x, y, x, y + h);
+    if (spec.metallic) {
+      grad.addColorStop(0.00, `rgb(${lr},${lg},${lb})`);
+      grad.addColorStop(0.22, `rgb(${hr},${hg},${hb})`);
+      grad.addColorStop(0.55, `rgb(${r},${g},${b})`);
+      grad.addColorStop(0.85, `rgb(${Math.round((r + hr) / 2)},${Math.round((g + hg) / 2)},${Math.round((b + hb) / 2)})`);
+      grad.addColorStop(1.00, `rgb(${lr},${lg},${lb})`);
+    } else {
+      grad.addColorStop(0.00, `rgb(${lr},${lg},${lb})`);
+      grad.addColorStop(0.18, `rgb(${hr},${hg},${hb})`);
+      grad.addColorStop(0.50, `rgb(${r},${g},${b})`);
+      grad.addColorStop(0.88, `rgb(${r},${g},${b})`);
+      grad.addColorStop(1.00, `rgb(${lr},${lg},${lb})`);
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  function aluPaintStudioGlassPane(ctx, x, y, w, h, gSpec, optionId) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+
+    // 1. Чистый студийный архитектурный фон за прозрачным/тонированным стеклом (светлая стена + мягкий просвет пола)
+    const wallGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+    wallGrad.addColorStop(0.00, '#f4f6f9');
+    wallGrad.addColorStop(0.58, '#e3e8ef');
+    wallGrad.addColorStop(0.82, '#cfd6df');
+    wallGrad.addColorStop(1.00, '#bdc6d1');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(x, y, w, h);
+
+    // Мягкий архитектурный контур света за стеклом (только для прозрачных/тонированных, чтобы чувствовалась глубина стекла)
+    if (gSpec.mode === 'clear' || gSpec.mode === 'tinted' || gSpec.mode === 'dichroic') {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.10, y);
+      ctx.lineTo(x + w * 0.56, y);
+      ctx.lineTo(x + w * 0.24, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
+      ctx.fill();
+      // Тонкая линия плинтуса в перспективе за стеклом
+      ctx.fillStyle = 'rgba(130, 142, 158, 0.18)';
+      ctx.fillRect(x, y + h * 0.84, w, h * 0.16);
+      ctx.fillStyle = 'rgba(110, 122, 138, 0.22)';
+      ctx.fillRect(x, y + h * 0.84, w, 2);
+    }
+
+    // 2. Основной тон и материал стекла
+    const [r, g, b] = gSpec.rgb;
+    if (gSpec.mode === 'dichroic') {
+      const dg = ctx.createLinearGradient(x, y, x + w, y + h);
+      dg.addColorStop(0.00, 'rgba(56, 189, 248, 0.50)');
+      dg.addColorStop(0.30, 'rgba(192, 132, 252, 0.46)');
+      dg.addColorStop(0.62, 'rgba(251, 191, 36, 0.44)');
+      dg.addColorStop(1.00, 'rgba(52, 211, 153, 0.48)');
+      ctx.fillStyle = dg;
+      ctx.fillRect(x, y, w, h);
+    } else if (gSpec.mode === 'mirror') {
+      const shC = (f) => `rgba(${Math.min(255, Math.round(r * f))},${Math.min(255, Math.round(g * f))},${Math.min(255, Math.round(b * f))},${gSpec.opacity})`;
+      const mg = ctx.createLinearGradient(x, y, x + w, y + h);
+      mg.addColorStop(0.00, shC(0.84));
+      mg.addColorStop(0.28, shC(1.18));
+      mg.addColorStop(0.46, shC(0.92));
+      mg.addColorStop(0.74, shC(1.10));
+      mg.addColorStop(1.00, shC(0.82));
+      ctx.fillStyle = mg;
+      ctx.fillRect(x, y, w, h);
+    } else if (gSpec.mode === 'satin' || gSpec.mode === 'opaque') {
+      const sg = ctx.createLinearGradient(x, y, x + w * 0.5, y + h);
+      sg.addColorStop(0.0, `rgba(${Math.min(255, r + 10)},${Math.min(255, g + 10)},${Math.min(255, b + 10)},${gSpec.opacity})`);
+      sg.addColorStop(0.5, `rgba(${r},${g},${b},${gSpec.opacity})`);
+      sg.addColorStop(1.0, `rgba(${Math.max(0, r - 12)},${Math.max(0, g - 12)},${Math.max(0, b - 12)},${gSpec.opacity})`);
+      ctx.fillStyle = sg;
+      ctx.fillRect(x, y, w, h);
+    } else {
+      const tg = ctx.createLinearGradient(x, y, x, y + h);
+      tg.addColorStop(0.0, `rgba(${r},${g},${b},${(gSpec.opacity * 0.92).toFixed(2)})`);
+      tg.addColorStop(1.0, `rgba(${Math.max(0, r - 16)},${Math.max(0, g - 16)},${Math.max(0, b - 16)},${Math.min(0.95, gSpec.opacity * 1.12).toFixed(2)})`);
+      ctx.fillStyle = tg;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    // 3. Декоративная фактура стекла (рифлёное, Estriado, кафедральное, Etereo, Dragon, Aurum)
+    if (gSpec.pattern === 'fluted' || gSpec.pattern === 'estriado') {
+      const ribW = gSpec.pattern === 'estriado' ? Math.max(3, Math.round(w / 52)) : Math.max(6, Math.round(w / 22));
+      for (let rx = x; rx < x + w; rx += ribW) {
+        const rg = ctx.createLinearGradient(rx, 0, rx + ribW, 0);
+        rg.addColorStop(0.00, 'rgba(15, 23, 42, 0.28)');
+        rg.addColorStop(0.24, 'rgba(255, 255, 255, 0.38)');
+        rg.addColorStop(0.55, 'rgba(255, 255, 255, 0.04)');
+        rg.addColorStop(0.84, 'rgba(15, 23, 42, 0.18)');
+        rg.addColorStop(1.00, 'rgba(15, 23, 42, 0.28)');
+        ctx.fillStyle = rg;
+        ctx.fillRect(rx, y, ribW, h);
       }
-    } else if (pat === 'cathedral') {
-      // Органическая рельефная фактура кафедрального стекла (мягкие светотеневые ячейки)
-      const cell = Math.max(12, Math.round(w / 16));
-      for (let y = 0; y < h + cell; y += cell) {
-        for (let x = 0; x < w + cell; x += cell) {
-          const jx = ((x * 17 + y * 31) % 7) - 3;
-          const jy = ((x * 29 + y * 13) % 7) - 3;
+    } else if (gSpec.pattern === 'cathedral') {
+      const cell = Math.max(10, Math.round(w / 14));
+      for (let cy = y; cy < y + h + cell; cy += cell) {
+        for (let cx = x; cx < x + w + cell; cx += cell) {
+          const jx = ((Math.round(cx) * 17 + Math.round(cy) * 31) % 7) - 3;
+          const jy = ((Math.round(cx) * 29 + Math.round(cy) * 13) % 7) - 3;
           const rad = cell * 0.72;
-          const rg = ctx.createRadialGradient(x + jx, y + jy, rad * 0.1, x + jx, y + jy, rad);
-          const bright = ((x + y) % 2 === 0);
-          rg.addColorStop(0, bright ? 'rgba(255,255,255,0.24)' : 'rgba(20,30,45,0.16)');
+          const rg = ctx.createRadialGradient(cx + jx, cy + jy, rad * 0.1, cx + jx, cy + jy, rad);
+          rg.addColorStop(0, ((Math.round(cx + cy)) % 2 === 0) ? 'rgba(255,255,255,0.26)' : 'rgba(25,35,50,0.16)');
           rg.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = rg;
-          ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+          ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
         }
       }
-    } else if (pat === 'etereo') {
-      paintEtereoGlassTexture(ctx, 0, 0, w, h);
-    } else if (pat === 'dragon') {
-      paintDragonGlassTexture(ctx, 0, 0, w, h);
-    } else if (pat === 'aurum') {
-      // Золотистая декоративная сетка триплекса Aurum Glass
-      const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, 'rgba(224, 198, 146, 0.55)');
-      bg.addColorStop(0.5, 'rgba(244, 224, 176, 0.45)');
-      bg.addColorStop(1, 'rgba(196, 166, 114, 0.55)');
+    } else if (gSpec.pattern === 'etereo') {
+      paintEtereoGlassTexture(ctx, x, y, w, h);
+    } else if (gSpec.pattern === 'dragon') {
+      paintDragonGlassTexture(ctx, x, y, w, h);
+    } else if (gSpec.pattern === 'aurum') {
+      const bg = ctx.createLinearGradient(x, y, x + w, y + h);
+      bg.addColorStop(0, 'rgba(226, 200, 148, 0.55)');
+      bg.addColorStop(0.5, 'rgba(246, 226, 178, 0.45)');
+      bg.addColorStop(1, 'rgba(194, 162, 108, 0.55)');
       ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-      const step = Math.max(6, Math.round(w / 34));
-      ctx.strokeStyle = 'rgba(184, 142, 68, 0.34)';
+      ctx.fillRect(x, y, w, h);
+      const step = Math.max(6, Math.round(w / 28));
+      ctx.strokeStyle = 'rgba(176, 134, 60, 0.36)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let k = -h; k < w + h; k += step) {
-        ctx.moveTo(k, 0); ctx.lineTo(k + h, h);
-        ctx.moveTo(k, 0); ctx.lineTo(k - h, h);
+        ctx.moveTo(x + k, y); ctx.lineTo(x + k + h, y + h);
+        ctx.moveTo(x + k, y); ctx.lineTo(x + k - h, y + h);
       }
       ctx.stroke();
     }
+
+    // 4. Гравировки и декоративные арки №1–3 (если выбраны)
+    if (optionId && optionId !== 'none') {
+      const isDarkG = (gSpec.mode === 'opaque' && r < 80) || (gSpec.mode === 'tinted' && r < 95) || (gSpec.mode === 'mirror' && r < 110);
+      ctx.strokeStyle = isDarkG ? 'rgba(235, 240, 248, 0.52)' : 'rgba(62, 72, 86, 0.42)';
+      ctx.lineWidth = Math.max(1.2, w / 120);
+      if (optionId === 'molis') {
+        // Тонкие вертикально-диагональные линии Molis
+        for (let k = 1; k <= 5; k++) {
+          ctx.beginPath();
+          ctx.moveTo(x + w * (k / 6), y + h * 0.04);
+          ctx.lineTo(x + w * (k / 6), y + h * 0.96);
+          ctx.stroke();
+        }
+      } else if (optionId === 'chocolate') {
+        // Классическая решётка ромбами Chocolate
+        drawSensation2DiamondEngraving(ctx, x, y, w, h, isDarkG ? 'black_gloss' : 'white_satin');
+      } else if (optionId === 'neoclassic') {
+        // Двойная прямоугольная рамка Неоклассика
+        const p1 = w * 0.09, p2 = w * 0.14;
+        ctx.strokeRect(x + p1, y + p1, w - p1 * 2, h - p1 * 2);
+        ctx.strokeRect(x + p2, y + p2, w - p2 * 2, h - p2 * 2);
+      } else if (optionId === 'arch_design' || optionId.startsWith('arch_')) {
+        // Декоративные арки №1 / №2 / №3
+        const pad = w * 0.10;
+        const ax = x + pad, aw = w - pad * 2, ar = aw / 2;
+        const ay = y + pad;
+        ctx.lineWidth = optionId === 'arch_design' ? Math.max(1.4, w / 110) : Math.max(3, w / 36);
+        ctx.strokeStyle = optionId === 'arch_design'
+          ? (isDarkG ? 'rgba(235, 240, 248, 0.55)' : 'rgba(62, 72, 86, 0.45)')
+          : 'rgba(32, 35, 40, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(ax, y + h - pad);
+        ctx.lineTo(ax, ay + ar);
+        ctx.arc(ax + ar, ay + ar, ar, Math.PI, 0, false);
+        ctx.lineTo(ax + aw, y + h - pad);
+        ctx.stroke();
+        if (optionId === 'arch_2' || optionId === 'arch_3') {
+          ctx.beginPath();
+          ctx.moveTo(ax, ay + ar); ctx.lineTo(ax + aw, ay + ar);
+          ctx.stroke();
+        }
+        if (optionId === 'arch_3') {
+          ctx.beginPath();
+          ctx.moveTo(ax + ar, ay); ctx.lineTo(ax + ar, y + h - pad);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 5. Тонкий студийный блик по диагонали стекла (кроме глухого матового)
+    if (gSpec.mode !== 'satin') {
+      const gloss = ctx.createLinearGradient(x, y, x + w * 0.9, y + h * 0.55);
+      gloss.addColorStop(0.00, 'rgba(255, 255, 255, 0.14)');
+      gloss.addColorStop(0.35, 'rgba(255, 255, 255, 0.03)');
+      gloss.addColorStop(0.55, 'rgba(255, 255, 255, 0.00)');
+      gloss.addColorStop(1.00, 'rgba(15, 23, 42, 0.06)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    // Внутренняя мягкая тень от примыкания алюминиевого профиля
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.restore();
   }
 
-  async function renderAluDoorPreview(imgEl, modelPath, glassObj, profSpec, seq) {
-    if (!imgEl || !modelPath) return;
-    const isDefaultBlackClear = Boolean(profSpec.keepOriginal) &&
-      (!glassObj || (normToken(glassObj.name).includes('прозрач') && !/рифл|триплекс|осветл/.test(normToken(glassObj.name))));
+  function aluDrawHandleOnLeaf(ctx, lx, ly, lw, lh, side, handleSpec, profSpec) {
+    if (!handleSpec || handleSpec.none) return;
+    const hCol = handleSpec.colorSpec || ALU_PROFILE_RGB.black;
+    const isLeft = side === 'left';
+    const frameW = Math.max(5, Math.round(lw * 0.065));
+    const hx = isLeft ? (lx + frameW + 2) : (lx + lw - frameW - 2);
+    const hy = ly + lh * 0.50;
 
-    const cacheKey = `${modelPath}|${aluState.profileColor}|${profSpec.rgb.join(',')}|${glassObj?.id || 'none'}`;
+    ctx.save();
+    // Тень под фурнитурой
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = isLeft ? 2 : -2;
+    ctx.shadowOffsetY = 2;
+
+    if (handleSpec.hasPocket) {
+      // Замковый карман в цвет алюминиевого профиля
+      const pw = Math.max(10, Math.round(lw * 0.095));
+      const ph = Math.max(44, Math.round(lh * 0.135));
+      const px = isLeft ? (lx + frameW - 1) : (lx + lw - frameW - pw + 1);
+      const py = hy - ph * 0.42;
+      ctx.shadowBlur = 2;
+      aluFillMetallicRect(ctx, px, py, pw, ph, profSpec, true);
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px, py, pw, ph);
+    }
+
+    const dir = isLeft ? 1 : -1;
+    const cx = isLeft ? (lx + frameW + Math.max(5, lw * 0.045)) : (lx + lw - frameW - Math.max(5, lw * 0.045));
+
+    if (handleSpec.kind === 'lever') {
+      const rSize = Math.max(6, Math.round(lw * 0.055));
+      // Розетка (квадратная или круглая)
+      if (handleSpec.rosette === 'square') {
+        aluFillMetallicRect(ctx, cx - rSize, hy - rSize, rSize * 2, rSize * 2, hCol, true);
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx, hy, rSize, 0, Math.PI * 2);
+        const [r, g, b] = hCol.rgb;
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fill();
+      }
+      // Нажимная рукоятка
+      const barL = Math.max(20, Math.round(lw * 0.175));
+      const barH = Math.max(4, Math.round(rSize * 0.62));
+      const bx = dir > 0 ? (cx - 2) : (cx - barL + 2);
+      aluFillMetallicRect(ctx, bx, hy - barH / 2, barL, barH, hCol, false);
+
+      // Завёртка WC или накладка на цилиндр под ручкой
+      if (handleSpec.wc || handleSpec.cyl) {
+        const ey = hy + rSize * 3.1;
+        if (handleSpec.rosette === 'square') {
+          aluFillMetallicRect(ctx, cx - rSize * 0.85, ey - rSize * 0.85, rSize * 1.7, rSize * 1.7, hCol, true);
+        } else {
+          ctx.beginPath();
+          ctx.arc(cx, ey, rSize * 0.85, 0, Math.PI * 2);
+          ctx.fillStyle = `rgb(${hCol.rgb.join(',')})`;
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        if (handleSpec.wc) {
+          aluFillMetallicRect(ctx, cx - 2, ey - rSize * 0.6, 4, rSize * 1.2, hCol, true);
+        } else {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+          ctx.beginPath();
+          ctx.arc(cx, ey - 1.5, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(cx - 1.1, ey - 1.5, 2.2, 5);
+        }
+      }
+    } else if (handleSpec.kind === 'profile') {
+      // Профильная ручка 400 / 600 / 800 / 1000 / 1200 мм (пропорционально высоте 2000 мм)
+      const ratio = Math.min(0.62, Math.max(0.18, (handleSpec.lenMm || 600) / 2100));
+      const ph = Math.round(lh * ratio);
+      const pw = Math.max(5, Math.round(lw * 0.036));
+      const px = isLeft ? (lx + frameW + 2) : (lx + lw - frameW - pw - 2);
+      aluFillMetallicRect(ctx, px, hy - ph / 2, pw, ph, hCol, true);
+    } else if (handleSpec.kind === 'round_pull') {
+      // Круглая ручка InterioLin 110 / 135
+      const rad = Math.max(9, Math.round(lw * 0.068));
+      const px = isLeft ? (lx + frameW + rad + 6) : (lx + lw - frameW - rad - 6);
+      ctx.beginPath();
+      ctx.arc(px, hy, rad, 0, Math.PI * 2);
+      ctx.fillStyle = `rgb(${hCol.rgb.join(',')})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgb(${hCol.hi.join(',')})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else {
+      // Ручка-скоба / Slim P&D / HALO / Split / трапеция / с фиксацией
+      const ph = Math.max(26, Math.round(lh * 0.095));
+      const pw = Math.max(5, Math.round(lw * 0.038));
+      const px = isLeft ? (lx + frameW + 3) : (lx + lw - frameW - pw - 3);
+      aluFillMetallicRect(ctx, px, hy - ph / 2, pw, ph, hCol, true);
+    }
+    ctx.restore();
+  }
+
+  function aluDrawSingleLeaf(ctx, x, y, w, h, opt) {
+    const { profSpec, gSpec, modelNum, isInterioLin, optionId, handleSpec, handleSide, isArchedTop } = opt;
+    const frameW = isInterioLin ? Math.max(4, Math.round(w * 0.042)) : Math.max(6, Math.round(w * 0.066));
+    const ix = x + frameW;
+    const iy = y + frameW;
+    const iw = Math.max(8, w - frameW * 2);
+    const ih = Math.max(12, h - frameW * 2);
+
+    ctx.save();
+    if (isArchedTop) {
+      const r = w / 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x, y + r);
+      ctx.arc(x + r, y + r, r, Math.PI, 0, false);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+      ctx.clip();
+    }
+
+    // 1. Остекление
+    aluPaintStudioGlassPane(ctx, ix, iy, iw, ih, gSpec, optionId);
+
+    // 2. Внутренние импосты / ламели (только для Slim 1–21)
+    if (!isInterioLin && modelNum) {
+      const bars = getSlimModelBars(modelNum);
+      for (const b of bars) {
+        const thick = b.thin ? Math.max(2, Math.round(frameW * 0.34)) : Math.max(3, Math.round(frameW * 0.52));
+        if (b.dir === 'v') {
+          const bx = ix + b.pos * iw - thick / 2;
+          const by = iy + b.from * ih;
+          const bh = (b.to - b.from) * ih;
+          aluFillMetallicRect(ctx, bx, by, thick, bh, profSpec, true);
+        } else {
+          const by = iy + b.pos * ih - thick / 2;
+          const bx = ix + b.from * iw;
+          const bw = (b.to - b.from) * iw;
+          aluFillMetallicRect(ctx, bx, by, bw, thick, profSpec, false);
+        }
+      }
+    }
+
+    // 3. Внешний алюминиевый профиль полотна (4 стороны с аккуратным запилом)
+    aluFillMetallicRect(ctx, x, y, frameW, h, profSpec, true);
+    aluFillMetallicRect(ctx, x + w - frameW, y, frameW, h, profSpec, true);
+    aluFillMetallicRect(ctx, x, y, w, frameW, profSpec, false);
+    aluFillMetallicRect(ctx, x, y + h - frameW, w, frameW, profSpec, false);
+
+    if (isArchedTop) {
+      const r = w / 2;
+      ctx.strokeStyle = `rgb(${profSpec.rgb.join(',')})`;
+      ctx.lineWidth = frameW * 2;
+      ctx.beginPath();
+      ctx.arc(x + r, y + r, r, Math.PI, 0, false);
+      ctx.stroke();
+    }
+
+    // Тонкий 1px светлый блик-грань по внутреннему периметру профиля
+    ctx.strokeStyle = `rgba(${profSpec.hi.join(',')}, 0.45)`;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ix - 0.5, iy - 0.5, iw + 1, ih + 1);
+
+    // 4. Ручка и замковый карман
+    if (handleSpec && !handleSpec.none) {
+      aluDrawHandleOnLeaf(ctx, x, y, w, h, handleSide || 'left', handleSpec, profSpec);
+    }
+    ctx.restore();
+  }
+
+  function aluBuildHandleSpecForCurrentSystem(profSpec) {
+    const db = DATABASES.weststyle_alu;
+    const sys = aluGetCurrentSystem();
+    if (!db || !sys) return { none: true };
+
+    if (aluState.system === 'slim_door' || aluState.system === 'slim_pd') {
+      const allH = aluGetAllSlimHandles();
+      const hId = aluState.system === 'slim_door' ? aluState.sdHandleId : aluState.pdHandleId;
+      const cIdx = aluState.system === 'slim_door' ? aluState.sdHandleColorIdx : aluState.pdHandleColorIdx;
+      const hFam = allH.find(h => h.id === hId);
+      const pocketOn = aluState.system === 'slim_door' ? (aluState.sdPocketExec !== 'none') : (aluState.pdPocketExec !== 'none');
+      if (!hFam) return pocketOn ? { none: false, kind: 'none', hasPocket: true } : { none: true };
+      const cObj = hFam.colors[cIdx] || hFam.colors[0];
+      const lenMatch = String(hFam.name || '').match(/\b(400|600|800|1000|1200)\b/);
+      return {
+        none: false,
+        kind: hFam.kind === 'lever' ? 'lever' : (hFam.kind === 'profile' ? 'profile' : 'pull'),
+        rosette: hFam.rosette || 'round',
+        lenMm: lenMatch ? Number(lenMatch[1]) : 600,
+        hasPocket: pocketOn && hFam.kind === 'lever',
+        wc: aluState.system === 'slim_door' && Boolean(aluState.sdWcTurn),
+        cyl: aluState.system === 'slim_door' && Boolean(aluState.sdCylCover),
+        colorSpec: resolveAluHandleColorRgb(cObj?.color || '', profSpec)
+      };
+    }
+    if (aluState.system === 'slim_split') {
+      return { none: false, kind: 'pull', colorSpec: profSpec };
+    }
+    if (aluState.system === 'slim_book') {
+      const hObj = sys.handles?.find(h => h.id === aluState.bkHandleId);
+      const lenMatch = String(hObj?.name || '').match(/\b(400|600|800|1000|1200)\b/);
+      return {
+        none: false,
+        kind: lenMatch ? 'profile' : 'pull',
+        lenMm: lenMatch ? Number(lenMatch[1]) : 0,
+        colorSpec: profSpec
+      };
+    }
+    if (aluState.system === 'interiolin' || aluState.system === 'interiolin_evo') {
+      const hId = aluState.system === 'interiolin' ? aluState.ilHandleId : aluState.evoHandleId;
+      const hObj = sys.handles?.find(h => h.id === hId);
+      const isRound = /круг|110|135/i.test(hObj?.name || '');
+      return {
+        none: false,
+        kind: isRound ? 'round_pull' : 'pull',
+        colorSpec: profSpec
+      };
+    }
+    return { none: true };
+  }
+
+  function renderAluStudioConstructor(imgEl, res, profSpec, seq) {
+    if (!imgEl || !res) return;
+    const gSpec = parseAluGlassRenderSpec(res.glassObj);
+    const handleSpec = aluBuildHandleSpecForCurrentSystem(profSpec);
+    const isIL = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
+    const optionId = aluState.system === 'slim_door' ? aluState.sdOptionId
+      : (aluState.system === 'slim_pd' ? aluState.pdOptionId
+        : (aluState.system === 'slim_split' ? aluState.spOptionId
+          : (aluState.system === 'interiolin' ? aluState.ilOptionId
+            : (aluState.system === 'interiolin_evo' ? aluState.evoOptionId : 'none'))));
+
+    const sys = res.sys;
+    let layoutSig = '';
+    if (aluState.system === 'slim_door') {
+      layoutSig = `sd_${aluState.sdLeafCount}_${aluState.sdEqualLeaves}_${aluState.sdWidth}_${aluState.sdPassiveWidth}_${aluState.sdBoxType}`;
+    } else if (aluState.system === 'slim_pd') {
+      layoutSig = `pd_${aluState.pdExecId}`;
+    } else if (aluState.system === 'slim_split') {
+      layoutSig = `sp_${aluState.spExecId}_${aluState.spStaticLeaves}_${aluState.spMountId}`;
+    } else if (aluState.system === 'slim_book') {
+      layoutSig = `bk_${aluState.bkExecId}`;
+    } else if (aluState.system === 'interiolin') {
+      layoutSig = `il_${aluState.ilExecId}_${aluState.ilStaticLeaves}`;
+    } else if (aluState.system === 'interiolin_evo') {
+      layoutSig = `evo_${aluState.evoExecId}`;
+    }
+
+    const cacheKey = `studio|${aluState.system}|m${aluState.modelNum}|${layoutSig}|p${profSpec.rgb.join(',')}|g${res.glassObj?.id || ''}|o${optionId}|h${JSON.stringify(handleSpec)}`;
     if (ALU_RENDER_CACHE.has(cacheKey)) {
       if (seq === ALU_RENDER_SEQ) {
         imgEl.src = ALU_RENDER_CACHE.get(cacheKey);
@@ -12061,218 +12756,207 @@
       return;
     }
 
-    if (isDefaultBlackClear) {
-      if (seq === ALU_RENDER_SEQ) {
-        imgEl.src = encodeURI(modelPath);
-        imgEl.style.display = 'block';
-      }
-      return;
+    const W = 520;
+    const H = 840;
+    const can = document.createElement('canvas');
+    can.width = W;
+    can.height = H;
+    const ctx = can.getContext('2d');
+
+    // 1. Чистый светлый архитектурный студийный фон + пол + мягкая тень
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0.00, '#f5f7fa');
+    bgGrad.addColorStop(0.86, '#e6ebf2');
+    bgGrad.addColorStop(0.88, '#d4dce6');
+    bgGrad.addColorStop(1.00, '#c6d0dc');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Определяем геометрию конструкции (одностворчатая vs широкая перегородка)
+    let isWide = false;
+    let leavesCount = 1;
+    let shelves = 0;
+    let transom = 0;
+    let isArch = false;
+    let isStatic = false;
+    let hasTrack = false;
+    let trackLabel = '';
+
+    if (aluState.system === 'slim_door') {
+      leavesCount = aluState.sdLeafCount;
+      isWide = leavesCount === 2;
+    } else if (aluState.system === 'slim_pd') {
+      const ex = sys.executions.find(e => e.id === aluState.pdExecId) || sys.executions[0];
+      leavesCount = ex.leaves || 0;
+      shelves = ex.shelves || 0;
+      transom = ex.transom || 0;
+      isArch = Boolean(ex.arch);
+      isStatic = Boolean(ex.static);
+      isWide = (leavesCount + shelves) >= 2;
+    } else if (aluState.system === 'slim_split') {
+      const ex = sys.executions.find(e => e.id === aluState.spExecId) || sys.executions[0];
+      leavesCount = ex.customLeaves ? Math.max(1, Number(aluState.spStaticLeaves) || 2) : ex.leaves;
+      isStatic = Boolean(ex.customLeaves);
+      hasTrack = true;
+      isWide = leavesCount >= 2;
+    } else if (aluState.system === 'slim_book') {
+      const ex = sys.executions.find(e => e.id === aluState.bkExecId) || sys.executions[0];
+      leavesCount = ex.leaves || 2;
+      hasTrack = true;
+      isWide = true;
+    } else if (aluState.system === 'interiolin' || aluState.system === 'interiolin_evo') {
+      const exId = aluState.system === 'interiolin' ? aluState.ilExecId : aluState.evoExecId;
+      const ex = sys.executions.find(e => e.id === exId) || sys.executions[0];
+      leavesCount = ex.customLeaves ? Math.max(1, Number(aluState.ilStaticLeaves) || 2) : ex.leaves;
+      isStatic = Boolean(ex.customLeaves);
+      hasTrack = true;
+      trackLabel = aluState.system === 'interiolin_evo' ? 'EVO A80' : '';
+      isWide = leavesCount >= 2;
     }
 
-    try {
-      const isSlim1To20 = /\/slim_(\d+)\.webp$/i.test(modelPath) && Number(modelPath.match(/slim_(\d+)/i)?.[1] || 0) <= 20;
-      const isSlim1 = /\/slim_1\.webp$/i.test(modelPath);
-      const isSlim21 = /\/slim_21\.webp$/i.test(modelPath);
-      const isInterioLin = /\/interiolin_1\.webp$/i.test(modelPath);
+    const floorY = Math.round(H * 0.90);
+    const topMargin = hasTrack ? 86 : 62;
+    const totalH = floorY - topMargin;
+    const totalW = isWide ? Math.round(W * 0.84) : Math.round(W * 0.56);
+    const startX = Math.round((W - totalW) / 2);
+    const startY = topMargin;
 
-      const [modAsset, ref1Asset] = await Promise.all([
-        loadImageAsset(modelPath),
-        (isSlim1To20 && !isSlim1) ? loadImageAsset('images/alu/models/slim_1.webp') : Promise.resolve(null)
-      ]);
-      if (seq !== ALU_RENDER_SEQ || !modAsset?.img) return;
+    // Контактная тень на полу под дверью/перегородкой
+    const shGrad = ctx.createRadialGradient(W / 2, floorY + 8, totalW * 0.1, W / 2, floorY + 8, totalW * 0.62);
+    shGrad.addColorStop(0, 'rgba(15, 23, 42, 0.24)');
+    shGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = shGrad;
+    ctx.fillRect(0, floorY - 4, W, 32);
 
-      const srcImg = modAsset.img;
-      const sw = srcImg.naturalWidth || 185;
-      const sh = srcImg.naturalHeight || 480;
-
-      // 1. Считываем исходные пиксели модели (+ эталона slim_1 для точного выделения импостов)
-      const sCan = document.createElement('canvas');
-      sCan.width = sw;
-      sCan.height = sh;
-      const sCtx = sCan.getContext('2d', { willReadFrequently: true });
-      sCtx.drawImage(srcImg, 0, 0, sw, sh);
-      const srcData = sCtx.getImageData(0, 0, sw, sh).data;
-
-      let ref1Data = null;
-      if (ref1Asset?.img && ref1Asset.img.naturalWidth === sw && ref1Asset.img.naturalHeight === sh) {
-        const rCan = document.createElement('canvas');
-        rCan.width = sw;
-        rCan.height = sh;
-        const rCtx = rCan.getContext('2d', { willReadFrequently: true });
-        rCtx.drawImage(ref1Asset.img, 0, 0, sw, sh);
-        ref1Data = rCtx.getImageData(0, 0, sw, sh).data;
+    // 2. Внешний короб / наличник / верхний трек
+    if (aluState.system === 'slim_door' && aluState.sdBoxType === 'hdf_simple') {
+      const cw = 18;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+      ctx.shadowBlur = 14;
+      aluFillMetallicRect(ctx, startX - cw, startY - cw, totalW + cw * 2, totalH + cw, profSpec, true);
+      ctx.restore();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(startX - 2, startY - 2, totalW + 4, totalH + 2);
+    } else if (aluState.system === 'slim_door' && aluState.sdBoxType === 'invisible_evo') {
+      // Тонкий теневой зазор скрытого короба
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(startX - 4, startY - 4, totalW + 8, totalH + 4);
+    } else if (hasTrack) {
+      // Верхний алюминиевый рельс / карниз (Split / Book / InterioLin / Evo)
+      const trH = aluState.system === 'interiolin_evo' ? 30 : 22;
+      const trPad = 14;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      aluFillMetallicRect(ctx, startX - trPad, startY - trH - 2, totalW + trPad * 2, trH, profSpec, false);
+      ctx.restore();
+      if (trackLabel) {
+        ctx.fillStyle = 'rgba(255,255,255,0.62)';
+        ctx.font = '700 10px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(trackLabel, startX + totalW + trPad - 8, startY - trH / 2 + 2);
       }
+    } else if (aluState.system === 'slim_pd') {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(startX - 3, startY - 3, totalW + 6, totalH + 3);
+    }
 
-      // 2. Вычисляем маску алюминиевого профиля (0..255) и перекрашенный слой профиля в разрешении исходника
-      const frameCan = document.createElement('canvas');
-      frameCan.width = sw;
-      frameCan.height = sh;
-      const fCtx = frameCan.getContext('2d', { willReadFrequently: true });
-      const fImg = fCtx.createImageData(sw, sh);
-      const fd = fImg.data;
+    // 3. Отрисовка створок / полок / фрамуги
+    const commonOpt = {
+      profSpec, gSpec, modelNum: isIL ? 0 : aluState.modelNum, isInterioLin: isIL, optionId
+    };
 
-      const [pr, pg, pb] = profSpec.rgb;
-      const keepOrigFrame = Boolean(profSpec.keepOriginal);
-      const isMetallic = Boolean(profSpec.metallic);
-      const refFrameLum = isSlim21 ? 76 : (isInterioLin ? 72 : 76);
-
-      for (let y = 0; y < sh; y++) {
-        for (let x = 0; x < sw; x++) {
-          const i = (y * sw + x) * 4;
-          const a = srcData[i + 3];
-          if (a < 24) continue;
-          const r = srcData[i], g = srcData[i + 1], b = srcData[i + 2];
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-          let isAlu = 0; // 0..1
-          if (isSlim1To20) {
-            const outer = (x <= 17) || (x >= sw - 18) || (y <= 18) || (y >= sh - 20);
-            const pocket = (x >= 18 && x <= 28 && y >= 208 && y <= 278 && lum < 80);
-            if (outer || pocket) {
-              isAlu = 1;
-            } else if (ref1Data) {
-              const dR = Math.abs(r - ref1Data[i]);
-              const dG = Math.abs(g - ref1Data[i + 1]);
-              const dB = Math.abs(b - ref1Data[i + 2]);
-              const dMax = Math.max(dR, dG, dB);
-              if (dMax >= 16 && lum < 138) {
-                isAlu = dMax >= 28 ? 1 : (dMax - 14) / 14;
-              }
-            }
-          } else if (isSlim21) {
-            if (lum < 114) isAlu = 1;
-            else if (lum < 130) isAlu = (130 - lum) / 16;
-          } else if (isInterioLin) {
-            const outer = (x <= 69) || (x >= 243) || (y <= 47) || (y >= 604);
-            if (outer || lum < 110) isAlu = 1;
-            else if (lum < 126) isAlu = (126 - lum) / 16;
+    if (aluState.system === 'slim_door') {
+      if (leavesCount === 1) {
+        aluDrawSingleLeaf(ctx, startX, startY, totalW, totalH, { ...commonOpt, handleSpec, handleSide: 'left' });
+      } else {
+        const w1 = aluState.sdEqualLeaves ? Math.round(totalW / 2) - 2 : Math.round(totalW * (aluState.sdWidth / Math.max(400, aluState.sdWidth + aluState.sdPassiveWidth))) - 2;
+        const w2 = totalW - w1 - 4;
+        aluDrawSingleLeaf(ctx, startX, startY, w1, totalH, { ...commonOpt, handleSpec, handleSide: 'right' });
+        aluDrawSingleLeaf(ctx, startX + w1 + 4, startY, w2, totalH, { ...commonOpt, handleSpec: { none: true } });
+      }
+    } else if (aluState.system === 'slim_pd') {
+      const trH = transom ? Math.round(totalH * 0.20) : 0;
+      const bodyY = startY + trH + (trH ? 4 : 0);
+      const bodyH = totalH - trH - (trH ? 4 : 0);
+      if (trH > 0) {
+        aluDrawSingleLeaf(ctx, startX, startY, totalW, trH, { ...commonOpt, modelNum: 1, handleSpec: { none: true } });
+      }
+      if (isStatic) {
+        aluDrawSingleLeaf(ctx, startX, bodyY, totalW, bodyH, { ...commonOpt, handleSpec: { none: true }, isArchedTop: isArch });
+      } else {
+        const gap = 4;
+        const slots = [];
+        if (shelves === 2) {
+          const shW = Math.round(totalW * 0.22);
+          const midW = totalW - shW * 2 - gap * 2;
+          slots.push({ x: startX, w: shW, isDoor: false });
+          if (leavesCount === 2) {
+            const lw = Math.round((midW - gap) / 2);
+            slots.push({ x: startX + shW + gap, w: lw, isDoor: true, hSide: 'right' });
+            slots.push({ x: startX + shW + gap + lw + gap, w: midW - lw - gap, isDoor: true, hSide: 'left' });
           } else {
-            if (lum < 95) isAlu = 1;
+            slots.push({ x: startX + shW + gap, w: midW, isDoor: true, hSide: 'left' });
           }
-
-          if (isAlu <= 0) continue;
-
-          if (keepOrigFrame) {
-            fd[i] = r; fd[i + 1] = g; fd[i + 2] = b;
-            fd[i + 3] = Math.round(a * isAlu);
-          } else {
-            // Сохраняем реальные фаски, пазы и 3D-освещение профиля + лёгкий металлический перелив
-            const rel = lum / refFrameLum;
-            let shade = 0.26 + Math.pow(Math.max(0.05, Math.min(1.65, rel)), 0.88) * 0.74;
-            if (isMetallic) {
-              const sheen = Math.sin((x / sw) * Math.PI * 1.4 + (y / sh) * Math.PI * 0.8) * 0.08;
-              shade = Math.max(0.22, Math.min(1.22, shade + sheen));
-            }
-            const spec = rel > 1.18 ? Math.min(34, (rel - 1.18) * 65) : 0;
-            fd[i]     = Math.max(0, Math.min(255, Math.round(pr * shade + spec)));
-            fd[i + 1] = Math.max(0, Math.min(255, Math.round(pg * shade + spec)));
-            fd[i + 2] = Math.max(0, Math.min(255, Math.round(pb * shade + spec)));
-            fd[i + 3] = Math.round(a * isAlu);
-          }
-        }
-      }
-      fCtx.putImageData(fImg, 0, 0);
-
-      // 3. Строим чёткий слой остекления в 2× разрешении (для резких рёбер рифления и плавных градиентов)
-      const scaleOut = sw < 260 ? 2 : 1;
-      const ow = sw * scaleOut;
-      const oh = sh * scaleOut;
-      const outCan = document.createElement('canvas');
-      outCan.width = ow;
-      outCan.height = oh;
-      const octx = outCan.getContext('2d');
-      octx.imageSmoothingEnabled = true;
-      octx.imageSmoothingQuality = 'high';
-
-      // Исходная база стекла (для slim_2..20 берём чистое стекло из slim_1, чтобы при блюре импосты не давали тёмных ореолов!)
-      const glassSrc = ref1Asset?.img || srcImg;
-      const gSpec = parseAluGlassRenderSpec(glassObj);
-
-      octx.save();
-      if (gSpec.blurPx > 0) {
-        try { octx.filter = `blur(${(gSpec.blurPx * scaleOut).toFixed(1)}px)`; } catch (_) {}
-      }
-      octx.drawImage(glassSrc, 0, 0, ow, oh);
-      octx.filter = 'none';
-      octx.restore();
-
-      const [gr, gg, gb] = gSpec.tintRgb;
-      if (gSpec.mode === 'dichroic') {
-        const dg = octx.createLinearGradient(0, 0, ow, oh);
-        dg.addColorStop(0.00, 'rgba(56, 189, 248, 0.44)');
-        dg.addColorStop(0.32, 'rgba(192, 132, 252, 0.40)');
-        dg.addColorStop(0.64, 'rgba(251, 191, 36, 0.36)');
-        dg.addColorStop(1.00, 'rgba(52, 211, 153, 0.42)');
-        octx.fillStyle = dg;
-        octx.fillRect(0, 0, ow, oh);
-      } else if (gSpec.mode === 'mirror') {
-        // Реалистичное зеркальное отражение с плавным диагональным студийным градиентом
-        const mg = octx.createLinearGradient(0, 0, ow, oh);
-        const shC = (f) => `rgba(${Math.min(255, Math.round(gr * f))},${Math.min(255, Math.round(gg * f))},${Math.min(255, Math.round(gb * f))},${gSpec.tintAlpha})`;
-        mg.addColorStop(0.00, shC(0.84));
-        mg.addColorStop(0.30, shC(1.16));
-        mg.addColorStop(0.55, shC(0.90));
-        mg.addColorStop(0.80, shC(1.08));
-        mg.addColorStop(1.00, shC(0.86));
-        octx.fillStyle = mg;
-        octx.fillRect(0, 0, ow, oh);
-      } else if (gSpec.mode === 'tinted') {
-        // Оптическое тонированное стекло (умножение + мягкая вуаль, интерьер читается на просвет!)
-        octx.save();
-        octx.globalCompositeOperation = 'multiply';
-        octx.fillStyle = `rgb(${Math.round(255 - (255 - gr) * 0.72)}, ${Math.round(255 - (255 - gg) * 0.72)}, ${Math.round(255 - (255 - gb) * 0.72)})`;
-        octx.fillRect(0, 0, ow, oh);
-        octx.restore();
-        octx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${(gSpec.tintAlpha * 0.62).toFixed(2)})`;
-        octx.fillRect(0, 0, ow, oh);
-      } else if (gSpec.mode === 'satin' || gSpec.mode === 'opaque') {
-        const sg = octx.createLinearGradient(0, 0, 0, oh);
-        sg.addColorStop(0, `rgba(${Math.min(255, gr + 6)}, ${Math.min(255, gg + 6)}, ${Math.min(255, gb + 6)}, ${gSpec.tintAlpha})`);
-        sg.addColorStop(1, `rgba(${Math.max(0, gr - 8)}, ${Math.max(0, gg - 8)}, ${Math.max(0, gb - 8)}, ${gSpec.tintAlpha})`);
-        octx.fillStyle = sg;
-        octx.fillRect(0, 0, ow, oh);
-      } else if (gSpec.tintAlpha > 0) {
-        octx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${gSpec.tintAlpha})`;
-        octx.fillRect(0, 0, ow, oh);
-      }
-
-      // Наносим фактуру стекла (рифлёное / Estriado / кафедральное / Etereo / Dragon / Aurum)
-      if (gSpec.pattern !== 'none') {
-        aluPaintGlassPatternOverlay(octx, ow, oh, gSpec);
-      }
-
-      // Обрезаем стекло по исходной альфе (для slim_21 и interiolin_1 с прозрачными полями)
-      octx.save();
-      octx.globalCompositeOperation = 'destination-in';
-      octx.drawImage(srcImg, 0, 0, ow, oh);
-      octx.restore();
-
-      // 4. Накладываем перекрашенную алюминиевую раму и все импосты ПОВЕРХ стекла!
-      octx.drawImage(frameCan, 0, 0, ow, oh);
-
-      const url = await new Promise((resolve) => {
-        if (typeof outCan.toBlob === 'function') {
-          outCan.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : outCan.toDataURL('image/png')), 'image/webp', 0.92);
+          slots.push({ x: startX + totalW - shW, w: shW, isDoor: false });
+        } else if (shelves === 1) {
+          const shW = Math.round(totalW * 0.34);
+          const dW = totalW - shW - gap;
+          slots.push({ x: startX, w: dW, isDoor: true, hSide: 'left' });
+          slots.push({ x: startX + dW + gap, w: shW, isDoor: false });
+        } else if (leavesCount === 2) {
+          const lw = Math.round((totalW - gap) / 2);
+          slots.push({ x: startX, w: lw, isDoor: true, hSide: 'right', arch: isArch });
+          slots.push({ x: startX + lw + gap, w: totalW - lw - gap, isDoor: true, hSide: 'left', arch: isArch });
         } else {
-          resolve(outCan.toDataURL('image/png'));
+          slots.push({ x: startX, w: totalW, isDoor: true, hSide: 'left', arch: isArch });
         }
-      });
+        slots.forEach((sl, idx) => {
+          const useHandle = sl.isDoor && (leavesCount === 1 || idx === (shelves === 2 ? 1 : 0));
+          aluDrawSingleLeaf(ctx, sl.x, bodyY, sl.w, bodyH, {
+            ...commonOpt,
+            handleSpec: useHandle ? handleSpec : { none: true },
+            handleSide: sl.hSide || 'left',
+            isArchedTop: Boolean(sl.arch)
+          });
+        });
+      }
+    } else {
+      // Split / Book / InterioLin / InterioLin Evo (1..6 створок)
+      const cnt = Math.max(1, Math.min(6, leavesCount));
+      const gap = aluState.system === 'slim_book' ? 2 : 3;
+      const lw = Math.round((totalW - gap * (cnt - 1)) / cnt);
+      for (let i = 0; i < cnt; i++) {
+        const lx = startX + i * (lw + gap);
+        const wCur = i === cnt - 1 ? (startX + totalW - lx) : lw;
+        const showH = !isStatic && (cnt === 1 || i === 0 || (cnt === 2 && i === 1) || (cnt === 4 && (i === 1 || i === 2)));
+        const side = (cnt >= 2 && i === 0) ? 'right' : 'left';
+        aluDrawSingleLeaf(ctx, lx, startY, wCur, totalH, {
+          ...commonOpt,
+          handleSpec: showH ? handleSpec : { none: true },
+          handleSide: side
+        });
+      }
+    }
 
-      if (ALU_RENDER_CACHE.size > 80) {
-        const firstK = ALU_RENDER_CACHE.keys().next().value;
-        if (firstK) ALU_RENDER_CACHE.delete(firstK);
-      }
-      ALU_RENDER_CACHE.set(cacheKey, url);
+    // 4. Аккуратная подпись модели внизу студийной карточки
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+    ctx.font = '700 13px sans-serif';
+    ctx.textAlign = 'center';
+    const labelBottom = isIL ? 'InterioLin 8 мм' : `Slim ${aluState.modelNum}`;
+    ctx.fillText(`${labelBottom}  •  ${res.profLabel}`, W / 2, H - 18);
 
-      if (seq === ALU_RENDER_SEQ) {
-        imgEl.src = url;
-        imgEl.style.display = 'block';
-      }
-    } catch (_) {
-      if (seq === ALU_RENDER_SEQ) {
-        imgEl.src = encodeURI(modelPath);
-        imgEl.style.display = 'block';
-      }
+    const dataUrl = can.toDataURL('image/png');
+    if (ALU_RENDER_CACHE.size > 90) {
+      const fk = ALU_RENDER_CACHE.keys().next().value;
+      if (fk) ALU_RENDER_CACHE.delete(fk);
+    }
+    ALU_RENDER_CACHE.set(cacheKey, dataUrl);
+    if (seq === ALU_RENDER_SEQ) {
+      imgEl.src = dataUrl;
+      imgEl.style.display = 'block';
     }
   }
 
@@ -12310,19 +12994,57 @@
       facBox.innerHTML = `Закупка по прайсу (без наценки): <strong>${fmtRub(res.setsQty > 1 ? res.factoryOrder : res.factoryUnit)}</strong> • Текущая наценка: <strong>+${state.markupPct}%</strong>`;
     }
 
-    // Обновляем живое превью двери (перекрашиваем алюминиевый профиль и остекление в реальном времени)
+    // Обновляем превью: либо Студийный HD-конструктор, либо реальные HD-фото с weststyledoors.ru
     const mImg = document.getElementById('aluPreviewModelImg');
+    const hdThumbsEl = document.getElementById('aluHdThumbs');
+    const hdHintEl = document.getElementById('aluHdHint');
+    const hdPhotos = getAluHdPhotosForCurrentSelection(res);
+
     if (mImg) {
-      if (res.modelImg) {
-        const renderSeq = ++ALU_RENDER_SEQ;
-        mImg.dataset.lbCap = `${res.title} • ${res.profLabel}${res.glassObj ? ' • ' + res.glassObj.name : ''}`;
-        if (!mImg.getAttribute('src')) {
-          mImg.src = encodeURI(res.modelImg);
+      const renderSeq = ++ALU_RENDER_SEQ;
+      mImg.dataset.lbCap = `${res.title} • ${res.profLabel}${res.glassObj ? ' • ' + res.glassObj.name : ''}`;
+
+      if (aluState.previewMode === 'photo') {
+        if (hdPhotos.length > 0) {
+          const idx = Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
+          aluState.hdPhotoIdx = idx;
+          const activeHd = hdPhotos[idx];
+          mImg.src = encodeURI(activeHd.path);
           mImg.style.display = 'block';
+          if (hdHintEl) {
+            const tags = [activeHd.opening, activeHd.profileColor, activeHd.glass, activeHd.film].filter(Boolean);
+            if (tags.length) {
+              hdHintEl.textContent = `Фото сайта: ${tags.join(' • ')}`;
+              hdHintEl.classList.remove('hidden');
+            } else {
+              hdHintEl.classList.add('hidden');
+            }
+          }
+          if (hdThumbsEl) {
+            if (hdPhotos.length > 1) {
+              hdThumbsEl.innerHTML = hdPhotos.slice(0, 12).map((p, i) => `
+                <img src="${encodeURI(p.path)}" class="alu-hd-thumb ${i === idx ? 'active' : ''}" data-hdidx="${i}" title="${[p.opening, p.profileColor, p.glass].filter(Boolean).join(' • ') || ('HD ' + (i + 1))}" alt="HD ${i + 1}" />
+              `).join('');
+              hdThumbsEl.classList.remove('hidden');
+            } else {
+              hdThumbsEl.innerHTML = '';
+              hdThumbsEl.classList.add('hidden');
+            }
+          }
+        } else {
+          // Если парсер ещё не запускали — показываем базовое фото из прайса + подсказку
+          mImg.src = res.modelImg ? encodeURI(res.modelImg) : '';
+          mImg.style.display = res.modelImg ? 'block' : 'none';
+          if (hdThumbsEl) { hdThumbsEl.innerHTML = ''; hdThumbsEl.classList.add('hidden'); }
+          if (hdHintEl) {
+            hdHintEl.textContent = 'HD-фото с weststyledoors.ru ещё не загружены. Собери alu_hd_manifest.json через Tampermonkey и запусти download_alu_hd.py — фото подхватятся автоматически.';
+            hdHintEl.classList.remove('hidden');
+          }
         }
-        renderAluDoorPreview(mImg, res.modelImg, res.glassObj, resolveAluProfileSpec(), renderSeq);
       } else {
-        mImg.style.display = 'none';
+        if (hdThumbsEl) { hdThumbsEl.innerHTML = ''; hdThumbsEl.classList.add('hidden'); }
+        if (hdHintEl) hdHintEl.classList.add('hidden');
+        renderAluStudioConstructor(mImg, res, resolveAluProfileSpec(), renderSeq);
       }
     }
     const sImg = document.getElementById('aluPreviewSchemeImg');
@@ -12714,7 +13436,13 @@
         <div class="alu-card-title">1. Конфигурация, остекление и цвет профиля</div>
         <div class="alu-hero-grid">
           <div class="alu-preview-col">
+            <div class="alu-mode-switch">
+              <button type="button" class="alu-mode-btn ${aluState.previewMode !== 'photo' ? 'active' : ''}" data-aluprev="studio">🎨 Конструктор</button>
+              <button type="button" class="alu-mode-btn ${aluState.previewMode === 'photo' ? 'active' : ''}" data-aluprev="photo">📷 HD-фото сайта</button>
+            </div>
             <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
+            <div id="aluHdThumbs" class="alu-hd-thumbs hidden"></div>
+            <div id="aluHdHint" class="alu-hd-hint hidden"></div>
             <img id="aluPreviewSchemeImg" class="alu-scheme-img" src="" alt="Схема исполнения" style="display:none;" />
             <div class="alu-mini-thumbs">
               <div id="aluGlassThumbWrap" class="alu-thumb-box hidden"></div>
@@ -12779,25 +13507,43 @@
     wsEl.querySelectorAll('[data-alumod]').forEach(btn => {
       btn.addEventListener('click', () => {
         aluState.modelNum = Number(btn.dataset.alumod) || 1;
+        aluState.hdPhotoIdx = 0;
         renderAluWorkspace();
       });
     });
 
-    // Lightbox clicks inside Aluminum previews
-    wsEl.addEventListener('click', (e) => {
+    wsEl.querySelectorAll('[data-aluprev]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aluState.previewMode = btn.dataset.aluprev;
+        aluState.hdPhotoIdx = 0;
+        wsEl.querySelectorAll('[data-aluprev]').forEach(b => b.classList.toggle('active', b === btn));
+        aluRecalculate();
+      });
+    });
+
+    // Клики по галерее HD-фото и открытие Lightbox (без дублирования слушателей через onclick)
+    wsEl.onclick = (e) => {
+      const hdTh = e.target.closest('[data-hdidx]');
+      if (hdTh) {
+        aluState.hdPhotoIdx = Number(hdTh.dataset.hdidx) || 0;
+        aluRecalculate();
+        return;
+      }
       const im = e.target.closest('img');
       if (im && im.getAttribute('src')) {
         aluOpenLightboxImage(im.getAttribute('src'), im.dataset.lbCap || im.alt || sys.title);
       }
-    });
+    };
 
     document.getElementById('aluGlassSelect')?.addEventListener('change', (e) => {
       if (isIL) aluState.ilGlassId = e.target.value;
       else aluState.glassId = e.target.value;
+      aluState.hdPhotoIdx = 0;
       aluRecalculate();
     });
     document.getElementById('aluProfileColor')?.addEventListener('change', (e) => {
       aluState.profileColor = e.target.value;
+      aluState.hdPhotoIdx = 0;
       renderAluWorkspace();
     });
     document.getElementById('aluRalCode')?.addEventListener('input', (e) => {
@@ -12827,6 +13573,7 @@
       else if (aluState.system === 'slim_book') aluState.bkExecId = v;
       else if (aluState.system === 'interiolin') aluState.ilExecId = v;
       else if (aluState.system === 'interiolin_evo') aluState.evoExecId = v;
+      aluState.hdPhotoIdx = 0;
       renderAluWorkspace();
     });
 
@@ -12937,13 +13684,18 @@
 
       const verQ = encodeURIComponent(APP_VERSION);
 
-      // Параллельно загружаем только файлы WestStyle и локальные маски (с кэшем браузера по версии)
-      const [idxData, loadedWs] = await Promise.all([
+      // Параллельно загружаем только файлы WestStyle, карту путей и локальные маски (с кэшем браузера по версии)
+      const [pathMapData, idxData, loadedWs] = await Promise.all([
+        fetch('img_path_map.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
         fetch('photos_index.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
         fetch('data.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
         loadAllGlassMasks()
       ]);
 
+      if (pathMapData) {
+        loadImgPathMap(pathMapData);
+        remapAllLoadedMasksAndRecipes();
+      }
       if (idxData) {
         loadPhotoIndexEntries(idxData);
       }
