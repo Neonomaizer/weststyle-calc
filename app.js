@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.33';
+  const APP_VERSION = 'v3.34';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,15 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.34',
+      date: '09.12.2026',
+      items: [
+        'В разделе «WestStyle Алюминий» запущена живая визуализация на <canvas>: при выборе остекления и цвета профиля в реальном времени перекрашиваются и сама алюминиевая рама со всеми внутренними импостами (Чёрный, Матовое золото, Бронза, Серебристый, Шампань, Медный, RAL/NCS), и стекло на полотне.',
+        'Поддержаны все 30 видов остекления Slim и 30 видов InterioLin 8 мм: прозрачное, тонированное (бронза/графит/чёрное), матовые сатинаты с мягким размытием, зеркала и Stopsol, триплекс, рифлёное и Estriado, кафедральное, Дихроник, а также Etereo / Dragon / Aurum Glass.',
+        'Для режима «Окрас по RAL и NCS» добавлен автоподбор цвета по коду RAL и палитра выбора любого оттенка вживую.'
+      ]
+    },
     {
       ver: 'v3.33',
       date: '09.12.2026',
@@ -10894,6 +10903,7 @@
     ilGlassId: 'ilg_1',
     profileColor: 'black',
     ralCode: '',
+    ralHex: '#7c8594',
     // Slim Door
     sdLeafCount: 1, // 1 | 2
     sdEqualLeaves: true,
@@ -11813,6 +11823,459 @@
     };
   }
 
+
+  // =========================================================================
+  // ЖИВОЙ РЕНДЕР АЛЮМИНИЕВОГО ПРОФИЛЯ И СТЁКОЛ ДЛЯ WESTSTYLE ALUMIN TECHNOLOGY
+  // =========================================================================
+  const ALU_RENDER_CACHE = new Map();
+  let ALU_RENDER_SEQ = 0;
+
+  const ALU_PROFILE_RGB = {
+    black:     { rgb: [34, 36, 40],   metallic: false, keepOriginal: true },
+    gold:      { rgb: [212, 178, 108], metallic: true },
+    bronze:    { rgb: [132, 94, 62],   metallic: true },
+    silver:    { rgb: [206, 213, 222], metallic: true },
+    champagne: { rgb: [198, 180, 148], metallic: true },
+    copper:    { rgb: [182, 110, 74],  metallic: true }
+  };
+
+  const ALU_RAL_MAP = {
+    '9003': '#f4f4f4', '9010': '#f1ede1', '9016': '#f6f6f6', '9001': '#efe9dc',
+    '9005': '#1e1f22', '9004': '#2c2e32', '9011': '#2b2d30', '9006': '#a5a9ad', '9007': '#8c8f91',
+    '7016': '#383e42', '7024': '#474a51', '7021': '#2f3236', '7015': '#4f545c', '7012': '#575d60',
+    '7035': '#d7dad7', '7037': '#7a7b7a', '7038': '#b5b8b1', '7040': '#9da1aa', '7042': '#8d9295',
+    '7044': '#bdbab0', '7047': '#d0d0cf', '7004': '#96999c', '7001': '#8a9597',
+    '1013': '#eae6ca', '1015': '#e6d690', '1019': '#9e9764', '1035': '#8f8370', '1036': '#8c754d',
+    '8017': '#45322e', '8019': '#403a3a', '8014': '#4c382b', '8022': '#262122', '8025': '#755c48',
+    '6005': '#2f4538', '6020': '#2e3a23', '6021': '#89ac76', '5005': '#1e2460', '5011': '#23283b',
+    '3005': '#5e2129', '3009': '#642424', 'j060pl77': '#d4b26c', 'j020pl77': '#845e3e'
+  };
+
+  function hexToRgbArr(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (clean.length === 3) {
+      return [
+        parseInt(clean[0] + clean[0], 16) || 120,
+        parseInt(clean[1] + clean[1], 16) || 125,
+        parseInt(clean[2] + clean[2], 16) || 135
+      ];
+    }
+    if (clean.length >= 6) {
+      return [
+        parseInt(clean.slice(0, 2), 16) || 120,
+        parseInt(clean.slice(2, 4), 16) || 125,
+        parseInt(clean.slice(4, 6), 16) || 135
+      ];
+    }
+    return [124, 133, 148];
+  }
+
+  function resolveAluProfileSpec() {
+    const id = aluState.profileColor || 'black';
+    if (id !== 'ral') {
+      return ALU_PROFILE_RGB[id] || ALU_PROFILE_RGB.black;
+    }
+    const codeRaw = String(aluState.ralCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const m4 = codeRaw.match(/(\d{4})/);
+    let hex = aluState.ralHex || '#7c8594';
+    if (m4 && ALU_RAL_MAP[m4[1]]) hex = ALU_RAL_MAP[m4[1]];
+    else if (ALU_RAL_MAP[codeRaw]) hex = ALU_RAL_MAP[codeRaw];
+    return { rgb: hexToRgbArr(hex), metallic: false, hex };
+  }
+
+  function parseAluGlassRenderSpec(glassObj) {
+    const low = normToken(glassObj?.name || '');
+    const isBronze = /бронз/.test(low);
+    const isGraphite = /графит/.test(low);
+    const isBlack = /черн|чёрн/.test(low);
+    const isWhite = /бел/.test(low);
+    const isClearLight = /осветл/.test(low);
+    const isSatin = /сатин/.test(low);
+    const isTriplex = /триплекс/.test(low);
+    const isMirror = /зеркал|отражен/.test(low);
+    const isStopsol = /stopsol|стопсол/.test(low);
+    const isDichroic = /дихроник/.test(low);
+    const isFluted = /рифл/.test(low);
+    const isEstriado = /estriado/.test(low);
+    const isCathedral = /кафедральн/.test(low);
+    const isEtereo = /etereo/.test(low);
+    const isDragon = /dragon/.test(low);
+    const isAurum = /aurum/.test(low);
+
+    let tintRgb = [226, 232, 236];
+    let tintAlpha = 0.08;
+    let blurPx = 0;
+    let mode = 'clear'; // clear | tinted | satin | mirror | opaque | dichroic
+    let pattern = 'none'; // none | fluted | estriado | cathedral | etereo | dragon | aurum
+
+    if (isFluted) pattern = 'fluted';
+    else if (isEstriado) pattern = 'estriado';
+    else if (isCathedral) pattern = 'cathedral';
+    else if (isEtereo) pattern = 'etereo';
+    else if (isDragon) pattern = 'dragon';
+    else if (isAurum) pattern = 'aurum';
+
+    if (isDichroic) {
+      mode = 'dichroic';
+      tintAlpha = 0.42;
+      blurPx = pattern === 'none' ? 0 : 1.5;
+    } else if (isEtereo) {
+      mode = 'satin';
+      tintRgb = [226, 232, 238];
+      tintAlpha = 0.62;
+      blurPx = 3;
+    } else if (isDragon) {
+      mode = 'satin';
+      tintRgb = [194, 202, 212];
+      tintAlpha = 0.60;
+      blurPx = 2.5;
+    } else if (isAurum) {
+      mode = 'satin';
+      tintRgb = [214, 192, 148];
+      tintAlpha = 0.62;
+      blurPx = 3;
+    } else if (isStopsol) {
+      mode = 'mirror';
+      tintRgb = [152, 114, 82];
+      tintAlpha = 0.72;
+      blurPx = 1;
+    } else if (isMirror) {
+      mode = 'mirror';
+      if (isGraphite) { tintRgb = [74, 80, 92]; tintAlpha = 0.84; }
+      else if (isBronze) { tintRgb = [174, 136, 106]; tintAlpha = 0.84; }
+      else if (isBlack) { tintRgb = [44, 48, 56]; tintAlpha = 0.88; }
+      else { tintRgb = [208, 216, 224]; tintAlpha = 0.84; }
+      blurPx = 2;
+    } else if (isSatin) {
+      mode = 'satin';
+      blurPx = 5;
+      if (isBronze) { tintRgb = [194, 152, 114]; tintAlpha = 0.76; }
+      else if (isGraphite) { tintRgb = [122, 128, 138]; tintAlpha = 0.76; }
+      else if (isClearLight) { tintRgb = [244, 248, 250]; tintAlpha = 0.78; }
+      else { tintRgb = [232, 236, 238]; tintAlpha = 0.76; }
+    } else if (isTriplex && isBlack && !isMirror) {
+      mode = 'opaque';
+      tintRgb = [24, 26, 30];
+      tintAlpha = 0.94;
+      blurPx = 2;
+    } else if (isTriplex && isWhite) {
+      mode = 'opaque';
+      tintRgb = [240, 243, 246];
+      tintAlpha = 0.92;
+      blurPx = 3;
+    } else if (isBlack) {
+      mode = 'tinted';
+      tintRgb = [34, 38, 46];
+      tintAlpha = 0.74;
+      blurPx = pattern === 'none' ? 0 : 1.5;
+    } else if (isBronze) {
+      mode = 'tinted';
+      tintRgb = [154, 102, 58];
+      tintAlpha = 0.56;
+      blurPx = pattern === 'none' ? 0 : 1.5;
+    } else if (isGraphite) {
+      mode = 'tinted';
+      tintRgb = [76, 84, 96];
+      tintAlpha = 0.58;
+      blurPx = pattern === 'none' ? 0 : 1.5;
+    } else if (isClearLight) {
+      mode = 'clear';
+      tintRgb = [238, 246, 250];
+      tintAlpha = 0.16;
+      blurPx = pattern === 'none' ? 0 : 1.5;
+    } else {
+      mode = 'clear';
+      tintRgb = [212, 224, 224];
+      tintAlpha = 0.08;
+      blurPx = pattern === 'none' ? 0 : 1.5;
+    }
+
+    return { mode, pattern, tintRgb, tintAlpha, blurPx };
+  }
+
+  function aluPaintGlassPatternOverlay(ctx, w, h, spec) {
+    const pat = spec.pattern;
+    if (pat === 'fluted' || pat === 'estriado') {
+      const ribW = pat === 'estriado' ? Math.max(4, Math.round(w / 56)) : Math.max(7, Math.round(w / 28));
+      for (let x = 0; x < w; x += ribW) {
+        const g = ctx.createLinearGradient(x, 0, x + ribW, 0);
+        g.addColorStop(0.0, 'rgba(15, 23, 42, 0.32)');
+        g.addColorStop(0.24, 'rgba(255, 255, 255, 0.36)');
+        g.addColorStop(0.55, 'rgba(255, 255, 255, 0.04)');
+        g.addColorStop(0.84, 'rgba(15, 23, 42, 0.22)');
+        g.addColorStop(1.0, 'rgba(15, 23, 42, 0.32)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x, 0, ribW, h);
+      }
+    } else if (pat === 'cathedral') {
+      // Органическая рельефная фактура кафедрального стекла (мягкие светотеневые ячейки)
+      const cell = Math.max(12, Math.round(w / 16));
+      for (let y = 0; y < h + cell; y += cell) {
+        for (let x = 0; x < w + cell; x += cell) {
+          const jx = ((x * 17 + y * 31) % 7) - 3;
+          const jy = ((x * 29 + y * 13) % 7) - 3;
+          const rad = cell * 0.72;
+          const rg = ctx.createRadialGradient(x + jx, y + jy, rad * 0.1, x + jx, y + jy, rad);
+          const bright = ((x + y) % 2 === 0);
+          rg.addColorStop(0, bright ? 'rgba(255,255,255,0.24)' : 'rgba(20,30,45,0.16)');
+          rg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+        }
+      }
+    } else if (pat === 'etereo') {
+      paintEtereoGlassTexture(ctx, 0, 0, w, h);
+    } else if (pat === 'dragon') {
+      paintDragonGlassTexture(ctx, 0, 0, w, h);
+    } else if (pat === 'aurum') {
+      // Золотистая декоративная сетка триплекса Aurum Glass
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, 'rgba(224, 198, 146, 0.55)');
+      bg.addColorStop(0.5, 'rgba(244, 224, 176, 0.45)');
+      bg.addColorStop(1, 'rgba(196, 166, 114, 0.55)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      const step = Math.max(6, Math.round(w / 34));
+      ctx.strokeStyle = 'rgba(184, 142, 68, 0.34)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let k = -h; k < w + h; k += step) {
+        ctx.moveTo(k, 0); ctx.lineTo(k + h, h);
+        ctx.moveTo(k, 0); ctx.lineTo(k - h, h);
+      }
+      ctx.stroke();
+    }
+  }
+
+  async function renderAluDoorPreview(imgEl, modelPath, glassObj, profSpec, seq) {
+    if (!imgEl || !modelPath) return;
+    const isDefaultBlackClear = Boolean(profSpec.keepOriginal) &&
+      (!glassObj || (normToken(glassObj.name).includes('прозрач') && !/рифл|триплекс|осветл/.test(normToken(glassObj.name))));
+
+    const cacheKey = `${modelPath}|${aluState.profileColor}|${profSpec.rgb.join(',')}|${glassObj?.id || 'none'}`;
+    if (ALU_RENDER_CACHE.has(cacheKey)) {
+      if (seq === ALU_RENDER_SEQ) {
+        imgEl.src = ALU_RENDER_CACHE.get(cacheKey);
+        imgEl.style.display = 'block';
+      }
+      return;
+    }
+
+    if (isDefaultBlackClear) {
+      if (seq === ALU_RENDER_SEQ) {
+        imgEl.src = encodeURI(modelPath);
+        imgEl.style.display = 'block';
+      }
+      return;
+    }
+
+    try {
+      const isSlim1To20 = /\/slim_(\d+)\.webp$/i.test(modelPath) && Number(modelPath.match(/slim_(\d+)/i)?.[1] || 0) <= 20;
+      const isSlim1 = /\/slim_1\.webp$/i.test(modelPath);
+      const isSlim21 = /\/slim_21\.webp$/i.test(modelPath);
+      const isInterioLin = /\/interiolin_1\.webp$/i.test(modelPath);
+
+      const [modAsset, ref1Asset] = await Promise.all([
+        loadImageAsset(modelPath),
+        (isSlim1To20 && !isSlim1) ? loadImageAsset('images/alu/models/slim_1.webp') : Promise.resolve(null)
+      ]);
+      if (seq !== ALU_RENDER_SEQ || !modAsset?.img) return;
+
+      const srcImg = modAsset.img;
+      const sw = srcImg.naturalWidth || 185;
+      const sh = srcImg.naturalHeight || 480;
+
+      // 1. Считываем исходные пиксели модели (+ эталона slim_1 для точного выделения импостов)
+      const sCan = document.createElement('canvas');
+      sCan.width = sw;
+      sCan.height = sh;
+      const sCtx = sCan.getContext('2d', { willReadFrequently: true });
+      sCtx.drawImage(srcImg, 0, 0, sw, sh);
+      const srcData = sCtx.getImageData(0, 0, sw, sh).data;
+
+      let ref1Data = null;
+      if (ref1Asset?.img && ref1Asset.img.naturalWidth === sw && ref1Asset.img.naturalHeight === sh) {
+        const rCan = document.createElement('canvas');
+        rCan.width = sw;
+        rCan.height = sh;
+        const rCtx = rCan.getContext('2d', { willReadFrequently: true });
+        rCtx.drawImage(ref1Asset.img, 0, 0, sw, sh);
+        ref1Data = rCtx.getImageData(0, 0, sw, sh).data;
+      }
+
+      // 2. Вычисляем маску алюминиевого профиля (0..255) и перекрашенный слой профиля в разрешении исходника
+      const frameCan = document.createElement('canvas');
+      frameCan.width = sw;
+      frameCan.height = sh;
+      const fCtx = frameCan.getContext('2d', { willReadFrequently: true });
+      const fImg = fCtx.createImageData(sw, sh);
+      const fd = fImg.data;
+
+      const [pr, pg, pb] = profSpec.rgb;
+      const keepOrigFrame = Boolean(profSpec.keepOriginal);
+      const isMetallic = Boolean(profSpec.metallic);
+      const refFrameLum = isSlim21 ? 76 : (isInterioLin ? 72 : 76);
+
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const i = (y * sw + x) * 4;
+          const a = srcData[i + 3];
+          if (a < 24) continue;
+          const r = srcData[i], g = srcData[i + 1], b = srcData[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          let isAlu = 0; // 0..1
+          if (isSlim1To20) {
+            const outer = (x <= 17) || (x >= sw - 18) || (y <= 18) || (y >= sh - 20);
+            const pocket = (x >= 18 && x <= 28 && y >= 208 && y <= 278 && lum < 80);
+            if (outer || pocket) {
+              isAlu = 1;
+            } else if (ref1Data) {
+              const dR = Math.abs(r - ref1Data[i]);
+              const dG = Math.abs(g - ref1Data[i + 1]);
+              const dB = Math.abs(b - ref1Data[i + 2]);
+              const dMax = Math.max(dR, dG, dB);
+              if (dMax >= 16 && lum < 138) {
+                isAlu = dMax >= 28 ? 1 : (dMax - 14) / 14;
+              }
+            }
+          } else if (isSlim21) {
+            if (lum < 114) isAlu = 1;
+            else if (lum < 130) isAlu = (130 - lum) / 16;
+          } else if (isInterioLin) {
+            const outer = (x <= 69) || (x >= 243) || (y <= 47) || (y >= 604);
+            if (outer || lum < 110) isAlu = 1;
+            else if (lum < 126) isAlu = (126 - lum) / 16;
+          } else {
+            if (lum < 95) isAlu = 1;
+          }
+
+          if (isAlu <= 0) continue;
+
+          if (keepOrigFrame) {
+            fd[i] = r; fd[i + 1] = g; fd[i + 2] = b;
+            fd[i + 3] = Math.round(a * isAlu);
+          } else {
+            // Сохраняем реальные фаски, пазы и 3D-освещение профиля + лёгкий металлический перелив
+            const rel = lum / refFrameLum;
+            let shade = 0.26 + Math.pow(Math.max(0.05, Math.min(1.65, rel)), 0.88) * 0.74;
+            if (isMetallic) {
+              const sheen = Math.sin((x / sw) * Math.PI * 1.4 + (y / sh) * Math.PI * 0.8) * 0.08;
+              shade = Math.max(0.22, Math.min(1.22, shade + sheen));
+            }
+            const spec = rel > 1.18 ? Math.min(34, (rel - 1.18) * 65) : 0;
+            fd[i]     = Math.max(0, Math.min(255, Math.round(pr * shade + spec)));
+            fd[i + 1] = Math.max(0, Math.min(255, Math.round(pg * shade + spec)));
+            fd[i + 2] = Math.max(0, Math.min(255, Math.round(pb * shade + spec)));
+            fd[i + 3] = Math.round(a * isAlu);
+          }
+        }
+      }
+      fCtx.putImageData(fImg, 0, 0);
+
+      // 3. Строим чёткий слой остекления в 2× разрешении (для резких рёбер рифления и плавных градиентов)
+      const scaleOut = sw < 260 ? 2 : 1;
+      const ow = sw * scaleOut;
+      const oh = sh * scaleOut;
+      const outCan = document.createElement('canvas');
+      outCan.width = ow;
+      outCan.height = oh;
+      const octx = outCan.getContext('2d');
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+
+      // Исходная база стекла (для slim_2..20 берём чистое стекло из slim_1, чтобы при блюре импосты не давали тёмных ореолов!)
+      const glassSrc = ref1Asset?.img || srcImg;
+      const gSpec = parseAluGlassRenderSpec(glassObj);
+
+      octx.save();
+      if (gSpec.blurPx > 0) {
+        try { octx.filter = `blur(${(gSpec.blurPx * scaleOut).toFixed(1)}px)`; } catch (_) {}
+      }
+      octx.drawImage(glassSrc, 0, 0, ow, oh);
+      octx.filter = 'none';
+      octx.restore();
+
+      const [gr, gg, gb] = gSpec.tintRgb;
+      if (gSpec.mode === 'dichroic') {
+        const dg = octx.createLinearGradient(0, 0, ow, oh);
+        dg.addColorStop(0.00, 'rgba(56, 189, 248, 0.44)');
+        dg.addColorStop(0.32, 'rgba(192, 132, 252, 0.40)');
+        dg.addColorStop(0.64, 'rgba(251, 191, 36, 0.36)');
+        dg.addColorStop(1.00, 'rgba(52, 211, 153, 0.42)');
+        octx.fillStyle = dg;
+        octx.fillRect(0, 0, ow, oh);
+      } else if (gSpec.mode === 'mirror') {
+        // Реалистичное зеркальное отражение с плавным диагональным студийным градиентом
+        const mg = octx.createLinearGradient(0, 0, ow, oh);
+        const shC = (f) => `rgba(${Math.min(255, Math.round(gr * f))},${Math.min(255, Math.round(gg * f))},${Math.min(255, Math.round(gb * f))},${gSpec.tintAlpha})`;
+        mg.addColorStop(0.00, shC(0.84));
+        mg.addColorStop(0.30, shC(1.16));
+        mg.addColorStop(0.55, shC(0.90));
+        mg.addColorStop(0.80, shC(1.08));
+        mg.addColorStop(1.00, shC(0.86));
+        octx.fillStyle = mg;
+        octx.fillRect(0, 0, ow, oh);
+      } else if (gSpec.mode === 'tinted') {
+        // Оптическое тонированное стекло (умножение + мягкая вуаль, интерьер читается на просвет!)
+        octx.save();
+        octx.globalCompositeOperation = 'multiply';
+        octx.fillStyle = `rgb(${Math.round(255 - (255 - gr) * 0.72)}, ${Math.round(255 - (255 - gg) * 0.72)}, ${Math.round(255 - (255 - gb) * 0.72)})`;
+        octx.fillRect(0, 0, ow, oh);
+        octx.restore();
+        octx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${(gSpec.tintAlpha * 0.62).toFixed(2)})`;
+        octx.fillRect(0, 0, ow, oh);
+      } else if (gSpec.mode === 'satin' || gSpec.mode === 'opaque') {
+        const sg = octx.createLinearGradient(0, 0, 0, oh);
+        sg.addColorStop(0, `rgba(${Math.min(255, gr + 6)}, ${Math.min(255, gg + 6)}, ${Math.min(255, gb + 6)}, ${gSpec.tintAlpha})`);
+        sg.addColorStop(1, `rgba(${Math.max(0, gr - 8)}, ${Math.max(0, gg - 8)}, ${Math.max(0, gb - 8)}, ${gSpec.tintAlpha})`);
+        octx.fillStyle = sg;
+        octx.fillRect(0, 0, ow, oh);
+      } else if (gSpec.tintAlpha > 0) {
+        octx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${gSpec.tintAlpha})`;
+        octx.fillRect(0, 0, ow, oh);
+      }
+
+      // Наносим фактуру стекла (рифлёное / Estriado / кафедральное / Etereo / Dragon / Aurum)
+      if (gSpec.pattern !== 'none') {
+        aluPaintGlassPatternOverlay(octx, ow, oh, gSpec);
+      }
+
+      // Обрезаем стекло по исходной альфе (для slim_21 и interiolin_1 с прозрачными полями)
+      octx.save();
+      octx.globalCompositeOperation = 'destination-in';
+      octx.drawImage(srcImg, 0, 0, ow, oh);
+      octx.restore();
+
+      // 4. Накладываем перекрашенную алюминиевую раму и все импосты ПОВЕРХ стекла!
+      octx.drawImage(frameCan, 0, 0, ow, oh);
+
+      const url = await new Promise((resolve) => {
+        if (typeof outCan.toBlob === 'function') {
+          outCan.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : outCan.toDataURL('image/png')), 'image/webp', 0.92);
+        } else {
+          resolve(outCan.toDataURL('image/png'));
+        }
+      });
+
+      if (ALU_RENDER_CACHE.size > 80) {
+        const firstK = ALU_RENDER_CACHE.keys().next().value;
+        if (firstK) ALU_RENDER_CACHE.delete(firstK);
+      }
+      ALU_RENDER_CACHE.set(cacheKey, url);
+
+      if (seq === ALU_RENDER_SEQ) {
+        imgEl.src = url;
+        imgEl.style.display = 'block';
+      }
+    } catch (_) {
+      if (seq === ALU_RENDER_SEQ) {
+        imgEl.src = encodeURI(modelPath);
+        imgEl.style.display = 'block';
+      }
+    }
+  }
+
   function aluRecalculate() {
     const res = aluComputeCurrentSystem();
     if (!res) return;
@@ -11847,11 +12310,20 @@
       facBox.innerHTML = `Закупка по прайсу (без наценки): <strong>${fmtRub(res.setsQty > 1 ? res.factoryOrder : res.factoryUnit)}</strong> • Текущая наценка: <strong>+${state.markupPct}%</strong>`;
     }
 
-    // Обновляем мини-превью (модель, схема, стекло, ручка)
+    // Обновляем живое превью двери (перекрашиваем алюминиевый профиль и остекление в реальном времени)
     const mImg = document.getElementById('aluPreviewModelImg');
     if (mImg) {
-      if (res.modelImg) { mImg.src = encodeURI(res.modelImg); mImg.style.display = 'block'; }
-      else mImg.style.display = 'none';
+      if (res.modelImg) {
+        const renderSeq = ++ALU_RENDER_SEQ;
+        mImg.dataset.lbCap = `${res.title} • ${res.profLabel}${res.glassObj ? ' • ' + res.glassObj.name : ''}`;
+        if (!mImg.getAttribute('src')) {
+          mImg.src = encodeURI(res.modelImg);
+          mImg.style.display = 'block';
+        }
+        renderAluDoorPreview(mImg, res.modelImg, res.glassObj, resolveAluProfileSpec(), renderSeq);
+      } else {
+        mImg.style.display = 'none';
+      }
     }
     const sImg = document.getElementById('aluPreviewSchemeImg');
     if (sImg) {
@@ -12266,8 +12738,11 @@
               </div>
               ${curProf?.customCode ? `
               <div class="alu-field">
-                <label>Код RAL / NCS</label>
-                <input type="text" id="aluRalCode" class="input-control" placeholder="Например RAL 9005" value="${aluState.ralCode}" />
+                <label>Код RAL / NCS и оттенок</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="text" id="aluRalCode" class="input-control" style="flex:1;" placeholder="Например RAL 7016" value="${aluState.ralCode}" />
+                  <input type="color" id="aluRalHex" value="${aluState.ralHex}" title="Выбрать оттенок профиля для предпросмотра" style="width:42px;height:38px;padding:2px;border-radius:8px;border:1px solid #30363d;background:#0d1117;cursor:pointer;" />
+                </div>
               </div>` : ''}
             </div>
             <div id="aluInfoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
@@ -12327,6 +12802,16 @@
     });
     document.getElementById('aluRalCode')?.addEventListener('input', (e) => {
       aluState.ralCode = e.target.value;
+      const m4 = String(aluState.ralCode || '').match(/(\d{4})/);
+      if (m4 && ALU_RAL_MAP[m4[1]]) {
+        aluState.ralHex = ALU_RAL_MAP[m4[1]];
+        const hx = document.getElementById('aluRalHex');
+        if (hx) hx.value = aluState.ralHex;
+      }
+      aluRecalculate();
+    });
+    document.getElementById('aluRalHex')?.addEventListener('input', (e) => {
+      aluState.ralHex = e.target.value;
       aluRecalculate();
     });
 
