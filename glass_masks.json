@@ -4,7 +4,7 @@
     "collection": "Venezia",
     "modelId": "Venezia_venezia4",
     "modelCode": "Venezia 4",
-    "imagePath": "images/VENEZIA/Venezia 4 Белое Сатинат Белая вуаль.jpg",
+    "imagePath": "img/WestStyle/Venezia/Venezia4/Venezia_4_Белое_Сатинат_Белая_вуаль.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -798,14 +798,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T07:07:09.062Z"
+    "updatedAt": "2026-12-05T07:07:09.062Z",
+    "srcGroup": "images"
   },
   "weststyle::Venezia_venezia4fl": {
     "factory": "weststyle",
     "collection": "Venezia",
     "modelId": "Venezia_venezia4fl",
     "modelCode": "Venezia 4FL",
-    "imagePath": "photos/Venezia/Venezia_4FL/Venezia_4FL__Белая_ночь__v2__base.webp",
+    "imagePath": "img/WestStyle/Venezia/Venezia4FL/Venezia_4FL_Белая_ночь_v2_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -1591,14 +1592,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T07:15:12.990Z"
+    "updatedAt": "2026-12-05T07:15:12.990Z",
+    "srcGroup": "photos"
   },
   "weststyle::Levitate_lvt1": {
     "factory": "weststyle",
     "collection": "Levitate",
     "modelId": "Levitate_lvt1",
     "modelCode": "LVT1",
-    "imagePath": "images/LEVITATE/LEVITATE 1 FL Белое Сатинат CV Бежевый.jpg",
+    "imagePath": "img/WestStyle/Levitate/LVT1FL/LEVITATE_1_FL_Белое_Сатинат_CV_Бежевый.webp",
     "imageWidth": 512,
     "imageHeight": 1110,
     "availableVariants": [
@@ -1720,14 +1722,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T07:32:27.452Z"
+    "updatedAt": "2026-12-05T07:32:27.452Z",
+    "srcGroup": "images"
   },
   "weststyle::Levitate_lvt1fl": {
     "factory": "weststyle",
     "collection": "Levitate",
     "modelId": "Levitate_lvt1fl",
     "modelCode": "LVT1 FL",
-    "imagePath": "images/image266.png",
+    "imagePath": "img/WestStyle/Levitate/LVT1FL/LVT1FL_base.webp",
     "imageWidth": 103,
     "imageHeight": 205,
     "availableVariants": [
@@ -1793,14 +1796,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T07:40:20.832Z"
+    "updatedAt": "2026-12-05T07:40:20.832Z",
+    "srcGroup": "images"
   },
   "weststyle::Levitate_lvt3": {
     "factory": "weststyle",
     "collection": "Levitate",
     "modelId": "Levitate_lvt3",
     "modelCode": "LVT3",
-    "imagePath": "images/LEVITATE/LEVITATE 3 FL Белое Сатинат Агатовое сияние.jpg",
+    "imagePath": "img/WestStyle/Venezia/Venezia3FL/LEVITATE_3_FL_Белое_Сатинат_Агатовое_сияние.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -1925,14 +1929,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T07:42:00.554Z"
+    "updatedAt": "2026-12-05T07:42:00.554Z",
+    "srcGroup": "images"
   },
   "weststyle::Levitate_lvt5": {
     "factory": "weststyle",
     "collection": "Levitate",
     "modelId": "Levitate_lvt5",
     "modelCode": "LVT5",
-    "imagePath": "images/LEVITATE/LEVITATE 5 Белое Сатинат CV Белый (2).jpg",
+    "imagePath": "img/WestStyle/Levitate/LVT5/LEVITATE_5_Белое_Сатинат_CV_Белый_(2).webp",
     "imageWidth": 512,
     "imageHeight": 1110,
     "availableVariants": [
@@ -1998,14 +2003,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T07:42:46.924Z"
+    "updatedAt": "2026-12-05T07:42:46.924Z",
+    "srcGroup": "images"
   },
   "weststyle::Demiss_demiss2": {
     "factory": "weststyle",
     "collection": "Demiss",
     "modelId": "Demiss_demiss2",
     "modelCode": "Demiss 2",
-    "imagePath": "images/DEMISS/DEMISS 2 Белое Сатинат Demiss Стекло 1 RAL 7038.jpg",
+    "imagePath": "img/WestStyle/Demiss/Demiss2/DEMISS_2_Белое_Сатинат_Demiss_Стекло_1_RAL_7038.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2049,14 +2055,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T07:43:25.437Z"
+    "updatedAt": "2026-12-05T07:43:25.437Z",
+    "srcGroup": "images"
   },
   "weststyle::Demiss_demiss4": {
     "factory": "weststyle",
     "collection": "Demiss",
     "modelId": "Demiss_demiss4",
     "modelCode": "Demiss 4",
-    "imagePath": "images/DEMISS/DEMISS 4 Белое Сатинат Demiss Стекло 1 RAL 7038.jpg",
+    "imagePath": "img/WestStyle/Demiss/Demiss4/DEMISS_4_Белое_Сатинат_Demiss_Стекло_1_RAL_7038.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2100,14 +2107,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:00:54.631Z"
+    "updatedAt": "2026-12-05T08:00:54.631Z",
+    "srcGroup": "images"
   },
   "weststyle::Monserrat_mns2": {
     "factory": "weststyle",
     "collection": "Monserrat",
     "modelId": "Monserrat_mns2",
     "modelCode": "MNS2",
-    "imagePath": "photos/Monserrat/MNS2/MNS2__CV_Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Monserrat/MNS2/MNS2_CV_Белый_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -2156,14 +2164,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:01:28.416Z"
+    "updatedAt": "2026-12-05T08:01:28.416Z",
+    "srcGroup": "photos"
   },
   "weststyle::Monserrat_mns4": {
     "factory": "weststyle",
     "collection": "Monserrat",
     "modelId": "Monserrat_mns4",
     "modelCode": "MNS4",
-    "imagePath": "photos/Monserrat/MNS4/MNS4__CV_Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Monserrat/MNS4/MNS4_CV_Белый_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -2206,14 +2215,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:02:01.448Z"
+    "updatedAt": "2026-12-05T08:02:01.448Z",
+    "srcGroup": "photos"
   },
   "weststyle::Enika_enika2": {
     "factory": "weststyle",
     "collection": "Enika",
     "modelId": "Enika_enika2",
     "modelCode": "Enika 2",
-    "imagePath": "images/ENIKA/ENIKA 2 Белое Сатинат Enika Стекло 1 Бежевый.jpg",
+    "imagePath": "img/WestStyle/Enika/Enika2/ENIKA_2_Белое_Сатинат_Enika_Стекло_1_Бежевый.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2288,14 +2298,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:03:07.332Z"
+    "updatedAt": "2026-12-05T08:03:07.332Z",
+    "srcGroup": "images"
   },
   "weststyle::Enika_enika4": {
     "factory": "weststyle",
     "collection": "Enika",
     "modelId": "Enika_enika4",
     "modelCode": "Enika 4",
-    "imagePath": "images/ENIKA/ENIKA 4 Белое Сатинат Enika Стекло 1 Бежевый.jpg",
+    "imagePath": "img/WestStyle/Enika/Enika4/ENIKA_4_Белое_Сатинат_Enika_Стекло_1_Бежевый.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2370,14 +2381,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:26:43.721Z"
+    "updatedAt": "2026-12-05T08:26:43.721Z",
+    "srcGroup": "images"
   },
   "weststyle::Enika_enika6": {
     "factory": "weststyle",
     "collection": "Enika",
     "modelId": "Enika_enika6",
     "modelCode": "Enika 6",
-    "imagePath": "images/ENIKA/ENIKA 6 Белое Сатинат Enika Стекло 1 Бежевый.jpg",
+    "imagePath": "img/WestStyle/Enika/Enika6/ENIKA_6_Белое_Сатинат_Enika_Стекло_1_Бежевый.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2452,14 +2464,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:28:49.498Z"
+    "updatedAt": "2026-12-05T08:28:49.498Z",
+    "srcGroup": "images"
   },
   "weststyle::Raimond_raimond2": {
     "factory": "weststyle",
     "collection": "Raimond",
     "modelId": "Raimond_raimond2",
     "modelCode": "Raimond 2",
-    "imagePath": "images/RAIMOND/RAIMOND 2 Белое Сатинат Raimond Стекло 1 Бежевый.jpg",
+    "imagePath": "img/WestStyle/Raimond/Raimond2/RAIMOND_2_Белое_Сатинат_Raimond_Стекло_1_Бежевый.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2534,14 +2547,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:29:30.556Z"
+    "updatedAt": "2026-12-05T08:29:30.556Z",
+    "srcGroup": "images"
   },
   "weststyle::Raimond_raimond41": {
     "factory": "weststyle",
     "collection": "Raimond",
     "modelId": "Raimond_raimond41",
     "modelCode": "Raimond 4.1",
-    "imagePath": "images/RAIMOND/RAIMOND 4.1 Белое Сатинат Raimond Стекло 1 Бежевый.jpg",
+    "imagePath": "img/WestStyle/Raimond/Raimond4.1/RAIMOND_4.1_Белое_Сатинат_Raimond_Стекло_1_Бежевый.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2588,14 +2602,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:30:08.821Z"
+    "updatedAt": "2026-12-05T08:30:08.821Z",
+    "srcGroup": "images"
   },
   "weststyle::Bruges_брюгге2": {
     "factory": "weststyle",
     "collection": "Bruges",
     "modelId": "Bruges_брюгге2",
     "modelCode": "Брюгге 2",
-    "imagePath": "images/BRUGES/Брюгге 2 Белое Сатинат Без рисунка RAL Тон белый.jpg",
+    "imagePath": "img/WestStyle/Bruges/Брюгге2/Брюгге_2_Белое_Сатинат_Без_рисунка_RAL_Тон_белый.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -2802,14 +2817,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:42:34.562Z"
+    "updatedAt": "2026-12-05T08:42:34.562Z",
+    "srcGroup": "images"
   },
   "weststyle::Bruges_брюгге4": {
     "factory": "weststyle",
     "collection": "Bruges",
     "modelId": "Bruges_брюгге4",
     "modelCode": "Брюгге 4",
-    "imagePath": "images/BRUGES/Брюгге 4 Белое Сатинат Брюгге Стекло 1 NCS S 0502-Y20R.jpg",
+    "imagePath": "img/WestStyle/Bruges/Брюгге4/Брюгге_4_Белое_Сатинат_Брюгге_Стекло_1_NCS_S_0502-Y20R.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -3191,14 +3207,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:43:39.739Z"
+    "updatedAt": "2026-12-05T08:43:39.739Z",
+    "srcGroup": "images"
   },
   "weststyle::Bruges_брюгге4м": {
     "factory": "weststyle",
     "collection": "Bruges",
     "modelId": "Bruges_брюгге4м",
     "modelCode": "Брюгге 4М",
-    "imagePath": "images/BRUGES/Брюгге 4M Белое Сатинат Брюгге Стекло 1 NCS S 0502-Y20R Матовое золото.jpg",
+    "imagePath": "img/WestStyle/Bruges/Брюгге4М/Брюгге_4M_Белое_Сатинат_Брюгге_Стекло_1_NCS_S_0502-Y20R_Матовое_золото.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -3405,14 +3422,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:44:54.826Z"
+    "updatedAt": "2026-12-05T08:44:54.826Z",
+    "srcGroup": "images"
   },
   "weststyle::Palladium_pl4f": {
     "factory": "weststyle",
     "collection": "Palladium",
     "modelId": "Palladium_pl4f",
     "modelCode": "PL4F",
-    "imagePath": "photos/Palladium/PL4F/PL4F__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Palladium/PL4F/PL4F_Белый_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -3609,14 +3627,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:46:39.440Z"
+    "updatedAt": "2026-12-05T08:46:39.440Z",
+    "srcGroup": "photos"
   },
   "weststyle::Palladium_pl11f": {
     "factory": "weststyle",
     "collection": "Palladium",
     "modelId": "Palladium_pl11f",
     "modelCode": "PL11F",
-    "imagePath": "photos/Palladium/PL11F/PL11F__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Palladium/PL11F/PL11F_Белый_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -3988,14 +4007,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:47:37.153Z"
+    "updatedAt": "2026-12-05T08:47:37.153Z",
+    "srcGroup": "photos"
   },
   "weststyle::K'Belvedere_kb2": {
     "factory": "weststyle",
     "collection": "K'Belvedere",
     "modelId": "K'Belvedere_kb2",
     "modelCode": "KB2",
-    "imagePath": "images/K'BELVEDERE/K'BELVEDERE 2 Белое Сатинат KB Стекло 1 Белое дерево.jpg",
+    "imagePath": "img/WestStyle/KBelvedere/KB2/K'BELVEDERE_2_Белое_Сатинат_KB_Стекло_1_Белое_дерево.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -4201,14 +4221,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T08:48:24.438Z"
+    "updatedAt": "2026-12-05T08:48:24.438Z",
+    "srcGroup": "images"
   },
   "weststyle::K'Belvedere_kb4": {
     "factory": "weststyle",
     "collection": "K'Belvedere",
     "modelId": "K'Belvedere_kb4",
     "modelCode": "KB4",
-    "imagePath": "images/K'BELVEDERE/K'BELVEDERE 4 Белое Сатинат KB Стекло 1 Белое дерево.jpg",
+    "imagePath": "img/WestStyle/KBelvedere/KB4/K'BELVEDERE_4_Белое_Сатинат_KB_Стекло_1_Белое_дерево.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -4414,14 +4435,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-05T09:00:52.467Z"
+    "updatedAt": "2026-12-05T09:00:52.467Z",
+    "srcGroup": "images"
   },
   "weststyle::Chicago_ch6": {
     "factory": "weststyle",
     "collection": "Chicago",
     "modelId": "Chicago_ch6",
     "modelCode": "Ch6",
-    "imagePath": "photos/Chicago/Ch6/Ch6__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Chicago/Ch6/Ch6_Белый_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -4468,14 +4490,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T11:03:45.499Z"
+    "updatedAt": "2026-12-06T11:03:45.499Z",
+    "srcGroup": "photos"
   },
   "weststyle::Chicago_ch8": {
     "factory": "weststyle",
     "collection": "Chicago",
     "modelId": "Chicago_ch8",
     "modelCode": "Ch8",
-    "imagePath": "photos/Chicago/Ch8/Ch8__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Chicago/Ch8/Ch8_Белый_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -4516,14 +4539,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T11:04:06.465Z"
+    "updatedAt": "2026-12-06T11:04:06.465Z",
+    "srcGroup": "photos"
   },
   "weststyle::Sensation_se2": {
     "factory": "weststyle",
     "collection": "Sensation",
     "modelId": "Sensation_se2",
     "modelCode": "SE 2",
-    "imagePath": "photos/Sensation/SE_2/SE_2__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Sensation/SE2/SE_2_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -4901,14 +4925,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T11:05:23.259Z"
+    "updatedAt": "2026-12-06T11:05:23.259Z",
+    "srcGroup": "photos"
   },
   "weststyle::Sensation_se4": {
     "factory": "weststyle",
     "collection": "Sensation",
     "modelId": "Sensation_se4",
     "modelCode": "SE 4",
-    "imagePath": "photos/Sensation/SE_4/SE_4__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Sensation/SE4/SE_4_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -5470,14 +5495,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:30:21.808Z"
+    "updatedAt": "2026-12-06T13:30:21.808Z",
+    "srcGroup": "photos"
   },
   "weststyle::Sensation_se4fl": {
     "factory": "weststyle",
     "collection": "Sensation",
     "modelId": "Sensation_se4fl",
     "modelCode": "SE 4FL",
-    "imagePath": "images/image38.png",
+    "imagePath": "img/WestStyle/Sensation/_Common/image38.webp",
     "imageWidth": 103,
     "imageHeight": 205,
     "availableVariants": [
@@ -5869,14 +5895,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:31:04.016Z"
+    "updatedAt": "2026-12-06T13:31:04.016Z",
+    "srcGroup": "images"
   },
   "weststyle::Sensation_se8": {
     "factory": "weststyle",
     "collection": "Sensation",
     "modelId": "Sensation_se8",
     "modelCode": "SE 8",
-    "imagePath": "photos/Sensation/SE_8/SE_8__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Sensation/SE8/SE_8_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -6083,14 +6110,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:31:25.879Z"
+    "updatedAt": "2026-12-06T13:31:25.879Z",
+    "srcGroup": "photos"
   },
   "weststyle::Sensation_se14": {
     "factory": "weststyle",
     "collection": "Sensation",
     "modelId": "Sensation_se14",
     "modelCode": "SE 14",
-    "imagePath": "photos/Sensation/SE_14/SE_14__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Sensation/SE14/SE_14_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -7483,14 +7511,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:34:15.273Z"
+    "updatedAt": "2026-12-06T13:34:15.273Z",
+    "srcGroup": "photos"
   },
   "weststyle::Sensation_se16": {
     "factory": "weststyle",
     "collection": "Sensation",
     "modelId": "Sensation_se16",
     "modelCode": "SE 16",
-    "imagePath": "photos/Sensation/SE_16/SE_16__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Sensation/SE16/SE_16_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -9366,14 +9395,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:36:31.427Z"
+    "updatedAt": "2026-12-06T13:36:31.427Z",
+    "srcGroup": "photos"
   },
   "weststyle::Neo Relish_nr1": {
     "factory": "weststyle",
     "collection": "Neo Relish",
     "modelId": "Neo Relish_nr1",
     "modelCode": "NR1",
-    "imagePath": "photos/Neo_Relish/NR1/NR1__Бетон_лайт__v0__base.webp",
+    "imagePath": "img/WestStyle/Neo_Relish/NR1/NR1_Бетон_лайт_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -9822,14 +9852,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:41:24.515Z"
+    "updatedAt": "2026-12-06T13:41:24.515Z",
+    "srcGroup": "photos"
   },
   "weststyle::Neo Relish_nr2": {
     "factory": "weststyle",
     "collection": "Neo Relish",
     "modelId": "Neo Relish_nr2",
     "modelCode": "NR2",
-    "imagePath": "photos/Neo_Relish/NR2/NR2__Белая_ночь__v0__base.webp",
+    "imagePath": "img/WestStyle/Neo_Relish/NR2/NR2_Белая_ночь_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -10216,14 +10247,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:42:41.701Z"
+    "updatedAt": "2026-12-06T13:42:41.701Z",
+    "srcGroup": "photos"
   },
   "weststyle::Neo Relish_nr4": {
     "factory": "weststyle",
     "collection": "Neo Relish",
     "modelId": "Neo Relish_nr4",
     "modelCode": "NR4",
-    "imagePath": "photos/Neo_Relish/NR4/NR4__Бетон_лайт__v0__base.webp",
+    "imagePath": "img/WestStyle/Neo_Relish/NR4/NR4_Бетон_лайт_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -10624,14 +10656,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:43:22.652Z"
+    "updatedAt": "2026-12-06T13:43:22.652Z",
+    "srcGroup": "photos"
   },
   "weststyle::ChicagoE_che6": {
     "factory": "weststyle",
     "collection": "ChicagoE",
     "modelId": "ChicagoE_che6",
     "modelCode": "ChE6",
-    "imagePath": "photos/ChicagoE/ChE6/ChE6__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/ChicagoE/ChE6/ChE6_Белый_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -11041,14 +11074,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:44:17.857Z"
+    "updatedAt": "2026-12-06T13:44:17.857Z",
+    "srcGroup": "photos"
   },
   "weststyle::Zest_z2": {
     "factory": "weststyle",
     "collection": "Zest",
     "modelId": "Zest_z2",
     "modelCode": "Z2",
-    "imagePath": "photos/Zest/Z2/Z2__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Zest/Z2/Z2_Белый_v0_base.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -12814,14 +12848,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:46:58.271Z"
+    "updatedAt": "2026-12-06T13:46:58.271Z",
+    "srcGroup": "photos"
   },
   "weststyle::Zest_z5": {
     "factory": "weststyle",
     "collection": "Zest",
     "modelId": "Zest_z5",
     "modelCode": "Z5",
-    "imagePath": "photos/Zest/Z5/Z5__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Zest/Z5/Z5_Белый_v0_base.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -14115,14 +14150,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:48:40.664Z"
+    "updatedAt": "2026-12-06T13:48:40.664Z",
+    "srcGroup": "photos"
   },
   "weststyle::Zest Emlayer_ze13": {
     "factory": "weststyle",
     "collection": "Zest Emlayer",
     "modelId": "Zest Emlayer_ze13",
     "modelCode": "ZE13",
-    "imagePath": "photos/Zest_Emlayer/ZE13/ZE13__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Zest_Emlayer/ZE13/ZE13_Белый_v0_base.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -14885,14 +14921,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:51:02.756Z"
+    "updatedAt": "2026-12-06T13:51:02.756Z",
+    "srcGroup": "photos"
   },
   "weststyle::Zest Emlayer_ze17": {
     "factory": "weststyle",
     "collection": "Zest Emlayer",
     "modelId": "Zest Emlayer_ze17",
     "modelCode": "ZE17",
-    "imagePath": "photos/Zest_Emlayer/ZE17/ZE17__Белый__v0__base.webp",
+    "imagePath": "img/WestStyle/Zest_Emlayer/ZE17/ZE17_Белый_v0_base.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -16407,14 +16444,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T13:54:05.444Z"
+    "updatedAt": "2026-12-06T13:54:05.444Z",
+    "srcGroup": "photos"
   },
   "weststyle::English Style_en2": {
     "factory": "weststyle",
     "collection": "English Style",
     "modelId": "English Style_en2",
     "modelCode": "En 2",
-    "imagePath": "photos/English_Style/En_2/En_2__Белый__v1__base.webp",
+    "imagePath": "img/WestStyle/English_Style/En2/En_2_Белый_v1_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -18306,14 +18344,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:08:13.986Z"
+    "updatedAt": "2026-12-06T14:08:13.986Z",
+    "srcGroup": "photos"
   },
   "weststyle::English Style_en6": {
     "factory": "weststyle",
     "collection": "English Style",
     "modelId": "English Style_en6",
     "modelCode": "En 6",
-    "imagePath": "photos/English_Style/En_6/En_6__Белый__v1__base.webp",
+    "imagePath": "img/WestStyle/English_Style/En6/En_6_Белый_v1_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -19453,14 +19492,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:26:21.804Z"
+    "updatedAt": "2026-12-06T14:26:21.804Z",
+    "srcGroup": "photos"
   },
   "weststyle::Monte_monte2": {
     "factory": "weststyle",
     "collection": "Monte",
     "modelId": "Monte_monte2",
     "modelCode": "Monte 2",
-    "imagePath": "images/MONTE/MONTE 2 Белое Сатинат MONTE Стекло 1 RAL 7038.jpg",
+    "imagePath": "img/WestStyle/Monte/Monte2/MONTE_2_Белое_Сатинат_MONTE_Стекло_1_RAL_7038.webp",
     "imageWidth": 512,
     "imageHeight": 1110,
     "availableVariants": [
@@ -19661,14 +19701,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:28:00.165Z"
+    "updatedAt": "2026-12-06T14:28:00.165Z",
+    "srcGroup": "images"
   },
   "weststyle::Monte_monte4": {
     "factory": "weststyle",
     "collection": "Monte",
     "modelId": "Monte_monte4",
     "modelCode": "Monte 4",
-    "imagePath": "images/MONTE/MONTE 4 Белое Сатинат MONTE Стекло 1 RAL 7038.jpg",
+    "imagePath": "img/WestStyle/Monte/Monte4/MONTE_4_Белое_Сатинат_MONTE_Стекло_1_RAL_7038.webp",
     "imageWidth": 512,
     "imageHeight": 1110,
     "availableVariants": [
@@ -19869,14 +19910,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:28:23.443Z"
+    "updatedAt": "2026-12-06T14:28:23.443Z",
+    "srcGroup": "images"
   },
   "weststyle::Monte_monte8": {
     "factory": "weststyle",
     "collection": "Monte",
     "modelId": "Monte_monte8",
     "modelCode": "Monte 8",
-    "imagePath": "images/MONTE/MONTE 8 Белое Сатинат MONTE Стекло 1 RAL 7038.jpg",
+    "imagePath": "img/WestStyle/Monte/Monte8/MONTE_8_Белое_Сатинат_MONTE_Стекло_1_RAL_7038.webp",
     "imageWidth": 512,
     "imageHeight": 1110,
     "availableVariants": [
@@ -20077,14 +20119,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:28:45.675Z"
+    "updatedAt": "2026-12-06T14:28:45.675Z",
+    "srcGroup": "images"
   },
   "weststyle::Monte_monte10": {
     "factory": "weststyle",
     "collection": "Monte",
     "modelId": "Monte_monte10",
     "modelCode": "Monte 10",
-    "imagePath": "images/MONTE/MONTE 10 Белое Сатинат Бургунди винтаж.jpg",
+    "imagePath": "img/WestStyle/Monte/Monte10/MONTE_10_Белое_Сатинат_Бургунди_винтаж.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -20514,14 +20557,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:31:00.374Z"
+    "updatedAt": "2026-12-06T14:31:00.374Z",
+    "srcGroup": "images"
   },
   "weststyle::Monte_monte11": {
     "factory": "weststyle",
     "collection": "Monte",
     "modelId": "Monte_monte11",
     "modelCode": "Monte 11",
-    "imagePath": "images/MONTE/MONTE 11 FL Белое Сатинат Альпийская ночь.jpg",
+    "imagePath": "img/WestStyle/Monte/Monte11FL/MONTE_11_FL_Белое_Сатинат_Альпийская_ночь.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -21387,14 +21431,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:34:04.157Z"
+    "updatedAt": "2026-12-06T14:34:04.157Z",
+    "srcGroup": "images"
   },
   "weststyle::Monte_monte11fl": {
     "factory": "weststyle",
     "collection": "Monte",
     "modelId": "Monte_monte11fl",
     "modelCode": "Monte 11 FL",
-    "imagePath": "images/image319.png",
+    "imagePath": "img/WestStyle/Monte/Monte11FL/Monte11FL_base.webp",
     "imageWidth": 103,
     "imageHeight": 205,
     "availableVariants": [
@@ -22180,14 +22225,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:39:25.680Z"
+    "updatedAt": "2026-12-06T14:39:25.680Z",
+    "srcGroup": "images"
   },
   "weststyle::Eliss_eliss2": {
     "factory": "weststyle",
     "collection": "Eliss",
     "modelId": "Eliss_eliss2",
     "modelCode": "Eliss 2",
-    "imagePath": "images/ELISS/ELISS 2 Белое Сатинат ELISS Стекло 1 Альпийская ночь.jpg",
+    "imagePath": "img/WestStyle/Eliss/Eliss2/ELISS_2_Белое_Сатинат_ELISS_Стекло_1_Альпийская_ночь.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -22386,14 +22432,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:39:58.783Z"
+    "updatedAt": "2026-12-06T14:39:58.783Z",
+    "srcGroup": "images"
   },
   "weststyle::Eliss_eliss4": {
     "factory": "weststyle",
     "collection": "Eliss",
     "modelId": "Eliss_eliss4",
     "modelCode": "Eliss 4",
-    "imagePath": "images/ELISS/ELISS 4 Белое Сатинат ELISS Стекло 1 Альпийская ночь.jpg",
+    "imagePath": "img/WestStyle/Eliss/Eliss4/ELISS_4_Белое_Сатинат_ELISS_Стекло_1_Альпийская_ночь.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -22592,14 +22639,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:40:22.513Z"
+    "updatedAt": "2026-12-06T14:40:22.513Z",
+    "srcGroup": "images"
   },
   "weststyle::Eliss_eliss6": {
     "factory": "weststyle",
     "collection": "Eliss",
     "modelId": "Eliss_eliss6",
     "modelCode": "Eliss 6",
-    "imagePath": "images/ELISS/ELISS 6 Белое Сатинат ELISS Стекло 1 Альпийская ночь.jpg",
+    "imagePath": "img/WestStyle/Eliss/Eliss6/ELISS_6_Белое_Сатинат_ELISS_Стекло_1_Альпийская_ночь.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -23174,14 +23222,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:41:19.720Z"
+    "updatedAt": "2026-12-06T14:41:19.720Z",
+    "srcGroup": "images"
   },
   "weststyle::Eliss_eliss8": {
     "factory": "weststyle",
     "collection": "Eliss",
     "modelId": "Eliss_eliss8",
     "modelCode": "Eliss 8",
-    "imagePath": "images/ELISS/ELISS 8 Белое Сатинат ELISS Стекло 1 Альпийская ночь.jpg",
+    "imagePath": "img/WestStyle/Eliss/Eliss8/ELISS_8_Белое_Сатинат_ELISS_Стекло_1_Альпийская_ночь.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -23380,14 +23429,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:41:40.243Z"
+    "updatedAt": "2026-12-06T14:41:40.243Z",
+    "srcGroup": "images"
   },
   "weststyle::Harmony_hr2": {
     "factory": "weststyle",
     "collection": "Harmony",
     "modelId": "Harmony_hr2",
     "modelCode": "HR2",
-    "imagePath": "photos/Harmony/HR2/HR2__Белый__v0__black.webp",
+    "imagePath": "img/WestStyle/Harmony/HR2/HR2_Белый_v0_black.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -23585,14 +23635,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:42:14.243Z"
+    "updatedAt": "2026-12-06T14:42:14.243Z",
+    "srcGroup": "photos"
   },
   "weststyle::Harmony_hr4": {
     "factory": "weststyle",
     "collection": "Harmony",
     "modelId": "Harmony_hr4",
     "modelCode": "HR4",
-    "imagePath": "photos/Harmony/HR4/HR4__Белый__v0__black.webp",
+    "imagePath": "img/WestStyle/Harmony/HR4/HR4_Белый_v0_black.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -23790,14 +23841,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:42:40.738Z"
+    "updatedAt": "2026-12-06T14:42:40.738Z",
+    "srcGroup": "photos"
   },
   "weststyle::Harmony_hr4f": {
     "factory": "weststyle",
     "collection": "Harmony",
     "modelId": "Harmony_hr4f",
     "modelCode": "HR4F",
-    "imagePath": "photos/Harmony/HR4F/HR4F__Белый__v0__black.webp",
+    "imagePath": "img/WestStyle/Harmony/HR4F/HR4F_Белый_v0_black.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -23995,14 +24047,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:43:04.271Z"
+    "updatedAt": "2026-12-06T14:43:04.271Z",
+    "srcGroup": "photos"
   },
   "weststyle::Harmony_hr6": {
     "factory": "weststyle",
     "collection": "Harmony",
     "modelId": "Harmony_hr6",
     "modelCode": "HR6",
-    "imagePath": "photos/Harmony/HR6/HR6__Белый__v0__black.webp",
+    "imagePath": "img/WestStyle/Harmony/HR6/HR6_Белый_v0_black.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -24200,14 +24253,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:43:23.323Z"
+    "updatedAt": "2026-12-06T14:43:23.323Z",
+    "srcGroup": "photos"
   },
   "weststyle::Harmony_hr6f": {
     "factory": "weststyle",
     "collection": "Harmony",
     "modelId": "Harmony_hr6f",
     "modelCode": "HR6F",
-    "imagePath": "photos/Harmony/HR6F/HR6F__Белый__v0__black.webp",
+    "imagePath": "img/WestStyle/Harmony/HR6F/HR6F_Белый_v0_black.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -24405,14 +24459,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:44:12.682Z"
+    "updatedAt": "2026-12-06T14:44:12.682Z",
+    "srcGroup": "photos"
   },
   "weststyle::Industrial_in1": {
     "factory": "weststyle",
     "collection": "Industrial",
     "modelId": "Industrial_in1",
     "modelCode": "IN1",
-    "imagePath": "photos/Industrial/IN1/IN1__Белая_вуаль__v1__black.webp",
+    "imagePath": "img/WestStyle/Industrial/IN1/IN1_Белая_вуаль_v1_black.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -25622,14 +25677,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:45:45.739Z"
+    "updatedAt": "2026-12-06T14:45:45.739Z",
+    "srcGroup": "photos"
   },
   "weststyle::Industrial_in2": {
     "factory": "weststyle",
     "collection": "Industrial",
     "modelId": "Industrial_in2",
     "modelCode": "IN2",
-    "imagePath": "photos/Industrial/IN2/IN2__Белая_вуаль__v1__black.webp",
+    "imagePath": "img/WestStyle/Industrial/IN2/IN2_Белая_вуаль_v1_black.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -26019,14 +26075,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:46:55.279Z"
+    "updatedAt": "2026-12-06T14:46:55.279Z",
+    "srcGroup": "photos"
   },
   "weststyle::Industrial_ins4": {
     "factory": "weststyle",
     "collection": "Industrial",
     "modelId": "Industrial_ins4",
     "modelCode": "INS4",
-    "imagePath": "photos/Industrial/INS4/INS4__Альпийская_ночь¹__v0__black.webp",
+    "imagePath": "img/WestStyle/Industrial/INS4/INS4_Альпийская_ночь¹_v0_black.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -26808,14 +26865,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:48:36.295Z"
+    "updatedAt": "2026-12-06T14:48:36.295Z",
+    "srcGroup": "photos"
   },
   "weststyle::Industrial_in13": {
     "factory": "weststyle",
     "collection": "Industrial",
     "modelId": "Industrial_in13",
     "modelCode": "IN13",
-    "imagePath": "photos/Industrial/IN13/IN13__Белая_вуаль__v0__black.webp",
+    "imagePath": "img/WestStyle/Industrial/IN13/IN13_Белая_вуаль_v0_black.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -27201,14 +27259,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:49:19.164Z"
+    "updatedAt": "2026-12-06T14:49:19.164Z",
+    "srcGroup": "photos"
   },
   "weststyle::Industrial_in36": {
     "factory": "weststyle",
     "collection": "Industrial",
     "modelId": "Industrial_in36",
     "modelCode": "IN36",
-    "imagePath": "photos/Industrial/IN36/IN36__Белая_вуаль__v2__black.webp",
+    "imagePath": "img/WestStyle/Industrial/IN36/IN36_Белая_вуаль_v2_black.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -27437,14 +27496,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:50:53.886Z"
+    "updatedAt": "2026-12-06T14:50:53.886Z",
+    "srcGroup": "photos"
   },
   "weststyle::Industrial_in37": {
     "factory": "weststyle",
     "collection": "Industrial",
     "modelId": "Industrial_in37",
     "modelCode": "IN37",
-    "imagePath": "photos/Industrial/IN37/IN37__Белая_вуаль__v2__black.webp",
+    "imagePath": "img/WestStyle/Industrial/IN37/IN37_Белая_вуаль_v2_black.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -27701,14 +27761,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:52:07.682Z"
+    "updatedAt": "2026-12-06T14:52:07.682Z",
+    "srcGroup": "photos"
   },
   "weststyle::Industrial_in38": {
     "factory": "weststyle",
     "collection": "Industrial",
     "modelId": "Industrial_in38",
     "modelCode": "IN38",
-    "imagePath": "photos/Industrial/IN38/IN38__Белая_вуаль__v2__black.webp",
+    "imagePath": "img/WestStyle/Industrial/IN38/IN38_Белая_вуаль_v2_black.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -27965,14 +28026,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:53:06.764Z"
+    "updatedAt": "2026-12-06T14:53:06.764Z",
+    "srcGroup": "photos"
   },
   "weststyle::Fenton_f0": {
     "factory": "weststyle",
     "collection": "Fenton",
     "modelId": "Fenton_f0",
     "modelCode": "F 0",
-    "imagePath": "images/FENTON/FENTON 0 Molto 1 Белая ночь.jpg",
+    "imagePath": "img/WestStyle/Fenton/F0/FENTON_0_Molto_1_Белая_ночь.webp",
     "imageWidth": 480,
     "imageHeight": 1110,
     "availableVariants": [
@@ -28042,14 +28104,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:54:05.434Z"
+    "updatedAt": "2026-12-06T14:54:05.434Z",
+    "srcGroup": "images"
   },
   "weststyle::Fenton_f28": {
     "factory": "weststyle",
     "collection": "Fenton",
     "modelId": "Fenton_f28",
     "modelCode": "F 28",
-    "imagePath": "images/FENTON/FENTON 28 Аляска Lacobel Белый.jpg",
+    "imagePath": "img/WestStyle/Fenton/F28/FENTON_28_Аляска_Lacobel_Белый.webp",
     "imageWidth": 528,
     "imageHeight": 1110,
     "availableVariants": [
@@ -28114,14 +28177,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:55:08.476Z"
+    "updatedAt": "2026-12-06T14:55:08.476Z",
+    "srcGroup": "images"
   },
   "weststyle::Fenton_f30": {
     "factory": "weststyle",
     "collection": "Fenton",
     "modelId": "Fenton_f30",
     "modelCode": "F 30",
-    "imagePath": "images/FENTON/FENTON 30 Аляска Lacobel Белый (2).jpg",
+    "imagePath": "img/WestStyle/Fenton/F30/FENTON_30_Аляска_Lacobel_Белый_(2).webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -28236,14 +28300,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T14:58:09.333Z"
+    "updatedAt": "2026-12-06T14:58:09.333Z",
+    "srcGroup": "images"
   },
   "weststyle::Fenton_f29": {
     "factory": "weststyle",
     "collection": "Fenton",
     "modelId": "Fenton_f29",
     "modelCode": "F 29",
-    "imagePath": "images/FENTON/FENTON 29 Белое Lacobel Бетон лайт.jpg",
+    "imagePath": "img/WestStyle/Fenton/F29/FENTON_29_Белое_Lacobel_Бетон_лайт.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -28351,14 +28416,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:01:04.523Z"
+    "updatedAt": "2026-12-06T15:01:04.523Z",
+    "srcGroup": "images"
   },
   "weststyle::Fenton_f30f": {
     "factory": "weststyle",
     "collection": "Fenton",
     "modelId": "Fenton_f30f",
     "modelCode": "F 30F",
-    "imagePath": "images/FENTON/FENTON 30F Зеркало сатин графит Морская галька.jpg",
+    "imagePath": "img/WestStyle/Fenton/F30F/FENTON_30F_Зеркало_сатин_графит_Морская_галька.webp",
     "imageWidth": 512,
     "imageHeight": 1110,
     "availableVariants": [
@@ -28423,14 +28489,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:01:58.881Z"
+    "updatedAt": "2026-12-06T15:01:58.881Z",
+    "srcGroup": "images"
   },
   "weststyle::Cezanne_cz2": {
     "factory": "weststyle",
     "collection": "Cezanne",
     "modelId": "Cezanne_cz2",
     "modelCode": "CZ 2",
-    "imagePath": "photos/Cezanne/CZ_2/CZ_2__Бетон_лайт__v2__base.webp",
+    "imagePath": "img/WestStyle/Cezanne/CZ2/CZ_2_Бетон_лайт_v2_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -28754,14 +28821,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:04:41.054Z"
+    "updatedAt": "2026-12-06T15:04:41.054Z",
+    "srcGroup": "photos"
   },
   "weststyle::Cezanne_cz7": {
     "factory": "weststyle",
     "collection": "Cezanne",
     "modelId": "Cezanne_cz7",
     "modelCode": "CZ 7",
-    "imagePath": "photos/Cezanne/CZ_7/CZ_7__Бетон_лайт__v2__base.webp",
+    "imagePath": "img/WestStyle/Cezanne/CZ7/CZ_7_Бетон_лайт_v2_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -29115,14 +29183,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:07:51.858Z"
+    "updatedAt": "2026-12-06T15:07:51.858Z",
+    "srcGroup": "photos"
   },
   "weststyle::Element_е7": {
     "factory": "weststyle",
     "collection": "Element",
     "modelId": "Element_е7",
     "modelCode": "Е7",
-    "imagePath": "photos/Element/Е7/Е7__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Element/Е7/Е7_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -29245,14 +29314,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:08:44.304Z"
+    "updatedAt": "2026-12-06T15:08:44.304Z",
+    "srcGroup": "photos"
   },
   "weststyle::Moderno_evo1": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_evo1",
     "modelCode": "EVO 1",
-    "imagePath": "images/MODERNO/EVO 1 Аляска Lacobel CV Белый.jpg",
+    "imagePath": "img/WestStyle/Moderno/EVO1/EVO_1_Аляска_Lacobel_CV_Белый.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -29294,14 +29364,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:09:08.140Z"
+    "updatedAt": "2026-12-06T15:09:08.140Z",
+    "srcGroup": "images"
   },
   "weststyle::Moderno_evo1d": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_evo1d",
     "modelCode": "EVO 1D",
-    "imagePath": "photos/Moderno/EVO_1D/EVO_1D__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Moderno/EVO1D/EVO_1D_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -29386,14 +29457,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:10:03.181Z"
+    "updatedAt": "2026-12-06T15:10:03.181Z",
+    "srcGroup": "photos"
   },
   "weststyle::Moderno_экзотика6e": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_экзотика6e",
     "modelCode": "Экзотика 6E",
-    "imagePath": "images/MODERNO/ЭКЗОТИКА 6E Аляска Lacobel CV Белый.jpg",
+    "imagePath": "img/WestStyle/Moderno/Экзотика6E/ЭКЗОТИКА_6E_Аляска_Lacobel_CV_Белый.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -29435,14 +29507,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:10:32.467Z"
+    "updatedAt": "2026-12-06T15:10:32.467Z",
+    "srcGroup": "images"
   },
   "weststyle::Moderno_экзотика10e": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_экзотика10e",
     "modelCode": "Экзотика 10E",
-    "imagePath": "images/MODERNO/ЭКЗОТИКА 10E Аляска Lacobel CV Белый.jpg",
+    "imagePath": "img/WestStyle/Moderno/Экзотика10E/ЭКЗОТИКА_10E_Аляска_Lacobel_CV_Белый.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -29555,14 +29628,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:20:42.370Z"
+    "updatedAt": "2026-12-06T15:20:42.370Z",
+    "srcGroup": "images"
   },
   "weststyle::Moderno_альфа": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_альфа",
     "modelCode": "Альфа",
-    "imagePath": "photos/Moderno/Альфа/Альфа__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Moderno/Альфа/Альфа_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -29648,14 +29722,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:21:27.060Z"
+    "updatedAt": "2026-12-06T15:21:27.060Z",
+    "srcGroup": "photos"
   },
   "weststyle::Moderno_стелла2": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_стелла2",
     "modelCode": "Стелла 2",
-    "imagePath": "images/MODERNO/СТЕЛЛА 2 Аляска Lacobel CV Белый.jpg",
+    "imagePath": "img/WestStyle/Moderno/Стелла2/СТЕЛЛА_2_Аляска_Lacobel_CV_Белый.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -29769,14 +29844,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:22:40.973Z"
+    "updatedAt": "2026-12-06T15:22:40.973Z",
+    "srcGroup": "images"
   },
   "weststyle::Moderno_стелла3": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_стелла3",
     "modelCode": "Стелла 3",
-    "imagePath": "images/MODERNO/СТЕЛЛА 3 Аляска Lacobel CV Белый.jpg",
+    "imagePath": "img/WestStyle/Moderno/Стелла3/СТЕЛЛА_3_Аляска_Lacobel_CV_Белый.webp",
     "imageWidth": 832,
     "imageHeight": 1110,
     "availableVariants": [
@@ -29862,14 +29938,15 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:23:20.480Z"
+    "updatedAt": "2026-12-06T15:23:20.480Z",
+    "srcGroup": "images"
   },
   "weststyle::Moderno_стелла3ml": {
     "factory": "weststyle",
     "collection": "Moderno",
     "modelId": "Moderno_стелла3ml",
     "modelCode": "Стелла 3ML",
-    "imagePath": "photos/Moderno/Стелла_3ML/Стелла_3ML__Белая_вуаль__v0__base.webp",
+    "imagePath": "img/WestStyle/Moderno/Стелла3ML/Стелла_3ML_Белая_вуаль_v0_base.webp",
     "imageWidth": 1500,
     "imageHeight": 2000,
     "availableVariants": [
@@ -29955,6 +30032,7 @@
         ]
       }
     ],
-    "updatedAt": "2026-12-06T15:24:15.215Z"
+    "updatedAt": "2026-12-06T15:24:15.215Z",
+    "srcGroup": "photos"
   }
 }

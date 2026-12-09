@@ -132,7 +132,7 @@
         "groupLabel": "Группа 1",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_04.webp"
+        "image": "img/WestStyleAlu/Glass/glass_04.webp"
       },
       {
         "id": "sg_2",
@@ -141,7 +141,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_06.webp"
+        "image": "img/WestStyleAlu/Glass/glass_06.webp"
       },
       {
         "id": "sg_3",
@@ -150,7 +150,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_05.webp"
+        "image": "img/WestStyleAlu/Glass/glass_05.webp"
       },
       {
         "id": "sg_4",
@@ -159,7 +159,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_07.webp"
+        "image": "img/WestStyleAlu/Glass/glass_07.webp"
       },
       {
         "id": "sg_5",
@@ -168,7 +168,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_10.webp"
+        "image": "img/WestStyleAlu/Glass/glass_10.webp"
       },
       {
         "id": "sg_6",
@@ -177,7 +177,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_01.webp"
+        "image": "img/WestStyleAlu/Glass/glass_01.webp"
       },
       {
         "id": "sg_7",
@@ -186,7 +186,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_02.webp"
+        "image": "img/WestStyleAlu/Glass/glass_02.webp"
       },
       {
         "id": "sg_8",
@@ -195,7 +195,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_04.webp"
+        "image": "img/WestStyleAlu/Glass/glass_04.webp"
       },
       {
         "id": "sg_9",
@@ -222,7 +222,7 @@
         "groupLabel": "Группа 2",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_09.webp"
+        "image": "img/WestStyleAlu/Glass/glass_04.webp"
       },
       {
         "id": "sg_12",
@@ -231,7 +231,7 @@
         "groupLabel": "Группа 2а",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_14.webp"
+        "image": "img/WestStyleAlu/Glass/glass_14.webp"
       },
       {
         "id": "sg_13",
@@ -240,7 +240,7 @@
         "groupLabel": "Группа 2а",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_26.webp"
+        "image": "img/WestStyleAlu/Glass/glass_26.webp"
       },
       {
         "id": "sg_14",
@@ -249,7 +249,7 @@
         "groupLabel": "Группа 4",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_27.webp"
+        "image": "img/WestStyleAlu/Glass/glass_27.webp"
       },
       {
         "id": "sg_15",
@@ -258,7 +258,7 @@
         "groupLabel": "Группа 4",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_25.webp"
+        "image": "img/WestStyleAlu/Glass/glass_25.webp"
       },
       {
         "id": "sg_16",
@@ -267,7 +267,7 @@
         "groupLabel": "Группа 4",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_28.webp"
+        "image": "img/WestStyleAlu/Glass/glass_28.webp"
       },
       {
         "id": "sg_17",
@@ -276,7 +276,7 @@
         "groupLabel": "Группа 5",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_13.webp"
+        "image": "img/WestStyleAlu/Glass/glass_13.webp"
       },
       {
         "id": "sg_18",
@@ -285,7 +285,7 @@
         "groupLabel": "Группа 7",
         "maxHeight": 2500,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_12.webp"
+        "image": "img/WestStyleAlu/Glass/glass_12.webp"
       },
       {
         "id": "sg_19",
@@ -294,7 +294,7 @@
         "groupLabel": "Группа 7",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_22.webp"
+        "image": "img/WestStyleAlu/Glass/glass_22.webp"
       },
       {
         "id": "sg_20",
@@ -303,7 +303,7 @@
         "groupLabel": "Группа 7",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_24.webp"
+        "image": "img/WestStyleAlu/Glass/glass_24.webp"
       },
       {
         "id": "sg_21",
@@ -312,7 +312,7 @@
         "groupLabel": "Группа 7",
         "maxHeight": 3000,
         "isFlutedOrCathedral": false,
-        "image": "images/alu/glass/glass_23.webp"
+        "image": "img/WestStyleAlu/Glass/glass_23.webp"
       },
       {
         "id": "sg_22",
@@ -321,7 +321,7 @@
         "groupLabel": "Группа 6",
         "maxHeight": 2150,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_11.webp"
+        "image": "img/WestStyleAlu/Glass/glass_11.webp"
       },
       {
         "id": "sg_23",
@@ -330,7 +330,7 @@
         "groupLabel": "Группа 6а",
         "maxHeight": 2150,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_11.webp"
+        "image": "img/WestStyleAlu/Glass/glass_11.webp"
       },
       {
         "id": "sg_24",
@@ -339,7 +339,7 @@
         "groupLabel": "Группа 6а",
         "maxHeight": 2150,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_20.webp"
+        "image": "img/WestStyleAlu/Glass/glass_20.webp"
       },
       {
         "id": "sg_25",
@@ -348,7 +348,7 @@
         "groupLabel": "Группа 6а",
         "maxHeight": 2150,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_21.webp"
+        "image": "img/WestStyleAlu/Glass/glass_21.webp"
       },
       {
         "id": "sg_26",
@@ -357,7 +357,7 @@
         "groupLabel": "Группа 3",
         "maxHeight": 2500,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_08.webp"
+        "image": "img/WestStyleAlu/Glass/glass_08.webp"
       },
       {
         "id": "sg_27",
@@ -366,7 +366,7 @@
         "groupLabel": "Группа 3а",
         "maxHeight": 2800,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_16.webp"
+        "image": "img/WestStyleAlu/Glass/glass_16.webp"
       },
       {
         "id": "sg_28",
@@ -375,7 +375,7 @@
         "groupLabel": "Группа 3а",
         "maxHeight": 2800,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_17.webp"
+        "image": "img/WestStyleAlu/Glass/glass_17.webp"
       },
       {
         "id": "sg_29",
@@ -384,7 +384,7 @@
         "groupLabel": "Группа 3а",
         "maxHeight": 2800,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_15.webp"
+        "image": "img/WestStyleAlu/Glass/glass_15.webp"
       },
       {
         "id": "sg_30",
@@ -393,7 +393,7 @@
         "groupLabel": "Группа 3б",
         "maxHeight": 2800,
         "isFlutedOrCathedral": true,
-        "image": "images/alu/glass/glass_18.webp"
+        "image": "img/WestStyleAlu/Glass/glass_18.webp"
       }
     ],
     "interiolin": [
@@ -427,7 +427,7 @@
         "group": "2",
         "groupLabel": "Группа 2",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_09.webp"
+        "image": "img/WestStyleAlu/Glass/glass_04.webp"
       },
       {
         "id": "ilg_5",
@@ -443,7 +443,7 @@
         "group": "4",
         "groupLabel": "Группа 4",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_08.webp"
+        "image": "img/WestStyleAlu/Glass/glass_08.webp"
       },
       {
         "id": "ilg_7",
@@ -451,7 +451,7 @@
         "group": "4",
         "groupLabel": "Группа 4",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_08.webp"
+        "image": "img/WestStyleAlu/Glass/glass_08.webp"
       },
       {
         "id": "ilg_8",
@@ -459,7 +459,7 @@
         "group": "5",
         "groupLabel": "Группа 5",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_04.webp"
+        "image": "img/WestStyleAlu/Glass/glass_04.webp"
       },
       {
         "id": "ilg_9",
@@ -547,7 +547,7 @@
         "group": "7",
         "groupLabel": "Группа 7",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_09.webp"
+        "image": "img/WestStyleAlu/Glass/glass_04.webp"
       },
       {
         "id": "ilg_20",
@@ -555,7 +555,7 @@
         "group": "7",
         "groupLabel": "Группа 7",
         "maxHeight": 2500,
-        "image": "images/alu/glass/glass_27.webp"
+        "image": "img/WestStyleAlu/Glass/glass_27.webp"
       },
       {
         "id": "ilg_21",
@@ -563,7 +563,7 @@
         "group": "7",
         "groupLabel": "Группа 7",
         "maxHeight": 2500,
-        "image": "images/alu/glass/glass_25.webp"
+        "image": "img/WestStyleAlu/Glass/glass_25.webp"
       },
       {
         "id": "ilg_22",
@@ -571,7 +571,7 @@
         "group": "7",
         "groupLabel": "Группа 7",
         "maxHeight": 2500,
-        "image": "images/alu/glass/glass_28.webp"
+        "image": "img/WestStyleAlu/Glass/glass_28.webp"
       },
       {
         "id": "ilg_23",
@@ -587,7 +587,7 @@
         "group": "8",
         "groupLabel": "Группа 8",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_26.webp"
+        "image": "img/WestStyleAlu/Glass/glass_26.webp"
       },
       {
         "id": "ilg_25",
@@ -595,7 +595,7 @@
         "group": "8",
         "groupLabel": "Группа 8",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_07.webp"
+        "image": "img/WestStyleAlu/Glass/glass_07.webp"
       },
       {
         "id": "ilg_26",
@@ -603,7 +603,7 @@
         "group": "8",
         "groupLabel": "Группа 8",
         "maxHeight": 2500,
-        "image": "images/alu/glass/glass_08.webp"
+        "image": "img/WestStyleAlu/Glass/glass_08.webp"
       },
       {
         "id": "ilg_27",
@@ -611,7 +611,7 @@
         "group": "8",
         "groupLabel": "Группа 8",
         "maxHeight": 2400,
-        "image": "images/alu/glass/glass_17.webp"
+        "image": "img/WestStyleAlu/Glass/glass_17.webp"
       },
       {
         "id": "ilg_28",
@@ -619,7 +619,7 @@
         "group": "9",
         "groupLabel": "Группа 9",
         "maxHeight": 3000,
-        "image": "images/alu/glass/glass_22.webp"
+        "image": "img/WestStyleAlu/Glass/glass_22.webp"
       },
       {
         "id": "ilg_29",
@@ -627,7 +627,7 @@
         "group": "9",
         "groupLabel": "Группа 9",
         "maxHeight": 2500,
-        "image": "images/alu/glass/glass_08.webp"
+        "image": "img/WestStyleAlu/Glass/glass_08.webp"
       },
       {
         "id": "ilg_30",
@@ -635,7 +635,7 @@
         "group": "9",
         "groupLabel": "Группа 9",
         "maxHeight": 2400,
-        "image": "images/alu/glass/glass_17.webp"
+        "image": "img/WestStyleAlu/Glass/glass_17.webp"
       }
     ]
   },
@@ -646,7 +646,7 @@
         "name": "Ручка Flou",
         "rosette": "square",
         "kind": "lever",
-        "image": "images/alu/handles/flou.webp",
+        "image": "img/WestStyleAlu/Handles/flou.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -681,7 +681,7 @@
         "name": "Ручка Umis",
         "rosette": "square",
         "kind": "lever",
-        "image": "images/alu/handles/umis.webp",
+        "image": "img/WestStyleAlu/Handles/umis.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -716,7 +716,7 @@
         "name": "Ручка Meridian",
         "rosette": "square",
         "kind": "lever",
-        "image": "images/alu/handles/meridian.webp",
+        "image": "img/WestStyleAlu/Handles/meridian.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -746,7 +746,7 @@
         "name": "Ручка Akcent",
         "rosette": "square",
         "kind": "lever",
-        "image": "images/alu/handles/akcent.webp",
+        "image": "img/WestStyleAlu/Handles/akcent.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -776,7 +776,7 @@
         "name": "Ручка Phoenix",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/phoenix.webp",
+        "image": "img/WestStyleAlu/Handles/phoenix.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -806,7 +806,7 @@
         "name": "Ручка Ecliptic",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/ecliptic.webp",
+        "image": "img/WestStyleAlu/Handles/ecliptic.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -831,7 +831,7 @@
         "name": "Ручка Reflex",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/reflex.webp",
+        "image": "img/WestStyleAlu/Handles/reflex.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -856,7 +856,7 @@
         "name": "Ручка Stellar",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/stellar.webp",
+        "image": "img/WestStyleAlu/Handles/stellar.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -891,7 +891,7 @@
         "name": "Ручка Opus",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/opus.webp",
+        "image": "img/WestStyleAlu/Handles/opus.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -926,7 +926,7 @@
         "name": "Ручка Allure",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/allure.webp",
+        "image": "img/WestStyleAlu/Handles/allure.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -966,7 +966,7 @@
         "name": "Ручка Radiant",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/radiant.webp",
+        "image": "img/WestStyleAlu/Handles/radiant.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -996,7 +996,7 @@
         "name": "Ручка NiMB",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/nimb.webp",
+        "image": "img/WestStyleAlu/Handles/nimb.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -1031,7 +1031,7 @@
         "name": "Ручка Quasar",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/quasar.webp",
+        "image": "img/WestStyleAlu/Handles/quasar.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -1066,7 +1066,7 @@
         "name": "Ручка Intrigue",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/intrigue.webp",
+        "image": "img/WestStyleAlu/Handles/intrigue.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -1101,7 +1101,7 @@
         "name": "Ручка Aurelia",
         "rosette": "round",
         "kind": "lever",
-        "image": "images/alu/handles/aurelia.webp",
+        "image": "img/WestStyleAlu/Handles/aurelia.webp",
         "colors": [
           {
             "color": "Шампань",
@@ -1248,7 +1248,7 @@
         "name": "Ручка с фиксацией",
         "rosette": "none",
         "kind": "fix",
-        "image": "images/alu/hardware/handle_fix.webp",
+        "image": "img/WestStyleAlu/Hardware/handle_fix.webp",
         "colors": [
           {
             "color": "Черный матовый",
@@ -1294,8 +1294,8 @@
         "матовый хром": 950
       }
     },
-    "wc_image": "images/alu/handles/wc_round.webp",
-    "cyl_image": "images/alu/handles/cyl_round.webp"
+    "wc_image": "img/WestStyleAlu/Handles/wc_round.webp",
+    "cyl_image": "img/WestStyleAlu/Handles/cyl_round.webp"
   },
   "hingeMatrices": {
     "aldeghi": {
@@ -1974,12 +1974,12 @@
     }
   },
   "hardwareImages": {
-    "lock_wc": "images/alu/hardware/lock_wc.webp",
-    "lock_cyl": "images/alu/hardware/lock_cyl.webp",
-    "stopper": "images/alu/hardware/stopper.webp",
-    "hinge_aldeghi": "images/alu/hardware/hinge_aldeghi.webp",
-    "hinge_albox": "images/alu/hardware/hinge_albox.webp",
-    "handle_fix": "images/alu/hardware/handle_fix.webp"
+    "lock_wc": "img/WestStyleAlu/Hardware/lock_wc.webp",
+    "lock_cyl": "img/WestStyleAlu/Hardware/lock_cyl.webp",
+    "stopper": "img/WestStyleAlu/Hardware/stopper.webp",
+    "hinge_aldeghi": "img/WestStyleAlu/Hardware/hinge_aldeghi.webp",
+    "hinge_albox": "img/WestStyleAlu/Hardware/hinge_albox.webp",
+    "handle_fix": "img/WestStyleAlu/Hardware/handle_fix.webp"
   },
   "options": {
     "slim_door": [
@@ -1996,7 +1996,7 @@
         "price": 10405,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/molis.webp"
+        "image": "img/WestStyleAlu/Options/molis.webp"
       },
       {
         "id": "chocolate",
@@ -2004,7 +2004,7 @@
         "price": 10825,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/chocolate.webp"
+        "image": "img/WestStyleAlu/Options/chocolate.webp"
       },
       {
         "id": "neoclassic",
@@ -2012,7 +2012,7 @@
         "price": 5525,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/neoclassic.webp"
+        "image": "img/WestStyleAlu/Options/neoclassic.webp"
       },
       {
         "id": "arch_design",
@@ -2028,7 +2028,7 @@
         "price": 29220,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/arch_1.webp"
+        "image": "img/WestStyleAlu/Options/arch_1.webp"
       },
       {
         "id": "arch_2",
@@ -2036,7 +2036,7 @@
         "price": 29220,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/arch_2.webp"
+        "image": "img/WestStyleAlu/Options/arch_2.webp"
       },
       {
         "id": "arch_3",
@@ -2044,7 +2044,7 @@
         "price": 29220,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/arch_3.webp"
+        "image": "img/WestStyleAlu/Options/arch_3.webp"
       }
     ],
     "partition": [
@@ -2061,7 +2061,7 @@
         "price": 5520,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/molis.webp"
+        "image": "img/WestStyleAlu/Options/molis.webp"
       },
       {
         "id": "chocolate",
@@ -2069,7 +2069,7 @@
         "price": 5415,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/chocolate.webp"
+        "image": "img/WestStyleAlu/Options/chocolate.webp"
       },
       {
         "id": "neoclassic",
@@ -2077,7 +2077,7 @@
         "price": 5525,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/neoclassic.webp"
+        "image": "img/WestStyleAlu/Options/neoclassic.webp"
       },
       {
         "id": "arch_1",
@@ -2085,7 +2085,7 @@
         "price": 16235,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/arch_1.webp"
+        "image": "img/WestStyleAlu/Options/arch_1.webp"
       },
       {
         "id": "arch_2",
@@ -2093,7 +2093,7 @@
         "price": 16235,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/arch_2.webp"
+        "image": "img/WestStyleAlu/Options/arch_2.webp"
       },
       {
         "id": "arch_3",
@@ -2101,7 +2101,7 @@
         "price": 16560,
         "unit": "m2",
         "onlyModel1": true,
-        "image": "images/alu/options/arch_3.webp"
+        "image": "img/WestStyleAlu/Options/arch_3.webp"
       }
     ]
   },
@@ -2114,7 +2114,7 @@
         {
           "num": 1,
           "code": "Slim Door 1",
-          "image": "images/alu/models/slim_1.webp",
+          "image": "img/WestStyleAlu/Models/slim_1.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -2149,7 +2149,7 @@
         {
           "num": 2,
           "code": "Slim Door 2",
-          "image": "images/alu/models/slim_2.webp",
+          "image": "img/WestStyleAlu/Models/slim_2.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2174,7 +2174,7 @@
         {
           "num": 3,
           "code": "Slim Door 3",
-          "image": "images/alu/models/slim_3.webp",
+          "image": "img/WestStyleAlu/Models/slim_3.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2199,7 +2199,7 @@
         {
           "num": 4,
           "code": "Slim Door 4",
-          "image": "images/alu/models/slim_4.webp",
+          "image": "img/WestStyleAlu/Models/slim_4.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2224,7 +2224,7 @@
         {
           "num": 5,
           "code": "Slim Door 5",
-          "image": "images/alu/models/slim_5.webp",
+          "image": "img/WestStyleAlu/Models/slim_5.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2249,7 +2249,7 @@
         {
           "num": 6,
           "code": "Slim Door 6",
-          "image": "images/alu/models/slim_6.webp",
+          "image": "img/WestStyleAlu/Models/slim_6.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -2284,7 +2284,7 @@
         {
           "num": 7,
           "code": "Slim Door 7",
-          "image": "images/alu/models/slim_7.webp",
+          "image": "img/WestStyleAlu/Models/slim_7.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -2319,7 +2319,7 @@
         {
           "num": 8,
           "code": "Slim Door 8",
-          "image": "images/alu/models/slim_8.webp",
+          "image": "img/WestStyleAlu/Models/slim_8.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -2354,7 +2354,7 @@
         {
           "num": 9,
           "code": "Slim Door 9",
-          "image": "images/alu/models/slim_9.webp",
+          "image": "img/WestStyleAlu/Models/slim_9.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -2389,7 +2389,7 @@
         {
           "num": 10,
           "code": "Slim Door 10",
-          "image": "images/alu/models/slim_10.webp",
+          "image": "img/WestStyleAlu/Models/slim_10.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2414,7 +2414,7 @@
         {
           "num": 11,
           "code": "Slim Door 11",
-          "image": "images/alu/models/slim_11.webp",
+          "image": "img/WestStyleAlu/Models/slim_11.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -2439,7 +2439,7 @@
         {
           "num": 12,
           "code": "Slim Door 12",
-          "image": "images/alu/models/slim_12.webp",
+          "image": "img/WestStyleAlu/Models/slim_12.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -2464,7 +2464,7 @@
         {
           "num": 13,
           "code": "Slim Door 13",
-          "image": "images/alu/models/slim_13.webp",
+          "image": "img/WestStyleAlu/Models/slim_13.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -2489,7 +2489,7 @@
         {
           "num": 14,
           "code": "Slim Door 14",
-          "image": "images/alu/models/slim_14.webp",
+          "image": "img/WestStyleAlu/Models/slim_14.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2514,7 +2514,7 @@
         {
           "num": 15,
           "code": "Slim Door 15",
-          "image": "images/alu/models/slim_15.webp",
+          "image": "img/WestStyleAlu/Models/slim_15.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -2539,7 +2539,7 @@
         {
           "num": 16,
           "code": "Slim Door 16",
-          "image": "images/alu/models/slim_16.webp",
+          "image": "img/WestStyleAlu/Models/slim_16.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -2564,7 +2564,7 @@
         {
           "num": 17,
           "code": "Slim Door 17",
-          "image": "images/alu/models/slim_17.webp",
+          "image": "img/WestStyleAlu/Models/slim_17.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2589,7 +2589,7 @@
         {
           "num": 18,
           "code": "Slim Door 18",
-          "image": "images/alu/models/slim_18.webp",
+          "image": "img/WestStyleAlu/Models/slim_18.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2614,7 +2614,7 @@
         {
           "num": 19,
           "code": "Slim Door 19",
-          "image": "images/alu/models/slim_19.webp",
+          "image": "img/WestStyleAlu/Models/slim_19.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -2639,7 +2639,7 @@
         {
           "num": 20,
           "code": "Slim Door 20",
-          "image": "images/alu/models/slim_20.webp",
+          "image": "img/WestStyleAlu/Models/slim_20.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -2664,7 +2664,7 @@
         {
           "num": 21,
           "code": "Slim Door 21",
-          "image": "images/alu/models/slim_21.webp",
+          "image": "img/WestStyleAlu/Models/slim_21.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3011,7 +3011,7 @@
         {
           "num": 1,
           "code": "Slim P&D 1",
-          "image": "images/alu/models/slim_1.webp",
+          "image": "img/WestStyleAlu/Models/slim_1.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3046,7 +3046,7 @@
         {
           "num": 2,
           "code": "Slim P&D 2",
-          "image": "images/alu/models/slim_2.webp",
+          "image": "img/WestStyleAlu/Models/slim_2.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3071,7 +3071,7 @@
         {
           "num": 3,
           "code": "Slim P&D 3",
-          "image": "images/alu/models/slim_3.webp",
+          "image": "img/WestStyleAlu/Models/slim_3.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3096,7 +3096,7 @@
         {
           "num": 4,
           "code": "Slim P&D 4",
-          "image": "images/alu/models/slim_4.webp",
+          "image": "img/WestStyleAlu/Models/slim_4.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3121,7 +3121,7 @@
         {
           "num": 5,
           "code": "Slim P&D 5",
-          "image": "images/alu/models/slim_5.webp",
+          "image": "img/WestStyleAlu/Models/slim_5.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3146,7 +3146,7 @@
         {
           "num": 6,
           "code": "Slim P&D 6",
-          "image": "images/alu/models/slim_6.webp",
+          "image": "img/WestStyleAlu/Models/slim_6.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3181,7 +3181,7 @@
         {
           "num": 7,
           "code": "Slim P&D 7",
-          "image": "images/alu/models/slim_7.webp",
+          "image": "img/WestStyleAlu/Models/slim_7.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3216,7 +3216,7 @@
         {
           "num": 8,
           "code": "Slim P&D 8",
-          "image": "images/alu/models/slim_8.webp",
+          "image": "img/WestStyleAlu/Models/slim_8.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3251,7 +3251,7 @@
         {
           "num": 9,
           "code": "Slim P&D 9",
-          "image": "images/alu/models/slim_9.webp",
+          "image": "img/WestStyleAlu/Models/slim_9.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3286,7 +3286,7 @@
         {
           "num": 10,
           "code": "Slim P&D 10",
-          "image": "images/alu/models/slim_10.webp",
+          "image": "img/WestStyleAlu/Models/slim_10.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3311,7 +3311,7 @@
         {
           "num": 11,
           "code": "Slim P&D 11",
-          "image": "images/alu/models/slim_11.webp",
+          "image": "img/WestStyleAlu/Models/slim_11.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -3336,7 +3336,7 @@
         {
           "num": 12,
           "code": "Slim P&D 12",
-          "image": "images/alu/models/slim_12.webp",
+          "image": "img/WestStyleAlu/Models/slim_12.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -3361,7 +3361,7 @@
         {
           "num": 13,
           "code": "Slim P&D 13",
-          "image": "images/alu/models/slim_13.webp",
+          "image": "img/WestStyleAlu/Models/slim_13.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -3386,7 +3386,7 @@
         {
           "num": 14,
           "code": "Slim P&D 14",
-          "image": "images/alu/models/slim_14.webp",
+          "image": "img/WestStyleAlu/Models/slim_14.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3411,7 +3411,7 @@
         {
           "num": 15,
           "code": "Slim P&D 15",
-          "image": "images/alu/models/slim_15.webp",
+          "image": "img/WestStyleAlu/Models/slim_15.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -3436,7 +3436,7 @@
         {
           "num": 16,
           "code": "Slim P&D 16",
-          "image": "images/alu/models/slim_16.webp",
+          "image": "img/WestStyleAlu/Models/slim_16.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -3461,7 +3461,7 @@
         {
           "num": 17,
           "code": "Slim P&D 17",
-          "image": "images/alu/models/slim_17.webp",
+          "image": "img/WestStyleAlu/Models/slim_17.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3486,7 +3486,7 @@
         {
           "num": 18,
           "code": "Slim P&D 18",
-          "image": "images/alu/models/slim_18.webp",
+          "image": "img/WestStyleAlu/Models/slim_18.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3511,7 +3511,7 @@
         {
           "num": 19,
           "code": "Slim P&D 19",
-          "image": "images/alu/models/slim_19.webp",
+          "image": "img/WestStyleAlu/Models/slim_19.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3536,7 +3536,7 @@
         {
           "num": 20,
           "code": "Slim P&D 20",
-          "image": "images/alu/models/slim_20.webp",
+          "image": "img/WestStyleAlu/Models/slim_20.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -3561,7 +3561,7 @@
         {
           "num": 21,
           "code": "Slim P&D 21",
-          "image": "images/alu/models/slim_21.webp",
+          "image": "img/WestStyleAlu/Models/slim_21.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3591,7 +3591,7 @@
           "leaves": 1,
           "shelves": 0,
           "transom": 0,
-          "scheme": "images/alu/schemes/pd_01.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_01.webp"
         },
         {
           "id": "pd_2",
@@ -3599,7 +3599,7 @@
           "leaves": 1,
           "shelves": 1,
           "transom": 0,
-          "scheme": "images/alu/schemes/pd_02.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_02.webp"
         },
         {
           "id": "pd_3",
@@ -3607,7 +3607,7 @@
           "leaves": 1,
           "shelves": 2,
           "transom": 0,
-          "scheme": "images/alu/schemes/pd_03.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_03.webp"
         },
         {
           "id": "pd_4",
@@ -3615,7 +3615,7 @@
           "leaves": 1,
           "shelves": 0,
           "transom": 1,
-          "scheme": "images/alu/schemes/pd_04.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_04.webp"
         },
         {
           "id": "pd_5",
@@ -3623,7 +3623,7 @@
           "leaves": 1,
           "shelves": 1,
           "transom": 1,
-          "scheme": "images/alu/schemes/pd_05.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_05.webp"
         },
         {
           "id": "pd_6",
@@ -3631,7 +3631,7 @@
           "leaves": 1,
           "shelves": 1,
           "transom": 2,
-          "scheme": "images/alu/schemes/pd_06.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_06.webp"
         },
         {
           "id": "pd_7",
@@ -3639,7 +3639,7 @@
           "leaves": 1,
           "shelves": 2,
           "transom": 1,
-          "scheme": "images/alu/schemes/pd_07.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_07.webp"
         },
         {
           "id": "pd_8",
@@ -3647,7 +3647,7 @@
           "leaves": 1,
           "shelves": 2,
           "transom": 2,
-          "scheme": "images/alu/schemes/pd_08.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_08.webp"
         },
         {
           "id": "pd_9",
@@ -3655,7 +3655,7 @@
           "leaves": 2,
           "shelves": 0,
           "transom": 0,
-          "scheme": "images/alu/schemes/pd_09.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_09.webp"
         },
         {
           "id": "pd_10",
@@ -3663,7 +3663,7 @@
           "leaves": 2,
           "shelves": 2,
           "transom": 0,
-          "scheme": "images/alu/schemes/pd_10.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_10.webp"
         },
         {
           "id": "pd_11",
@@ -3671,7 +3671,7 @@
           "leaves": 2,
           "shelves": 0,
           "transom": 1,
-          "scheme": "images/alu/schemes/pd_11.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_11.webp"
         },
         {
           "id": "pd_12",
@@ -3679,7 +3679,7 @@
           "leaves": 2,
           "shelves": 2,
           "transom": 1,
-          "scheme": "images/alu/schemes/pd_12.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_12.webp"
         },
         {
           "id": "pd_13",
@@ -3687,7 +3687,7 @@
           "leaves": 2,
           "shelves": 2,
           "transom": 2,
-          "scheme": "images/alu/schemes/pd_13.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_13.webp"
         },
         {
           "id": "pd_14",
@@ -3696,7 +3696,7 @@
           "shelves": 0,
           "transom": 0,
           "static": true,
-          "scheme": "images/alu/schemes/pd_14.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_14.webp"
         },
         {
           "id": "pd_15",
@@ -3705,7 +3705,7 @@
           "shelves": 0,
           "transom": 0,
           "arch": true,
-          "scheme": "images/alu/schemes/pd_15.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_15.webp"
         },
         {
           "id": "pd_16",
@@ -3714,7 +3714,7 @@
           "shelves": 0,
           "transom": 0,
           "arch": true,
-          "scheme": "images/alu/schemes/pd_16.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_16.webp"
         },
         {
           "id": "pd_17",
@@ -3723,7 +3723,7 @@
           "shelves": 0,
           "transom": 0,
           "arch": true,
-          "scheme": "images/alu/schemes/pd_17.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_17.webp"
         },
         {
           "id": "pd_18",
@@ -3733,7 +3733,7 @@
           "transom": 0,
           "arch": true,
           "static": true,
-          "scheme": "images/alu/schemes/pd_18.webp"
+          "scheme": "img/WestStyleAlu/Schemes/pd_18.webp"
         }
       ],
       "prices": {
@@ -3775,7 +3775,7 @@
         {
           "num": 1,
           "code": "Slim 1",
-          "image": "images/alu/models/slim_1.webp",
+          "image": "img/WestStyleAlu/Models/slim_1.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3810,7 +3810,7 @@
         {
           "num": 2,
           "code": "Slim 2",
-          "image": "images/alu/models/slim_2.webp",
+          "image": "img/WestStyleAlu/Models/slim_2.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3835,7 +3835,7 @@
         {
           "num": 3,
           "code": "Slim 3",
-          "image": "images/alu/models/slim_3.webp",
+          "image": "img/WestStyleAlu/Models/slim_3.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3860,7 +3860,7 @@
         {
           "num": 4,
           "code": "Slim 4",
-          "image": "images/alu/models/slim_4.webp",
+          "image": "img/WestStyleAlu/Models/slim_4.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3885,7 +3885,7 @@
         {
           "num": 5,
           "code": "Slim 5",
-          "image": "images/alu/models/slim_5.webp",
+          "image": "img/WestStyleAlu/Models/slim_5.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -3910,7 +3910,7 @@
         {
           "num": 6,
           "code": "Slim 6",
-          "image": "images/alu/models/slim_6.webp",
+          "image": "img/WestStyleAlu/Models/slim_6.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3945,7 +3945,7 @@
         {
           "num": 7,
           "code": "Slim 7",
-          "image": "images/alu/models/slim_7.webp",
+          "image": "img/WestStyleAlu/Models/slim_7.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -3980,7 +3980,7 @@
         {
           "num": 8,
           "code": "Slim 8",
-          "image": "images/alu/models/slim_8.webp",
+          "image": "img/WestStyleAlu/Models/slim_8.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -4015,7 +4015,7 @@
         {
           "num": 9,
           "code": "Slim 9",
-          "image": "images/alu/models/slim_9.webp",
+          "image": "img/WestStyleAlu/Models/slim_9.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -4050,7 +4050,7 @@
         {
           "num": 10,
           "code": "Slim 10",
-          "image": "images/alu/models/slim_10.webp",
+          "image": "img/WestStyleAlu/Models/slim_10.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4075,7 +4075,7 @@
         {
           "num": 11,
           "code": "Slim 11",
-          "image": "images/alu/models/slim_11.webp",
+          "image": "img/WestStyleAlu/Models/slim_11.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4100,7 +4100,7 @@
         {
           "num": 12,
           "code": "Slim 12",
-          "image": "images/alu/models/slim_12.webp",
+          "image": "img/WestStyleAlu/Models/slim_12.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4125,7 +4125,7 @@
         {
           "num": 13,
           "code": "Slim 13",
-          "image": "images/alu/models/slim_13.webp",
+          "image": "img/WestStyleAlu/Models/slim_13.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4150,7 +4150,7 @@
         {
           "num": 14,
           "code": "Slim 14",
-          "image": "images/alu/models/slim_14.webp",
+          "image": "img/WestStyleAlu/Models/slim_14.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4175,7 +4175,7 @@
         {
           "num": 15,
           "code": "Slim 15",
-          "image": "images/alu/models/slim_15.webp",
+          "image": "img/WestStyleAlu/Models/slim_15.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4200,7 +4200,7 @@
         {
           "num": 16,
           "code": "Slim 16",
-          "image": "images/alu/models/slim_16.webp",
+          "image": "img/WestStyleAlu/Models/slim_16.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4225,7 +4225,7 @@
         {
           "num": 17,
           "code": "Slim 17",
-          "image": "images/alu/models/slim_17.webp",
+          "image": "img/WestStyleAlu/Models/slim_17.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4250,7 +4250,7 @@
         {
           "num": 18,
           "code": "Slim 18",
-          "image": "images/alu/models/slim_18.webp",
+          "image": "img/WestStyleAlu/Models/slim_18.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4275,7 +4275,7 @@
         {
           "num": 19,
           "code": "Slim 19",
-          "image": "images/alu/models/slim_19.webp",
+          "image": "img/WestStyleAlu/Models/slim_19.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4300,7 +4300,7 @@
         {
           "num": 20,
           "code": "Slim 20",
-          "image": "images/alu/models/slim_20.webp",
+          "image": "img/WestStyleAlu/Models/slim_20.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4325,7 +4325,7 @@
         {
           "num": 21,
           "code": "Slim 21",
-          "image": "images/alu/models/slim_21.webp",
+          "image": "img/WestStyleAlu/Models/slim_21.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4551,7 +4551,7 @@
         {
           "num": 1,
           "code": "Slim P&D Book 1",
-          "image": "images/alu/models/slim_1.webp",
+          "image": "img/WestStyleAlu/Models/slim_1.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -4586,7 +4586,7 @@
         {
           "num": 2,
           "code": "Slim P&D Book 2",
-          "image": "images/alu/models/slim_2.webp",
+          "image": "img/WestStyleAlu/Models/slim_2.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4611,7 +4611,7 @@
         {
           "num": 3,
           "code": "Slim P&D Book 3",
-          "image": "images/alu/models/slim_3.webp",
+          "image": "img/WestStyleAlu/Models/slim_3.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4636,7 +4636,7 @@
         {
           "num": 4,
           "code": "Slim P&D Book 4",
-          "image": "images/alu/models/slim_4.webp",
+          "image": "img/WestStyleAlu/Models/slim_4.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4661,7 +4661,7 @@
         {
           "num": 5,
           "code": "Slim P&D Book 5",
-          "image": "images/alu/models/slim_5.webp",
+          "image": "img/WestStyleAlu/Models/slim_5.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4686,7 +4686,7 @@
         {
           "num": 6,
           "code": "Slim P&D Book 6",
-          "image": "images/alu/models/slim_6.webp",
+          "image": "img/WestStyleAlu/Models/slim_6.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -4721,7 +4721,7 @@
         {
           "num": 7,
           "code": "Slim P&D Book 7",
-          "image": "images/alu/models/slim_7.webp",
+          "image": "img/WestStyleAlu/Models/slim_7.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -4756,7 +4756,7 @@
         {
           "num": 8,
           "code": "Slim P&D Book 8",
-          "image": "images/alu/models/slim_8.webp",
+          "image": "img/WestStyleAlu/Models/slim_8.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -4791,7 +4791,7 @@
         {
           "num": 9,
           "code": "Slim P&D Book 9",
-          "image": "images/alu/models/slim_9.webp",
+          "image": "img/WestStyleAlu/Models/slim_9.webp",
           "heavy": false,
           "allowFluted": true,
           "prices": {
@@ -4826,7 +4826,7 @@
         {
           "num": 10,
           "code": "Slim P&D Book 10",
-          "image": "images/alu/models/slim_10.webp",
+          "image": "img/WestStyleAlu/Models/slim_10.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4851,7 +4851,7 @@
         {
           "num": 11,
           "code": "Slim P&D Book 11",
-          "image": "images/alu/models/slim_11.webp",
+          "image": "img/WestStyleAlu/Models/slim_11.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4876,7 +4876,7 @@
         {
           "num": 12,
           "code": "Slim P&D Book 12",
-          "image": "images/alu/models/slim_12.webp",
+          "image": "img/WestStyleAlu/Models/slim_12.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4901,7 +4901,7 @@
         {
           "num": 13,
           "code": "Slim P&D Book 13",
-          "image": "images/alu/models/slim_13.webp",
+          "image": "img/WestStyleAlu/Models/slim_13.webp",
           "heavy": true,
           "allowFluted": false,
           "prices": {
@@ -4926,7 +4926,7 @@
         {
           "num": 14,
           "code": "Slim P&D Book 14",
-          "image": "images/alu/models/slim_14.webp",
+          "image": "img/WestStyleAlu/Models/slim_14.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4951,7 +4951,7 @@
         {
           "num": 21,
           "code": "Slim P&D Book 21",
-          "image": "images/alu/models/slim_21.webp",
+          "image": "img/WestStyleAlu/Models/slim_21.webp",
           "heavy": false,
           "allowFluted": false,
           "prices": {
@@ -4981,7 +4981,7 @@
           "leaves": 2,
           "minW": 766,
           "maxW": 1766,
-          "scheme": "images/alu/schemes/book_1.webp"
+          "scheme": "img/WestStyleAlu/Schemes/book_1.webp"
         },
         {
           "id": "book_4",
@@ -4989,7 +4989,7 @@
           "leaves": 4,
           "minW": 1480,
           "maxW": 3680,
-          "scheme": "images/alu/schemes/book_2.webp"
+          "scheme": "img/WestStyleAlu/Schemes/book_2.webp"
         }
       ],
       "handles": [
@@ -5056,7 +5056,7 @@
       "id": "interiolin",
       "title": "InterioLin",
       "subtitle": "Раздвижные перегородки (стекло 8 мм)",
-      "modelImage": "images/alu/models/interiolin_1.webp",
+      "modelImage": "img/WestStyleAlu/Models/interiolin_1.webp",
       "pricesM2": {
         "base": {
           "1": 23010,
@@ -5091,7 +5091,7 @@
           "minW": 600,
           "maxW": 1100,
           "synchro": "none",
-          "scheme": "images/alu/schemes/il_01.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_01.webp"
         },
         {
           "id": "il_2",
@@ -5102,7 +5102,7 @@
           "minW": 600,
           "maxW": 1100,
           "synchro": "none",
-          "scheme": "images/alu/schemes/il_02.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_02.webp"
         },
         {
           "id": "il_3",
@@ -5113,7 +5113,7 @@
           "minW": 1184,
           "maxW": 2200,
           "synchro": "synchro",
-          "scheme": "images/alu/schemes/il_03.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_03.webp"
         },
         {
           "id": "il_4",
@@ -5124,7 +5124,7 @@
           "minW": 1184,
           "maxW": 2200,
           "synchro": "pro3",
-          "scheme": "images/alu/schemes/il_04.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_04.webp"
         },
         {
           "id": "il_5",
@@ -5135,7 +5135,7 @@
           "minW": 1184,
           "maxW": 2200,
           "synchro": "none",
-          "scheme": "images/alu/schemes/il_05.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_05.webp"
         },
         {
           "id": "il_6",
@@ -5146,7 +5146,7 @@
           "minW": 1184,
           "maxW": 2200,
           "synchro": "none",
-          "scheme": "images/alu/schemes/il_06.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_06.webp"
         },
         {
           "id": "il_7",
@@ -5157,7 +5157,7 @@
           "minW": 1768,
           "maxW": 3000,
           "synchro": "none",
-          "scheme": "images/alu/schemes/il_07.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_07.webp"
         },
         {
           "id": "il_8",
@@ -5168,7 +5168,7 @@
           "minW": 1768,
           "maxW": 3000,
           "synchro": "pro3",
-          "scheme": "images/alu/schemes/il_08.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_08.webp"
         },
         {
           "id": "il_9",
@@ -5179,7 +5179,7 @@
           "minW": 1768,
           "maxW": 3000,
           "synchro": "pro3",
-          "scheme": "images/alu/schemes/il_09.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_09.webp"
         },
         {
           "id": "il_10",
@@ -5190,7 +5190,7 @@
           "minW": 2352,
           "maxW": 4000,
           "synchro": "pro4",
-          "scheme": "images/alu/schemes/il_10.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_10.webp"
         },
         {
           "id": "il_11",
@@ -5201,7 +5201,7 @@
           "minW": 2352,
           "maxW": 4000,
           "synchro": "synchro",
-          "scheme": "images/alu/schemes/il_11.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_11.webp"
         },
         {
           "id": "il_12",
@@ -5212,7 +5212,7 @@
           "minW": 2352,
           "maxW": 4000,
           "synchro": "pro4",
-          "scheme": "images/alu/schemes/il_12.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_12.webp"
         },
         {
           "id": "il_13",
@@ -5302,7 +5302,7 @@
       "id": "interiolin_evo",
       "title": "InterioLin Evo",
       "subtitle": "Моторизованные перегородки (стекло 8 мм)",
-      "modelImage": "images/alu/models/interiolin_1.webp",
+      "modelImage": "img/WestStyleAlu/Models/interiolin_1.webp",
       "pricesM2": {
         "base": {
           "1": 23010,
@@ -5337,7 +5337,7 @@
           "tracks": 1,
           "minW": 800,
           "maxW": 1200,
-          "scheme": "images/alu/schemes/evo_01.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_01.webp"
         },
         {
           "id": "evo_2",
@@ -5348,7 +5348,7 @@
           "tracks": 1,
           "minW": 800,
           "maxW": 1200,
-          "scheme": "images/alu/schemes/evo_02.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_02.webp"
         },
         {
           "id": "evo_3",
@@ -5359,7 +5359,7 @@
           "tracks": 1,
           "minW": 1500,
           "maxW": 2500,
-          "scheme": "images/alu/schemes/evo_03.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_03.webp"
         },
         {
           "id": "evo_4",
@@ -5370,7 +5370,7 @@
           "tracks": 2,
           "minW": 1500,
           "maxW": 2500,
-          "scheme": "images/alu/schemes/evo_04.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_05.webp"
         },
         {
           "id": "evo_5",
@@ -5381,7 +5381,7 @@
           "tracks": 2,
           "minW": 1500,
           "maxW": 2500,
-          "scheme": "images/alu/schemes/evo_05.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_06.webp"
         },
         {
           "id": "evo_6",
@@ -5392,7 +5392,7 @@
           "tracks": 2,
           "minW": 2200,
           "maxW": 3500,
-          "scheme": "images/alu/schemes/evo_06.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_07.webp"
         },
         {
           "id": "evo_7",
@@ -5403,7 +5403,7 @@
           "tracks": 3,
           "minW": 2200,
           "maxW": 3500,
-          "scheme": "images/alu/schemes/evo_07.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_08.webp"
         },
         {
           "id": "evo_8",
@@ -5414,7 +5414,7 @@
           "tracks": 3,
           "minW": 2800,
           "maxW": 4500,
-          "scheme": "images/alu/schemes/evo_08.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_10.webp"
         },
         {
           "id": "evo_9",
@@ -5425,7 +5425,7 @@
           "tracks": 2,
           "minW": 2800,
           "maxW": 4500,
-          "scheme": "images/alu/schemes/evo_09.webp"
+          "scheme": "img/WestStyleAlu/Schemes/il_11.webp"
         }
       ],
       "handles": [
