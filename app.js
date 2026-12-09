@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.29';
+  const APP_VERSION = 'v3.30';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,14 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.30',
+      date: '09.12.2026',
+      items: [
+        'Исправлен подбор плёнки для [Emlayer] Серый (а также [Emlayer] Белый / Бежевый / CV Серый / CV Белый): однословные цвета больше не путаются с «Дуб серый», «CV Серый», «Бетон серый» и другими сериями.',
+        'Добавлена строгая проверка серии (Emlayer / Coverflex / Вудекс / Soft touch / RAL) и флага CV при поиске реальных фото, доноров в Студии переноса плёнок и применении сохранённых образцов (swatch).'
+      ]
+    },
     {
       ver: 'v3.29',
       date: '08.12.2026',
@@ -602,8 +610,9 @@
       .replace(/ё/g, 'е')
       .replace(/indastrial|indusrial/gi, 'industrial')
       .replace(/tuch/gi, 'touch')
-      .replace(/coverfleks|koverfleks/gi, 'coverflex')
-      .replace(/emleir|emleier/gi, 'emlayer')
+      .replace(/софт[\s_-]*тач/gi, 'soft touch')
+      .replace(/coverfleks|koverfleks|коверфлекс/gi, 'coverflex')
+      .replace(/emleir|emleier|emlaer|емлеер|эмлеер|емлейер|эмлейер/gi, 'emlayer')
       .replace(/vudeks|woodex/gi, 'вудекс')
       .replace(/venecia|veneciya/gi, 'venezia')
       .replace(/ekzotika/gi, 'экзотика')
@@ -1207,17 +1216,127 @@
     return false;
   }
 
+  function detectCoatingSeriesTag(text) {
+    const low = normToken(fixCommonTypos(text || ''));
+    if (!low) return '';
+    if (/\bemlayer\b/.test(low)) return 'emlayer';
+    if (/\bcoverflex\b/.test(low)) return 'coverflex';
+    if (/\bsoft\s*touch\b|\bсофт\b/.test(low)) return 'soft touch';
+    if (/\bвудекс\b/.test(low)) return 'вудекс';
+    if (/\b(?:ral|ncs)\s*\d{3,4}\b|\bэмаль\b/.test(low)) return 'enamel';
+    return '';
+  }
+
+  function stripSeriesAndTechWords(text) {
+    return normToken(fixCommonTypos(text || ''))
+      .replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '')
+      .replace(/\b(?:emlayer|coverflex|soft\s*touch|touch|софт|вудекс|пвх|эмаль|экошпон|fl|фл|мат|мч)\b/gi, ' ')
+      .replace(/(?:^|\s)(?:ст\.?|стекл[оа]?)\s*(?:№\s*)?\d+(?=\s|$)/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isGenericSingleColorName(colorRaw) {
+    const ct = stripSeriesAndTechWords(colorRaw || '');
+    return Boolean(ct && !ct.includes(' '));
+  }
+
+  function matchPhotoToCoating(rec, colorRaw, seriesRaw = '') {
+    const none = { matched: false, exact: false, seriesMatch: false, score: 0 };
+    if (!rec) return none;
+    const colorTarget = normToken(fixCommonTypos(colorRaw || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
+    if (!colorTarget) return none;
+
+    const wantSeries = detectCoatingSeriesTag(seriesRaw || '');
+    const recColorRaw = normToken(fixCommonTypos(rec.colorNorm || ''));
+    const recMetaRaw = normToken(fixCommonTypos(rec.rawMeta || ''));
+    const recSeries = detectCoatingSeriesTag(recColorRaw + ' ' + recMetaRaw);
+
+    // 1. Конфликт серий (например, фото из Вудекс/Soft touch/Coverflex/RAL не может подставляться в Emlayer)
+    if (wantSeries && recSeries && wantSeries !== recSeries) {
+      return none;
+    }
+
+    // 2. Строгое разделение CV (CV Серый / CV Белый) и обычных (Серый / Белый)
+    const wantCv = /(?:^|\s)cv(?:\s|$)/i.test(colorTarget);
+    const recHasCv = /(?:^|\s)cv(?:\s|$)/i.test(recColorRaw) || /(?:^|\s)cv(?:\s|$)/i.test(recMetaRaw);
+    if (wantCv !== recHasCv) {
+      return none;
+    }
+
+    const ctClean = stripSeriesAndTechWords(colorTarget) || colorTarget;
+    const rcClean = stripSeriesAndTechWords(recColorRaw);
+    const seriesMatch = Boolean(wantSeries && recSeries === wantSeries);
+    const isSingleWord = !ctClean.includes(' ');
+
+    // 3. Точное совпадение очищенного цвета (учитывает "emlayer серый" == "серый")
+    if (rcClean && rcClean === ctClean) {
+      return { matched: true, exact: true, seriesMatch, score: 720 + (seriesMatch ? 160 : 0) };
+    }
+
+    // 4. Если у фото уже распознан свой colorNorm (например "дуб серый" или "бетон серый")
+    if (rcClean) {
+      if (isSingleWord) {
+        // Однословный цвет ("серый", "белый", "бежевый") НИКОГДА не должен цеплять составные цвета ("дуб серый", "бетон серый", "серая гавань")
+        return none;
+      }
+      if (rcClean.length >= 4 && (rcClean.includes(ctClean) || ctClean.includes(rcClean))) {
+        // Не даём составному цвету ("дуб серый") цеплять короткий однословный ("серый")
+        if (!rcClean.includes(' ') && rcClean.length < 7) return none;
+        return { matched: true, exact: false, seriesMatch, score: 540 + (seriesMatch ? 120 : 0) };
+      }
+      return none;
+    }
+
+    // 5. Fallback по имени файла (rec.rawMeta), если colorNorm у фото пустой
+    const esc = ctClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const wordRe = new RegExp(`(?:^|[^a-zа-я0-9])${esc}(?:$|[^a-zа-я0-9])`, 'i');
+    if (!wordRe.test(recMetaRaw)) return none;
+
+    if (isSingleWord) {
+      const conflictRe = new RegExp(
+        `(?:дуб|ясень|бетон|орех|клен|вяз|сосна|лиственница|шпон|камень|мрамор|дерево|вуаль|гавань|бархан|шифон|дым|миндаль|замок|утес|роща|ночь|рай|сияние|созвездие|завеса|золото|триплекс|сатинат|зеркал[оа]?|lacobel|matelac)\\s+${esc}|${esc}\\s+(?:дуб|ясень|бетон|орех|клен|вяз|триплекс|сатинат|зеркал[оа]?|гавань|дым|шифон)`,
+        'i'
+      );
+      if (conflictRe.test(recMetaRaw)) return none;
+    }
+
+    return { matched: true, exact: false, seriesMatch, score: 520 + (seriesMatch ? 160 : 0) };
+  }
+
+  function isDonorPathCompatibleWithCoating(donorPath, colorRaw, seriesRaw = '') {
+    if (!donorPath) return false;
+    const pLow = normToken(fixCommonTypos(donorPath));
+    const colorTarget = normToken(fixCommonTypos(colorRaw || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
+    if (!colorTarget) return true;
+
+    const wantSeries = detectCoatingSeriesTag(seriesRaw || '');
+    const donorSeries = detectCoatingSeriesTag(pLow);
+    if (wantSeries && donorSeries && wantSeries !== donorSeries) return false;
+
+    const wantCv = /(?:^|\s)cv(?:\s|$)/i.test(colorTarget);
+    const donorCv = /(?:^|\s)cv(?:\s|$)/i.test(pLow);
+    if (wantCv !== donorCv) return false;
+
+    const ctClean = stripSeriesAndTechWords(colorTarget) || colorTarget;
+    if (!ctClean.includes(' ')) {
+      const esc = ctClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const badModRe = new RegExp(
+        `(?:дуб|ясень|бетон|орех|клен|вяз|сосна|лиственница|шпон|камень|мрамор|дерево|вуаль|гавань|бархан|шифон|дым|миндаль|замок|утес|роща|ночь|рай|сияние|созвездие|завеса|золото)\\s+${esc}|${esc}\\s+(?:дуб|ясень|бетон|орех|клен|вяз|гавань|дым|шифон)`,
+        'i'
+      );
+      if (badModRe.test(pLow)) return false;
+    }
+    return true;
+  }
+
   function hasPhotoForColor(col, model, coatingObj) {
     const pool = getPhotoPoolForModel(col, model);
     if (!pool.length || !coatingObj) return false;
-    const cName = normToken(fixCommonTypos(coatingObj.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
-    if (!cName) return false;
     const wantFramuga = Boolean(document.getElementById('framugaChk')?.checked);
     return pool.some(rec => {
       if (isExcludedDoorPhoto(col, model, rec, wantFramuga)) return false;
-      if (rec.colorNorm === cName) return true;
-      if (rec.colorNorm && rec.colorNorm.length >= 3 && (rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm))) return true;
-      return rec.rawMeta.includes(cName);
+      return matchPhotoToCoating(rec, coatingObj.color || '', coatingObj.series || '').matched;
     });
   }
 
@@ -1498,10 +1617,10 @@
       let emptyRecipe = null;
       let emptyScope = '';
       if (coatingObjEmpty?.color) {
-        const er = getFilmRecipeForModelAndColor(model, coatingObjEmpty.color);
+        const er = getFilmRecipeForModelAndColor(model, coatingObjEmpty.color, coatingObjEmpty.series || '');
         if (er && er.donorPath) { emptyRecipe = er; emptyScope = 'model'; }
         else {
-          const sw = getGlobalFilmSwatchForColor(coatingObjEmpty.color);
+          const sw = getGlobalFilmSwatchForColor(coatingObjEmpty.color, coatingObjEmpty.series || '');
           if (sw && sw.donorPath) { emptyRecipe = sw; emptyScope = 'swatch'; }
         }
       }
@@ -1546,16 +1665,12 @@
     let bestColorMatched = false;
     let bestGlazingMatched = false;
 
-    const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const colorWordRe = colorTarget ? new RegExp(`(?:^|[^a-zа-я0-9])${escapeRe(colorTarget)}(?:$|[^a-zа-я0-9])`, 'i') : null;
     for (const rec of searchPool) {
-      const rc = rec.colorNorm || '';
-      const exactColorHit = Boolean(colorTarget && (rc === colorTarget || (rc && rc.length >= 3 && colorWordRe && colorWordRe.test(rc) && rc.split(' ').length === colorTarget.split(' ').length)));
-      const partialColorHit = Boolean(!exactColorHit && colorTarget && (
-        (rc && rc.length >= 3 && (rc.includes(colorTarget) || colorTarget.includes(rc))) ||
-        (colorWordRe && colorWordRe.test(rec.rawMeta || ''))
-      ));
-      const colorHit = exactColorHit || partialColorHit;
+      const cMatch = matchPhotoToCoating(rec, coatingObj?.color || '', coatingObj?.series || '');
+      const exactColorHit = cMatch.exact;
+      const partialColorHit = cMatch.matched && !cMatch.exact;
+      const colorHit = cMatch.matched;
+      const colorScoreBonus = cMatch.score;
       const seriesHit = Boolean(!colorHit && seriesTarget && rec.rawMeta.includes(seriesTarget));
 
       const exactColorGlass = photoMatchesGlassColor(rec, glassStyle);
@@ -1593,9 +1708,8 @@
         if (colorHit) score += 60;
         else if (seriesHit) score += 15;
       } else {
-        // Приоритет — выбранная плёнка (точное совпадение выше частичного, чтобы «Серый» не путался с «Дуб серый»)
-        if (exactColorHit) score += 720;
-        else if (partialColorHit) score += 520;
+        // Приоритет — выбранная плёнка (с учётом точного совпадения и совпадения серии Emlayer/Coverflex/Вудекс)
+        if (colorHit) score += colorScoreBonus;
         else if (seriesHit) score += 80;
 
         if (exactColorGlass && exactPatGlass) score += 180;
@@ -1628,17 +1742,17 @@
     let filmRecipe = null;
     let filmRecipeScope = '';
     if (coatingObj?.color) {
-      const exactRecipe = getFilmRecipeForModelAndColor(model, coatingObj.color);
+      const exactRecipe = getFilmRecipeForModelAndColor(model, coatingObj.color, coatingObj.series || '');
       if (exactRecipe && exactRecipe.donorPath) {
         filmRecipe = exactRecipe;
         filmRecipeScope = 'model';
       } else if (!bestColorMatched) {
-        const swatchRecipe = getGlobalFilmSwatchForColor(coatingObj.color);
+        const swatchRecipe = getGlobalFilmSwatchForColor(coatingObj.color, coatingObj.series || '');
         if (swatchRecipe && swatchRecipe.donorPath) {
           filmRecipe = swatchRecipe;
           filmRecipeScope = 'swatch';
         } else if (!wantFramuga && compactModelCode(model?.code || '') === 'in40' && /макиато|macchiato/i.test(colorTarget)) {
-          const macDonors = getDonorPhotosForFilm(coatingObj.color);
+          const macDonors = getDonorPhotosForFilm(coatingObj.color, coatingObj.series || '');
           const cleanDonor = macDonors.find(d => !isExcludedDoorPhoto(col, model, d, false)) || macDonors[0];
           if (cleanDonor && cleanDonor.path) {
             filmRecipe = {
@@ -5227,26 +5341,44 @@
     return normKey(fixCommonTypos(String(name || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, ''));
   }
 
-  function getFilmRecipeKey(factoryKey, modelId, filmName) {
-    return `film::${factoryKey || state.factory}::${modelId}::${cleanFilmKey(filmName)}`;
+  function getFilmRecipeKey(factoryKey, modelId, filmName, seriesName = '') {
+    const sKey = (seriesName && isGenericSingleColorName(filmName)) ? (cleanFilmKey(seriesName) + '__') : '';
+    return `film::${factoryKey || state.factory}::${modelId}::${sKey}${cleanFilmKey(filmName)}`;
   }
 
-  function getFilmSwatchKey(factoryKey, filmName) {
-    return `swatch::${factoryKey || state.factory}::${cleanFilmKey(filmName)}`;
+  function getFilmSwatchKey(factoryKey, filmName, seriesName = '') {
+    const sKey = (seriesName && isGenericSingleColorName(filmName)) ? (cleanFilmKey(seriesName) + '__') : '';
+    return `swatch::${factoryKey || state.factory}::${sKey}${cleanFilmKey(filmName)}`;
   }
 
-  function getFilmRecipeForModelAndColor(model, filmName) {
+  function getFilmRecipeForModelAndColor(model, filmName, seriesName = '') {
     if (!model || !filmName) return null;
-    const k = getFilmRecipeKey(state.factory, model.id, filmName);
-    const rec = FILM_RECIPES[k];
-    return (rec && !rec.deleted && rec.donorPath) ? rec : null;
+    if (seriesName && isGenericSingleColorName(filmName)) {
+      const kSeries = getFilmRecipeKey(state.factory, model.id, filmName, seriesName);
+      const recS = FILM_RECIPES[kSeries];
+      if (recS && !recS.deleted && recS.donorPath) return recS;
+    }
+    const kLegacy = `film::${state.factory}::${model.id}::${cleanFilmKey(filmName)}`;
+    const rec = FILM_RECIPES[kLegacy];
+    if (rec && !rec.deleted && rec.donorPath && isDonorPathCompatibleWithCoating(rec.donorPath, filmName, seriesName)) {
+      return rec;
+    }
+    return null;
   }
 
-  function getGlobalFilmSwatchForColor(filmName) {
+  function getGlobalFilmSwatchForColor(filmName, seriesName = '') {
     if (!filmName) return null;
-    const k = getFilmSwatchKey(state.factory, filmName);
-    const rec = FILM_RECIPES[k];
-    return (rec && !rec.deleted && rec.donorPath) ? rec : null;
+    if (seriesName && isGenericSingleColorName(filmName)) {
+      const kSeries = getFilmSwatchKey(state.factory, filmName, seriesName);
+      const recS = FILM_RECIPES[kSeries];
+      if (recS && !recS.deleted && recS.donorPath) return recS;
+    }
+    const kLegacy = `swatch::${state.factory}::${cleanFilmKey(filmName)}`;
+    const rec = FILM_RECIPES[kLegacy];
+    if (rec && !rec.deleted && rec.donorPath && isDonorPathCompatibleWithCoating(rec.donorPath, filmName, seriesName)) {
+      return rec;
+    }
+    return null;
   }
 
   function saveFilmRecipesLocal() {
@@ -6704,7 +6836,9 @@
       if (!c || !c.color || c.price_key === 'grunt') return;
       const check = isCoatingAllowedForModel(c, col, model);
       if (!check.allowed) return;
-      const cKey = cleanFilmKey(c.color);
+      const cKey = (c.series && isGenericSingleColorName(c.color))
+        ? `${cleanFilmKey(c.series)}::${cleanFilmKey(c.color)}`
+        : cleanFilmKey(c.color);
       if (!cKey || seen.has(cKey)) return;
       seen.add(cKey);
       const hasReal = hasPhotoForColor(col, model, c);
@@ -6719,7 +6853,7 @@
     return out;
   }
 
-  function getDonorPhotosForFilm(filmName) {
+  function getDonorPhotosForFilm(filmName, seriesName = '') {
     const cTarget = normToken(fixCommonTypos(filmName || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').trim();
     if (!cTarget) return [];
     const index = state.factory === 'doorline' ? DOORLINE_PHOTO_INDEX : PHOTO_INDEX;
@@ -6729,11 +6863,20 @@
     const seenModelSrc = new Set();
     for (const rec of index) {
       let hit = false;
-      if (rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget)) {
-        hit = true;
-      } else if (cClean && cClean.length >= 3) {
-        const rClean = cleanDlFilmToken(rec.colorNorm);
-        if (rClean && (rClean === cClean || rClean.includes(cClean) || cClean.includes(rClean))) hit = true;
+      let matchBonus = 0;
+      if (state.factory === 'doorline') {
+        if (rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget)) {
+          hit = true;
+        } else if (cClean && cClean.length >= 3) {
+          const rClean = cleanDlFilmToken(rec.colorNorm);
+          if (rClean && (rClean === cClean || rClean.includes(cClean) || cClean.includes(rClean))) hit = true;
+        }
+      } else {
+        const mRes = matchPhotoToCoating(rec, filmName, seriesName);
+        if (mRes.matched) {
+          hit = true;
+          matchBonus = (mRes.exact ? 80 : 0) + (mRes.seriesMatch ? 120 : 0);
+        }
       }
       if (!hit) continue;
 
@@ -6743,7 +6886,7 @@
       seenModelSrc.add(dedupKey);
 
       // Приоритет гладким/глухим дверям — на них больше ровной чистой площади плёнки
-      let sc = 0;
+      let sc = matchBonus;
       const gTags = rec.glazingTags || [];
       const hasGlass = gTags.some(t => t.startsWith('glass_')) || rec.isGlazed;
       if (!hasGlass || gTags.includes('blind') || rec.isBlind) sc += 100;
@@ -7066,7 +7209,7 @@
     const chosenFilm = filmSt.filmList[filmSt.filmIdx];
 
     // Заполняем список дверей-доноров с этой плёнкой
-    filmSt.donorList = getDonorPhotosForFilm(chosenFilm.color);
+    filmSt.donorList = getDonorPhotosForFilm(chosenFilm.color, chosenFilm.series || '');
     if (donorCountEl) donorCountEl.textContent = String(filmSt.donorList.length);
     if (donorSel) {
       donorSel.innerHTML = '';
@@ -7087,8 +7230,8 @@
     }
 
     // Подхватываем существующий рецепт (для двери или глобальный образец) либо чистые настройки
-    const savedModelRec = getFilmRecipeForModelAndColor(curItem.model, chosenFilm.color);
-    const savedSwatch = getGlobalFilmSwatchForColor(chosenFilm.color);
+    const savedModelRec = getFilmRecipeForModelAndColor(curItem.model, chosenFilm.color, chosenFilm.series || '');
+    const savedSwatch = getGlobalFilmSwatchForColor(chosenFilm.color, chosenFilm.series || '');
     const baseRec = savedModelRec || savedSwatch;
 
     const defaultBlank = filmSt.blankList[0]?.path || '';
@@ -7156,9 +7299,9 @@
         filmSt.filmList.forEach((f, i) => {
           const opt = document.createElement('option');
           opt.value = String(i);
-          const mark = getFilmRecipeForModelAndColor(curItem.model, f.color)
+          const mark = getFilmRecipeForModelAndColor(curItem.model, f.color, f.series || '')
             ? ' [✦ сохранено]'
-            : (getGlobalFilmSwatchForColor(f.color) ? ' [✧ авто-образец]' : (f.hasRealPhoto ? ' [● фото]' : ''));
+            : (getGlobalFilmSwatchForColor(f.color, f.series || '') ? ' [✧ авто-образец]' : (f.hasRealPhoto ? ' [● фото]' : ''));
           opt.textContent = `${f.series ? '[' + f.series + '] ' : ''}${f.color}${mark}`;
           filmSel.appendChild(opt);
         });
@@ -7440,8 +7583,8 @@
       }
 
       const key = asGlobalSwatch
-        ? getFilmSwatchKey(state.factory, curFilm.color)
-        : getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color);
+        ? getFilmSwatchKey(state.factory, curFilm.color, curFilm.series || '')
+        : getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color, curFilm.series || '');
 
       const recToSave = {
         ...JSON.parse(JSON.stringify(filmSt.recipe)),
@@ -7467,7 +7610,7 @@
       const fSel = document.getElementById('fsFilmSelect');
       if (fSel && fSel.options[filmSt.filmIdx]) {
         const f = curFilm;
-        const mark = getFilmRecipeForModelAndColor(curItem.model, f.color) ? ' [✦ сохранено]' : ' [✧ авто-образец]';
+        const mark = getFilmRecipeForModelAndColor(curItem.model, f.color, f.series || '') ? ' [✦ сохранено]' : ' [✧ авто-образец]';
         fSel.options[filmSt.filmIdx].textContent = `${f.series ? '[' + f.series + '] ' : ''}${f.color}${mark}`;
       }
 
@@ -7498,7 +7641,7 @@
       const curItem = filmSt.allModels[filmSt.modelIdx];
       const curFilm = filmSt.filmList[filmSt.filmIdx];
       if (!curItem || !curFilm) return;
-      const kMod = getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color);
+      const kMod = getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color, curFilm.series || '');
       const delObj = { deleted: true, updatedAt: new Date().toISOString() };
       FILM_RECIPES[kMod] = delObj;
       saveFilmRecipesLocal();
@@ -9164,9 +9307,9 @@
       if (isDevModeActive()) {
         if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) {
           photoMark = ' [● фото]';
-        } else if (getFilmRecipeForModelAndColor(model, c.color)) {
+        } else if (getFilmRecipeForModelAndColor(model, c.color, c.series || '')) {
           photoMark = ' [✦ перенос]';
-        } else if (getGlobalFilmSwatchForColor(c.color)) {
+        } else if (getGlobalFilmSwatchForColor(c.color, c.series || '')) {
           photoMark = ' [✧ авто-плёнка]';
         }
       }
