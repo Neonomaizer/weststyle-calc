@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.31';
+  const APP_VERSION = 'v3.32';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,15 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.32',
+      date: '09.12.2026',
+      items: [
+        '«Умный порог» и «Фальш-фрамуга» перенесены из блока 4 в блок 3 («3. Размеры, толщина и кромка») в виде удобных компактных карточек в 2 колонки с раскрытием параметров по клику.',
+        'Выбор молдинга заменён на выпадающий список возможных вариантов (По умолчанию / Хром матовый / Чёрный матовый / Шампань / Золото матовое) с автоматическим расчётом доплаты и добавлением в расчёт.',
+        'Блок «Врезка и фурнитура» временно скрыт из интерфейса и расчёта.'
+      ]
+    },
     {
       ver: 'v3.31',
       date: '09.12.2026',
@@ -405,6 +414,7 @@
     coatingId: null,
     doorlineFilmName: '',
     moldingColor: '',
+    wsMoldingMode: 'base',
     ralMode: 'standard',
     twoToneEnamel: false,
     calcMode: 'leaf',
@@ -2123,6 +2133,108 @@
         font-size: 11.5px;
         color: #93c5fd;
         line-height: 1.3;
+      }
+      #hardwareFieldWrap,
+      #doorlineMultiHwWrap {
+        display: none !important;
+      }
+      .size-opt-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+        align-items: end;
+      }
+      .size-opt-row .field-row {
+        margin-bottom: 0 !important;
+      }
+      .kp-pill-card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 11px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .kp-pill-card:hover {
+        border-color: #3b82f6;
+      }
+      .kp-pill-card.checked {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.14);
+        color: #ffffff;
+      }
+      .size-addons-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+        align-items: start;
+      }
+      .size-addons-grid .sub-box {
+        margin-top: 0 !important;
+        padding: 9px 11px !important;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .size-addons-grid .sub-box.addon-active {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.08);
+      }
+      .size-addons-grid .sub-box.addon-disabled {
+        opacity: 0.62;
+      }
+      .addon-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 0 !important;
+        cursor: pointer;
+        font-size: 12.5px;
+      }
+      .addon-head-left {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+      .addon-price-pill {
+        flex-shrink: 0;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(59, 130, 246, 0.16);
+        color: #93c5fd;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .addon-sub-body {
+        margin-top: 9px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(48, 54, 61, 0.75);
+      }
+      .size-addons-grid .hint-line {
+        margin-top: 5px;
+        font-size: 11px;
+        line-height: 1.3;
+        color: #8b949e;
+      }
+      @media (max-width: 680px) {
+        .size-opt-row,
+        .size-addons-grid {
+          grid-template-columns: 1fr;
+        }
       }
       .opening-hint-box {
         margin-top: 8px;
@@ -5276,6 +5388,34 @@
     });
   }
 
+  function getWsMoldingOptions(col) {
+    const mAdd = col?.molding_surcharge ?? 285;
+    return [
+      { id: 'base', label: 'По умолчанию (стандарт, 0 ₽)', shortLabel: '', surcharge: 0 },
+      { id: 'chrome', label: 'Хром матовый (0 ₽)', shortLabel: 'Хром матовый', surcharge: 0 },
+      { id: 'black', label: 'Чёрный матовый (0 ₽)', shortLabel: 'Чёрный матовый', surcharge: 0 },
+      { id: 'champagne', label: `Шампань (+${fmtRub(mAdd)})`, shortLabel: 'Шампань', surcharge: mAdd },
+      { id: 'gold', label: `Золото матовое (+${fmtRub(mAdd)})`, shortLabel: 'Золото матовое', surcharge: mAdd }
+    ];
+  }
+
+  function syncWsMoldingSelect(col) {
+    const sel = document.getElementById('wsMoldingSelect');
+    if (!sel) return;
+    const opts = getWsMoldingOptions(col || getCurrentCollection());
+    const prev = sel.value || state.wsMoldingMode || 'base';
+    sel.innerHTML = '';
+    opts.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.id;
+      opt.textContent = o.label;
+      sel.appendChild(opt);
+    });
+    if (opts.some(o => o.id === prev)) sel.value = prev;
+    else sel.value = 'base';
+    state.wsMoldingMode = sel.value;
+  }
+
   function syncFactorySpecificOptions() {
     const isDoorLine = state.factory === 'doorline';
 
@@ -5294,22 +5434,39 @@
       fChk.checked = false;
     }
 
+    const addonsGrid = document.getElementById('sizeAddonsGrid');
+    if (addonsGrid) addonsGrid.classList.toggle('hidden', isDoorLine);
+
+    const optRow = document.getElementById('sizeOptRow');
+    if (optRow) optRow.classList.toggle('hidden', isDoorLine);
+
     const kpChk = document.getElementById('kp58Chk');
     const kpWrap = kpChk?.closest('label, .check-row, .field-row');
     if (kpWrap) kpWrap.classList.toggle('hidden', isDoorLine);
     if (isDoorLine && kpChk && kpChk.checked) kpChk.checked = false;
+    if (kpWrap) kpWrap.classList.toggle('checked', Boolean(kpChk?.checked));
 
+    // Старый чекбокс молдинга всегда скрыт (заменён списком #wsMoldingSelect)
     const mChk = document.getElementById('moldingChk');
-    const mWrap = mChk?.closest('label, .check-row, .field-row');
-    if (mWrap) mWrap.classList.toggle('hidden', isDoorLine);
-    if (isDoorLine && mChk && mChk.checked) mChk.checked = false;
+    const mOldWrap = mChk?.closest('label, .check-row, .field-row');
+    if (mOldWrap) mOldWrap.classList.add('hidden');
+    if (mChk) mChk.checked = false;
 
-    if (kpWrap && mWrap && kpWrap.parentElement && kpWrap.parentElement === mWrap.parentElement) {
-      const parent = kpWrap.parentElement;
-      if (parent.children.length === 2) {
-        parent.classList.toggle('hidden', isDoorLine);
-      }
+    const wsMoldWrap = document.getElementById('wsMoldingFieldWrap');
+    if (wsMoldWrap) wsMoldWrap.classList.toggle('hidden', isDoorLine);
+    if (isDoorLine) {
+      state.wsMoldingMode = 'base';
+      const wsSel = document.getElementById('wsMoldingSelect');
+      if (wsSel) wsSel.value = 'base';
+    } else {
+      syncWsMoldingSelect(getCurrentCollection());
     }
+
+    // Временно скрываем фурнитуру для обеих фабрик
+    const hwWrap = document.getElementById('hardwareFieldWrap');
+    if (hwWrap) hwWrap.classList.add('hidden');
+    const dlHwWrap = document.getElementById('doorlineMultiHwWrap');
+    if (dlHwWrap) dlHwWrap.classList.add('hidden');
   }
 
   let doorlineLoadPromise = null;
@@ -8042,6 +8199,133 @@
       }
     }
 
+    // Секция 3: «Размеры, толщина и кромка» — переносим сюда Молдинг (списком), Умный порог и Фальш-фрамугу
+    const sizeCard = document.getElementById('thicknessSelect')?.closest('.card, section')
+      || document.getElementById('sizeRuleHint')?.parentNode;
+
+    if (sizeCard) {
+      const sizeInsertAnchor = document.getElementById('reverseToggleWrap')
+        || document.getElementById('sizeLimitWarning')
+        || document.getElementById('sizeRuleHint');
+
+      // 1. Удобная строка: Опция «КП» (слева) + Выбор молдинга списком (справа)
+      let optRow = document.getElementById('sizeOptRow');
+      if (!optRow) {
+        optRow = document.createElement('div');
+        optRow.id = 'sizeOptRow';
+        optRow.className = 'size-opt-row';
+        if (sizeInsertAnchor && sizeInsertAnchor.parentNode === sizeCard) {
+          sizeCard.insertBefore(optRow, sizeInsertAnchor);
+        } else {
+          sizeCard.appendChild(optRow);
+        }
+      }
+
+      const kpChk = document.getElementById('kp58Chk');
+      const kpWrap = kpChk?.closest('label, .check-row, .field-row');
+      const mChk = document.getElementById('moldingChk');
+      const mOldWrap = mChk?.closest('label, .check-row, .field-row');
+      const oldCheckGrid = (kpWrap && mOldWrap && kpWrap.parentElement === mOldWrap.parentElement) ? kpWrap.parentElement : null;
+
+      if (kpWrap && kpWrap.parentNode !== optRow) {
+        kpWrap.classList.add('kp-pill-card');
+        optRow.appendChild(kpWrap);
+      }
+      if (mOldWrap) {
+        mOldWrap.classList.add('hidden');
+        if (mChk) mChk.checked = false;
+      }
+      if (oldCheckGrid && oldCheckGrid !== sizeCard && oldCheckGrid !== optRow && oldCheckGrid.querySelectorAll('input:not(.hidden)').length <= 1) {
+        oldCheckGrid.classList.add('hidden');
+      }
+
+      if (!document.getElementById('wsMoldingFieldWrap')) {
+        const mField = document.createElement('div');
+        mField.id = 'wsMoldingFieldWrap';
+        mField.className = 'field-row';
+        mField.innerHTML = `
+          <label class="field-label">Цвет молдинга</label>
+          <select id="wsMoldingSelect" class="select-control"></select>
+        `;
+        optRow.appendChild(mField);
+        syncWsMoldingSelect(getCurrentCollection());
+      }
+
+      // 2. Компактная 2-колоночная сетка для «Умного порога» и «Фальш-фрамуги» прямо в блоке 3
+      let addonsGrid = document.getElementById('sizeAddonsGrid');
+      if (!addonsGrid) {
+        addonsGrid = document.createElement('div');
+        addonsGrid.id = 'sizeAddonsGrid';
+        addonsGrid.className = 'size-addons-grid';
+        if (sizeInsertAnchor && sizeInsertAnchor.parentNode === sizeCard) {
+          sizeCard.insertBefore(addonsGrid, sizeInsertAnchor);
+        } else {
+          sizeCard.appendChild(addonsGrid);
+        }
+      }
+
+      if (!document.getElementById('smartThresholdBox')) {
+        const stBox = document.createElement('div');
+        stBox.id = 'smartThresholdBox';
+        stBox.className = 'sub-box';
+        stBox.innerHTML = `
+          <label class="addon-head-row">
+            <span class="addon-head-left">
+              <input type="checkbox" id="smartThresholdChk" />
+              <span><strong>Умный порог</strong></span>
+            </span>
+            <span class="addon-price-pill">+2 550 ₽</span>
+          </label>
+          <div id="smartThresholdOptions" class="addon-sub-body hidden">
+            <div class="field-row" style="margin-bottom:6px;">
+              <label class="field-label">Модель по ширине полотна</label>
+              <select id="smartThresholdModelSelect" class="select-control"></select>
+            </div>
+            <label class="check-row" style="margin-bottom:0;font-size:12px;">
+              <input type="checkbox" id="smartCutOnlyChk" />
+              <span>Только врезка без механизма (+245 ₽)</span>
+            </label>
+          </div>
+          <div id="smartThresholdNote" class="hint-line"></div>
+        `;
+        addonsGrid.appendChild(stBox);
+      }
+
+      if (!document.getElementById('framugaBox')) {
+        const fBox = document.createElement('div');
+        fBox.id = 'framugaBox';
+        fBox.className = 'sub-box';
+        fBox.innerHTML = `
+          <label class="addon-head-row">
+            <span class="addon-head-left">
+              <input type="checkbox" id="framugaChk" />
+              <span><strong>Фальш-фрамуга / фрамуга</strong></span>
+            </span>
+            <span class="addon-price-pill">опция</span>
+          </label>
+          <div id="framugaOptions" class="addon-sub-body hidden">
+            <div class="field-row" style="margin-bottom:6px;">
+              <label class="field-label">Вариант исполнения</label>
+              <select id="framugaSelect" class="select-control"></select>
+            </div>
+            <div class="grid-2">
+              <div class="field-row hidden" id="framugaHeightWrap" style="margin-bottom:6px;">
+                <label class="field-label">Высота, мм</label>
+                <input type="number" id="framugaHeightInput" class="input-control" step="10" min="200" max="1200" value="400" />
+              </div>
+              <div class="field-row" style="margin-bottom:6px;">
+                <label class="field-label">Кол-во, шт.</label>
+                <input type="number" id="framugaQty" class="input-control" step="1" min="1" max="20" value="1" />
+              </div>
+            </div>
+            <div id="framugaWarning" class="restriction-note warn hidden" style="margin-top:4px;"></div>
+          </div>
+        `;
+        addonsGrid.appendChild(fBox);
+        populateFramugaSelect();
+      }
+    }
+
     const calcModeCard = document.getElementById('calcModeCard');
     if (calcModeCard) {
       if (!document.getElementById('pogonazhWarning')) {
@@ -8054,36 +8338,12 @@
         else calcModeCard.appendChild(warn);
       }
 
-      if (!document.getElementById('smartThresholdBox')) {
-        const stBox = document.createElement('div');
-        stBox.id = 'smartThresholdBox';
-        stBox.className = 'sub-box';
-        stBox.style.marginTop = '10px';
-        stBox.innerHTML = `
-          <label class="check-row" style="margin-bottom:6px;">
-            <input type="checkbox" id="smartThresholdChk" />
-            <span><strong>Умный порог</strong> (по прайсу «Умный порог РОЗ», 2 550 ₽)</span>
-          </label>
-          <div id="smartThresholdOptions" class="hidden">
-            <div class="field-row" style="margin-bottom:6px;">
-              <label class="field-label">Модель умного порога по ширине полотна</label>
-              <select id="smartThresholdModelSelect" class="select-control"></select>
-            </div>
-            <label class="check-row" style="margin-bottom:4px;">
-              <input type="checkbox" id="smartCutOnlyChk" />
-              <span>Только врезка под умный порог без механизма (+245 ₽)</span>
-            </label>
-          </div>
-          <div id="smartThresholdNote" class="hint-line"></div>
-        `;
-        calcModeCard.appendChild(stBox);
-      }
-
+      // Фурнитура временно скрыта (контейнеры остаются скрытыми для совместимости)
       if (!document.getElementById('hardwareSelect')) {
         const wrap = document.createElement('div');
-        wrap.className = 'field-row';
+        wrap.className = 'field-row hidden';
         wrap.id = 'hardwareFieldWrap';
-        wrap.style.marginTop = '10px';
+        wrap.style.display = 'none';
         wrap.innerHTML = `
           <label class="field-label">Врезка и фурнитура</label>
           <select id="hardwareSelect" class="select-control"></select>
@@ -8095,6 +8355,7 @@
         const dlWrap = document.createElement('div');
         dlWrap.id = 'doorlineMultiHwWrap';
         dlWrap.className = 'dl-multi-hw-wrap hidden';
+        dlWrap.style.display = 'none';
         dlWrap.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
             <label class="field-label" style="margin:0;">Доп. опции и фурнитура (можно выбрать несколько)</label>
@@ -8105,44 +8366,6 @@
         const hwWrap = document.getElementById('hardwareFieldWrap');
         if (hwWrap && hwWrap.parentNode) hwWrap.parentNode.insertBefore(dlWrap, hwWrap.nextSibling);
         else calcModeCard.appendChild(dlWrap);
-
-        document.getElementById('btnClearDlHw')?.addEventListener('click', () => {
-          state.doorlineSelectedHwIds = [];
-          renderDoorlineMultiHardware();
-          recalculate();
-        });
-      }
-
-      if (!document.getElementById('framugaBox')) {
-        const fBox = document.createElement('div');
-        fBox.id = 'framugaBox';
-        fBox.className = 'sub-box';
-        fBox.style.marginTop = '10px';
-        fBox.innerHTML = `
-          <label class="check-row" style="margin-bottom:6px;">
-            <input type="checkbox" id="framugaChk" />
-            <span><strong>Фальш-фрамуга / фрамуга</strong> (добавить в расчёт)</span>
-          </label>
-          <div id="framugaOptions" class="hidden">
-            <div class="field-row" style="margin-bottom:6px;">
-              <label class="field-label">Вариант исполнения фрамуги</label>
-              <select id="framugaSelect" class="select-control"></select>
-            </div>
-            <div class="grid-2">
-              <div class="field-row" id="framugaHeightWrap" class="hidden" style="margin-bottom:6px;">
-                <label class="field-label">Высота фрамуги, мм</label>
-                <input type="number" id="framugaHeightInput" class="input-control" step="10" min="200" max="1200" value="400" />
-              </div>
-              <div class="field-row" style="margin-bottom:6px;">
-                <label class="field-label">Кол-во, шт.</label>
-                <input type="number" id="framugaQty" class="input-control" step="1" min="1" max="20" value="1" />
-              </div>
-            </div>
-            <div id="framugaWarning" class="restriction-note warn hidden" style="margin-top:4px;"></div>
-          </div>
-        `;
-        calcModeCard.appendChild(fBox);
-        populateFramugaSelect();
       }
     }
 
@@ -8233,6 +8456,11 @@
     if (!appInfo.allowed && chk.checked) {
       chk.checked = false;
       state.smartThreshold = false;
+    }
+    const stBox = document.getElementById('smartThresholdBox');
+    if (stBox) {
+      stBox.classList.toggle('addon-active', Boolean(chk.checked && appInfo.allowed));
+      stBox.classList.toggle('addon-disabled', !appInfo.allowed);
     }
     if (opts) opts.classList.toggle('hidden', !chk.checked || !appInfo.allowed);
     noteEl.textContent = appInfo.reason;
@@ -8727,9 +8955,10 @@
     const groupsEl = document.getElementById('doorlineMultiHwGroups');
     const isDl = state.factory === 'doorline';
 
-    if (hwWrap) hwWrap.classList.toggle('hidden', isDl);
-    if (dlWrap) dlWrap.classList.toggle('hidden', !isDl);
-    if (!isDl || !groupsEl) return;
+    // Фурнитура временно скрыта
+    if (hwWrap) hwWrap.classList.add('hidden');
+    if (dlWrap) dlWrap.classList.add('hidden');
+    return;
 
     const selectedSet = new Set(state.doorlineSelectedHwIds || []);
     const allHw = (DB.hardware || []).filter(hw => {
@@ -9283,6 +9512,9 @@
       }
     }
 
+    if (state.factory !== 'doorline') {
+      syncWsMoldingSelect(col);
+    }
     renderColorsForType();
     refreshMainMaskBadges();
   }
@@ -9709,10 +9941,21 @@
       }
     }
 
-    if (state.factory !== 'doorline' && document.getElementById('moldingChk')?.checked) {
-      const mAdd = col.molding_surcharge ?? 285;
-      leafExtra += mAdd;
-      leafSubLines.push({ name: 'Молдинг спеццвет', val: mAdd });
+    const kpChkEl = document.getElementById('kp58Chk');
+    kpChkEl?.closest('.kp-pill-card')?.classList.toggle('checked', Boolean(kpChkEl?.checked));
+
+    let wsMoldingQuoteLabel = '';
+    if (state.factory !== 'doorline') {
+      const mSelVal = document.getElementById('wsMoldingSelect')?.value || state.wsMoldingMode || 'base';
+      state.wsMoldingMode = mSelVal;
+      const mOpt = getWsMoldingOptions(col).find(o => o.id === mSelVal);
+      if (mOpt && mOpt.shortLabel) {
+        wsMoldingQuoteLabel = mOpt.shortLabel;
+      }
+      if (mOpt && mOpt.surcharge > 0) {
+        leafExtra += mOpt.surcharge;
+        leafSubLines.push({ name: `Молдинг (${mOpt.shortLabel})`, val: mOpt.surcharge });
+      }
     }
 
     const stChk = document.getElementById('smartThresholdChk');
@@ -9731,15 +9974,8 @@
       }
     }
 
+    // Фурнитура временно отключена и скрыта из интерфейса
     let selectedHwItems = [];
-    if (state.factory === 'doorline') {
-      const idSet = new Set(state.doorlineSelectedHwIds || []);
-      selectedHwItems = (DB.hardware || []).filter(item => idSet.has(item.id));
-    } else {
-      const hwSel = document.getElementById('hardwareSelect');
-      const hwSingle = (DB.hardware || []).find(item => item.id === hwSel?.value);
-      if (hwSingle) selectedHwItems = [hwSingle];
-    }
     const hwItem = selectedHwItems[0] || null;
     const factoryHw = selectedHwItems.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
     const hwCleanName = selectedHwItems.map(it => stripHandlesText(it.label)).join(' + ');
@@ -9748,6 +9984,7 @@
     const framugaActive = state.factory !== 'doorline' && Boolean(document.getElementById('framugaChk')?.checked);
     const framugaOpts = document.getElementById('framugaOptions');
     if (framugaOpts) framugaOpts.classList.toggle('hidden', !framugaActive);
+    document.getElementById('framugaBox')?.classList.toggle('addon-active', framugaActive);
 
     let factoryFramuga = 0, framugaLabel = '';
     const fWarnEl = document.getElementById('framugaWarning');
@@ -10024,7 +10261,7 @@
       ...(state.reverseMode ? ['Открывание: РЕВЕРС (обратное)'] : []),
       `Кромка: ${edgeText}`,
       ...(dlBase500LockIncluded ? ['Замок: магнитный хром (входит в базу 500 серии)'] : []),
-      ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : []),
+      ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : (wsMoldingQuoteLabel ? [`Молдинг: ${wsMoldingQuoteLabel}`] : [])),
       `Полотно: ${fmtRub(retailLeaf)}`
     ];
     if (sizeWarnings.length > 0) quoteLines.push(`Примечание по размеру: ${sizeWarnings.join('; ')}`);
@@ -10258,7 +10495,7 @@
     });
 
     ['ralModeSelect', 'twoToneEnamelChk', 'widthInput', 'heightInput',
-     'edgeSelect', 'kp58Chk', 'moldingChk', 'hardwareSelect',
+     'edgeSelect', 'kp58Chk', 'moldingChk', 'wsMoldingSelect', 'hardwareSelect',
      'smartThresholdModelSelect', 'smartCutOnlyChk', 'framugaSelect', 'framugaHeightInput', 'framugaQty', 'boxQty',
      'casingSelect', 'casingQty', 'extSelect', 'extQty', 'setsQty'].forEach(id => {
       const el = document.getElementById(id);
