@@ -1,4 +1,306 @@
 (function () {
+  const APP_VERSION = 'v3.33';
+  const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
+  const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
+  const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
+  let GLASS_MASKS = {};
+  let FILM_RECIPES = {};
+
+  const APP_CHANGELOG = [
+    {
+      ver: 'v3.33',
+      date: '09.12.2026',
+      items: [
+        'Добавлен полноценный раздел «WestStyle Алюминий» (прайс Alumin Technology от 06.02.2026) третьей кнопкой в верхнем переключателе с базовой наценкой +60% и отображением закупки под PIN-кодом.',
+        'Внутри реализованы все 6 алюминиевых систем: двери Slim Door (21 модель), распашные перегородки Slim P&D (18 исполнений), раздвижные Slim (Split), складная «книжка» Slim P&D Book, раздвижные InterioLin (8 мм) и моторизованные InterioLin Evolution.',
+        'Подключены точные заводские матрицы петель ALDEGHI/ALBOX, расчёт проёмов и вычетов створок/полок/фрамуг, 30 видов остекления с образцами и лимитами высоты, полный каталог ручек с фото, завёртками, накладками, покраской RAL/NCS, копирование сметы и печать ценника.'
+      ]
+    },
+    {
+      ver: 'v3.32',
+      date: '09.12.2026',
+      items: [
+        '«Умный порог» и «Фальш-фрамуга» перенесены из блока 4 в блок 3 («3. Размеры, толщина и кромка») в виде удобных компактных карточек в 2 колонки с раскрытием параметров по клику.',
+        'Выбор молдинга заменён на выпадающий список возможных вариантов (По умолчанию / Хром матовый / Чёрный матовый / Шампань / Золото матовое) с автоматическим расчётом доплаты и добавлением в расчёт.',
+        'Блок «Врезка и фурнитура» временно скрыт из интерфейса и расчёта.'
+      ]
+    },
+    {
+      ver: 'v3.31',
+      date: '09.12.2026',
+      items: [
+        'Исправлено закрашивание боковых полей вокруг двери при переносе плёнок (например на INFLAIN7 и других квадратных фото со светло-серым/молочным фоном).',
+        'Улучшена автообрезка полей двери по цвету углов (detectDoorBoundsFromImage) и добавлена защита внешнего фона по контуру (flood-fill), чтобы плёнка накладывалась строго на полотно и наличники, не затрагивая фон.'
+      ]
+    },
+    {
+      ver: 'v3.30',
+      date: '09.12.2026',
+      items: [
+        'Исправлен подбор плёнки для [Emlayer] Серый (а также [Emlayer] Белый / Бежевый / CV Серый / CV Белый): однословные цвета больше не путаются с «Дуб серый», «CV Серый», «Бетон серый» и другими сериями.',
+        'Добавлена строгая проверка серии (Emlayer / Coverflex / Вудекс / Soft touch / RAL) и флага CV при поиске реальных фото, доноров в Студии переноса плёнок и применении сохранённых образцов (swatch).'
+      ]
+    },
+    {
+      ver: 'v3.29',
+      date: '08.12.2026',
+      items: [
+        'Ускорение запуска сайта в 4–6 раз: параллельная загрузка data.json, photos_index.json, glass_masks.json и film_recipes.json с кэшированием браузера по версии сайта (?v=v3.29).',
+        'Синхронизация с Google Apps Script, загрузка прайса «Дверь Line» и автопоиск ручных фото перенесены в фон — прелоадер больше не ждёт ответа облака.',
+        'Ускорение рендера плёнок и остекления в 10–12 раз: превью строится в оптимальной высоте 720 px через быстрый Blob URL вместо тяжёлого Base64 в полном разрешении 1500×2000.',
+        'Добавлено кэширование пула фото моделей (PHOTO_POOL_CACHE) и бесшовных тайлов плёнок (SEAMLESS_TILE_CACHE) — переключение моделей и плёнок работает мгновенно.'
+      ]
+    },
+    {
+      ver: 'v3.28',
+      date: '08.12.2026',
+      items: [
+        'Добавлен фирменный анимированный прелоадер «СТРОЙМАГНАТ — Тюменская дверная компания» на время открытия сайта и загрузки прайсов, индексов фото и масок.'
+      ]
+    },
+    {
+      ver: 'v3.27',
+      date: '08.12.2026',
+      items: [
+        'Компактный объединённый дизайн карточки двери: блоки «1. Исполнение / Остекление» и «2. Покрытие и цвет» перенесены в правую часть карточки прямо рядом с превью двери — фото двери всегда на глазах при выборе стекла и плёнки без лишней прокрутки.',
+        'Оптимизированы отступы, высота превью и компактная адаптивная вёрстка для мобильных экранов.'
+      ]
+    },
+    {
+      ver: 'v3.26',
+      date: '08.12.2026',
+      items: [
+        'Чистый основной интерфейс: технические индикаторы (галочки масок на кнопках моделей, бейдж «Маска стекла готова», кнопка «Подогнать маску», строка отладки плёнки/стекла под фото, кнопка тестовой папки фото и тех. пометки [● фото]/[✦ перенос]/[✧ авто-плёнка]) скрыты в обычном режиме и автоматически включаются в режиме разработчика под PIN-кодом.',
+        'Кнопки «История изменений» (переименовано с «Ченжлог») и «Помощь разрабу» перенесены из верхнего угла в аккуратный нижний блок в самом низу сайта под кнопкой «Печать ценника».',
+        'В окне настроек под PIN-кодом добавлен переключатель режима разработчика и кнопка быстрого выхода в обычный режим.'
+      ]
+    },
+    {
+      ver: 'v3.25',
+      date: '07.12.2026',
+      items: [
+        'Подключено новое изображение SE 1 FL.png для двери Sensation — SE 1 FL (автопоиск по стандартным папкам images/SENSATION/, images/, photos/Sensation/ и корню сайта с автоматическим подключением в предпросмотр, Студию переноса плёнок и Редактор масок).'
+      ]
+    },
+    {
+      ver: 'v3.24',
+      date: '07.12.2026',
+      items: [
+        'Поддержка кириллической метки «ФЛ» наравне с «FL» при индексации photos_index.json и поиске фото (SENSATION 3 ФЛ / 4 ФЛ, SE 3 ФЛ / 4 ФЛ и т.д.).',
+        'Исправлено наследование HD-маски в getGlassMaskForModel: FL-модель (например SE 4FL) больше не подхватывает маску от обычной модели SE 4 с другой геометрией стекла — наследование срабатывает только если маска базовой модели действительно была нарисована на FL-фото (как у Monte 11 FL и LVT1 FL).'
+      ]
+    },
+    {
+      ver: 'v3.23',
+      date: '07.12.2026',
+      items: [
+        'Исправлено строгое разделение обычных и рифлёных (FL) моделей: Monte 9 / Monte 9 FL, Monte 11 / Monte 11 FL, LVT1 / LVT1 FL, LVT3 (обычная и FL), SE 4 / SE 4FL, Venezia 4 / Venezia 4FL.',
+        'При загрузке photos_index.json фото с меткой FL из папки images/ (MONTE 9 FL, MONTE 11 FL, LEVITATE 1 FL, LEVITATE 3 FL и др.) теперь автоматически привязываются именно к FL-моделям в высоком качестве (вместо мелкой превьюшки из прайса) и больше не подмешиваются в обычные гладкие модели.',
+        'Для FL-моделей, у которых маска стекла раньше была нарисована на мелкой превьюшке (< 300 px), автоматически подхватывается HD-маска с реального FL-фото; также в редакторе масок и при переносе плёнок отсекаются несовпадающие FL/не-FL болванки.'
+      ]
+    },
+    {
+      ver: 'v3.22',
+      date: '07.12.2026',
+      items: [
+        'Исправлен баг совпадения плёнок (Серый vs Дуб серый, пустой colorNorm) и парсинг имени файла в registerPhotoEntry: Sensation (SE 2 / 4 / 8 / 14 / 16) и Monserrat теперь точно различают одноименные плёнки и подтягивают реальные заводские фото (Цветущий миндаль, Серый ст.0/ст.1, Океанская волна Бронза/Графит, Горный камень и др.).',
+        'Улучшен детектор границ белых дверей (LIGHT_THR 248 -> 252) — белые наличники (Белая вуаль, CV Белый, RAL 9003) больше не подрезаются при расчёте bbox, благодаря чему маски и доноры стёкол между photos/ и images/ ложатся точнее.',
+        'Откалиброван оттенок Бронза триплекс сатинат по реальным фото Sensation 2 и выпущен единый проверенный билд без дублей.'
+      ]
+    },
+    {
+      ver: 'v3.21',
+      date: '07.12.2026',
+      items: [
+        'Исправлено объединение пула фото (images/ + photos/) для всех коллекций с сокращёнными кодами (Sensation SE 2/4/8/14/16, Monserrat MNS2/4, Harmony HR, Chicago Ch, Palladium PL, Cezanne CZ, Zest Z/ZE, Element E7, Neo Relish NR, English Style En): раньше поиск останавливался на первом совпадении из photos/ и не подтягивал заводские фото стёкол и выкрасов из images/.',
+        'Sensation SE 2: добавлена точная ромбовидная гравировка ст.1 (сетка 3×5 ромбов по заводским пропорциям SENSATION 2) на всех цветах стёкол без наезда чужой ручки + исправлен рендер тройной рамки Monserrat (MNS2 / MNS4) ст.1.'
+      ]
+    },
+    {
+      ver: 'v3.20',
+      date: '07.12.2026',
+      items: [
+        'Monserrat (MNS2 / MNS4): исправлено распознавание рисунка ст.0 (гладкое) vs ст.1 (тройная гравированная рамка) — фото MONSERRAT 2 из images/ больше не путаются со ст.0, а на ст.1 корректно подтягивается и/или прорисовывается фирменная тройная рамка во всех цветах.',
+        'Разделены и оформлены декоративные стёкла Etereo Glass (осветлённый триплекс с воздушной шёлково-перламутровой вуалью) и Dragon Glass (осветлённый триплекс с объёмной кристально-чешуйчатой фактурой) — теперь все 4 крайние позиции (ст.0 / ст.1 × Etereo / Dragon) визуально различаются и не перебивают друг друга в кэше.',
+        'Добавлена авто-подгрузка реальных текстур образцов из images/glass/etereo.(webp|jpg|png) и images/glass/dragon.(webp|jpg|png), если захочется заменить процедурную текстуру на фото живого образца.'
+      ]
+    },
+    {
+      ver: 'v3.19',
+      date: '07.12.2026',
+      items: [
+        'В блоке «1. Исполнение / Остекление» добавлен выбор конкретного стекла внутри ценовой группы (Lacobel Белое / Черное / Аляска / Коричневый / Молочный / Шамуа, Matelac Аляска сатин / Черное сатин, Зеркало 4 мм, Графитовое зеркало, Зеркало сатин графит, Зеркало сатин бронза) с цветными образцами.',
+        'Палитра стёкол откалибрована по реальным физическим образцам WestStyle (отдельные чистые цвета для Белое vs Аляска, Коричневый vs Шамуа vs Молочный, Matelac сатин vs Lacobel глянец).',
+        'Убраны искусственные блики ламп, засветы и размытие при рендере стёкол — остекление на превью двери отображается чисто, ровно и чётко (без бейджей, бликов и отпечатков), а выбранное стекло автоматически подставляется в расчёт и ценник.'
+      ]
+    },
+    {
+      ver: 'v3.18',
+      date: '07.12.2026',
+      items: [
+        'Исправлено расхождение переноса плёнок между Студией и главным окном калькулятора: масштаб текстуры привязан к базовой высоте превью (680 px) — все 62+ сохранённых рецепта теперь выглядят в основном каталоге и при экспорте .webp 1-в-1 как в Студии.',
+        'Monte 10 Рифленое объединено в вариант остекления модели Monte 10 (использует реальные фото и маску Monte 10 вместо Monte 1) + добавлен визуальный рендер вертикальных рёбер рифлёного стекла.',
+        'IN40 Макиато: убрано некорректное фото с фальш-фрамугой (подставляется нормальное полотно IN40 без фрамуги в цвете Макиато); также сохранённые индивидуальные рецепты переноса плёнок теперь имеют приоритет поверх дефектных заводских фото.'
+      ]
+    },
+    {
+      ver: 'v3.17',
+      date: '07.12.2026',
+      items: [
+        'Редактор масок и Студия переноса плёнок: снят жёсткий порог 1% ширины/высоты для инструмента «Прямоугольник» — теперь корректно выделяются и сохраняются узкие вертикальные и горизонтальные стеклянные вставки (от 1.5 px), а также тонкие молдинги в исключениях.',
+        'Рендер стёкол: убраны ограничения минимального размера 8–10 px при вырезке и отрисовке узких стёкол, а внутренняя тень рамки автоматически отключается на сверхтонких полосах, чтобы не затемнять стекло.'
+      ]
+    },
+    {
+      ver: 'v3.16',
+      date: '07.12.2026',
+      items: [
+        'В «Помощь разрабу» добавлена «Студия переноса плёнок» с двумя превью: слева — целевая дверь и список разрешённых плёнок без фото, справа — двери-доноры с реальным фото выбранной плёнки и перетаскиваемой рамкой образца.',
+        'Движок переноса плёнок с сохранением фрезеровки и теней: бесшовное наложение текстуры донора, выбор направления волокон (вертикаль / горизонталь / рама-царги), ползунки масштаба, сдвига, рельефа, яркости, контраста, насыщенности и оттенка.',
+        'Автоматическая защита стёкол по glass_masks.json + ручное обведение исключений (ручка, петли, молдинги) прямо на левом превью и кнопка «До / После».',
+        'Гибридное сохранение (Вариант C): живой рендер в основном каталоге по рецептам (film_recipes.json + синк с облаком) для конкретной двери или как глобальный образец плёнки для всех моделей + кнопка «⬇ Скачать готовое .webp».'
+      ]
+    },
+    {
+      ver: 'v3.15',
+      date: '07.12.2026',
+      items: [
+        'Приоритет реальных заводских стёкол: если в папке модели уже есть реальное фото с нужным стеклом и рисунком — показывается оригинал без наложения маски (исправлено ложное срабатывание слова «белый»/«сияние» из названия плёнки).',
+        'Донор реального стекла + сохранение фрезеровки: при выборе любой плёнки реальное стекло (включая рисунки ст. 1 / ст. 2 / ст. 3 / ст. 4 / ст. 5) вырезается из эталонного заводского фото модели; если нужного цвета стекла (Графит/Бронза/Чёрный) нет для этого рисунка — стекло тонируется в заводские оттенки с полным сохранением линий фрезеровки.',
+        'Улучшен детектор границ двери (не срезает белые наличники и отсекает тёмные края рендера) и добавлена быстрая кнопка «⚙ Подогнать маску» для 5-секундной калибровки сдвига/масштаба между рендерами images/ и photos/ с сохранением в базу.'
+      ]
+    },
+    {
+      ver: 'v3.14',
+      date: '06.12.2026',
+      items: [
+        'Запущен живой рендер вариантов остекления на <canvas> по маскам из glass_masks.json прямо поверх выбранной плёнки (Сатинат Белый/Бронза/Графит, Чёрный и Белоснежный триплекс, Зеркало/Сияние/Графитовое и Бронзовое зеркало, Прозрачное, Фацет, Lacobel).',
+        'Добавлена привязка координат масок к контуру двери (doorBbox) — маски корректно накладываются между фото из images/ и photos/ с разными полями.',
+        'Улучшено слияние glass_masks.json с localStorage: исправленные маски из репозитория не перетираются старыми локальными копиями.'
+      ]
+    },
+    {
+      ver: 'v3.13',
+      date: '06.12.2026',
+      items: [
+        'Редактор масок: при переключении на новую дверь тип слоя автоматически сбрасывается на «+ Стекло (наруж.)», чтобы исключить случайное рисование в режиме выреза.',
+        'Исправлена отправка масок в Google Apps Script (mode: no-cors, устранена блокировка CORS).'
+      ]
+    },
+    {
+      ver: 'v3.12',
+      date: '05.12.2026',
+      items: [
+        'Редактор масок: линии выделения, точки узлов, усики Безье и заливка стали заметно тоньше и полупрозрачнее, чтобы чётко видеть стык стекла и МДФ.'
+      ]
+    },
+    {
+      ver: 'v3.11',
+      date: '05.12.2026',
+      items: [
+        'Редактор масок: добавлен выбор типа слоя — «+ Стекло (наружный)» и «− Вырез / полотно (внутренний)» (логическое вычитание, как Exclude/Subtract в Photoshop).',
+        'Добавлен список слоёв маски: любой уже нарисованный контур можно в 1 клик переключить между стеклом и вырезом или удалить отдельно.'
+      ]
+    },
+    {
+      ver: 'v3.10',
+      date: '05.12.2026',
+      items: [
+        'Лупа в редакторе масок: убрана мешающая сетка, оставлен чистый тонкий прицел в центре.',
+        'Добавлено отдельное приближение самого полотна (100%–400% кнопками −/100%/+ и колёсиком мыши) независимо от лупы.',
+        'Добавлена прямая линия при зажатом Shift (привязка 0° / 45° / 90° для Пера и квадрат для Прямоугольника).'
+      ]
+    },
+    {
+      ver: 'v3.9',
+      date: '05.12.2026',
+      items: [
+        'Редактор масок: добавлено радиусное скругление углов (как в Photoshop) для прямоугольников и полигонов, а также кривые Безье («Перо» — клик и потянуть для плавных арок).',
+        'Редактор масок: добавлена круглая лупа-зум при наведении на фото с пиксельной сеткой, прицелом и координатами X/Y (масштаб меняется колёсиком мыши 2×–8×).',
+        'Подключена онлайн-синхронизация масок с Google Drive (glass_masks.json).'
+      ]
+    },
+    {
+      ver: 'v3.8',
+      date: '05.12.2026',
+      items: [
+        'Добавлена кнопка «Помощь разрабу» с мемом, инструкцией и встроенным редактором масок стёкол (прямоугольник и полигон/арка).',
+        'Добавлено сохранение масок в общий файл glass_masks.json (поддержка онлайн-синхронизации через Google Apps Script + локальное сохранение и экспорт JSON).',
+        'Добавлена индикация «✓ Маска стекла есть» на карточке двери и на кнопках моделей.'
+      ]
+    },
+    {
+      ver: 'v3.7',
+      date: '05.12.2026',
+      items: [
+        'Раздельный фокус предпросмотра (стекло ↔ плёнка): при выборе варианта остекления показывается именно нужное стекло (даже если его нет в текущей плёнке), а при выборе плёнки — именно выбранная плёнка.',
+        'Добавлена кнопка версии сайта в левом верхнем углу и окно с полной историей изменений (Changelog).'
+      ]
+    },
+    {
+      ver: 'v3.6',
+      date: '05.12.2026',
+      items: [
+        'Исправлено распознавание кириллических номеров стёкол (ст. 1, ст. 2, ст. 3, Стекло 2 и т.д.) и штрафы за конфликтующие типы остекления.',
+        'В раздел «Эмаль / RAL» добавлены выкрасы RAL и NCS из папки images/ с автоматической наценкой +70% для индивидуальных цветов.'
+      ]
+    },
+    {
+      ver: 'v3.5',
+      date: '05.12.2026',
+      items: [
+        'Объединён индекс фотографий photos_index.json из обеих папок (images/ и photos/) с удалением дубликатов.',
+        'Добавлена автоматическая обрезка чёрных и белых полей фото прямо в браузере по контуру наличников и убраны белые рамки в предпросмотре и Lightbox.'
+      ]
+    },
+    {
+      ver: 'v3.4',
+      date: '04.12.2026',
+      items: [
+        'Подключены HD-фото для фабрики Дверь Line с умным перебором путей, метками [● фото] и счётчиком доступных HD-фото по плёнкам.',
+        'Исправлен точный подбор фото для Industrial (INM 3, INFLAIN 1–7, IN MIAVI M) и двустороннее сопоставление кодов моделей (Enigma и др.) без смешивания серий.'
+      ]
+    },
+    {
+      ver: 'v3.3',
+      date: '03.12.2026',
+      items: [
+        'Объединены модели с суффиксами остекления (Фацет, Etereo Glass, Dragon Glass и т.д.) в варианты исполнения внутри базовой модели.',
+        'Добавлена поддержка динамического предпросмотра фото по плёнке, стеклу и кромке, а также локальный тест папки фото.'
+      ]
+    },
+    {
+      ver: 'v3.2',
+      date: '02.12.2026',
+      items: [
+        'Добавлена фабрика Дверь Line (DoorLine): переключение фабрик, серии 400/500, мультивыбор фурнитуры с кодами (/1, /6, /33 и др.), выбор сторон кромки (2/3/4) и логотип на ценнике.',
+        'Добавлены расчёт рекомендуемого проёма и кнопка «РЕВЕРС» (обратное открывание) с автоподбором толщины 58 мм и реверсивного короба.'
+      ]
+    },
+    {
+      ver: 'v3.1',
+      date: '01.12.2026',
+      items: [
+        'Добавлены скрытые короба Invisible Box / EVO / Secret 42 Reverse, погонаж RE и автоподбор короба, наличников и доборов по высоте полотна.',
+        'Добавлена вторая сторона обычного наличника для компланарного короба.'
+      ]
+    },
+    {
+      ver: 'v3.0',
+      date: '28.11.2026',
+      items: [
+        'Добавлены печать ценников (формат 95×140 мм), копирование готового расчёта в буфер обмена и увеличенный предпросмотр (Lightbox).',
+        'Добавлены опции «Умный порог» (SEAL PROFESSIONAL), «Фальш-фрамуга», покрытие «Грунт» и защищённая PIN-кодом настройка наценки и заводских цен.'
+      ]
+    },
+    {
+      ver: 'v1.0 – v2.0',
+      date: '11.2026',
+      items: [
+        'Запуск базового калькулятора заказных дверей WestStyle: коллекции, модели, покрытия (Тип 1/2/3, Эмаль/RAL), расчёт нестандартных размеров, толщины, кромки и комплекта погонажа.'
+      ]
+    }
+  ];
   const SMART_THRESHOLD_RULES = {
     'cezanne': { allowed: false, note: 'Не применимо по прайсу' },
     'palladium': { allowed: false, note: 'Не применимо по прайсу' },
@@ -106,6 +408,7 @@
   let DB = FALLBACK_DB;
   const DATABASES = {
     weststyle: FALLBACK_DB,
+    weststyle_alu: null,
     doorline: null
   };
   let currentTagLogo = 'none';
@@ -115,10 +418,13 @@
     collectionIdx: 0,
     modelId: null,
     variantIdx: 0,
+    glassSubIdx: 0,
+    previewFocus: 'film',
     coatingType: 'type1',
     coatingId: null,
     doorlineFilmName: '',
     moldingColor: '',
+    wsMoldingMode: 'base',
     ralMode: 'standard',
     twoToneEnamel: false,
     calcMode: 'leaf',
@@ -132,8 +438,23 @@
     reverseMode: false,
     markupPct: 60,
     showFactoryPrice: false,
+    devMode: false,
     unlocked: false
   };
+
+  function isDevModeActive() {
+    return Boolean(state.unlocked && state.devMode);
+  }
+
+  function syncDevModeUi() {
+    const devOn = isDevModeActive();
+    document.body?.classList.toggle('dev-mode-on', devOn);
+    if (!devOn) ACTIVE_FIT_CTX.open = false;
+    refreshMainMaskBadges();
+    syncFitCalibrationPanel();
+    renderColorsForType();
+    updateDoorPreviewImage();
+  }
 
   const fmtRub = (n) => Math.round(Number(n) || 0).toLocaleString('ru-RU') + ' ₽';
 
@@ -151,6 +472,7 @@
 
   let PHOTO_INDEX = [];
   const PHOTO_INDEX_MAP = new Map();
+  const PHOTO_POOL_CACHE = new Map();
 
   let DOORLINE_PHOTO_INDEX = [];
   const DOORLINE_PHOTO_INDEX_MAP = new Map();
@@ -316,8 +638,9 @@
       .replace(/ё/g, 'е')
       .replace(/indastrial|indusrial/gi, 'industrial')
       .replace(/tuch/gi, 'touch')
-      .replace(/coverfleks|koverfleks/gi, 'coverflex')
-      .replace(/emleir|emleier/gi, 'emlayer')
+      .replace(/софт[\s_-]*тач/gi, 'soft touch')
+      .replace(/coverfleks|koverfleks|коверфлекс/gi, 'coverflex')
+      .replace(/emleir|emleier|emlaer|емлеер|эмлеер|емлейер|эмлейер/gi, 'emlayer')
       .replace(/vudeks|woodex/gi, 'вудекс')
       .replace(/venecia|veneciya/gi, 'venezia')
       .replace(/ekzotika/gi, 'экзотика')
@@ -348,7 +671,7 @@
   function parseGlazingTokens(text) {
     const low = normToken(text);
     const tags = [];
-    if (/глух|\bдг\b|без\s*стекл/.test(low)) tags.push('blind');
+    if (/глух|(?:^|[^a-zа-я0-9])дг(?:$|[^a-zа-я0-9])|без\s*стекл/.test(low)) tags.push('blind');
     if (/кризет/.test(low)) tags.push('glass_krizet');
     if (/без\s*рисунк/.test(low)) tags.push('glass_no_pattern');
     if (/с\s*рисунк|рисунок|уф|гравировк/.test(low)) tags.push('glass_pattern');
@@ -361,11 +684,11 @@
     if (/бел/.test(low)) tags.push('glass_white');
     if (/бронз/.test(low)) tags.push('glass_bronze');
     if (/зеркал/.test(low)) tags.push('glass_mirror');
-    const stM = low.match(/\bст\.?\s*(\d+)/);
+    const stM = low.match(/(?:^|[^a-zа-я0-9])(?:ст\.?|стекл[оа]?)\s*(?:№\s*)?(\d+)/);
     if (stM) tags.push('glass_st_' + stM[1]);
     const moltM = low.match(/\bmolt\s*(\d+)/);
     if (moltM) tags.push('molt_' + moltM[1]);
-    if (/стекл|\bст\b|\bдо\b/.test(low) && tags.length === 0) tags.push('glass_any');
+    if (/стекл|(?:^|[^a-zа-я0-9])(?:ст|до)(?:$|[^a-zа-я0-9])/.test(low) && tags.length === 0) tags.push('glass_any');
     return tags;
   }
 
@@ -378,14 +701,48 @@
     return i === shortStr.length;
   }
 
+  function hasFlMarker(text) {
+    return /(?:\d\s*(?:fl|фл)|(?:^|[^a-zа-я0-9])(?:fl|фл))(?:$|[^a-zа-я0-9])/i.test(String(text || ''));
+  }
+
+  function doesModelOrVariantWantFl(model) {
+    if (!model) return false;
+    if (hasFlMarker(model.code || '')) return true;
+    // Для моделей, объединяющих обычные и FL-варианты (например LVT3), смотрим на выбранный вариант
+    if (model.id && model.id === state.modelId) {
+      const v = getSelectedVariantObj(model);
+      if (v && hasFlMarker(v.full_name || '')) return true;
+    }
+    return false;
+  }
+
   function getPhotoPoolForModel(col, model) {
     if (!model || !PHOTO_INDEX.length) return [];
-    const mCompact = compactModelCode(fixCommonTypos(model.code || ''));
+    const wantFl = doesModelOrVariantWantFl(model);
+    const poolCacheKey = `${col?.name || ''}|${model.id || model.code || ''}|${wantFl ? 1 : 0}`;
+    if (PHOTO_POOL_CACHE.has(poolCacheKey)) {
+      return PHOTO_POOL_CACHE.get(poolCacheKey);
+    }
+    const finishPool = (arr) => {
+      PHOTO_POOL_CACHE.set(poolCacheKey, arr);
+      return arr;
+    };
+    let mCompact = compactModelCode(fixCommonTypos(model.code || ''));
     const colCompact = compactModelCode(fixCommonTypos(col?.name || ''));
-    if (!mCompact) return [];
+    if (!mCompact) return finishPool([]);
+    if (wantFl && !mCompact.endsWith('fl')) mCompact += 'fl';
+    else if (!wantFl && mCompact.endsWith('fl')) mCompact = mCompact.slice(0, -2);
 
     // 1. Точные кандидаты ключа модели (без смешивания INM 3, INFLAIN3, IN 13 и т.д.)
     const exactKeys = new Set([mCompact]);
+    const strippedGlassSuffix = String(model.code || '').replace(/\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|рифл[её]н[а-я]*|рефл[её]н[а-я]*|стекло\b.*|зеркало\b.*)$/i, '').trim();
+    if (strippedGlassSuffix && strippedGlassSuffix !== String(model.code || '').trim()) {
+      const baseC = compactModelCode(fixCommonTypos(strippedGlassSuffix));
+      if (baseC) {
+        exactKeys.add(baseC);
+        if (colCompact && !baseC.startsWith(colCompact)) exactKeys.add(colCompact + baseC);
+      }
+    }
     if (colCompact) {
       if (!mCompact.startsWith(colCompact)) {
         exactKeys.add(colCompact + mCompact);
@@ -424,25 +781,55 @@
       }
     }
 
-    // Поиск по точному ключу в PHOTO_INDEX_MAP
+    // Объединяем все совпадения из PHOTO_INDEX_MAP по всем синонимам кода модели
+    // (например SE 2 из photos/ + SENSATION 2 из images/, MNS2 + MONSERRAT 2 и т.д.)
+    const mergedPool = [];
+    const seenPaths = new Set();
+    const addIfMatchCol = (r, enforceCol) => {
+      if (!r || !r.path || seenPaths.has(r.path)) return;
+      if (Boolean(r.isFl) !== wantFl) return;
+      if (enforceCol) {
+        const rCol = r.colCompact || '';
+        const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
+        if (!colOk) return;
+      }
+      seenPaths.add(r.path);
+      mergedPool.push(r);
+    };
+
     for (const k of exactKeys) {
       const hit = PHOTO_INDEX_MAP.get(k);
-      if (hit && hit.length) return hit;
+      if (hit && hit.length) hit.forEach(r => addIfMatchCol(r, true));
     }
 
-    // Поиск по точному совпадению modelCompact (с отсечением префикса коллекции у записи)
-    const exactFiltered = PHOTO_INDEX.filter(r => {
-      const rCol = compactModelCode(r.collection || '');
+    // Дополняем точным совпадением modelCompact с отсечением префикса коллекции у записи
+    for (let i = 0; i < PHOTO_INDEX.length; i++) {
+      const r = PHOTO_INDEX[i];
+      if (seenPaths.has(r.path)) continue;
+      if (Boolean(r.isFl) !== wantFl) continue;
+      const rCol = r.colCompact || '';
       const colOk = !colCompact || !rCol || rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol);
-      if (!colOk) return false;
-      if (exactKeys.has(r.modelCompact)) return true;
-      if (colCompact && r.modelCompact.startsWith(colCompact)) {
+      if (!colOk) continue;
+      if (exactKeys.has(r.modelCompact)) {
+        seenPaths.add(r.path);
+        mergedPool.push(r);
+      } else if (colCompact && r.modelCompact.startsWith(colCompact)) {
         const rNoCol = r.modelCompact.slice(colCompact.length);
-        if (exactKeys.has(rNoCol)) return true;
+        if (exactKeys.has(rNoCol)) {
+          seenPaths.add(r.path);
+          mergedPool.push(r);
+        }
       }
-      return false;
-    });
-    if (exactFiltered.length) return exactFiltered;
+    }
+
+    if (mergedPool.length) return finishPool(mergedPool);
+
+    // Fallback: если коллекция в папке названа иначе, берём точные ключи без фильтра по коллекции
+    for (const k of exactKeys) {
+      const hit = PHOTO_INDEX_MAP.get(k);
+      if (hit && hit.length) hit.forEach(r => addIfMatchCol(r, false));
+    }
+    if (mergedPool.length) return finishPool(mergedPool);
 
     // 2. Двустороннее сопоставление внутри той же коллекции (например: Enigma 1 <-> EN 1 / EG 1 / E 1)
     if (colCompact && partsMatch) {
@@ -451,7 +838,8 @@
       const mIsColPrefix = (mPrefix === colCompact) || (mPrefix.length <= 3 && isSubsequence(mPrefix, colCompact) && !['inm', 'ins'].includes(mPrefix));
       if (mIsColPrefix) {
         const byColAndNum = PHOTO_INDEX.filter(r => {
-          const rCol = compactModelCode(r.collection || '');
+          if (Boolean(r.isFl) !== wantFl) return false;
+          const rCol = r.colCompact || '';
           const sameCol = rCol && (rCol === colCompact || rCol.includes(colCompact) || colCompact.includes(rCol));
           if (!sameCol) return false;
           const rMod = r.modelCompact.startsWith(colCompact) ? (r.modelCompact.slice(colCompact.length) || r.modelCompact) : r.modelCompact;
@@ -462,41 +850,117 @@
           if (rNum !== mNum) return false;
           return (rPref === colCompact) || (rPref.length <= 3 && isSubsequence(rPref, colCompact) && !['inm', 'ins'].includes(rPref));
         });
-        if (byColAndNum.length) return byColAndNum;
+        if (byColAndNum.length) return finishPool(byColAndNum);
       }
     }
 
-    return [];
+    return finishPool([]);
   }
 
   function parseEdgeTokens(text) {
     const low = normToken(text);
     const tags = [];
-    if (/\bмч\b|черн.*кромк|кромк.*черн|black/.test(low)) tags.push('black');
+    if (/(?:^|[^a-zа-я0-9])мч(?:$|[^a-zа-я0-9])|черн.*кромк|кромк.*черн|black/.test(low)) tags.push('black');
     if (/шампан|champagne/.test(low)) tags.push('champagne');
     if (/золот|gold/.test(low)) tags.push('gold');
-    if (/\bмат\b|хром|серебр|алюмин|base/.test(low)) tags.push('base');
+    if (/(?:^|[^a-zа-я0-9])мат(?:$|[^a-zа-я0-9])|хром|серебр|алюмин|base/.test(low)) tags.push('base');
     if (/ral|рал|в\s*цвет/.test(low)) tags.push('ral');
     return tags;
+  }
+
+  function parsePhotoGlazingMeta(fileAndVariantText) {
+    // Очищаем явные цвета плёнок/выкрасов, чтобы слова «белый», «сияние», «графит» в названии плёнки не путались со стеклом
+    const rawLow = normToken(fileAndVariantText);
+    const cleaned = rawLow
+      .replace(/ral\s*(?:тон\s*)?(?:белый|бел[а-я]*|\d{4})/gi, ' ')
+      .replace(/ncs\s*s?\s*\d{4}[\s-]*[a-z]\d{2}[a-z]?/gi, ' ')
+      .replace(/агатов[а-я]*\s+сияние/gi, ' ')
+      .replace(/бел(?:ая|ое|ый)\s+(?:вуаль|ночь|дерево|глянец|матовый|софт)/gi, ' ')
+      .replace(/(?:^|\s)cv\s+белый/gi, ' ')
+      .replace(/бетон\s+(?:графит|лайт|темный|белый)/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    let pattern = null;
+    const stMatch = cleaned.match(/(?:^|[^a-zа-я0-9])(?:ст\.?|стекл[оа]?)\s*(?:№\s*)?(\d+)/);
+    if (stMatch) {
+      pattern = 'st_' + stMatch[1];
+    } else if (/без\s*рисунк/.test(cleaned)) {
+      pattern = 'st_0';
+    } else if (/(?:^|[^a-zа-я0-9])уф(?:$|[^a-zа-я0-9])/.test(cleaned)) {
+      pattern = 'uf';
+    } else if (/фацет/.test(cleaned)) {
+      pattern = 'facet';
+    } else {
+      const mMatch = cleaned.match(/molto?\s*(\d+)/);
+      if (mMatch) pattern = 'molt_' + mMatch[1];
+    }
+
+    let colorKind = null;
+    const hasFacet = /фацет/.test(cleaned);
+    if (/графитов[а-я]*\s*зеркал|зеркал[а-я]*\s*(?:сатин\s*)?графит/.test(cleaned)) {
+      colorKind = 'mirror_graphite';
+    } else if (/бронзов[а-я]*\s*зеркал|зеркал[а-я]*\s*(?:сатин\s*)?бронз/.test(cleaned)) {
+      colorKind = 'mirror_bronze';
+    } else if (/зеркал|сияние/.test(cleaned)) {
+      colorKind = 'mirror_silver';
+    } else if (/графит[а-я]*\s*триплекс/.test(cleaned) && !/сатин/.test(cleaned)) {
+      colorKind = 'graphite_gloss';
+    } else if (/графит[а-я]*\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|стекл[а-я]*)\s*графит/.test(cleaned)) {
+      colorKind = 'graphite_satin';
+    } else if (/бронз[а-я]*\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|стекл[а-я]*)\s*бронз/.test(cleaned)) {
+      colorKind = 'bronze_satin';
+    } else if (/ч[её]рн[а-я]*\s*(?:триплекс|стекл|лакобел|lacobel|сатин)|(?:триплекс|стекл[а-я]*|lacobel)\s*ч[её]рн/.test(cleaned)) {
+      colorKind = 'black_gloss';
+    } else if (/белоснеж[а-я]*\s*(?:триплекс|стекл)|lacobel\s*(?:бел|аляск|молоч)/.test(cleaned)) {
+      colorKind = 'milky_white';
+    } else if (/бел(?:ое|ый|ая)\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|триплекс)\s*бел/.test(cleaned)) {
+      colorKind = 'white_satin';
+    } else if (/прозрач|etereo|этерео|dragon|драгон/.test(cleaned)) {
+      colorKind = 'clear_glass';
+    }
+
+    // Заводские фото MONSERRAT 2 / 4 из папки images/ (сатинат/триплекс/сияние без пометки «без рисунка») имеют тройную гравировку ст.1
+    if (!pattern && colorKind && /(?:monserrat|mns)\s*[24]\b/.test(cleaned)) {
+      pattern = 'st_1';
+    }
+
+    return { colorKind, pattern, facet: hasFacet };
   }
 
   function registerPhotoEntry(entry) {
     if (!entry || !entry.path) return;
     const colNorm = normToken(entry.collection || '');
     const modRaw = entry.model || '';
-    const modCompact = compactModelCode(modRaw);
-    const colorNorm = normToken(entry.color || '');
-    const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
+    const pathBase = String(entry.path || '').split('/').pop() || '';
+    const flSource = `${modRaw} ${entry.folder || ''} ${entry.file || ''} ${pathBase} ${entry.color || ''}`;
+    const isFl = hasFlMarker(flSource);
+
+    let modCompact = compactModelCode(modRaw).replace(/фл$/i, 'fl');
+    if (isFl && modCompact && !modCompact.endsWith('fl')) {
+      modCompact += 'fl';
+    }
+
+    let colorNorm = normToken(entry.color || '');
+    if (isFl && colorNorm) {
+      colorNorm = colorNorm.replace(/(?:^|\s)(?:fl|фл)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${pathBase} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
     const glazingTags = entry.glazingTags || parseGlazingTokens(fullMeta);
     const edgeTags = entry.edgeTags || parseEdgeTokens(fullMeta);
+    const photoGlass = parsePhotoGlazingMeta(`${entry.file || ''} ${pathBase} ${entry.variant || ''}`);
 
     const rec = {
       path: entry.path,
       collection: colNorm,
+      colCompact: compactModelCode(colNorm),
       modelCompact: modCompact,
+      isFl,
       colorNorm,
       glazingTags,
       edgeTags,
+      photoGlass,
       rawMeta: normToken(fullMeta)
     };
     PHOTO_INDEX.push(rec);
@@ -504,12 +968,87 @@
       if (!PHOTO_INDEX_MAP.has(modCompact)) PHOTO_INDEX_MAP.set(modCompact, []);
       PHOTO_INDEX_MAP.get(modCompact).push(rec);
     }
+    PHOTO_POOL_CACHE.clear();
   }
 
   function loadPhotoIndexEntries(list) {
     PHOTO_INDEX = [];
     PHOTO_INDEX_MAP.clear();
+    PHOTO_POOL_CACHE.clear();
     (Array.isArray(list) ? list : []).forEach(registerPhotoEntry);
+  }
+
+  const CUSTOM_MANUAL_PHOTOS = [
+    {
+      collection: 'Sensation',
+      model: 'SE 1FL',
+      file: 'SE 1 FL.png',
+      candidates: [
+        'images/SENSATION/SE 1 FL.png',
+        'images/Sensation/SE 1 FL.png',
+        'images/SE 1 FL.png',
+        'photos/Sensation/SE_1FL/SE 1 FL.png',
+        'photos/Sensation/SE_1_FL/SE 1 FL.png',
+        'photos/Sensation/SE 1 FL.png',
+        'SE 1 FL.png'
+      ]
+    }
+  ];
+
+  function probeSingleImagePath(imgPath) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (asset) => {
+        if (settled) return;
+        settled = true;
+        resolve(asset);
+      };
+      const timer = setTimeout(() => done(null), 2500);
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        clearTimeout(timer);
+        if ((im.naturalWidth || 0) > 0) {
+          const bb = detectDoorBoundsFromImage(im);
+          DOOR_BOUNDS_CACHE.set(imgPath, bb);
+          const asset = { img: im, bbox: bb };
+          LOADED_IMG_CACHE.set(imgPath, asset);
+          done(asset);
+        } else {
+          done(null);
+        }
+      };
+      im.onerror = () => {
+        clearTimeout(timer);
+        done(null);
+      };
+      im.src = encodeURI(imgPath);
+    });
+  }
+
+  async function probeAndRegisterCustomManualPhotos() {
+    for (const item of CUSTOM_MANUAL_PHOTOS) {
+      const fLow = String(item.file || '').toLowerCase();
+      const alreadyIndexed = PHOTO_INDEX.some(r => {
+        const pLow = String(r.path || '').toLowerCase();
+        return pLow === fLow || pLow.endsWith('/' + fLow);
+      });
+      if (alreadyIndexed) continue;
+
+      for (const cand of (item.candidates || [])) {
+        const asset = await probeSingleImagePath(cand);
+        if (asset) {
+          registerPhotoEntry({
+            path: cand,
+            collection: item.collection,
+            model: item.model,
+            file: item.file,
+            color: ''
+          });
+          break;
+        }
+      }
+    }
   }
 
   function indexLocalFolderFiles(fileList) {
@@ -550,8 +1089,41 @@
     loadPhotoIndexEntries(entries);
   }
 
+  const DYNAMIC_PHOTO_COATINGS = new Map();
+
+  function extractRalNcsCoatingsForModel(col, model) {
+    const pool = getPhotoPoolForModel(col, model);
+    if (!pool.length) return [];
+    const found = new Map();
+    for (const rec of pool) {
+      const srcText = `${rec.colorNorm || ''} ${rec.rawMeta || ''}`;
+      const m = srcText.match(/\b(ral\s*\d{4}|ncs\s*s?\s*\d{4}[\s-]*[a-z]\d{2}[a-z]?)\b/i);
+      if (!m) continue;
+      let label = m[1].toUpperCase().replace(/\s+/g, ' ').trim();
+      // Форматируем NCS аккуратно: "NCS S 6010 B10G" -> "NCS S 6010-B10G"
+      label = label.replace(/^(NCS\s+S?\s*\d{4})\s+([A-Z]\d{2}[A-Z]?)$/i, '$1-$2');
+      const key = normKey(label);
+      if (!found.has(key)) {
+        const isBaseRal = /\b(9003|7038|9010)\b/.test(label);
+        const obj = {
+          id: 'c_photo_enamel_' + key,
+          type: 'Эмаль',
+          price_key: 'enamel',
+          series: isBaseRal ? 'Базовая эмаль' : 'Индивидуальная эмаль (+70%)',
+          color: label,
+          isIndividualRal: !isBaseRal,
+          isPhotoEnamel: true,
+          rules: {}
+        };
+        found.set(key, obj);
+        DYNAMIC_PHOTO_COATINGS.set(obj.id, obj);
+      }
+    }
+    return Array.from(found.values());
+  }
+
   function getSelectedCoatingObj() {
-    return (DB.coatings || []).find(c => c.id === state.coatingId) || null;
+    return (DB.coatings || []).find(c => c.id === state.coatingId) || DYNAMIC_PHOTO_COATINGS.get(state.coatingId) || null;
   }
 
   function getSelectedVariantObj(model) {
@@ -559,12 +1131,498 @@
     return model.variants[state.variantIdx] || model.variants[0] || null;
   }
 
+  function extractGlassSubOptions(fullName) {
+    const raw = String(fullName || '').trim();
+    const low = raw.toLowerCase().replace(/ё/g, 'е');
+    if (!low) return [];
+    // Не разбиваем двухсторонний триплекс ("Зеркало/Зеркало", "Черное + Зеркало")
+    if (low.includes('триплекс') || low.includes('зеркало/зеркало')) return [];
+
+    const hasGrav = /гравировк/.test(low);
+    const hasUf = /уф[\s-]*печат/.test(low);
+    const suffix = hasGrav ? ' (гравировка)' : (hasUf ? ' (УФ-печать)' : '');
+
+    const found = [];
+    const addIf = (re, key, label, kind) => {
+      const m = low.match(re);
+      if (m && !found.some(x => x.key === key)) {
+        found.push({ pos: m.index || 0, key, label: label + suffix, kind });
+      }
+    };
+
+    const isLacobel = low.includes('lacobel') || low.includes('лакобел');
+    const isMatelac = low.includes('matelac') || low.includes('мателак');
+
+    if (isMatelac) {
+      let hasSpecific = false;
+      if (/аляск|бел/.test(low)) {
+        addIf(/аляск|бел/, 'matelac_alaska', 'Matelac Аляска сатин', 'matelac_alaska');
+        hasSpecific = true;
+      }
+      if (/черн/.test(low)) {
+        addIf(/черн/, 'matelac_black', 'Matelac Черное сатин', 'matelac_black');
+        hasSpecific = true;
+      }
+      if (!hasSpecific) {
+        return [
+          { key: 'matelac_alaska', label: 'Matelac Аляска сатин' + suffix, kind: 'matelac_alaska' },
+          { key: 'matelac_black', label: 'Matelac Черное сатин' + suffix, kind: 'matelac_black' }
+        ];
+      }
+    }
+
+    if (isLacobel) {
+      addIf(/бел(?:ое|ый|ая)/, 'lacobel_white', 'Lacobel Белое', 'lacobel_white');
+      addIf(/черн(?:ое|ый|ая)/, 'lacobel_black', 'Lacobel Черное', 'lacobel_black');
+      addIf(/аляск[а-я]*/, 'lacobel_alaska', 'Lacobel Аляска', 'lacobel_alaska');
+      addIf(/коричнев[а-я]*/, 'lacobel_brown', 'Lacobel Коричневый', 'lacobel_brown');
+      addIf(/молочн[а-я]*/, 'lacobel_milk', 'Lacobel Молочный', 'lacobel_milk');
+      addIf(/шамуа/, 'lacobel_chamois', 'Lacobel Шамуа', 'lacobel_chamois');
+    }
+
+    addIf(/графитов[а-я]*\s+зеркал[а-я]*/, 'mirror_graphite', 'Графитовое зеркало', 'mirror_graphite');
+    addIf(/зеркал[а-я]*\s+сатин\s+графит/, 'mirror_satin_graphite', 'Зеркало сатин графит', 'mirror_satin_graphite');
+    addIf(/зеркал[а-я]*\s+сатин\s+бронз[а-я]*/, 'mirror_satin_bronze', 'Зеркало сатин бронза', 'mirror_satin_bronze');
+
+    const cleanedMirrors = low
+      .replace(/графитов[а-я]*\s+зеркал[а-я]*/g, ' ')
+      .replace(/зеркал[а-я]*\s+сатин\s+(?:графит|бронз[а-я]*)/g, ' ');
+    const plainMirrorM = cleanedMirrors.match(/(?:^|[^а-яa-z])зеркал[оа](?:$|[^а-яa-z])/);
+    if (plainMirrorM && !found.some(x => x.key === 'mirror_silver')) {
+      found.push({ pos: plainMirrorM.index || 0, key: 'mirror_silver', label: 'Зеркало 4 мм' + suffix, kind: 'mirror_silver' });
+    }
+
+    if (isLacobel && found.length === 0) {
+      return [
+        { key: 'lacobel_white', label: 'Lacobel Белое' + suffix, kind: 'lacobel_white' },
+        { key: 'lacobel_black', label: 'Lacobel Черное' + suffix, kind: 'lacobel_black' },
+        { key: 'lacobel_alaska', label: 'Lacobel Аляска' + suffix, kind: 'lacobel_alaska' }
+      ];
+    }
+
+    found.sort((a, b) => a.pos - b.pos);
+    return found.length > 1 ? found : [];
+  }
+
+  function getSelectedGlassSubOption(model) {
+    const v = getSelectedVariantObj(model);
+    if (!v) return null;
+    const subs = extractGlassSubOptions(v.full_name || '');
+    if (!subs.length) return null;
+    const idx = Math.max(0, Math.min(subs.length - 1, Number(state.glassSubIdx) || 0));
+    return subs[idx] || subs[0];
+  }
+
+  function getEffectiveVariantName(model) {
+    const v = getSelectedVariantObj(model);
+    if (!v) return '';
+    const sub = getSelectedGlassSubOption(model);
+    if (sub) {
+      const code = String(model?.code || '').trim();
+      return code ? `${code} — ${sub.label}` : sub.label;
+    }
+    return v.full_name || '';
+  }
+
+  function isPhotoFramuga(rec) {
+    if (!rec) return false;
+    const txt = `${rec.path || ''} ${rec.rawMeta || ''}`.toLowerCase();
+    return /(?:фальш[\s_-]*)?фрамуг|framuga/.test(txt);
+  }
+
+  function isExcludedDoorPhoto(col, model, rec, allowFramuga = false) {
+    if (!rec) return false;
+    if (!allowFramuga && isPhotoFramuga(rec)) return true;
+    // IN40 в цвете Макиато имеет ошибочное превью с фальш-фрамугой — исключаем его при обычном просмотре
+    const mComp = compactModelCode(model?.code || '');
+    if (!allowFramuga && mComp === 'in40') {
+      const txt = `${rec.colorNorm || ''} ${rec.rawMeta || ''} ${rec.path || ''}`.toLowerCase();
+      if ((txt.includes('макиато') || txt.includes('macchiato')) && !/clean|normal|noframuga|без[\s_-]*фрамуг/.test(txt)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function detectCoatingSeriesTag(text) {
+    const low = normToken(fixCommonTypos(text || ''));
+    if (!low) return '';
+    if (/\bemlayer\b/.test(low)) return 'emlayer';
+    if (/\bcoverflex\b/.test(low)) return 'coverflex';
+    if (/\bsoft\s*touch\b|\bсофт\b/.test(low)) return 'soft touch';
+    if (/\bвудекс\b/.test(low)) return 'вудекс';
+    if (/\b(?:ral|ncs)\s*\d{3,4}\b|\bэмаль\b/.test(low)) return 'enamel';
+    return '';
+  }
+
+  function stripSeriesAndTechWords(text) {
+    return normToken(fixCommonTypos(text || ''))
+      .replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '')
+      .replace(/\b(?:emlayer|coverflex|soft\s*touch|touch|софт|вудекс|пвх|эмаль|экошпон|fl|фл|мат|мч)\b/gi, ' ')
+      .replace(/(?:^|\s)(?:ст\.?|стекл[оа]?)\s*(?:№\s*)?\d+(?=\s|$)/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isGenericSingleColorName(colorRaw) {
+    const ct = stripSeriesAndTechWords(colorRaw || '');
+    return Boolean(ct && !ct.includes(' '));
+  }
+
+  function matchPhotoToCoating(rec, colorRaw, seriesRaw = '') {
+    const none = { matched: false, exact: false, seriesMatch: false, score: 0 };
+    if (!rec) return none;
+    const colorTarget = normToken(fixCommonTypos(colorRaw || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
+    if (!colorTarget) return none;
+
+    const wantSeries = detectCoatingSeriesTag(seriesRaw || '');
+    const recColorRaw = normToken(fixCommonTypos(rec.colorNorm || ''));
+    const recMetaRaw = normToken(fixCommonTypos(rec.rawMeta || ''));
+    const recSeries = detectCoatingSeriesTag(recColorRaw + ' ' + recMetaRaw);
+
+    // 1. Конфликт серий (например, фото из Вудекс/Soft touch/Coverflex/RAL не может подставляться в Emlayer)
+    if (wantSeries && recSeries && wantSeries !== recSeries) {
+      return none;
+    }
+
+    // 2. Строгое разделение CV (CV Серый / CV Белый) и обычных (Серый / Белый)
+    const wantCv = /(?:^|\s)cv(?:\s|$)/i.test(colorTarget);
+    const recHasCv = /(?:^|\s)cv(?:\s|$)/i.test(recColorRaw) || /(?:^|\s)cv(?:\s|$)/i.test(recMetaRaw);
+    if (wantCv !== recHasCv) {
+      return none;
+    }
+
+    const ctClean = stripSeriesAndTechWords(colorTarget) || colorTarget;
+    const rcClean = stripSeriesAndTechWords(recColorRaw);
+    const seriesMatch = Boolean(wantSeries && recSeries === wantSeries);
+    const isSingleWord = !ctClean.includes(' ');
+
+    // 3. Точное совпадение очищенного цвета (учитывает "emlayer серый" == "серый")
+    if (rcClean && rcClean === ctClean) {
+      return { matched: true, exact: true, seriesMatch, score: 720 + (seriesMatch ? 160 : 0) };
+    }
+
+    // 4. Если у фото уже распознан свой colorNorm (например "дуб серый" или "бетон серый")
+    if (rcClean) {
+      if (isSingleWord) {
+        // Однословный цвет ("серый", "белый", "бежевый") НИКОГДА не должен цеплять составные цвета ("дуб серый", "бетон серый", "серая гавань")
+        return none;
+      }
+      if (rcClean.length >= 4 && (rcClean.includes(ctClean) || ctClean.includes(rcClean))) {
+        // Не даём составному цвету ("дуб серый") цеплять короткий однословный ("серый")
+        if (!rcClean.includes(' ') && rcClean.length < 7) return none;
+        return { matched: true, exact: false, seriesMatch, score: 540 + (seriesMatch ? 120 : 0) };
+      }
+      return none;
+    }
+
+    // 5. Fallback по имени файла (rec.rawMeta), если colorNorm у фото пустой
+    const esc = ctClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const wordRe = new RegExp(`(?:^|[^a-zа-я0-9])${esc}(?:$|[^a-zа-я0-9])`, 'i');
+    if (!wordRe.test(recMetaRaw)) return none;
+
+    if (isSingleWord) {
+      const conflictRe = new RegExp(
+        `(?:дуб|ясень|бетон|орех|клен|вяз|сосна|лиственница|шпон|камень|мрамор|дерево|вуаль|гавань|бархан|шифон|дым|миндаль|замок|утес|роща|ночь|рай|сияние|созвездие|завеса|золото|триплекс|сатинат|зеркал[оа]?|lacobel|matelac)\\s+${esc}|${esc}\\s+(?:дуб|ясень|бетон|орех|клен|вяз|триплекс|сатинат|зеркал[оа]?|гавань|дым|шифон)`,
+        'i'
+      );
+      if (conflictRe.test(recMetaRaw)) return none;
+    }
+
+    return { matched: true, exact: false, seriesMatch, score: 520 + (seriesMatch ? 160 : 0) };
+  }
+
+  function isDonorPathCompatibleWithCoating(donorPath, colorRaw, seriesRaw = '') {
+    if (!donorPath) return false;
+    const pLow = normToken(fixCommonTypos(donorPath));
+    const colorTarget = normToken(fixCommonTypos(colorRaw || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
+    if (!colorTarget) return true;
+
+    const wantSeries = detectCoatingSeriesTag(seriesRaw || '');
+    const donorSeries = detectCoatingSeriesTag(pLow);
+    if (wantSeries && donorSeries && wantSeries !== donorSeries) return false;
+
+    const wantCv = /(?:^|\s)cv(?:\s|$)/i.test(colorTarget);
+    const donorCv = /(?:^|\s)cv(?:\s|$)/i.test(pLow);
+    if (wantCv !== donorCv) return false;
+
+    const ctClean = stripSeriesAndTechWords(colorTarget) || colorTarget;
+    if (!ctClean.includes(' ')) {
+      const esc = ctClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const badModRe = new RegExp(
+        `(?:дуб|ясень|бетон|орех|клен|вяз|сосна|лиственница|шпон|камень|мрамор|дерево|вуаль|гавань|бархан|шифон|дым|миндаль|замок|утес|роща|ночь|рай|сияние|созвездие|завеса|золото)\\s+${esc}|${esc}\\s+(?:дуб|ясень|бетон|орех|клен|вяз|гавань|дым|шифон)`,
+        'i'
+      );
+      if (badModRe.test(pLow)) return false;
+    }
+    return true;
+  }
+
   function hasPhotoForColor(col, model, coatingObj) {
     const pool = getPhotoPoolForModel(col, model);
     if (!pool.length || !coatingObj) return false;
-    const cName = normToken(fixCommonTypos(coatingObj.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
-    if (!cName) return false;
-    return pool.some(rec => rec.colorNorm.includes(cName) || cName.includes(rec.colorNorm) || rec.rawMeta.includes(cName));
+    const wantFramuga = Boolean(document.getElementById('framugaChk')?.checked);
+    return pool.some(rec => {
+      if (isExcludedDoorPhoto(col, model, rec, wantFramuga)) return false;
+      return matchPhotoToCoating(rec, coatingObj.color || '', coatingObj.series || '').matched;
+    });
+  }
+
+  function parseGlassMaterialStyle(variantName) {
+    const raw = String(variantName || '');
+    const low = normToken(raw);
+    if (!low) return null;
+
+    // ДГЗ — глухая с зеркалом (рендерим зеркало); обычная "Глухая" — без стекла
+    const isDgz = /(?:^|[^a-zа-я0-9])дгз(?:$|[^a-zа-я0-9])/.test(low);
+    if (/глух|без\s*стекл/.test(low) && !isDgz && !/зеркал/.test(low)) return null;
+
+    const hasFacet = /фацет/.test(low);
+    const hasFluted = /рифл[её]н|рефл[её]н|флут|fluted|мору|moru/.test(low);
+    const hasMirror = isDgz || /зеркал|сияние/.test(low);
+    const hasBronze = /бронз/.test(low);
+    const hasGraphite = /графит/.test(low);
+    const hasBlack = /черн|чёрн/.test(low);
+    const hasAlaska = /аляск/.test(low);
+    const hasMilk = /молочн/.test(low);
+    const hasChamois = /шамуа/.test(low);
+    const hasBrown = /коричнев/.test(low);
+    const hasSnowWhite = /белоснеж/.test(low);
+    const hasWhite = /бел/.test(low);
+    const hasEtereo = /etereo|этерео/.test(low);
+    const hasDragon = /dragon|драгон/.test(low);
+    const hasClear = /прозрач/.test(low);
+    const hasMatelac = /matelac|мателак/.test(low);
+    const hasSatin = /сатин|матов/.test(low);
+    const hasTriplex = /триплекс/.test(low);
+    const hasLacobel = /lacobel|лакобел/.test(low);
+
+    let kind = null;
+    let label = '';
+
+    if (hasMatelac) {
+      if (hasBlack && !hasAlaska && !hasWhite) {
+        kind = 'matelac_black';
+        label = 'Matelac Черное сатин';
+      } else {
+        kind = 'matelac_alaska';
+        label = 'Matelac Аляска сатин';
+      }
+    } else if (hasMirror) {
+      if (hasGraphite && !hasBlack) {
+        kind = hasSatin ? 'mirror_satin_graphite' : 'mirror_graphite';
+        label = hasSatin ? 'Зеркало сатин графит' : 'Графитовое зеркало';
+      } else if (hasBronze) {
+        kind = hasSatin ? 'mirror_satin_bronze' : 'mirror_bronze';
+        label = hasSatin ? 'Зеркало сатин бронза' : 'Бронзовое зеркало';
+      } else if (hasBlack && !hasWhite && !hasAlaska) {
+        kind = 'black_gloss';
+        label = 'Чёрное / зеркало';
+      } else {
+        kind = 'mirror_silver';
+        label = hasFacet ? 'Фацет зеркальный' : (isDgz ? 'Зеркало (ДГЗ)' : 'Зеркало 4 мм');
+      }
+    } else if (hasLacobel) {
+      if (hasBrown) {
+        kind = 'lacobel_brown';
+        label = 'Lacobel Коричневый';
+      } else if (hasChamois) {
+        kind = 'lacobel_chamois';
+        label = 'Lacobel Шамуа';
+      } else if (hasMilk) {
+        kind = 'lacobel_milk';
+        label = 'Lacobel Молочный';
+      } else if (hasBlack) {
+        kind = 'lacobel_black';
+        label = 'Lacobel Черное';
+      } else if (hasAlaska) {
+        kind = 'lacobel_alaska';
+        label = 'Lacobel Аляска';
+      } else {
+        kind = 'lacobel_white';
+        label = 'Lacobel Белое';
+      }
+    } else if (hasChamois) {
+      kind = 'lacobel_chamois';
+      label = 'Lacobel Шамуа';
+    } else if (hasBrown) {
+      kind = 'lacobel_brown';
+      label = 'Lacobel Коричневый';
+    } else if (hasMilk) {
+      kind = 'lacobel_milk';
+      label = 'Lacobel Молочный';
+    } else if (hasAlaska) {
+      kind = hasSatin ? 'matelac_alaska' : 'lacobel_alaska';
+      label = hasSatin ? 'Matelac Аляска сатин' : 'Lacobel Аляска';
+    } else if (hasBlack && !hasWhite) {
+      kind = hasSatin ? 'matelac_black' : 'black_gloss';
+      label = hasSatin ? 'Черное сатин' : (hasTriplex ? 'Чёрный триплекс' : 'Чёрное стекло');
+    } else if (hasGraphite) {
+      kind = (hasTriplex && !hasSatin) ? 'graphite_gloss' : 'graphite_satin';
+      label = kind === 'graphite_gloss' ? 'Графитовый триплекс' : 'Графит сатинат';
+    } else if (hasBronze) {
+      kind = 'bronze_satin';
+      label = 'Бронза сатинат';
+    } else if (hasSnowWhite) {
+      kind = 'milky_white';
+      label = 'Белоснежное';
+    } else if (hasEtereo) {
+      kind = 'etereo_glass';
+      label = 'Etereo Glass';
+    } else if (hasDragon) {
+      kind = 'dragon_glass';
+      label = 'Dragon Glass';
+    } else if (hasClear) {
+      kind = 'clear_glass';
+      label = hasFacet ? 'Фацет прозрачный' : 'Прозрачное';
+    } else if (hasWhite || hasSatin) {
+      kind = 'white_satin';
+      label = hasFacet ? 'Фацет сатинат белый' : 'Белое сатинат';
+    } else if (hasFluted) {
+      kind = 'clear_glass';
+      label = 'Рифлёное стекло';
+    } else {
+      return null;
+    }
+
+    if (hasFluted && !/рифл/i.test(label)) {
+      label += ' (рифлёное)';
+    }
+
+    return {
+      kind,
+      facet: hasFacet,
+      fluted: hasFluted,
+      label,
+      cacheKey: `${kind}${hasFacet ? '_facet' : ''}${hasFluted ? '_fluted' : ''}`
+    };
+  }
+
+  function parseVariantGlassPattern(variantName) {
+    const low = normToken(variantName);
+    const stM = low.match(/(?:^|[^a-zа-я0-9])(?:ст\.?|стекл[оа]?)\s*(?:№\s*)?(\d+)/);
+    if (stM) return 'st_' + stM[1];
+    if (/без\s*рисунк/.test(low)) return 'st_0';
+    if (/(?:^|[^a-zа-я0-9])уф(?:$|[^a-zа-я0-9])/.test(low)) return 'uf';
+    if (/фацет/.test(low)) return 'facet';
+    const moltM = low.match(/molto?\s*(\d+)/);
+    if (moltM) return 'molt_' + moltM[1];
+    return null;
+  }
+
+  function formatPatternShort(pat) {
+    if (!pat) return '';
+    if (pat === 'st_0') return 'ст. 0';
+    if (pat.startsWith('st_')) return 'ст. ' + pat.slice(3);
+    if (pat === 'uf') return 'УФ';
+    if (pat === 'facet') return 'фацет';
+    if (pat.startsWith('molt_')) return 'Molto ' + pat.slice(5);
+    return pat;
+  }
+
+  function photoMatchesGlassColor(rec, glassStyle) {
+    if (!rec || !glassStyle) return false;
+    const pg = rec.photoGlass || parsePhotoGlazingMeta(rec.rawMeta || '');
+    if (glassStyle.facet && !pg.facet) return false;
+    if (glassStyle.fluted && !/рифл[её]н|рефл[её]н|флут|fluted|мору|moru/i.test(rec.rawMeta || '')) return false;
+    if (!pg.colorKind) return false;
+    if (pg.colorKind === glassStyle.kind) return true;
+    if (glassStyle.kind === 'milky_white' && pg.colorKind === 'white_satin') return false;
+    if (glassStyle.kind === 'graphite_gloss' && pg.colorKind === 'graphite_satin') return false;
+    return false;
+  }
+
+  function photoMatchesGlassPattern(rec, wantPattern) {
+    if (!wantPattern) return true;
+    const pg = rec?.photoGlass || parsePhotoGlazingMeta(rec?.rawMeta || '');
+    if (wantPattern === 'st_0') {
+      return pg.pattern === 'st_0' || (!pg.pattern && Boolean(pg.colorKind));
+    }
+    return pg.pattern === wantPattern;
+  }
+
+  const CLEAN_SOLID_GLASS_KINDS = new Set([
+    'lacobel_white', 'lacobel_alaska', 'lacobel_black', 'lacobel_brown', 'lacobel_milk', 'lacobel_chamois',
+    'matelac_alaska', 'matelac_black', 'mirror_silver', 'mirror_graphite', 'mirror_satin_graphite', 'mirror_satin_bronze',
+    'etereo_glass', 'dragon_glass'
+  ]);
+
+  function hasCleanGeometricEngraving(modelCode, wantPattern) {
+    if (wantPattern !== 'st_1') return false;
+    const mc = String(modelCode || '').toLowerCase().trim();
+    return /^(?:mns|monserrat)\s*[24]\b/.test(mc) || /^(?:se|sensation)\s*2\b/.test(mc);
+  }
+
+  function findBestGlassDonor(pool, glassStyle, wantPattern, maskRec, modelCode = '') {
+    if (!Array.isArray(pool) || !pool.length || !glassStyle) return null;
+    // Etereo Glass и Dragon Glass имеют собственную особую текстуру (не берём обычный сатинат-донор, чтобы не потерять фактуру)
+    if (glassStyle.kind === 'etereo_glass' || glassStyle.kind === 'dragon_glass') {
+      return null;
+    }
+    // Для Monserrat 2/4 и Sensation 2 (ст.0 и ст.1) рендерим чистую векторную гравировку без риска переноса ручки со старого фото
+    const mcLow = String(modelCode || '').toLowerCase().trim();
+    const isCleanGeoModel = /^(?:mns|monserrat)\s*[24]\b/.test(mcLow) || /^(?:se|sensation)\s*2\b/.test(mcLow);
+    if (isCleanGeoModel && (!wantPattern || wantPattern === 'st_0' || wantPattern === 'st_1')) {
+      return null;
+    }
+    // Для чистых стёкол Lacobel / Matelac / Зеркал без гравировки рендерим идеально чисто без бликов, размытия и отпечатков
+    if (CLEAN_SOLID_GLASS_KINDS.has(glassStyle.kind) && (!wantPattern || wantPattern === 'st_0')) {
+      return null;
+    }
+    const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
+    let bestDonor = null;
+    let bestScore = -1;
+    let bestMode = null;
+
+    for (const rec of pool) {
+      const pg = rec.photoGlass || parsePhotoGlazingMeta(rec.rawMeta || '');
+      if (!pg.colorKind && !pg.pattern) continue;
+
+      const colorOk = photoMatchesGlassColor(rec, glassStyle);
+      const patOk = photoMatchesGlassPattern(rec, wantPattern);
+      const sameSrcFolder = (rec.path.startsWith('images/') === maskIsImages);
+      const isWhiteBase = (pg.colorKind === 'white_satin' || pg.colorKind === 'milky_white');
+
+      // 1. Идеальный донор: совпадает и рисунок (ст.0/1/2/3...), и цвет стекла -> вырезаем 1-в-1 без перекраски!
+      if (patOk && colorOk) {
+        let sc = 1000 + (sameSrcFolder ? 50 : 0);
+        if (wantPattern === 'st_0' && pg.pattern === 'st_0') sc += 30;
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestDonor = rec;
+          bestMode = 'direct';
+        }
+        continue;
+      }
+
+      // 2. Донор рисунка (фрезеровки ст.1/2/3...): рисунок совпадает, но цвет другой (например Белое ст.2 -> перекрашиваем в Графит/Бронзу сохраняя фрезеровку!)
+      if (wantPattern && wantPattern !== 'st_0' && patOk) {
+        let sc = 700 + (isWhiteBase ? 80 : 20) + (sameSrcFolder ? 50 : 0);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestDonor = rec;
+          bestMode = 'recolor';
+        }
+        continue;
+      }
+
+      // 3. Для ст.0 или без рисунка: если нет точного цвета, но есть реальное Белое Сатинат без рисунка -> тонируем его фактуру
+      if ((!wantPattern || wantPattern === 'st_0') && patOk && isWhiteBase) {
+        let sc = 400 + (pg.pattern === 'st_0' ? 40 : 0) + (sameSrcFolder ? 30 : 0);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestDonor = rec;
+          bestMode = 'recolor';
+        }
+      }
+    }
+
+    if (!bestDonor || !bestMode) return null;
+    return {
+      rec: bestDonor,
+      path: bestDonor.path,
+      mode: bestMode // 'direct' | 'recolor'
+    };
   }
 
   function resolveDynamicDoorPreview(col, model) {
@@ -572,75 +1630,258 @@
       return resolveDoorlineDynamicPreview(col, model);
     }
     const variantObj = getSelectedVariantObj(model);
+    const selectedSubGlass = getSelectedGlassSubOption(model);
+    const variantName = selectedSubGlass ? getEffectiveVariantName(model) : (variantObj?.full_name || '');
+    const maskRec = getGlassMaskForModel(model);
+    const glassStyle = parseGlassMaterialStyle(variantName);
+    const wantPattern = parseVariantGlassPattern(variantName);
+    const canRenderMask = Boolean(maskRec && Array.isArray(maskRec.shapes) && maskRec.shapes.length > 0 && glassStyle);
+
     const customVarSrc = resolveVariantCustomImage(model, variantObj);
     const fallbackSrc = customVarSrc || resolveModelImage(col, model);
     const pool = getPhotoPoolForModel(col, model);
     if (!pool.length) {
-      return { src: fallbackSrc, matched: Boolean(customVarSrc), details: customVarSrc ? (variantObj?.full_name || '') : '' };
+      const coatingObjEmpty = getSelectedCoatingObj();
+      let emptyRecipe = null;
+      let emptyScope = '';
+      if (coatingObjEmpty?.color) {
+        const er = getFilmRecipeForModelAndColor(model, coatingObjEmpty.color, coatingObjEmpty.series || '');
+        if (er && er.donorPath) { emptyRecipe = er; emptyScope = 'model'; }
+        else {
+          const sw = getGlobalFilmSwatchForColor(coatingObjEmpty.color, coatingObjEmpty.series || '');
+          if (sw && sw.donorPath) { emptyRecipe = sw; emptyScope = 'swatch'; }
+        }
+      }
+      const partsEmpty = [];
+      if (emptyRecipe) partsEmpty.push(`плёнка: ${coatingObjEmpty?.color || ''} (${emptyScope === 'model' ? 'перенос' : 'авто-образец'})`);
+      if (canRenderMask) partsEmpty.push(`стекло: ${glassStyle.label} (маска)`);
+      return {
+        src: (emptyRecipe && emptyScope === 'model' && emptyRecipe.targetPath) || fallbackSrc,
+        matched: Boolean(customVarSrc || canRenderMask || emptyRecipe),
+        details: partsEmpty.length ? partsEmpty.join(' • ') : (customVarSrc ? variantName : ''),
+        applyGlassMask: canRenderMask && !customVarSrc,
+        applyFilmRecipe: Boolean(emptyRecipe),
+        filmRecipe: emptyRecipe,
+        filmRecipeScope: emptyScope,
+        maskRec,
+        glassStyle,
+        wantPattern,
+        donor: null,
+        model
+      };
     }
 
     const coatingObj = getSelectedCoatingObj();
     const colorTarget = normToken(fixCommonTypos(coatingObj?.color || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+$/g, '').trim();
     const seriesTarget = normToken(fixCommonTypos(coatingObj?.series || ''));
 
-    const variantName = variantObj?.full_name || '';
     const wantGlazing = parseGlazingTokens(variantName);
-
     const edgeMode = document.getElementById('edgeSelect')?.value || 'base';
     const wantEdge = edgeMode && edgeMode !== 'none' ? [edgeMode] : [];
+    const wantFramuga = Boolean(document.getElementById('framugaChk')?.checked);
 
-    // Оцениваем каждый кандидат по совпадению: 1) плёнка/цвет, 2) остекление/вариант, 3) кромка
-    let best = pool[0];
-    let bestScore = -1;
+    const activePool = pool.filter(rec => !isExcludedDoorPhoto(col, model, rec, wantFramuga));
+    const searchPool = activePool.length ? activePool : pool;
 
-    for (const rec of pool) {
-      let score = 1;
+    const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
+    const specificGlassTags = wantGlazing.filter(t => t !== 'glass_any');
+    const wantSt = wantGlazing.find(t => t.startsWith('glass_st_'));
+    const focusGlazing = !canRenderMask && state.previewFocus === 'glazing' && wantGlazing.length > 0;
 
-      // Совпадение по плёнке / цвету
-      if (colorTarget && (rec.colorNorm === colorTarget || rec.colorNorm.includes(colorTarget) || colorTarget.includes(rec.colorNorm) || rec.rawMeta.includes(colorTarget))) {
-        score += 100;
-      } else if (seriesTarget && rec.rawMeta.includes(seriesTarget)) {
-        score += 25;
-      }
+    let best = searchPool[0];
+    let bestScore = -1e9;
+    let bestColorMatched = false;
+    let bestGlazingMatched = false;
 
-      // Совпадение по остеклению / исполнению полотна (считаем количество совпавших признаков стекла)
+    for (const rec of searchPool) {
+      const cMatch = matchPhotoToCoating(rec, coatingObj?.color || '', coatingObj?.series || '');
+      const exactColorHit = cMatch.exact;
+      const partialColorHit = cMatch.matched && !cMatch.exact;
+      const colorHit = cMatch.matched;
+      const colorScoreBonus = cMatch.score;
+      const seriesHit = Boolean(!colorHit && seriesTarget && rec.rawMeta.includes(seriesTarget));
+
+      const exactColorGlass = photoMatchesGlassColor(rec, glassStyle);
+      const exactPatGlass = photoMatchesGlassPattern(rec, wantPattern);
+      const pg = rec.photoGlass || {};
+      const patConflict = Boolean(wantPattern && pg.pattern && pg.pattern !== wantPattern);
+
+      let gMatches = 0;
+      let gConflicts = 0;
       if (wantGlazing.length > 0) {
-        let gMatches = 0;
         for (const tag of wantGlazing) {
           if (rec.glazingTags.includes(tag) || (tag === 'glass_any' && rec.glazingTags.some(t => t.startsWith('glass_')))) {
             gMatches++;
           }
         }
-        if (gMatches > 0) score += 40 + gMatches * 25;
-      } else if (rec.glazingTags.includes('blind') || rec.glazingTags.length === 0) {
-        score += 10;
+        if (specificGlassTags.length > 0) {
+          for (const rTag of rec.glazingTags) {
+            if (rTag.startsWith('glass_') && rTag !== 'glass_any' && !wantGlazing.includes(rTag)) {
+              gConflicts++;
+            }
+          }
+        }
       }
 
-      // Совпадение по цвету кромки
-      if (wantEdge.length > 0) {
-        const eHit = wantEdge.some(tag => rec.edgeTags.includes(tag));
-        if (eHit) score += 35;
+      const glazingHit = Boolean(exactColorGlass && exactPatGlass);
+      let score = 1;
+
+      if (focusGlazing) {
+        if (exactColorGlass && exactPatGlass) score += 500;
+        else if (exactPatGlass && wantPattern) score += 260;
+        else if (exactColorGlass) score += 200;
+        if (patConflict) score -= 220;
+        if (gMatches > 0) score += gMatches * 40;
+        score -= gConflicts * 40;
+        if (colorHit) score += 60;
+        else if (seriesHit) score += 15;
+      } else {
+        // Приоритет — выбранная плёнка (с учётом точного совпадения и совпадения серии Emlayer/Coverflex/Вудекс)
+        if (colorHit) score += colorScoreBonus;
+        else if (seriesHit) score += 80;
+
+        if (exactColorGlass && exactPatGlass) score += 180;
+        else {
+          if (exactColorGlass) score += 70;
+          if (exactPatGlass && wantPattern) score += 90;
+          if (patConflict) score -= 60;
+        }
+        // Если плёнка есть в обеих папках (images/ и photos/) — при равных прочих предпочитаем родную папку маски (0 px сдвиг)
+        if (canRenderMask && (rec.path.startsWith('images/') === maskIsImages)) {
+          score += 45;
+        }
+      }
+
+      if (wantEdge.length > 0 && wantEdge.some(tag => rec.edgeTags.includes(tag))) {
+        score += 25;
       }
 
       if (score > bestScore) {
         bestScore = score;
         best = rec;
+        bestColorMatched = colorHit;
+        bestGlazingMatched = glazingHit;
       }
     }
 
+    // 1. Индивидуальный рецепт модели имеет высший приоритет (позволяет перекрыть дефектное фото через «Перенос плёнок»).
+    // 2. Глобальный образец (swatch) применяется, если реального фото этой плёнки нет.
+    // 3. Если фото было исключено (например IN40 Макиато с фальш-фрамугой), автоматически переносим плёнку с чистого донора на нормальное полотно.
+    let filmRecipe = null;
+    let filmRecipeScope = '';
+    if (coatingObj?.color) {
+      const exactRecipe = getFilmRecipeForModelAndColor(model, coatingObj.color, coatingObj.series || '');
+      if (exactRecipe && exactRecipe.donorPath) {
+        filmRecipe = exactRecipe;
+        filmRecipeScope = 'model';
+      } else if (!bestColorMatched) {
+        const swatchRecipe = getGlobalFilmSwatchForColor(coatingObj.color, coatingObj.series || '');
+        if (swatchRecipe && swatchRecipe.donorPath) {
+          filmRecipe = swatchRecipe;
+          filmRecipeScope = 'swatch';
+        } else if (!wantFramuga && compactModelCode(model?.code || '') === 'in40' && /макиато|macchiato/i.test(colorTarget)) {
+          const macDonors = getDonorPhotosForFilm(coatingObj.color, coatingObj.series || '');
+          const cleanDonor = macDonors.find(d => !isExcludedDoorPhoto(col, model, d, false)) || macDonors[0];
+          if (cleanDonor && cleanDonor.path) {
+            filmRecipe = {
+              ...getDefaultFilmRecipe('', cleanDonor.path),
+              sampleBox: { x: 0.72, y: 0.36, w: 0.14, h: 0.44 },
+              filmName: coatingObj.color,
+              updatedAt: 'auto_in40_macchiato_v1'
+            };
+            filmRecipeScope = 'swatch';
+          }
+        }
+      }
+    }
+
+    let chosenSrc = best.path || fallbackSrc;
+    let chosenRec = best;
+    const wantFlModel = doesModelOrVariantWantFl(model);
+    if (filmRecipe) {
+      const targetPathOk = Boolean(
+        filmRecipeScope === 'model' &&
+        filmRecipe.targetPath &&
+        hasFlMarker(filmRecipe.targetPath) === wantFlModel &&
+        !/^images\/image\d+\.png$/i.test(filmRecipe.targetPath)
+      );
+      if (targetPathOk) {
+        chosenSrc = filmRecipe.targetPath;
+        const foundRec = pool.find(r => r.path === filmRecipe.targetPath);
+        if (foundRec) chosenRec = foundRec;
+      } else {
+        const bestBlank = getBestBlankCandidatesForModel(col, model)[0];
+        if (bestBlank) {
+          chosenSrc = bestBlank.path;
+          chosenRec = bestBlank;
+        }
+      }
+    }
+
+    const applyFilmRecipe = Boolean(filmRecipe);
+    // Если пользователь выбрал конкретное стекло внутри группы (Lacobel/Matelac/Зеркало) и маска есть — всегда рендерим чистое стекло по маске
+    const exactPhotoGlass = Boolean(!applyFilmRecipe && !selectedSubGlass && glassStyle && photoMatchesGlassColor(chosenRec, glassStyle) && photoMatchesGlassPattern(chosenRec, wantPattern));
+    const applyGlassMask = canRenderMask && !exactPhotoGlass;
+    const donor = applyGlassMask ? findBestGlassDonor(pool, glassStyle, wantPattern, maskRec, model?.code || '') : null;
+
     const infoParts = [];
-    if (colorTarget && bestScore >= 100) infoParts.push(`плёнка: ${coatingObj.color}`);
-    else infoParts.push('базовое фото модели');
-    if (variantName && modelHasGlazing(model)) infoParts.push(`остекление: ${variantName}`);
+    const patShort = formatPatternShort(wantPattern);
+    if (applyFilmRecipe) {
+      infoParts.push(`плёнка: ${coatingObj?.color || filmRecipe.filmName || ''} (${filmRecipeScope === 'model' ? 'перенос' : 'авто-образец'})`);
+      if (applyGlassMask) {
+        if (donor && donor.mode === 'direct') infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (реальное)`);
+        else if (donor && donor.mode === 'recolor') infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (фрезеровка)`);
+        else infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (маска)`);
+      }
+    } else if (applyGlassMask) {
+      if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+      else infoParts.push('базовое фото модели');
+      if (donor && donor.mode === 'direct') {
+        infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (реальное фото стекла)`);
+      } else if (donor && donor.mode === 'recolor') {
+        infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (фрезеровка + тонировка)`);
+      } else {
+        infoParts.push(`стекло: ${glassStyle.label}${patShort ? ' ' + patShort : ''} (маска)`);
+      }
+    } else if (exactPhotoGlass) {
+      if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+      else infoParts.push('базовое фото модели');
+      infoParts.push(`остекление: ${variantName} (реальное фото)`);
+    } else if (focusGlazing) {
+      if (bestGlazingMatched) {
+        infoParts.push(`стекло: ${variantName}`);
+        if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+        else infoParts.push('показан образец стекла');
+      } else {
+        if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+        else infoParts.push('базовое фото модели');
+        if (variantName) infoParts.push(`остекление: ${variantName}`);
+      }
+    } else {
+      if (bestColorMatched && coatingObj?.color) infoParts.push(`плёнка: ${coatingObj.color}`);
+      else infoParts.push('базовое фото модели');
+      if (variantName && modelHasGlazing(model) && bestGlazingMatched) {
+        infoParts.push(`остекление: ${variantName}`);
+      }
+    }
     if (wantEdge.length > 0) {
       const edgeLbl = document.getElementById('edgeSelect')?.selectedOptions?.[0]?.textContent || edgeMode;
       infoParts.push(`кромка: ${edgeLbl}`);
     }
 
     return {
-      src: best.path || fallbackSrc,
-      matched: bestScore >= 100,
-      details: infoParts.join(' • ')
+      src: chosenSrc,
+      matched: (applyFilmRecipe || applyGlassMask || exactPhotoGlass) ? true : (focusGlazing ? (bestGlazingMatched || bestColorMatched) : bestColorMatched),
+      details: infoParts.join(' • '),
+      applyGlassMask,
+      applyFilmRecipe,
+      filmRecipe,
+      filmRecipeScope,
+      maskRec,
+      glassStyle,
+      wantPattern,
+      donor,
+      model
     };
   }
 
@@ -651,19 +1892,28 @@
     st.textContent = `
       .hero-card-with-badge {
         position: relative !important;
+      }
+      body.dev-mode-on .hero-card-with-badge {
         padding-bottom: 42px !important;
+      }
+      body:not(.dev-mode-on) #previewMatchBadge,
+      body:not(.dev-mode-on) #btnToggleMaskFit,
+      body:not(.dev-mode-on) #maskFitCalibPanel,
+      body:not(.dev-mode-on) #modelMaskStatusBadge,
+      body:not(.dev-mode-on) #testPhotosLoaderWrap {
+        display: none !important;
       }
       .hero-layout-fixed {
         display: flex !important;
-        align-items: center !important;
-        gap: 24px !important;
+        align-items: flex-start !important;
+        gap: 22px !important;
       }
       .hero-img-box {
         flex: 0 0 auto !important;
         width: auto !important;
-        min-width: 160px !important;
-        max-width: 260px !important;
-        height: 380px !important;
+        min-width: 150px !important;
+        max-width: 230px !important;
+        height: 360px !important;
         padding: 0 !important;
         background: transparent !important;
         border: none !important;
@@ -674,9 +1924,77 @@
         overflow: hidden !important;
         box-sizing: border-box !important;
       }
-      .hero-layout-fixed > :not(.hero-img-box):not(#previewMatchBadge) {
+      .hero-layout-fixed > :not(.hero-img-box):not(#previewMatchBadge):not(#btnToggleMaskFit) {
         flex: 1 1 auto !important;
         min-width: 0 !important;
+      }
+      .hero-info-col {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .hero-info-col #modelTitle {
+        margin: 2px 0 0 !important;
+        font-size: 20px !important;
+        line-height: 1.2 !important;
+      }
+      .hero-info-col #modelNotes {
+        margin: 2px 0 0 !important;
+        font-size: 12px !important;
+        line-height: 1.35 !important;
+        color: #94a3b8;
+      }
+      #heroInlineControls {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .hero-embedded-block {
+        margin: 0 !important;
+        padding: 10px 0 0 !important;
+        background: transparent !important;
+        border: none !important;
+        border-top: 1px solid rgba(48, 54, 61, 0.8) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      .hero-embedded-block > .card-title,
+      .hero-embedded-block > .section-title,
+      .hero-embedded-block > h2,
+      .hero-embedded-block > h3 {
+        font-size: 11.5px !important;
+        margin: 0 0 7px !important;
+        letter-spacing: 0.4px;
+        opacity: 0.85;
+      }
+      .hero-embedded-block #typeTabs {
+        gap: 6px !important;
+        margin-bottom: 8px !important;
+      }
+      .hero-embedded-block .type-tab {
+        padding: 6px 10px !important;
+        font-size: 12.5px !important;
+      }
+      .hero-embedded-block .field-row {
+        margin-bottom: 6px !important;
+      }
+      .hero-embedded-block .field-label {
+        font-size: 11.5px !important;
+        margin-bottom: 4px !important;
+      }
+      .hero-embedded-block #coatingRestrictionBox {
+        margin-top: 7px !important;
+        padding: 6px 10px !important;
+        font-size: 12px !important;
+      }
+      .hero-embedded-block .glass-sub-wrap {
+        margin-top: 8px !important;
+      }
+      .hero-embedded-block .glass-sub-chip {
+        padding: 4px 8px !important;
+        font-size: 11.5px !important;
       }
       #modelImg {
         width: auto !important;
@@ -718,6 +2036,47 @@
       }
       #previewMatchBadge:empty {
         display: none;
+      }
+      .glass-sub-wrap {
+        margin-top: 10px;
+      }
+      .glass-sub-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .glass-sub-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .glass-sub-chip:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .glass-sub-chip.active {
+        background: rgba(37, 99, 235, 0.22);
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+      }
+      .glass-sub-swatch {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        flex-shrink: 0;
+        box-sizing: border-box;
       }
       .factory-switcher {
         display: flex;
@@ -784,6 +2143,108 @@
         font-size: 11.5px;
         color: #93c5fd;
         line-height: 1.3;
+      }
+      #hardwareFieldWrap,
+      #doorlineMultiHwWrap {
+        display: none !important;
+      }
+      .size-opt-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+        align-items: end;
+      }
+      .size-opt-row .field-row {
+        margin-bottom: 0 !important;
+      }
+      .kp-pill-card {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 11px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .kp-pill-card:hover {
+        border-color: #3b82f6;
+      }
+      .kp-pill-card.checked {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.14);
+        color: #ffffff;
+      }
+      .size-addons-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+        align-items: start;
+      }
+      .size-addons-grid .sub-box {
+        margin-top: 0 !important;
+        padding: 9px 11px !important;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .size-addons-grid .sub-box.addon-active {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.08);
+      }
+      .size-addons-grid .sub-box.addon-disabled {
+        opacity: 0.62;
+      }
+      .addon-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 0 !important;
+        cursor: pointer;
+        font-size: 12.5px;
+      }
+      .addon-head-left {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+      .addon-price-pill {
+        flex-shrink: 0;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(59, 130, 246, 0.16);
+        color: #93c5fd;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .addon-sub-body {
+        margin-top: 9px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(48, 54, 61, 0.75);
+      }
+      .size-addons-grid .hint-line {
+        margin-top: 5px;
+        font-size: 11px;
+        line-height: 1.3;
+        color: #8b949e;
+      }
+      @media (max-width: 680px) {
+        .size-opt-row,
+        .size-addons-grid {
+          grid-template-columns: 1fr;
+        }
       }
       .opening-hint-box {
         margin-top: 8px;
@@ -885,7 +2346,611 @@
         border-color: #3b82f6;
         color: #ffffff;
       }
-      @media (max-width: 640px) {
+      #siteFooterActions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 14px auto 26px;
+        padding: 6px 0;
+        width: 100%;
+      }
+      #appVersionBadge {
+        position: static;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.26);
+        background: rgba(15, 23, 42, 0.85);
+        color: #cbd5e1;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        transition: all 0.15s ease;
+      }
+      #appVersionBadge:hover {
+        border-color: #3b82f6;
+        color: #ffffff;
+        background: rgba(30, 41, 59, 0.96);
+      }
+      #appVersionBadge .ver-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        display: inline-block;
+      }
+      .changelog-modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.82);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 1300;
+      }
+      .changelog-modal.open {
+        display: flex;
+      }
+      .changelog-box {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 14px;
+        max-width: 620px;
+        width: 100%;
+        max-height: 85vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+      }
+      .changelog-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid #30363d;
+        background: #0d1117;
+      }
+      .changelog-body {
+        padding: 14px 18px 18px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .cl-release {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid #262c36;
+        background: rgba(13, 17, 23, 0.72);
+      }
+      .cl-release-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .cl-ver-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(37, 99, 235, 0.22);
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        color: #93c5fd;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .cl-date {
+        font-size: 11.5px;
+        color: #8b949e;
+      }
+      .cl-list {
+        margin: 0;
+        padding-left: 18px;
+        color: #c9d1d9;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .cl-list li {
+        margin-bottom: 4px;
+      }
+      #devHelpBtn {
+        position: static;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px 5px 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(251, 191, 36, 0.42);
+        background: rgba(30, 27, 18, 0.88);
+        color: #fde68a;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        transition: all 0.15s ease;
+      }
+      #devHelpBtn:hover {
+        border-color: #fbbf24;
+        background: rgba(66, 52, 18, 0.96);
+        color: #ffffff;
+        transform: translateY(-1px);
+      }
+      #devHelpBtn .meme-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fef3c7;
+      }
+      .model-chip.has-mask {
+        border-color: rgba(52, 211, 153, 0.55) !important;
+      }
+      .model-chip .mask-check {
+        color: #34d399;
+        font-weight: 900;
+        margin-left: 3px;
+        font-size: 11px;
+      }
+      #modelMaskStatusBadge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 6px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        color: #34d399;
+      }
+      #modelMaskStatusBadge.hidden { display: none !important; }
+      .mask-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.86);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        z-index: 1350;
+        overflow-y: auto;
+      }
+      .mask-modal-backdrop.open { display: flex; }
+      .mask-intro-card {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 16px;
+        max-width: 520px;
+        width: 100%;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+      }
+      .mask-intro-hero {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 18px;
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        border-bottom: 1px solid #30363d;
+      }
+      .mask-intro-body {
+        padding: 16px 18px;
+        color: #c9d1d9;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      .mask-intro-body ol {
+        margin: 8px 0 14px;
+        padding-left: 20px;
+      }
+      .mask-intro-body li { margin-bottom: 6px; }
+      .mask-intro-actions {
+        display: flex;
+        gap: 10px;
+        padding: 12px 18px 16px;
+        border-top: 1px solid #262c36;
+        background: #0d1117;
+      }
+      .mask-btn-agree {
+        flex: 1;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #34d399;
+        background: #059669;
+        color: #fff;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .mask-btn-agree:hover { background: #10b981; }
+      .mask-btn-cancel {
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #1f2630;
+        color: #c9d1d9;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mask-editor-card {
+        background: #0d1117;
+        border: 1px solid #30363d;
+        border-radius: 16px;
+        max-width: 980px;
+        width: 100%;
+        max-height: 94vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 22px 60px rgba(0,0,0,0.75);
+      }
+      .mask-ed-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #161b22;
+        border-bottom: 1px solid #30363d;
+      }
+      .mask-ed-main {
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .mask-ed-canvas-wrap {
+        flex: 1 1 auto;
+        min-height: 360px;
+        max-height: 78vh;
+        background: #090d12;
+        display: flex;
+        padding: 16px;
+        overflow: auto;
+        position: relative;
+      }
+      #maskEditorCanvas {
+        margin: auto;
+        display: block;
+        flex-shrink: 0;
+        cursor: crosshair;
+        touch-action: none;
+        border-radius: 6px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+        background: #111827;
+      }
+      .mask-ed-side {
+        width: 295px;
+        flex-shrink: 0;
+        border-left: 1px solid #30363d;
+        background: #161b22;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+      }
+      .mask-tool-row {
+        display: flex;
+        gap: 6px;
+      }
+      .mask-tool-btn {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .mask-tool-btn.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #fff;
+      }
+      .mask-status-pill {
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(148, 163, 184, 0.12);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        color: #cbd5e1;
+      }
+      .mask-status-pill.done {
+        background: rgba(16, 185, 129, 0.14);
+        border-color: rgba(52, 211, 153, 0.4);
+        color: #34d399;
+      }
+      .mask-ed-hint {
+        font-size: 11.5px;
+        color: #8b949e;
+        line-height: 1.4;
+      }
+      #maskLoupeWrap {
+        position: fixed;
+        z-index: 1450;
+        pointer-events: none;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      #maskLoupeWrap.visible { display: flex; }
+      #maskLoupeCanvas {
+        width: 148px;
+        height: 148px;
+        border-radius: 50%;
+        border: 2px solid #e2e8f0;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(15, 23, 42, 0.9);
+        background: #0f172a;
+      }
+      #maskLoupeCoords {
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid #334155;
+        color: #f8fafc;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      }
+      .mask-slider-box {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .mask-slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #cbd5e1;
+        font-weight: 600;
+      }
+      .mask-tool-btn.active-glass {
+        background: #059669;
+        border-color: #34d399;
+        color: #fff;
+      }
+      .mask-tool-btn.active-cutout {
+        background: #c2410c;
+        border-color: #fb923c;
+        color: #fff;
+      }
+      .mask-layers-list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        max-height: 130px;
+        overflow-y: auto;
+      }
+      .mask-layer-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 7px;
+        border-radius: 7px;
+        border: 1px solid #262c36;
+        background: #0d1117;
+        font-size: 11.5px;
+        color: #e2e8f0;
+      }
+      .mask-layer-tag {
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .mask-layer-tag.glass {
+        background: rgba(16, 185, 129, 0.16);
+        border-color: rgba(52, 211, 153, 0.4);
+        color: #34d399;
+      }
+      .mask-layer-tag.cutout {
+        background: rgba(249, 115, 22, 0.16);
+        border-color: rgba(251, 146, 60, 0.45);
+        color: #fb923c;
+      }
+      .mask-layer-del {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        font-size: 12px;
+        padding: 2px 4px;
+      }
+      .mask-layer-del:hover { color: #f87171; }
+      .mask-slider-box input[type="range"] {
+        width: 100%;
+        accent-color: #3b82f6;
+        cursor: pointer;
+      }
+      .dev-mode-tabs {
+        display: inline-flex;
+        gap: 6px;
+        background: #0d1117;
+        padding: 3px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+      }
+      .dev-mode-tab {
+        padding: 5px 11px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .dev-mode-tab:hover { color: #e2e8f0; }
+      .dev-mode-tab.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .film-studio-card {
+        background: #0d1117;
+        border: 1px solid #30363d;
+        border-radius: 16px;
+        max-width: 1240px;
+        width: 100%;
+        max-height: 95vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 22px 60px rgba(0,0,0,0.78);
+      }
+      .film-studio-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 295px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .film-pane {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid #262c36;
+        background: #090d12;
+        padding: 12px;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .film-pane-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .film-pane-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #e2e8f0;
+      }
+      .film-canvas-stage {
+        flex: 1 1 auto;
+        min-height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #05080c;
+        border: 1px solid #1f2937;
+        border-radius: 10px;
+        overflow: hidden;
+        padding: 10px;
+        position: relative;
+      }
+      .film-canvas-stage canvas {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 6px;
+        touch-action: none;
+        display: block;
+      }
+      .film-pane-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .film-swatch-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid #262c36;
+        background: #0d1117;
+      }
+      #filmSwatchPreview {
+        width: 46px;
+        height: 46px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: #111827;
+        flex-shrink: 0;
+      }
+      .film-studio-side {
+        background: #161b22;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        overflow-y: auto;
+      }
+      .film-btn-secondary {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #3b82f6;
+        background: rgba(37, 99, 235, 0.18);
+        color: #bfdbfe;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .film-btn-secondary:hover {
+        background: rgba(37, 99, 235, 0.32);
+        color: #ffffff;
+      }
+      @media (max-width: 1020px) {
+        .film-studio-body {
+          grid-template-columns: 1fr 1fr;
+          overflow-y: auto;
+        }
+        .film-studio-side {
+          grid-column: 1 / -1;
+          border-top: 1px solid #30363d;
+        }
+      }
+      @media (max-width: 780px) {
+        .mask-ed-main { flex-direction: column; overflow-y: auto; }
+        .mask-ed-side { width: 100%; border-left: none; border-top: 1px solid #30363d; }
+        .film-studio-body { grid-template-columns: 1fr; overflow-y: auto; }
+        .film-pane { border-right: none; border-bottom: 1px solid #262c36; min-height: 420px; }
+      }
+      @media print {
+        #siteFooterActions, #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal, #filmStudioModal { display: none !important; }
+      }
+      @media (max-width: 740px) {
         .hero-layout-fixed {
           flex-direction: column !important;
           align-items: stretch !important;
@@ -894,8 +2959,9 @@
         .hero-img-box {
           flex: 0 0 auto !important;
           width: 100% !important;
+          max-width: none !important;
           min-width: 0 !important;
-          height: 360px !important;
+          height: 320px !important;
         }
         .hero-card-with-badge {
           padding-bottom: 16px !important;
@@ -913,24 +2979,31 @@
   }
 
   const TRIMMED_IMG_CACHE = new Map();
+  const DOOR_BOUNDS_CACHE = new Map();
+  const LOADED_IMG_CACHE = new Map();
+  const RENDERED_PREVIEW_CACHE = new Map();
+  let PREVIEW_RENDER_SEQ = 0;
 
-  function autoTrimWhiteMargins(imgEl, origSrc) {
-    if (!imgEl || !origSrc || origSrc.startsWith('data:')) return;
-    if (TRIMMED_IMG_CACHE.has(origSrc)) {
-      const cached = TRIMMED_IMG_CACHE.get(origSrc);
-      if (cached && imgEl.getAttribute('src') !== cached) {
-        imgEl.dataset.origSrc = origSrc;
-        imgEl.src = cached;
-      }
-      return;
-    }
+  const ACTIVE_FIT_CTX = {
+    open: false,
+    maskKey: '',
+    camKey: '',
+    maskRec: null
+  };
+
+  function getCameraFitKey(imgPath, nw, nh) {
+    const src = String(imgPath || '').startsWith('photos/') ? 'photos' : 'images';
+    return `${src}_${nw || 0}x${nh || 0}`;
+  }
+
+  function detectDoorBoundsFromImage(imgEl) {
+    const nw = imgEl?.naturalWidth || 0;
+    const nh = imgEl?.naturalHeight || 0;
+    const full = { sx: 0, sy: 0, cw: nw, ch: nh, nw, nh, rx: 0, ry: 0, rw: 1, rh: 1, trimmed: false };
+    if (nw < 40 || nh < 40) return full;
+
     try {
-      const nw = imgEl.naturalWidth || 0;
-      const nh = imgEl.naturalHeight || 0;
-      if (nw < 40 || nh < 40) return;
-
-      // Быстрый анализ границ на уменьшенной копии (убираем и чёрные полосы рендера, и белые поля)
-      const maxProbe = 280;
+      const maxProbe = 360;
       const scale = Math.min(1, maxProbe / Math.max(nw, nh));
       const pw = Math.max(1, Math.round(nw * scale));
       const ph = Math.max(1, Math.round(nh * scale));
@@ -939,56 +3012,81 @@
       probe.width = pw;
       probe.height = ph;
       const pctx = probe.getContext('2d', { willReadFrequently: true });
-      pctx.fillStyle = '#ffffff';
-      pctx.fillRect(0, 0, pw, ph);
+      pctx.clearRect(0, 0, pw, ph);
       pctx.drawImage(imgEl, 0, 0, pw, ph);
       const data = pctx.getImageData(0, 0, pw, ph).data;
 
-      const DARK_THR = 28;
-      const LIGHT_THR = 242;
+      // Определяем цвет фона по 4 углам (поддерживает прозрачный PNG, чисто-белый, светло-серый студийный и тёмный фон)
+      const cornerCoords = [[0, 0], [pw - 1, 0], [0, ph - 1], [pw - 1, ph - 1]];
+      let bgR = 255, bgG = 255, bgB = 255, bgMode = 'light', bgSamples = 0;
+      let sumR = 0, sumG = 0, sumB = 0, transpCnt = 0;
+      for (const [cx, cy] of cornerCoords) {
+        const idx = (cy * pw + cx) * 4;
+        if (data[idx + 3] < 24) { transpCnt++; continue; }
+        sumR += data[idx]; sumG += data[idx + 1]; sumB += data[idx + 2];
+        bgSamples++;
+      }
+      if (transpCnt >= 3) {
+        bgMode = 'transparent';
+      } else if (bgSamples > 0) {
+        bgR = Math.round(sumR / bgSamples);
+        bgG = Math.round(sumG / bgSamples);
+        bgB = Math.round(sumB / bgSamples);
+        const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+        const bgSat = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
+        if (bgLum <= 40 && bgSat <= 18) bgMode = 'dark';
+        else if (bgLum >= 225 && bgSat <= 16) bgMode = 'light';
+        else bgMode = 'none';
+      }
+
+      const DARK_THR = 32;
+      const LIGHT_THR = 252;
+      const BG_TOL = bgMode === 'dark' ? 16 : 11;
+
+      const isBgPixel = (i) => {
+        const a = data[i + 3];
+        if (a < 24) return true;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) return true;
+        if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) return true;
+        if (bgMode === 'light' || bgMode === 'dark') {
+          if (Math.abs(r - bgR) <= BG_TOL && Math.abs(g - bgG) <= BG_TOL && Math.abs(b - bgB) <= BG_TOL) {
+            return true;
+          }
+        }
+        return false;
+      };
 
       const rowIsBorder = (y) => {
-        let dark = 0, light = 0;
+        let bg = 0;
         const rowOff = y * pw * 4;
         for (let x = 0; x < pw; x++) {
-          const i = rowOff + x * 4;
-          const r = data[i], g = data[i + 1], b = data[i + 2];
-          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
-          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
+          if (isBgPixel(rowOff + x * 4)) bg++;
         }
-        return (dark / pw > 0.88) || (light / pw > 0.94);
+        return (bg / pw) > 0.94;
       };
 
       const colIsBorder = (x) => {
-        let dark = 0, light = 0;
+        let bg = 0;
         for (let y = 0; y < ph; y++) {
-          const i = (y * pw + x) * 4;
-          const r = data[i], g = data[i + 1], b = data[i + 2];
-          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
-          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
+          if (isBgPixel((y * pw + x) * 4)) bg++;
         }
-        return (dark / ph > 0.88) || (light / ph > 0.94);
+        return (bg / ph) > 0.94;
       };
 
       let top = 0;
-      while (top < Math.floor(ph / 3) && rowIsBorder(top)) top++;
+      while (top < Math.floor(ph * 0.35) && rowIsBorder(top)) top++;
       let bottom = ph - 1;
-      while (bottom > Math.floor((ph * 2) / 3) && rowIsBorder(bottom)) bottom--;
+      while (bottom > Math.floor(ph * 0.65) && rowIsBorder(bottom)) bottom--;
       let left = 0;
-      while (left < Math.floor(pw / 3) && colIsBorder(left)) left++;
+      while (left < Math.floor(pw * 0.42) && colIsBorder(left)) left++;
       let right = pw - 1;
-      while (right > Math.floor((pw * 2) / 3) && colIsBorder(right)) right--;
+      while (right > Math.floor(pw * 0.58) && colIsBorder(right)) right--;
 
       const contentW = right - left + 1;
       const contentH = bottom - top + 1;
-      if (contentW < pw * 0.35 || contentH < ph * 0.50) {
-        TRIMMED_IMG_CACHE.set(origSrc, '');
-        return;
-      }
-      if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) {
-        TRIMMED_IMG_CACHE.set(origSrc, '');
-        return;
-      }
+      if (contentW < pw * 0.22 || contentH < ph * 0.45) return full;
+      if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) return full;
 
       const sx = Math.max(0, Math.floor(left / scale));
       const sy = Math.max(0, Math.floor(top / scale));
@@ -996,21 +3094,1337 @@
       const ey = Math.min(nh, Math.ceil((bottom + 1) / scale));
       const cw = Math.max(1, ex - sx);
       const ch = Math.max(1, ey - sy);
+      return {
+        sx, sy, cw, ch, nw, nh,
+        rx: sx / nw,
+        ry: sy / nh,
+        rw: cw / nw,
+        rh: ch / nh,
+        trimmed: true
+      };
+    } catch (_) {
+      return full;
+    }
+  }
+
+  function loadImageAsset(imgPath) {
+    return new Promise((resolve) => {
+      if (!imgPath) { resolve(null); return; }
+      const cached = LOADED_IMG_CACHE.get(imgPath);
+      if (cached) { resolve(cached); return; }
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        const bb = detectDoorBoundsFromImage(im);
+        DOOR_BOUNDS_CACHE.set(imgPath, bb);
+        const asset = { img: im, bbox: bb };
+        LOADED_IMG_CACHE.set(imgPath, asset);
+        resolve(asset);
+      };
+      im.onerror = () => resolve(null);
+      im.src = encodeURI(imgPath);
+    });
+  }
+
+  function loadImageForBounds(imgPath) {
+    return loadImageAsset(imgPath).then(a => a ? a.bbox : null);
+  }
+
+  function getShapePolyPointsNormalized(sh, refW, refH) {
+    if (Array.isArray(sh.points) && sh.points.length >= 3) return sh.points;
+    return buildRoundedPolygonPoints(sh, refW || 600, refH || 1200);
+  }
+
+  // Заводские калиброванные оттенки стёкол WestStyle (сняты с физических образцов без бликов, размытия, бейджей и отпечатков)
+  const FACTORY_GLASS_RGB = {
+    lacobel_white:         { rgb: [210, 218, 213], finish: 'lacobel', contrast: 1.04 },
+    lacobel_alaska:        { rgb: [236, 240, 244], finish: 'lacobel', contrast: 1.04 },
+    lacobel_black:         { rgb: [22,  23,  27],  finish: 'lacobel', contrast: 1.25 },
+    lacobel_brown:         { rgb: [82,  62,  58],  finish: 'lacobel', contrast: 1.18 },
+    lacobel_milk:          { rgb: [214, 198, 166], finish: 'lacobel', contrast: 1.08 },
+    lacobel_chamois:       { rgb: [150, 130, 117], finish: 'lacobel', contrast: 1.12 },
+    matelac_alaska:        { rgb: [220, 224, 226], finish: 'matelac', contrast: 1.04 },
+    matelac_black:         { rgb: [56,  54,  59],  finish: 'matelac', contrast: 1.18 },
+    mirror_silver:         { rgb: [206, 214, 222], finish: 'mirror',  contrast: 1.15 },
+    mirror_graphite:       { rgb: [68,  72,  82],  finish: 'mirror',  contrast: 1.22 },
+    mirror_bronze:         { rgb: [168, 136, 112], finish: 'mirror',  contrast: 1.20 },
+    mirror_satin_graphite: { rgb: [172, 178, 182], finish: 'satin_mirror', contrast: 1.12 },
+    mirror_satin_bronze:   { rgb: [176, 146, 122], finish: 'satin_mirror', contrast: 1.12 },
+    white_satin:           { rgb: [220, 220, 219], finish: 'satin',   contrast: 1.05 },
+    milky_white:           { rgb: [236, 240, 244], finish: 'lacobel', contrast: 1.06 },
+    graphite_satin:        { rgb: [155, 155, 159], finish: 'satin',   contrast: 1.24 },
+    graphite_gloss:        { rgb: [92,  98,  108], finish: 'lacobel', contrast: 1.26 },
+    bronze_satin:          { rgb: [208, 172, 138], finish: 'satin',   contrast: 1.20 },
+    black_gloss:           { rgb: [24,  26,  30],  finish: 'lacobel', contrast: 1.30 },
+    brown_lacobel:         { rgb: [82,  62,  58],  finish: 'lacobel', contrast: 1.18 },
+    etereo_glass:          { rgb: [216, 224, 230], finish: 'etereo',  contrast: 1.14 },
+    dragon_glass:          { rgb: [204, 214, 222], finish: 'dragon',  contrast: 1.20 },
+    clear_glass:           { rgb: [192, 206, 212], finish: 'satin',   contrast: 1.16 }
+  };
+
+  // Опциональные фото-текстуры образцов стёкол (если положить в папку images/glass/ — подхватятся автоматически)
+  const CUSTOM_GLASS_SWATCH_CACHE = new Map();
+  const CUSTOM_GLASS_SWATCH_PATHS = {
+    etereo_glass: ['images/glass/etereo.webp', 'images/glass/etereo.jpg', 'images/glass/etereo.png'],
+    dragon_glass: ['images/glass/dragon.webp', 'images/glass/dragon.jpg', 'images/glass/dragon.png']
+  };
+
+  async function tryLoadCustomGlassSwatch(kind) {
+    const paths = CUSTOM_GLASS_SWATCH_PATHS[kind];
+    if (!paths || !paths.length) return null;
+    if (CUSTOM_GLASS_SWATCH_CACHE.has(kind)) return CUSTOM_GLASS_SWATCH_CACHE.get(kind);
+    for (const p of paths) {
+      const asset = await loadImageAsset(p);
+      if (asset && asset.img && asset.img.naturalWidth >= 16) {
+        CUSTOM_GLASS_SWATCH_CACHE.set(kind, asset);
+        return asset;
+      }
+    }
+    CUSTOM_GLASS_SWATCH_CACHE.set(kind, null);
+    return null;
+  }
+
+  function paintEtereoGlassTexture(gctx, gx, gy, gw, gh) {
+    // Etereo Glass (Осветлённый триплекс 8 мм): светло-серебристая база с мягкой воздушной шёлково-перламутровой вуалью
+    const baseGrad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    baseGrad.addColorStop(0.0, '#dde4ea');
+    baseGrad.addColorStop(0.35, '#eef3f7');
+    baseGrad.addColorStop(0.68, '#cfd8e0');
+    baseGrad.addColorStop(1.0, '#e3e9ef');
+    gctx.fillStyle = baseGrad;
+    gctx.fillRect(gx, gy, gw, gh);
+
+    // Воздушные многослойные шёлковые волны (без шума и без резких пятен)
+    gctx.save();
+    gctx.beginPath();
+    gctx.rect(gx, gy, gw, gh);
+    gctx.clip();
+
+    const waveCount = 11;
+    for (let i = 0; i < waveCount; i++) {
+      const t = i / (waveCount - 1);
+      const yBase = gy + gh * (0.05 + t * 0.90);
+      const amp = Math.max(8, gw * (0.08 + (i % 3) * 0.035));
+      const bandH = Math.max(14, gh * 0.085);
+      const gWave = gctx.createLinearGradient(gx, yBase - bandH, gx, yBase + bandH);
+      const isLight = (i % 2 === 0);
+      gWave.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      gWave.addColorStop(0.5, isLight ? 'rgba(255, 255, 255, 0.38)' : 'rgba(130, 146, 162, 0.16)');
+      gWave.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      gctx.beginPath();
+      const steps = 20;
+      for (let s = 0; s <= steps; s++) {
+        const u = s / steps;
+        const x = gx + u * gw;
+        const y = yBase + Math.sin(u * Math.PI * 1.6 + i * 1.15) * amp + Math.cos(u * Math.PI * 2.4 - i * 0.7) * (amp * 0.35);
+        if (s === 0) gctx.moveTo(x, y - bandH * 0.5);
+        else gctx.lineTo(x, y - bandH * 0.5);
+      }
+      for (let s = steps; s >= 0; s--) {
+        const u = s / steps;
+        const x = gx + u * gw;
+        const y = yBase + Math.sin(u * Math.PI * 1.6 + i * 1.15) * amp + Math.cos(u * Math.PI * 2.4 - i * 0.7) * (amp * 0.35);
+        gctx.lineTo(x, y + bandH * 0.5);
+      }
+      gctx.closePath();
+      gctx.fillStyle = gWave;
+      gctx.fill();
+    }
+
+    // Тончайшие шелковистые волокна перламутрового отлива
+    gctx.lineWidth = Math.max(0.8, gw / 260);
+    for (let i = 0; i < 18; i++) {
+      const y0 = gy + (i / 17) * gh;
+      gctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.30)' : 'rgba(120, 136, 152, 0.13)';
+      gctx.beginPath();
+      for (let s = 0; s <= 18; s++) {
+        const u = s / 18;
+        const x = gx + u * gw;
+        const y = y0 + Math.sin(u * Math.PI * 2.1 + i * 0.8) * (gw * 0.055);
+        if (s === 0) gctx.moveTo(x, y);
+        else gctx.lineTo(x, y);
+      }
+      gctx.stroke();
+    }
+    gctx.restore();
+  }
+
+  function paintDragonGlassTexture(gctx, gx, gy, gw, gh) {
+    // Dragon Glass (Осветлённый триплекс 8 мм): объёмная рельефная чешуйчато-кристаллическая (фасетная) текстура
+    const baseGrad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    baseGrad.addColorStop(0.0, '#ccd7e0');
+    baseGrad.addColorStop(0.5, '#dfe7ee');
+    baseGrad.addColorStop(1.0, '#becad4');
+    gctx.fillStyle = baseGrad;
+    gctx.fillRect(gx, gy, gw, gh);
+
+    gctx.save();
+    gctx.beginPath();
+    gctx.rect(gx, gy, gw, gh);
+    gctx.clip();
+
+    const cellW = Math.max(10, Math.round(gw / 11));
+    const cellH = Math.max(12, Math.round(cellW * 1.28));
+    const cols = Math.ceil(gw / cellW) + 2;
+    const rows = Math.ceil(gh / (cellH * 0.65)) + 2;
+
+    for (let row = -1; row < rows; row++) {
+      const cy = gy + row * cellH * 0.65;
+      const xShift = (row % 2 === 0) ? 0 : cellW * 0.5;
+      for (let col = -1; col < cols; col++) {
+        const cx = gx + col * cellW + xShift;
+        // Кристаллическая фасетная чешуйка (ромб/щиток с 2 гранями светотени)
+        const top = [cx, cy - cellH * 0.52];
+        const right = [cx + cellW * 0.5, cy];
+        const bottom = [cx, cy + cellH * 0.52];
+        const left = [cx - cellW * 0.5, cy];
+
+        // Верхняя освещённая грань
+        gctx.beginPath();
+        gctx.moveTo(top[0], top[1]);
+        gctx.lineTo(right[0], right[1]);
+        gctx.lineTo(cx, cy);
+        gctx.lineTo(left[0], left[1]);
+        gctx.closePath();
+        const lightShift = ((row * 7 + col * 13) % 5) * 0.025;
+        gctx.fillStyle = `rgba(255, 255, 255, ${(0.22 + lightShift).toFixed(3)})`;
+        gctx.fill();
+
+        // Нижняя затенённая грань
+        gctx.beginPath();
+        gctx.moveTo(left[0], left[1]);
+        gctx.lineTo(cx, cy);
+        gctx.lineTo(right[0], right[1]);
+        gctx.lineTo(bottom[0], bottom[1]);
+        gctx.closePath();
+        gctx.fillStyle = `rgba(74, 90, 108, ${(0.11 + lightShift * 0.8).toFixed(3)})`;
+        gctx.fill();
+
+        // Тонкая серебристая грань кристалла
+        gctx.beginPath();
+        gctx.moveTo(top[0], top[1]);
+        gctx.lineTo(right[0], right[1]);
+        gctx.lineTo(bottom[0], bottom[1]);
+        gctx.lineTo(left[0], left[1]);
+        gctx.closePath();
+        gctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+        gctx.lineWidth = Math.max(0.7, cellW / 24);
+        gctx.stroke();
+      }
+    }
+    gctx.restore();
+  }
+
+  function drawMonserratTripleFrameEngraving(gctx, gx, gy, gw, gh, glassKind) {
+    // Фирменная тройная прямоугольная гравировка Monserrat ст.1 (измерена по реальным фото MONSERRAT 2: отступ 2.6%, шаг 2.0%)
+    if (gw < 24 || gh < 40) return;
+    const isDark = ['black_gloss', 'lacobel_black', 'matelac_black', 'graphite_gloss', 'mirror_graphite', 'lacobel_brown'].includes(glassKind);
+    const inset0 = Math.max(3, Math.round(gw * 0.026));
+    const step = Math.max(2.5, Math.round(gw * 0.020));
+    const lw = Math.max(1.0, Math.min(2.4, gw / 145));
+
+    gctx.save();
+    gctx.lineJoin = 'miter';
+    for (let i = 0; i < 3; i++) {
+      const pad = inset0 + i * step;
+      const rx = gx + pad;
+      const ry = gy + pad;
+      const rw = gw - pad * 2;
+      const rh = gh - pad * 2;
+      if (rw < 8 || rh < 8) break;
+
+      // Основная линия гравировки (на светлом стекле — чёткая графитово-серебристая бороздка; на тёмном — матово-серебристая)
+      gctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.52)' : 'rgba(72, 80, 90, 0.44)';
+      gctx.lineWidth = lw;
+      gctx.strokeRect(rx, ry, rw, rh);
+
+      // Тонкая светлая кромка грани гравировки (эффект V-образной фрезеровки по стеклу)
+      gctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.58)';
+      gctx.lineWidth = Math.max(0.6, lw * 0.55);
+      gctx.strokeRect(rx + lw * 0.65, ry + lw * 0.65, rw - lw * 1.3, rh - lw * 1.3);
+    }
+    gctx.restore();
+  }
+
+  function drawSensation2DiamondEngraving(gctx, gx, gy, gw, gh, glassKind) {
+    // Фирменная ромбовидная гравировка Sensation 2 (SE 2 ст.1): точная сетка 3×5 ромбов по заводским фото
+    if (gw < 24 || gh < 40) return;
+    const isDark = ['black_gloss', 'lacobel_black', 'matelac_black', 'graphite_gloss', 'mirror_graphite', 'lacobel_brown'].includes(glassKind);
+    const cellW = gw / 3;
+    const cellH = gh / 5;
+    const lw = Math.max(1.0, Math.min(2.2, gw / 170));
+
+    const drawGridLines = (dx, dy, strokeStyle, lineWidth) => {
+      gctx.strokeStyle = strokeStyle;
+      gctx.lineWidth = lineWidth;
+      gctx.beginPath();
+      // Диагонали вниз-вправо (проходят через x = (k + 0.5)*cellW на y = 0)
+      for (let k = -6; k <= 4; k++) {
+        const x0 = gx + (k + 0.5) * cellW + dx;
+        const y0 = gy + dy;
+        const x1 = x0 + 6 * cellW;
+        const y1 = y0 + 6 * cellH;
+        gctx.moveTo(x0, y0);
+        gctx.lineTo(x1, y1);
+      }
+      // Диагонали вниз-влево (зеркальные)
+      for (let k = -1; k <= 9; k++) {
+        const x0 = gx + (k + 0.5) * cellW + dx;
+        const y0 = gy + dy;
+        const x1 = x0 - 6 * cellW;
+        const y1 = y0 + 6 * cellH;
+        gctx.moveTo(x0, y0);
+        gctx.lineTo(x1, y1);
+      }
+      gctx.stroke();
+    };
+
+    gctx.save();
+    gctx.beginPath();
+    gctx.rect(gx, gy, gw, gh);
+    gctx.clip();
+    drawGridLines(0, 0, isDark ? 'rgba(226, 232, 240, 0.48)' : 'rgba(62, 68, 76, 0.42)', lw);
+    drawGridLines(lw * 0.7, lw * 0.35, isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.52)', Math.max(0.6, lw * 0.55));
+    gctx.restore();
+  }
+
+  function getGlassSwatchCss(kind) {
+    const spec = FACTORY_GLASS_RGB[kind] || FACTORY_GLASS_RGB.white_satin;
+    const [r, g, b] = spec.rgb;
+    const c = (f) => `rgb(${Math.max(0, Math.min(255, Math.round(r * f)))}, ${Math.max(0, Math.min(255, Math.round(g * f)))}, ${Math.max(0, Math.min(255, Math.round(b * f)))})`;
+    if (spec.finish === 'mirror') {
+      return `linear-gradient(135deg, ${c(0.90)} 0%, ${c(1.08)} 48%, ${c(0.92)} 100%)`;
+    }
+    if (spec.finish === 'satin_mirror') {
+      return `linear-gradient(135deg, ${c(0.95)} 0%, ${c(1.04)} 50%, ${c(0.96)} 100%)`;
+    }
+    return c(1);
+  }
+
+  // Тонировка реального стекла-донора с сохранением линий фрезеровки/гравировки (без бликов и пятен)
+  function recolorDonorGlassPatch(donorPatchCanvas, style) {
+    const pw = donorPatchCanvas.width;
+    const ph = donorPatchCanvas.height;
+    const spec = FACTORY_GLASS_RGB[style.kind] || FACTORY_GLASS_RGB.graphite_satin;
+    const pctx = donorPatchCanvas.getContext('2d', { willReadFrequently: true });
+    const imgData = pctx.getImageData(0, 0, pw, ph);
+    const d = imgData.data;
+
+    const hist = new Uint32Array(256);
+    let total = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 20) continue;
+      const lum = Math.min(255, Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]));
+      hist[lum]++;
+      total++;
+    }
+    let med = 218;
+    if (total > 0) {
+      const half = total * 0.55;
+      let acc = 0;
+      for (let v = 0; v < 256; v++) {
+        acc += hist[v];
+        if (acc >= half) { med = Math.max(80, v); break; }
+      }
+    }
+
+    const [tr, tg, tb] = spec.rgb;
+    const contrast = spec.contrast || 1.18;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const rel = lum / med;
+      const enh = Math.max(0.16, Math.min(1.16, 1 + (rel - 1) * contrast));
+      d[i]     = Math.max(0, Math.min(255, Math.round(tr * enh)));
+      d[i + 1] = Math.max(0, Math.min(255, Math.round(tg * enh)));
+      d[i + 2] = Math.max(0, Math.min(255, Math.round(tb * enh)));
+    }
+    pctx.putImageData(imgData, 0, 0);
+    return donorPatchCanvas;
+  }
+
+  // Чистый, чёткий рендер остекления: без бликов ламп, без размытия, без бейджей и отпечатков
+  function paintGlassMaterialOnCanvas(gctx, cw, ch, gx, gy, gw, gh, style, baseDoorCanvas, customSwatchAsset = null, wantPattern = null) {
+    const k = style.kind;
+    const spec = FACTORY_GLASS_RGB[k] || FACTORY_GLASS_RGB.white_satin;
+    const [r, g, b] = spec.rgb;
+    const shade = (f) => `rgb(${Math.max(0, Math.min(255, Math.round(r * f)))}, ${Math.max(0, Math.min(255, Math.round(g * f)))}, ${Math.max(0, Math.min(255, Math.round(b * f)))})`;
+
+    gctx.save();
+    if (customSwatchAsset && customSwatchAsset.img) {
+      // Бесшовное заполнение из реального фото-образца стекла (images/glass/etereo.* / dragon.*)
+      const tile = buildSeamlessMirrorTile(customSwatchAsset.img, customSwatchAsset.bbox, { x: 0.04, y: 0.04, w: 0.92, h: 0.92 });
+      const pat = gctx.createPattern(tile, 'repeat');
+      if (pat) {
+        const sc = Math.max(0.45, Math.min(1.6, gw / Math.max(120, tile.width * 0.7)));
+        gctx.save();
+        gctx.translate(gx, gy);
+        gctx.scale(sc, sc);
+        gctx.fillStyle = pat;
+        gctx.fillRect(0, 0, gw / sc + 4, gh / sc + 4);
+        gctx.restore();
+      }
+    } else if (spec.finish === 'etereo') {
+      paintEtereoGlassTexture(gctx, gx, gy, gw, gh);
+    } else if (spec.finish === 'dragon') {
+      paintDragonGlassTexture(gctx, gx, gy, gw, gh);
+    } else if (spec.finish === 'matelac') {
+      // Бархатистый ровный матовый Matelac — абсолютно без бликов и глянца
+      const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
+      grad.addColorStop(0, shade(1.015));
+      grad.addColorStop(1, shade(0.985));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (spec.finish === 'lacobel') {
+      // Чистое однородное крашеное стекло Lacobel — без бликов ламп и пятен
+      const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
+      grad.addColorStop(0, shade(1.025));
+      grad.addColorStop(0.5, shade(1.00));
+      grad.addColorStop(1, shade(0.97));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (spec.finish === 'satin_mirror') {
+      // Матовое сатинированное зеркало (графит / бронза) — ровный деликатный металлический тон
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, shade(0.95));
+      grad.addColorStop(0.5, shade(1.04));
+      grad.addColorStop(1, shade(0.96));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else if (spec.finish === 'mirror') {
+      // Чистое зеркало (серебро / графит / бронза) — мягкий ровный градиент без засветов и отпечатков
+      const grad = gctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      grad.addColorStop(0, shade(0.90));
+      grad.addColorStop(0.32, shade(1.07));
+      grad.addColorStop(0.58, shade(0.93));
+      grad.addColorStop(0.82, shade(1.02));
+      grad.addColorStop(1, shade(0.91));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+    } else {
+      // Сатинат / полупрозрачное (на ст.0 не просвечиваем старую гравировку с базового фото)
+      const grad = gctx.createLinearGradient(gx, gy, gx, gy + gh);
+      grad.addColorStop(0, shade(0.98));
+      grad.addColorStop(0.5, shade(1.02));
+      grad.addColorStop(1, shade(0.96));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, cw, ch);
+      if (baseDoorCanvas && wantPattern !== 'st_0' && (k === 'bronze_satin' || k === 'graphite_satin' || k === 'clear_glass')) {
+        gctx.globalCompositeOperation = 'multiply';
+        gctx.globalAlpha = 0.14;
+        gctx.drawImage(baseDoorCanvas, 0, 0);
+        gctx.globalCompositeOperation = 'source-over';
+        gctx.globalAlpha = 1;
+      }
+    }
+    gctx.restore();
+  }
+
+  function applyFitCalibrationToPoint(pt, cx, cy, cal) {
+    if (!cal) return pt;
+    const dx = Number(cal.dx) || 0;
+    const dy = Number(cal.dy) || 0;
+    const sx = Number(cal.sx) || 1;
+    const sy = Number(cal.sy) || 1;
+    return [
+      cx + (pt[0] - cx) * sx + dx,
+      cy + (pt[1] - cy) * sy + dy
+    ];
+  }
+
+  function ensureFitCalibrationUi(heroCard) {
+    if (!heroCard) return;
+    if (!document.getElementById('btnToggleMaskFit')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btnToggleMaskFit';
+      btn.className = 'hidden';
+      btn.style.cssText = 'position:absolute;left:14px;bottom:11px;z-index:3;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(30,41,59,0.92);border:1px solid rgba(59,130,246,0.45);color:#93c5fd;cursor:pointer;';
+      btn.textContent = '⚙ Подогнать маску';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ACTIVE_FIT_CTX.open = !ACTIVE_FIT_CTX.open;
+        syncFitCalibrationPanel();
+      });
+      heroCard.appendChild(btn);
+    }
+
+    if (!document.getElementById('maskFitCalibPanel')) {
+      const panel = document.createElement('div');
+      panel.id = 'maskFitCalibPanel';
+      panel.className = 'hidden';
+      panel.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid #30363d;background:#0d1117;color:#c9d1d9;font-size:12px;';
+      panel.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <strong style="color:#93c5fd;">Подгонка маски под этот рендер (<span id="maskFitCamLbl"></span>)</strong>
+          <button type="button" id="btnCloseMaskFit" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:14px;">✕</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          <label>↔ Сдвиг X: <strong id="fitValDx">0%</strong><input type="range" id="fitSliderDx" min="-8" max="8" step="0.2" value="0" style="width:100%;" /></label>
+          <label>↕ Сдвиг Y: <strong id="fitValDy">0%</strong><input type="range" id="fitSliderDy" min="-8" max="8" step="0.2" value="0" style="width:100%;" /></label>
+          <label>⇔ Ширина: <strong id="fitValSx">100%</strong><input type="range" id="fitSliderSx" min="85" max="115" step="0.5" value="100" style="width:100%;" /></label>
+          <label>⇕ Высота: <strong id="fitValSy">100%</strong><input type="range" id="fitSliderSy" min="85" max="115" step="0.5" value="100" style="width:100%;" /></label>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+          <button type="button" id="btnSaveMaskFit" style="padding:6px 12px;border-radius:8px;border:1px solid #34d399;background:#059669;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">💾 Сохранить подгонку</button>
+          <button type="button" id="btnResetMaskFit" style="padding:6px 10px;border-radius:8px;border:1px solid #30363d;background:#1f2630;color:#c9d1d9;font-size:12px;cursor:pointer;">↺ Сбросить</button>
+          <span id="fitSaveMsg" style="font-size:11.5px;color:#34d399;"></span>
+        </div>
+      `;
+      heroCard.parentNode?.insertBefore(panel, heroCard.nextSibling);
+
+      const onSlide = () => {
+        const rec = ACTIVE_FIT_CTX.maskRec;
+        const camKey = ACTIVE_FIT_CTX.camKey;
+        if (!rec || !camKey) return;
+        const dx = Number(document.getElementById('fitSliderDx')?.value) || 0;
+        const dy = Number(document.getElementById('fitSliderDy')?.value) || 0;
+        const sx = Number(document.getElementById('fitSliderSx')?.value) || 100;
+        const sy = Number(document.getElementById('fitSliderSy')?.value) || 100;
+        document.getElementById('fitValDx').textContent = `${dx > 0 ? '+' : ''}${dx}%`;
+        document.getElementById('fitValDy').textContent = `${dy > 0 ? '+' : ''}${dy}%`;
+        document.getElementById('fitValSx').textContent = `${sx}%`;
+        document.getElementById('fitValSy').textContent = `${sy}%`;
+
+        rec.fitCalibration = rec.fitCalibration || {};
+        rec.fitCalibration[camKey] = { dx: dx / 100, dy: dy / 100, sx: sx / 100, sy: sy / 100 };
+        rec.updatedAt = new Date().toISOString();
+        RENDERED_PREVIEW_CACHE.clear();
+        updateDoorPreviewImage();
+      };
+
+      ['fitSliderDx', 'fitSliderDy', 'fitSliderSx', 'fitSliderSy'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', onSlide);
+      });
+
+      document.getElementById('btnCloseMaskFit')?.addEventListener('click', () => {
+        ACTIVE_FIT_CTX.open = false;
+        syncFitCalibrationPanel();
+      });
+
+      document.getElementById('btnResetMaskFit')?.addEventListener('click', () => {
+        const rec = ACTIVE_FIT_CTX.maskRec;
+        const camKey = ACTIVE_FIT_CTX.camKey;
+        if (rec && rec.fitCalibration && camKey) {
+          delete rec.fitCalibration[camKey];
+          rec.updatedAt = new Date().toISOString();
+        }
+        RENDERED_PREVIEW_CACHE.clear();
+        syncFitCalibrationPanel();
+        updateDoorPreviewImage();
+      });
+
+      document.getElementById('btnSaveMaskFit')?.addEventListener('click', async () => {
+        const rec = ACTIVE_FIT_CTX.maskRec;
+        const key = ACTIVE_FIT_CTX.maskKey;
+        if (!rec || !key) return;
+        GLASS_MASKS[key] = rec;
+        saveGlassMasksLocal();
+        const msg = document.getElementById('fitSaveMsg');
+        if (msg) msg.textContent = 'Сохраняю...';
+        await pushMaskToCloud(key, rec);
+        if (msg) msg.textContent = '✓ Сохранено для всех плёнок этого рендера!';
+      });
+    }
+  }
+
+  function syncFitCalibrationPanel() {
+    const btn = document.getElementById('btnToggleMaskFit');
+    const panel = document.getElementById('maskFitCalibPanel');
+    const hasCtx = Boolean(isDevModeActive() && ACTIVE_FIT_CTX.maskRec && ACTIVE_FIT_CTX.camKey);
+    if (btn) btn.classList.toggle('hidden', !hasCtx);
+    if (!panel) return;
+    if (!hasCtx || !ACTIVE_FIT_CTX.open) {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+    const camLbl = document.getElementById('maskFitCamLbl');
+    if (camLbl) camLbl.textContent = ACTIVE_FIT_CTX.camKey;
+    const cal = ACTIVE_FIT_CTX.maskRec?.fitCalibration?.[ACTIVE_FIT_CTX.camKey] || { dx: 0, dy: 0, sx: 1, sy: 1 };
+    const dxPct = Math.round((cal.dx || 0) * 1000) / 10;
+    const dyPct = Math.round((cal.dy || 0) * 1000) / 10;
+    const sxPct = Math.round((cal.sx || 1) * 1000) / 10;
+    const syPct = Math.round((cal.sy || 1) * 1000) / 10;
+    document.getElementById('fitSliderDx').value = String(dxPct);
+    document.getElementById('fitSliderDy').value = String(dyPct);
+    document.getElementById('fitSliderSx').value = String(sxPct);
+    document.getElementById('fitSliderSy').value = String(syPct);
+    document.getElementById('fitValDx').textContent = `${dxPct > 0 ? '+' : ''}${dxPct}%`;
+    document.getElementById('fitValDy').textContent = `${dyPct > 0 ? '+' : ''}${dyPct}%`;
+    document.getElementById('fitValSx').textContent = `${sxPct}%`;
+    document.getElementById('fitValSy').textContent = `${syPct}%`;
+    const msg = document.getElementById('fitSaveMsg');
+    if (msg) msg.textContent = '';
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return [h, s, l];
+  }
+
+  function hslToRgb(h, s, l) {
+    h = ((h % 1) + 1) % 1;
+    s = Math.max(0, Math.min(1, s));
+    l = Math.max(0, Math.min(1, l));
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [
+      Math.round(hue2rgb(h + 1 / 3) * 255),
+      Math.round(hue2rgb(h) * 255),
+      Math.round(hue2rgb(h - 1 / 3) * 255)
+    ];
+  }
+
+  const SEAMLESS_TILE_CACHE = new Map();
+
+  function buildSeamlessMirrorTile(donorImg, donorBbox, sampleBox) {
+    const sb = sampleBox || { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+    const sx = Math.max(0, Math.round(donorBbox.sx + sb.x * donorBbox.cw));
+    const sy = Math.max(0, Math.round(donorBbox.sy + sb.y * donorBbox.ch));
+    const sw = Math.max(12, Math.min(donorBbox.nw - sx, Math.round(sb.w * donorBbox.cw)));
+    const sh = Math.max(12, Math.min(donorBbox.nh - sy, Math.round(sb.h * donorBbox.ch)));
+
+    const tileKey = `${donorImg?.src || ''}|${sx},${sy},${sw},${sh}`;
+    if (SEAMLESS_TILE_CACHE.has(tileKey)) {
+      return SEAMLESS_TILE_CACHE.get(tileKey);
+    }
+
+    // Ограничиваем размер базового тайла до 256px для высокой скорости в браузере
+    const maxTile = 256;
+    const sc = Math.min(1, maxTile / Math.max(sw, sh));
+    const tw = Math.max(12, Math.round(sw * sc));
+    const th = Math.max(12, Math.round(sh * sc));
+
+    const tile = document.createElement('canvas');
+    tile.width = tw * 2;
+    tile.height = th * 2;
+    const tctx = tile.getContext('2d');
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = 'high';
+
+    // Top-left (normal)
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    // Top-right (flip X)
+    tctx.save();
+    tctx.translate(tw * 2, 0);
+    tctx.scale(-1, 1);
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    tctx.restore();
+    // Bottom-left (flip Y)
+    tctx.save();
+    tctx.translate(0, th * 2);
+    tctx.scale(1, -1);
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    tctx.restore();
+    // Bottom-right (flip XY)
+    tctx.save();
+    tctx.translate(tw * 2, th * 2);
+    tctx.scale(-1, -1);
+    tctx.drawImage(donorImg, sx, sy, sw, sh, 0, 0, tw, th);
+    tctx.restore();
+
+    if (SEAMLESS_TILE_CACHE.size >= 80) {
+      const oldestKey = SEAMLESS_TILE_CACHE.keys().next().value;
+      if (oldestKey) SEAMLESS_TILE_CACHE.delete(oldestKey);
+    }
+    SEAMLESS_TILE_CACHE.set(tileKey, tile);
+    return tile;
+  }
+
+  function buildMappedGlassPolysForTarget(maskRec, origSrc, targetBbox, refBbox, cal) {
+    if (!maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return null;
+    const { sx, sy, cw, ch, nw, nh } = targetBbox;
+    const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
+    const origIsPhotos = String(origSrc || '').startsWith('photos/');
+    const maskIsPhotos = String(maskRec.imagePath || '').startsWith('photos/');
+    const sameCameraSet = samePath || (
+      origIsPhotos === maskIsPhotos &&
+      nw === (maskRec.imageWidth || 0) &&
+      nh === (maskRec.imageHeight || 0)
+    );
+
+    const shapes = maskRec.shapes;
+    let addShapes = shapes.filter(s => s.op !== 'subtract');
+    let subShapes = shapes.filter(s => s.op === 'subtract');
+    if (addShapes.length === 0 && subShapes.length > 0) {
+      addShapes = [subShapes[subShapes.length - 1]];
+      subShapes = subShapes.slice(0, -1);
+    }
+    if (!addShapes.length) return null;
+
+    const mapPt = (pt) => {
+      if (sameCameraSet) return [pt[0] * nw - sx, pt[1] * nh - sy];
+      const rb = refBbox || targetBbox;
+      return [((pt[0] - rb.rx) / (rb.rw || 1)) * cw, ((pt[1] - rb.ry) / (rb.rh || 1)) * ch];
+    };
+
+    let tMinX = cw, tMinY = ch, tMaxX = 0, tMaxY = 0;
+    const rawAdds = [];
+    for (const sh of addShapes) {
+      const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+      if (pts.length < 3) continue;
+      const mPts = pts.map(mapPt);
+      rawAdds.push(mPts);
+      for (const p of mPts) {
+        if (p[0] < tMinX) tMinX = p[0];
+        if (p[1] < tMinY) tMinY = p[1];
+        if (p[0] > tMaxX) tMaxX = p[0];
+        if (p[1] > tMaxY) tMaxY = p[1];
+      }
+    }
+    if (!rawAdds.length) return null;
+
+    const cx = (tMinX + tMaxX) / 2;
+    const cy = (tMinY + tMaxY) / 2;
+    const pxCal = cal ? { dx: (cal.dx || 0) * cw, dy: (cal.dy || 0) * ch, sx: cal.sx || 1, sy: cal.sy || 1 } : null;
+
+    const mappedAdds = rawAdds.map(mPts => pxCal ? mPts.map(p => applyFitCalibrationToPoint(p, cx, cy, pxCal)) : mPts);
+    const mappedSubs = [];
+    for (const sh of subShapes) {
+      const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+      if (pts.length < 3) continue;
+      const mPts = pts.map(mapPt);
+      mappedSubs.push(pxCal ? mPts.map(p => applyFitCalibrationToPoint(p, cx, cy, pxCal)) : mPts);
+    }
+    return { mappedAdds, mappedSubs };
+  }
+
+  function applyFilmTransferOnCanvas(targetCanvas, targetBbox, donorAsset, recipe, glassExclPolys) {
+    if (!targetCanvas || !donorAsset?.img || !recipe) return;
+    const cw = targetCanvas.width;
+    const ch = targetCanvas.height;
+    if (cw < 20 || ch < 20) return;
+
+    // 1. Строим бесшовный зеркальный тайл из рамки образца на двери-доноре
+    const tile = buildSeamlessMirrorTile(donorAsset.img, donorAsset.bbox, recipe.sampleBox);
+
+    // 2. Заполняем слой текстуры плёнки в размер целевой двери с учётом масштаба, сдвига и направления волокон
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = cw;
+    texCanvas.height = ch;
+    const tctx = texCanvas.getContext('2d', { willReadFrequently: true });
+
+    const scale = Math.max(0.35, Math.min(3.0, Number(recipe.scale) || 1));
+    // Привязываем масштаб тайла к эталонной высоте превью Студии (680 px),
+    // чтобы результат в Студии, в основном каталоге и при экспорте .webp был 1-в-1 идентичен на любом разрешении
+    const studioRefH = Math.max(200, Math.min(680, targetBbox?.ch || ch));
+    const effScale = scale * (ch / studioRefH);
+    const offX = ((Number(recipe.offsetX) || 0) / 100) * cw;
+    const offY = ((Number(recipe.offsetY) || 0) / 100) * ch;
+    const tileMode = recipe.tileMode || 'vertical';
+
+    const fillWithPattern = (ctx, x, y, w, h, rotated) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      const pat = ctx.createPattern(tile, 'repeat');
+      if (pat) {
+        ctx.translate(offX, offY);
+        if (rotated) {
+          ctx.translate(cw / 2, ch / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.translate(-ch / 2, -cw / 2);
+        }
+        ctx.scale(effScale, effScale);
+        ctx.fillStyle = pat;
+        const pad = Math.max(cw, ch) * 3 / effScale;
+        ctx.fillRect(-pad, -pad, pad * 2, pad * 2);
+      }
+      ctx.restore();
+    };
+
+    if (tileMode === 'horizontal') {
+      fillWithPattern(tctx, 0, 0, cw, ch, true);
+    } else {
+      fillWithPattern(tctx, 0, 0, cw, ch, false);
+      if (tileMode === 'frame_split') {
+        // Горизонтальное направление волокон для верхних и нижних поперечин (царг)
+        const stileW = Math.round(cw * 0.17);
+        const topRailH = Math.round(ch * 0.16);
+        const botRailY = Math.round(ch * 0.84);
+        fillWithPattern(tctx, stileW, 0, cw - stileW * 2, topRailH, true);
+        fillWithPattern(tctx, stileW, botRailY, cw - stileW * 2, ch - botRailY, true);
+      }
+    }
+
+    // 3. Строим маску исключений (белое = красим плёнкой, прозрачное = оставляем оригинал: стекло, ручка, молдинг)
+    const keepMaskCanvas = document.createElement('canvas');
+    keepMaskCanvas.width = cw;
+    keepMaskCanvas.height = ch;
+    const kctx = keepMaskCanvas.getContext('2d', { willReadFrequently: true });
+    kctx.fillStyle = '#ffffff';
+    kctx.fillRect(0, 0, cw, ch);
+
+    const tracePts = (c, pts) => {
+      c.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) c.moveTo(pts[i][0], pts[i][1]);
+        else c.lineTo(pts[i][0], pts[i][1]);
+      }
+      c.closePath();
+    };
+
+    // Авто-исключение стекла по glass_masks.json (add минус subtract)
+    if (recipe.autoExcludeGlass !== false && glassExclPolys && glassExclPolys.mappedAdds?.length) {
+      const gMask = document.createElement('canvas');
+      gMask.width = cw;
+      gMask.height = ch;
+      const gmctx = gMask.getContext('2d');
+      gmctx.fillStyle = '#ffffff';
+      glassExclPolys.mappedAdds.forEach(pts => { tracePts(gmctx, pts); gmctx.fill(); });
+      if (glassExclPolys.mappedSubs?.length) {
+        gmctx.globalCompositeOperation = 'destination-out';
+        gmctx.fillStyle = '#000000';
+        glassExclPolys.mappedSubs.forEach(pts => { tracePts(gmctx, pts); gmctx.fill(); });
+      }
+      kctx.globalCompositeOperation = 'destination-out';
+      kctx.drawImage(gMask, 0, 0);
+      kctx.globalCompositeOperation = 'source-over';
+    }
+
+    // Ручные исключения (ручка, петли, металлические молдинги и др.)
+    const exclRects = Array.isArray(recipe.excludeRects) ? recipe.excludeRects : [];
+    if (exclRects.length > 0) {
+      kctx.globalCompositeOperation = 'destination-out';
+      kctx.fillStyle = '#000000';
+      for (const r of exclRects) {
+        if (!r || r.w <= 0 || r.h <= 0) continue;
+        kctx.fillRect(r.x * cw, r.y * ch, r.w * cw, r.h * ch);
+      }
+      kctx.globalCompositeOperation = 'source-over';
+    }
+
+    // 4. Пиксельный композитинг: переносим текстуру плёнки + цветокоррекцию + карту теней/фрезеровки целевой двери
+    const octx = targetCanvas.getContext('2d', { willReadFrequently: true });
+    const dstImg = octx.getImageData(0, 0, cw, ch);
+    const texImg = tctx.getImageData(0, 0, cw, ch);
+    const mskImg = kctx.getImageData(0, 0, cw, ch);
+    const dst = dstImg.data;
+    const tex = texImg.data;
+    const msk = mskImg.data;
+
+    // Защита внешнего фона (белый/светло-серый/прозрачный фон по краям фото) через быстрый flood-fill от границ
+    const totalPx = cw * ch;
+    const outerBg = new Uint8Array(totalPx);
+    {
+      const cPts = [0, cw - 1, (ch - 1) * cw, totalPx - 1];
+      let cSumR = 0, cSumG = 0, cSumB = 0, cCnt = 0;
+      for (const p of cPts) {
+        const off = p * 4;
+        if (dst[off + 3] < 24) continue;
+        const r = dst[off], g = dst[off + 1], b = dst[off + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        if (lum >= 225 && sat <= 16) {
+          cSumR += r; cSumG += g; cSumB += b; cCnt++;
+        }
+      }
+      if (cCnt > 0) {
+        const bgR = Math.round(cSumR / cCnt);
+        const bgG = Math.round(cSumG / cCnt);
+        const bgB = Math.round(cSumB / cCnt);
+        const isEdgeBg = (p) => {
+          const off = p * 4;
+          if (dst[off + 3] < 24) return true;
+          const r = dst[off], g = dst[off + 1], b = dst[off + 2];
+          if (r >= 250 && g >= 250 && b >= 250) return true;
+          return Math.abs(r - bgR) <= 14 && Math.abs(g - bgG) <= 14 && Math.abs(b - bgB) <= 14 &&
+            (Math.max(r, g, b) - Math.min(r, g, b)) <= 18;
+        };
+        const queue = new Int32Array(totalPx);
+        let qHead = 0, qTail = 0;
+        const tryPush = (p) => {
+          if (outerBg[p] || !isEdgeBg(p)) return;
+          outerBg[p] = 1;
+          queue[qTail++] = p;
+        };
+        for (let x = 0; x < cw; x++) {
+          tryPush(x);
+          tryPush((ch - 1) * cw + x);
+        }
+        for (let y = 1; y < ch - 1; y++) {
+          tryPush(y * cw);
+          tryPush(y * cw + (cw - 1));
+        }
+        while (qHead < qTail) {
+          const p = queue[qHead++];
+          const x = p % cw;
+          const y = (p - x) / cw;
+          if (x > 0) tryPush(p - 1);
+          if (x + 1 < cw) tryPush(p + 1);
+          if (y > 0) tryPush(p - cw);
+          if (y + 1 < ch) tryPush(p + cw);
+        }
+        // Не применяем flood-fill, если он случайно захватил > 65% кадра (значит сама дверь чисто-белая без рамки)
+        if (qTail > totalPx * 0.65) {
+          outerBg.fill(0);
+        }
+      }
+    }
+
+    // Измеряем опорную яркость ровной поверхности целевой двери (75-й перцентиль в зоне плёнки)
+    const hist = new Uint32Array(256);
+    let sampleCnt = 0;
+    for (let p = 0; p < totalPx; p++) {
+      if (outerBg[p]) continue;
+      const i = p * 4;
+      if (msk[i + 3] < 128 || dst[i + 3] < 24) continue;
+      const lum = Math.min(255, Math.round(0.299 * dst[i] + 0.587 * dst[i + 1] + 0.114 * dst[i + 2]));
+      if (lum > 250 || lum < 25) continue; // пропускаем чистый белый фон/чёрную рамку
+      hist[lum]++;
+      sampleCnt++;
+    }
+    let refLum = 222;
+    if (sampleCnt > 100) {
+      const targetRank = sampleCnt * 0.76;
+      let acc = 0;
+      for (let v = 0; v < 256; v++) {
+        acc += hist[v];
+        if (acc >= targetRank) { refLum = Math.max(95, v); break; }
+      }
+    }
+
+    const brightDelta = (Number(recipe.brightness) || 0) * 2.2;
+    const contrastFactor = 1 + (Number(recipe.contrast) || 0) / 100;
+    const satDelta = (Number(recipe.saturation) || 0) / 100;
+    const hueShift = (Number(recipe.hue) || 0) / 360;
+    const relief = Math.max(0.2, Math.min(2.2, Number(recipe.reliefStrength) || 1));
+    const needHsl = Math.abs(satDelta) > 0.005 || Math.abs(hueShift) > 0.001;
+
+    for (let p = 0; p < totalPx; p++) {
+      if (outerBg[p]) continue;
+      const i = p * 4;
+      const alphaMask = msk[i + 3];
+      if (alphaMask === 0 || dst[i + 3] < 24) continue;
+
+      const tr = dst[i], tg = dst[i + 1], tb = dst[i + 2];
+      // Не закрашиваем чисто-белый фон снаружи двери (если остались 1-2px уголки)
+      if (tr >= 251 && tg >= 251 && tb >= 251) continue;
+
+      const tLum = 0.299 * tr + 0.587 * tg + 0.114 * tb;
+      const sh = tLum / refLum;
+      const shade = Math.max(0.18, Math.min(1.24, 1 + (sh - 1) * relief));
+      // Лёгкий блик на гранях багета/фрезеровки (чтобы рельеф был виден даже на тёмных плёнках)
+      const specLift = sh > 1.015 ? Math.min(48, (sh - 1.015) * relief * 95) : 0;
+
+      let dr = tex[i], dg = tex[i + 1], db = tex[i + 2];
+
+      if (needHsl) {
+        const [h, s, l] = rgbToHsl(dr, dg, db);
+        const [nr, ng, nb] = hslToRgb(h + hueShift, s * (1 + satDelta), l);
+        dr = nr; dg = ng; db = nb;
+      }
+
+      if (contrastFactor !== 1 || brightDelta !== 0) {
+        dr = (dr - 128) * contrastFactor + 128 + brightDelta;
+        dg = (dg - 128) * contrastFactor + 128 + brightDelta;
+        db = (db - 128) * contrastFactor + 128 + brightDelta;
+      }
+
+      const nr = Math.max(0, Math.min(255, Math.round(dr * shade + specLift)));
+      const ng = Math.max(0, Math.min(255, Math.round(dg * shade + specLift)));
+      const nb = Math.max(0, Math.min(255, Math.round(db * shade + specLift)));
+
+      if (alphaMask === 255) {
+        dst[i] = nr;
+        dst[i + 1] = ng;
+        dst[i + 2] = nb;
+      } else {
+        const a = alphaMask / 255;
+        dst[i] = Math.round(tr * (1 - a) + nr * a);
+        dst[i + 1] = Math.round(tg * (1 - a) + ng * a);
+        dst[i + 2] = Math.round(tb * (1 - a) + nb * a);
+      }
+    }
+
+    octx.putImageData(dstImg, 0, 0);
+  }
+
+  async function renderDoorPreviewWithOptionalGlass(imgEl, origSrc, previewInfo, renderSeq) {
+    if (!imgEl || !origSrc || origSrc.startsWith('data:')) return;
+    try {
+      const nw = imgEl.naturalWidth || 0;
+      const nh = imgEl.naturalHeight || 0;
+      if (nw < 40 || nh < 40) return;
+
+      const targetBbox = DOOR_BOUNDS_CACHE.get(origSrc) || detectDoorBoundsFromImage(imgEl);
+      DOOR_BOUNDS_CACHE.set(origSrc, targetBbox);
+
+      const { sx, sy, cw, ch } = targetBbox;
+      const wantGlass = Boolean(previewInfo?.applyGlassMask && previewInfo?.maskRec && previewInfo?.glassStyle);
+      const wantFilm = Boolean(previewInfo?.applyFilmRecipe && previewInfo?.filmRecipe?.donorPath);
+      const camKey = getCameraFitKey(origSrc, nw, nh);
+      const donorKey = wantGlass && previewInfo.donor ? `${previewInfo.donor.mode}:${previewInfo.donor.path}` : 'synth';
+      const patKey = wantGlass ? (previewInfo.wantPattern || 'nopat') : 'nopat';
+      const styleKey = wantGlass ? `${previewInfo.glassStyle.cacheKey}||${patKey}||${donorKey}` : 'raw';
+      const filmKey = wantFilm ? `${previewInfo.filmRecipe.updatedAt || 'f1'}@${previewInfo.filmRecipe.donorPath}` : 'nofilm';
+      const cal = (wantGlass || wantFilm) ? previewInfo.maskRec?.fitCalibration?.[camKey] : null;
+      const calKey = cal ? `${cal.dx},${cal.dy},${cal.sx},${cal.sy}` : '0';
+      const maskStamp = (wantGlass || wantFilm) ? (previewInfo.maskRec?.updatedAt || 'm1') : '';
+      const cacheKey = `${origSrc}||${maskStamp}||${filmKey}||${styleKey}||${calKey}`;
+
+      if (wantGlass && previewInfo.model) {
+        ACTIVE_FIT_CTX.maskKey = getMaskKey(state.factory, previewInfo.model.id);
+        ACTIVE_FIT_CTX.camKey = camKey;
+        ACTIVE_FIT_CTX.maskRec = previewInfo.maskRec;
+        syncFitCalibrationPanel();
+      } else {
+        ACTIVE_FIT_CTX.maskRec = null;
+        ACTIVE_FIT_CTX.camKey = '';
+        ACTIVE_FIT_CTX.open = false;
+        syncFitCalibrationPanel();
+      }
+
+      if (RENDERED_PREVIEW_CACHE.has(cacheKey)) {
+        const cachedUrl = RENDERED_PREVIEW_CACHE.get(cacheKey);
+        if (renderSeq === PREVIEW_RENDER_SEQ && cachedUrl && imgEl.getAttribute('src') !== cachedUrl) {
+          imgEl.dataset.origSrc = origSrc;
+          imgEl.src = cachedUrl;
+        }
+        return;
+      }
+
+      const canvasToFastUrl = (canvasEl) => new Promise((resolve) => {
+        if (typeof canvasEl.toBlob === 'function') {
+          canvasEl.toBlob((blob) => {
+            if (blob) resolve(URL.createObjectURL(blob));
+            else resolve(canvasEl.toDataURL('image/jpeg', 0.90));
+          }, 'image/jpeg', 0.90);
+        } else {
+          resolve(canvasEl.toDataURL('image/jpeg', 0.90));
+        }
+      });
+
+      // 1. Рендерим превью в оптимальной высоте до 720 px (в 10–12 раз быстрее 1500×2000 при той же чёткости на экране)
+      const MAX_PREVIEW_H = 720;
+      const pScale = ch > MAX_PREVIEW_H ? (MAX_PREVIEW_H / ch) : 1;
+      const pw = Math.max(1, Math.round(cw * pScale));
+      const ph = Math.max(1, Math.round(ch * pScale));
 
       const out = document.createElement('canvas');
-      out.width = cw;
-      out.height = ch;
+      out.width = pw;
+      out.height = ph;
       const octx = out.getContext('2d');
-      octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, cw, ch);
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(imgEl, sx, sy, cw, ch, 0, 0, pw, ph);
 
-      const trimmedUrl = out.toDataURL('image/jpeg', 0.92);
-      TRIMMED_IMG_CACHE.set(origSrc, trimmedUrl);
-      if (imgEl.dataset.origSrc === origSrc) {
-        imgEl.src = trimmedUrl;
+      // 1.5. Если задан рецепт переноса плёнки — накладываем плёнку донора с сохранением рельефа и защитой стекла/ручек
+      if (wantFilm) {
+        const filmDonorAsset = await loadImageAsset(previewInfo.filmRecipe.donorPath);
+        if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+        let glassExcl = null;
+        if (previewInfo.maskRec && previewInfo.filmRecipe.autoExcludeGlass !== false) {
+          let mRefBbox = targetBbox;
+          const mSame = normToken(origSrc) === normToken(previewInfo.maskRec.imagePath || '') || (
+            origSrc.startsWith('photos/') === String(previewInfo.maskRec.imagePath || '').startsWith('photos/') &&
+            nw === (previewInfo.maskRec.imageWidth || 0) &&
+            nh === (previewInfo.maskRec.imageHeight || 0)
+          );
+          if (!mSame && previewInfo.maskRec.imagePath) {
+            const lr = await loadImageForBounds(previewInfo.maskRec.imagePath);
+            if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+            if (lr) mRefBbox = lr;
+          }
+          const rawExcl = buildMappedGlassPolysForTarget(previewInfo.maskRec, origSrc, targetBbox, mRefBbox, cal);
+          if (rawExcl && pScale !== 1) {
+            glassExcl = {
+              mappedAdds: (rawExcl.mappedAdds || []).map(pts => pts.map(p => [p[0] * pScale, p[1] * pScale])),
+              mappedSubs: (rawExcl.mappedSubs || []).map(pts => pts.map(p => [p[0] * pScale, p[1] * pScale]))
+            };
+          } else {
+            glassExcl = rawExcl;
+          }
+        }
+        if (filmDonorAsset) {
+          applyFilmTransferOnCanvas(out, targetBbox, filmDonorAsset, previewInfo.filmRecipe, glassExcl);
+        }
+      }
+
+      if (!wantGlass) {
+        if (wantFilm || targetBbox.trimmed) {
+          const outUrl = await canvasToFastUrl(out);
+          if (!wantFilm) TRIMMED_IMG_CACHE.set(origSrc, outUrl);
+          RENDERED_PREVIEW_CACHE.set(cacheKey, outUrl);
+          if (renderSeq === PREVIEW_RENDER_SEQ) {
+            imgEl.onload = null;
+            imgEl.dataset.origSrc = origSrc;
+            imgEl.src = outUrl;
+          }
+        } else {
+          TRIMMED_IMG_CACHE.set(origSrc, '');
+        }
+        return;
+      }
+
+      // 2. Определяем эталонный bbox маски + при наличии загружаем реальное фото-донор стекла
+      const maskRec = previewInfo.maskRec;
+      const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
+      const origIsPhotos = origSrc.startsWith('photos/');
+      const maskIsPhotos = String(maskRec.imagePath || '').startsWith('photos/');
+      const sameCameraSet = samePath || (
+        origIsPhotos === maskIsPhotos &&
+        nw === (maskRec.imageWidth || 0) &&
+        nh === (maskRec.imageHeight || 0)
+      );
+
+      let refBbox = targetBbox;
+      if (!sameCameraSet && maskRec.imagePath) {
+        const loadedRef = await loadImageForBounds(maskRec.imagePath);
+        if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+        if (loadedRef) refBbox = loadedRef;
+      }
+
+      let donorAsset = null;
+      if (previewInfo.donor && previewInfo.donor.path) {
+        donorAsset = await loadImageAsset(previewInfo.donor.path);
+        if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+      }
+
+      // 3. Собираем слои маски: add (+) минус subtract (−)
+      const shapes = Array.isArray(maskRec.shapes) ? maskRec.shapes : [];
+      let addShapes = shapes.filter(s => s.op !== 'subtract');
+      let subShapes = shapes.filter(s => s.op === 'subtract');
+      if (addShapes.length === 0 && subShapes.length > 0) {
+        addShapes = [subShapes[subShapes.length - 1]];
+        subShapes = subShapes.slice(0, -1);
+      }
+      if (addShapes.length === 0) return;
+
+      const mapRawToTarget = (pt) => {
+        if (sameCameraSet) {
+          return [(pt[0] * nw - sx) * pScale, (pt[1] * nh - sy) * pScale];
+        }
+        const ux = (pt[0] - refBbox.rx) / (refBbox.rw || 1);
+        const uy = (pt[1] - refBbox.ry) / (refBbox.rh || 1);
+        return [ux * pw, uy * ph];
+      };
+
+      const rawAdds = [];
+      let tMinX = pw, tMinY = ph, tMaxX = 0, tMaxY = 0;
+      for (const sh of addShapes) {
+        const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+        if (pts.length < 3) continue;
+        const mPts = pts.map(mapRawToTarget);
+        rawAdds.push({ normPts: pts, targetPts: mPts });
+        for (const p of mPts) {
+          if (p[0] < tMinX) tMinX = p[0];
+          if (p[1] < tMinY) tMinY = p[1];
+          if (p[0] > tMaxX) tMaxX = p[0];
+          if (p[1] > tMaxY) tMaxY = p[1];
+        }
+      }
+      if (!rawAdds.length) return;
+
+      // Применяем сохранённую калибровку сдвига/масштаба (если настроена для этого рендера)
+      const cx = (tMinX + tMaxX) / 2;
+      const cy = (tMinY + tMaxY) / 2;
+      const pxCal = cal ? { dx: (cal.dx || 0) * pw, dy: (cal.dy || 0) * ph, sx: cal.sx || 1, sy: cal.sy || 1 } : null;
+
+      let minX = pw, minY = ph, maxX = 0, maxY = 0;
+      const mappedAdds = rawAdds.map(item => {
+        const pts = pxCal ? item.targetPts.map(p => applyFitCalibrationToPoint(p, cx, cy, pxCal)) : item.targetPts;
+        for (const p of pts) {
+          if (p[0] < minX) minX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] > maxY) maxY = p[1];
+        }
+        return pts;
+      });
+
+      const mappedSubs = [];
+      for (const sh of subShapes) {
+        const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth, maskRec.imageHeight);
+        if (pts.length < 3) continue;
+        const mPts = pts.map(mapRawToTarget);
+        mappedSubs.push(pxCal ? mPts.map(p => applyFitCalibrationToPoint(p, cx, cy, pxCal)) : mPts);
+      }
+
+      const tracePts = (c, pts) => {
+        c.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          if (i === 0) c.moveTo(pts[i][0], pts[i][1]);
+          else c.lineTo(pts[i][0], pts[i][1]);
+        }
+        c.closePath();
+      };
+
+      // Альфа-маска
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = pw;
+      maskCanvas.height = ph;
+      const mctx = maskCanvas.getContext('2d');
+      mctx.fillStyle = '#ffffff';
+      mappedAdds.forEach(pts => { tracePts(mctx, pts); mctx.fill(); });
+      if (mappedSubs.length > 0) {
+        mctx.globalCompositeOperation = 'destination-out';
+        mctx.fillStyle = '#000000';
+        mappedSubs.forEach(pts => { tracePts(mctx, pts); mctx.fill(); });
+      }
+
+      // Слой стекла: либо вырезаем РЕАЛЬНОЕ стекло из фото-донора (с тонировкой если нужно), либо процедурный fallback
+      const glassCanvas = document.createElement('canvas');
+      glassCanvas.width = pw;
+      glassCanvas.height = ph;
+      const gctx = glassCanvas.getContext('2d');
+
+      const gx = Math.max(0, minX);
+      const gy = Math.max(0, minY);
+      const gw = Math.max(2, maxX - minX);
+      const gh = Math.max(2, maxY - minY);
+
+      let paintedFromDonor = false;
+      if (donorAsset && donorAsset.img && donorAsset.bbox) {
+        const dImg = donorAsset.img;
+        const dBbox = donorAsset.bbox;
+        const dPath = previewInfo.donor.path;
+        const donorSameCam = (dPath.startsWith('photos/') === maskIsPhotos) &&
+          dBbox.nw === (maskRec.imageWidth || 0) &&
+          dBbox.nh === (maskRec.imageHeight || 0);
+
+        let dMinX = dBbox.nw, dMinY = dBbox.nh, dMaxX = 0, dMaxY = 0;
+        for (const item of rawAdds) {
+          for (const pt of item.normPts) {
+            let px, py;
+            if (donorSameCam) {
+              px = pt[0] * dBbox.nw;
+              py = pt[1] * dBbox.nh;
+            } else {
+              const ux = (pt[0] - refBbox.rx) / (refBbox.rw || 1);
+              const uy = (pt[1] - refBbox.ry) / (refBbox.rh || 1);
+              px = dBbox.sx + ux * dBbox.cw;
+              py = dBbox.sy + uy * dBbox.ch;
+            }
+            if (px < dMinX) dMinX = px;
+            if (py < dMinY) dMinY = py;
+            if (px > dMaxX) dMaxX = px;
+            if (py > dMaxY) dMaxY = py;
+          }
+        }
+        const dW = Math.round(dMaxX - dMinX);
+        const dH = Math.round(dMaxY - dMinY);
+        if (dW >= 2 && dH >= 2) {
+          const patch = document.createElement('canvas');
+          patch.width = Math.max(1, Math.round(gw));
+          patch.height = Math.max(1, Math.round(gh));
+          const pctx = patch.getContext('2d');
+          pctx.imageSmoothingEnabled = true;
+          pctx.imageSmoothingQuality = 'high';
+          pctx.drawImage(
+            dImg,
+            Math.max(0, dMinX), Math.max(0, dMinY),
+            Math.min(dBbox.nw - Math.max(0, dMinX), dW),
+            Math.min(dBbox.nh - Math.max(0, dMinY), dH),
+            0, 0, patch.width, patch.height
+          );
+
+          if (previewInfo.donor.mode === 'recolor') {
+            recolorDonorGlassPatch(patch, previewInfo.glassStyle);
+          }
+
+          gctx.drawImage(patch, gx, gy, gw, gh);
+          paintedFromDonor = true;
+        }
+      }
+
+      if (!paintedFromDonor) {
+        const customSwatch = await tryLoadCustomGlassSwatch(previewInfo.glassStyle.kind);
+        if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+        paintGlassMaterialOnCanvas(gctx, pw, ph, gx, gy, gw, gh, previewInfo.glassStyle, out, customSwatch, previewInfo.wantPattern);
+        // Фирменные геометрические гравировки ст.1 (Monserrat 2/4 — тройная рамка; Sensation 2 — ромбы 3×5)
+        const mCodeLow = String(previewInfo.model?.code || '').toLowerCase().trim();
+        if (previewInfo.wantPattern === 'st_1') {
+          if (/^(?:mns|monserrat)\s*[24]\b/.test(mCodeLow)) {
+            drawMonserratTripleFrameEngraving(gctx, gx, gy, gw, gh, previewInfo.glassStyle.kind);
+          } else if (/^(?:se|sensation)\s*2\b/.test(mCodeLow)) {
+            drawSensation2DiamondEngraving(gctx, gx, gy, gw, gh, previewInfo.glassStyle.kind);
+          }
+        }
+      }
+
+      // Лёгкая внутренняя тень по стыку со штапиком (для процедурного и перекрашенного стекла; на узких полосах < 8px не затемняем)
+      const minGlassDim = Math.min(gw, gh);
+      if ((!paintedFromDonor || previewInfo.donor?.mode === 'recolor') && minGlassDim >= 8) {
+        const shadowW = Math.max(1, Math.min(Math.round(pw / 200), Math.floor(minGlassDim / 6)));
+        gctx.save();
+        gctx.strokeStyle = 'rgba(15, 20, 30, 0.20)';
+        gctx.lineWidth = shadowW * 2;
+        gctx.lineJoin = 'round';
+        mappedAdds.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+        mappedSubs.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+        gctx.restore();
+      }
+
+      // Рифлёное стекло (вертикальные преломляющие рёбра Флутс/Мору)
+      if (previewInfo.glassStyle.fluted) {
+        const ribW = Math.max(4, Math.round(pw / 42));
+        gctx.save();
+        for (let rx = gx; rx < gx + gw; rx += ribW) {
+          const ribGrad = gctx.createLinearGradient(rx, 0, rx + ribW, 0);
+          ribGrad.addColorStop(0.0, 'rgba(15, 23, 42, 0.24)');
+          ribGrad.addColorStop(0.22, 'rgba(255, 255, 255, 0.34)');
+          ribGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.05)');
+          ribGrad.addColorStop(0.85, 'rgba(15, 23, 42, 0.16)');
+          ribGrad.addColorStop(1.0, 'rgba(15, 23, 42, 0.24)');
+          gctx.fillStyle = ribGrad;
+          gctx.fillRect(rx, gy, ribW, gh);
+        }
+        gctx.restore();
+      }
+
+      // Фацет (если выбран вариант с фацетом и донор сам не был фацетом)
+      if (previewInfo.glassStyle.facet && !(paintedFromDonor && previewInfo.donor?.rec?.photoGlass?.facet)) {
+        const bevelW = Math.max(3, Math.round(pw / 65));
+        gctx.save();
+        gctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        gctx.lineWidth = bevelW * 2;
+        mappedAdds.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+        gctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+        gctx.lineWidth = Math.max(1.5, bevelW * 0.45);
+        mappedAdds.forEach(pts => { tracePts(gctx, pts); gctx.stroke(); });
+        gctx.restore();
+      }
+
+      // Обрезаем слой стекла строго по альфа-маске (вырезы под ручки и филёнки остаются нетронутыми!)
+      gctx.globalCompositeOperation = 'destination-in';
+      gctx.drawImage(maskCanvas, 0, 0);
+
+      // Накладываем готовое стекло на дверь
+      octx.drawImage(glassCanvas, 0, 0);
+
+      const renderedUrl = await canvasToFastUrl(out);
+      RENDERED_PREVIEW_CACHE.set(cacheKey, renderedUrl);
+      if (renderSeq === PREVIEW_RENDER_SEQ) {
+        imgEl.onload = null;
+        imgEl.dataset.origSrc = origSrc;
+        imgEl.src = renderedUrl;
       }
     } catch (_) {
-      // Если открыто локально через file:// (CORS), просто оставляем оригинал
-      TRIMMED_IMG_CACHE.set(origSrc, '');
+      // Если открыто локально через file:// (CORS), оставляем оригинал
     }
   }
 
@@ -1024,8 +4438,23 @@
     imgEl.style.filter = 'none';
     imgEl.style.cursor = 'zoom-in';
 
+    const renderSeq = ++PREVIEW_RENDER_SEQ;
     const preview = resolveDynamicDoorPreview(col, model);
     const targetSrc = preview.src || resolveModelImage(col, model);
+
+    const imgBox = imgEl.closest('.hero-img-box') || imgEl.parentNode;
+    if (imgBox) {
+      imgBox.classList.toggle('doorline-preview', state.factory === 'doorline');
+    }
+    const layoutRow = imgBox?.parentNode;
+    if (layoutRow) {
+      layoutRow.classList.add('hero-layout-fixed');
+    }
+    const heroCard = imgBox?.closest('.card, .hero-card, section') || layoutRow;
+    if (heroCard) {
+      heroCard.classList.add('hero-card-with-badge');
+      ensureFitCalibrationUi(heroCard);
+    }
 
     if (targetSrc) {
       const candidates = [targetSrc];
@@ -1049,9 +4478,66 @@
         const rawPath = candidates[candIdx++];
         const isFallback = (rawPath === fallbackSrc || rawPath === colFallback) && rawPath !== targetSrc;
         imgEl.dataset.origSrc = rawPath;
-        const cached = TRIMMED_IMG_CACHE.get(rawPath);
-        imgEl.src = cached || encodeURI(rawPath);
+
+        const wantGlass = Boolean(preview.applyGlassMask && preview.maskRec && preview.glassStyle);
+        const wantFilm = Boolean(preview.applyFilmRecipe && preview.filmRecipe?.donorPath);
+        const cachedBbox = DOOR_BOUNDS_CACHE.get(rawPath);
+        if (cachedBbox && (wantGlass || wantFilm)) {
+          const camKey = getCameraFitKey(rawPath, cachedBbox.nw, cachedBbox.nh);
+          const donorKey = wantGlass && preview.donor ? `${preview.donor.mode}:${preview.donor.path}` : 'synth';
+          const patKey = wantGlass ? (preview.wantPattern || 'nopat') : 'nopat';
+          const styleKey = wantGlass ? `${preview.glassStyle.cacheKey}||${patKey}||${donorKey}` : 'raw';
+          const filmKey = wantFilm ? `${preview.filmRecipe.updatedAt || 'f1'}@${preview.filmRecipe.donorPath}` : 'nofilm';
+          const cal = preview.maskRec?.fitCalibration?.[camKey];
+          const calKey = cal ? `${cal.dx},${cal.dy},${cal.sx},${cal.sy}` : '0';
+          const maskStamp = preview.maskRec?.updatedAt || 'm1';
+          const cacheKey = `${rawPath}||${maskStamp}||${filmKey}||${styleKey}||${calKey}`;
+          const cachedRendered = RENDERED_PREVIEW_CACHE.get(cacheKey);
+          if (cachedRendered) {
+            if (wantGlass) {
+              ACTIVE_FIT_CTX.maskKey = getMaskKey(state.factory, model.id);
+              ACTIVE_FIT_CTX.camKey = camKey;
+              ACTIVE_FIT_CTX.maskRec = preview.maskRec;
+            } else {
+              ACTIVE_FIT_CTX.maskRec = null;
+              ACTIVE_FIT_CTX.camKey = '';
+              ACTIVE_FIT_CTX.open = false;
+            }
+            syncFitCalibrationPanel();
+            imgEl.onload = null;
+            imgEl.src = cachedRendered;
+            imgEl.style.display = 'block';
+            return;
+          }
+        }
+
+        if (!wantGlass && !wantFilm) {
+          ACTIVE_FIT_CTX.maskRec = null;
+          ACTIVE_FIT_CTX.camKey = '';
+          ACTIVE_FIT_CTX.open = false;
+          syncFitCalibrationPanel();
+          const cachedTrim = TRIMMED_IMG_CACHE.get(rawPath);
+          if (cachedTrim) {
+            imgEl.onload = null;
+            imgEl.src = cachedTrim;
+            imgEl.style.display = 'block';
+            return;
+          }
+        }
+
+        imgEl.crossOrigin = 'anonymous';
+        imgEl.onload = () => {
+          const curOrig = imgEl.dataset.origSrc || '';
+          if (curOrig && !imgEl.src.startsWith('data:')) {
+            renderDoorPreviewWithOptionalGlass(imgEl, curOrig, preview, renderSeq);
+          }
+        };
+        imgEl.onerror = () => {
+          tryNextCandidate();
+        };
+        imgEl.src = encodeURI(rawPath);
         imgEl.style.display = 'block';
+
         if (isFallback && state.factory === 'doorline' && DOORLINE_PHOTO_INDEX.length > 0) {
           const bEl = document.getElementById('previewMatchBadge');
           if (bEl) {
@@ -1061,31 +4547,9 @@
         }
       };
 
-      imgEl.onload = () => {
-        const curOrig = imgEl.dataset.origSrc || '';
-        if (curOrig && !imgEl.src.startsWith('data:')) {
-          autoTrimWhiteMargins(imgEl, curOrig);
-        }
-      };
-      imgEl.onerror = () => {
-        tryNextCandidate();
-      };
       tryNextCandidate();
     } else {
       imgEl.style.display = 'none';
-    }
-
-    const imgBox = imgEl.closest('.hero-img-box') || imgEl.parentNode;
-    if (imgBox) {
-      imgBox.classList.toggle('doorline-preview', state.factory === 'doorline');
-    }
-    const layoutRow = imgBox?.parentNode;
-    if (layoutRow) {
-      layoutRow.classList.add('hero-layout-fixed');
-    }
-    const heroCard = imgBox?.closest('.card, .hero-card, section') || layoutRow;
-    if (heroCard) {
-      heroCard.classList.add('hero-card-with-badge');
     }
 
     let badgeEl = document.getElementById('previewMatchBadge');
@@ -1098,7 +4562,10 @@
     }
 
     if (badgeEl) {
-      if (state.factory === 'doorline') {
+      if (!isDevModeActive()) {
+        badgeEl.textContent = '';
+        badgeEl.classList.remove('matched');
+      } else if (state.factory === 'doorline') {
         if (DOORLINE_PHOTO_INDEX.length > 0 && preview.details) {
           badgeEl.textContent = preview.details;
           badgeEl.classList.toggle('matched', Boolean(preview.matched));
@@ -1106,7 +4573,7 @@
           badgeEl.textContent = '';
           badgeEl.classList.remove('matched');
         }
-      } else if (PHOTO_INDEX.length > 0) {
+      } else if (PHOTO_INDEX.length > 0 || preview.applyGlassMask) {
         badgeEl.textContent = preview.details || 'нет фото для модели в папке';
         badgeEl.classList.toggle('matched', Boolean(preview.matched));
       } else {
@@ -1913,6 +5380,7 @@
     sw.className = 'factory-switcher';
     sw.innerHTML = `
       <button type="button" class="factory-btn active" data-factory="weststyle">WestStyle</button>
+      <button type="button" class="factory-btn" data-factory="weststyle_alu">WestStyle Алюминий</button>
       <button type="button" class="factory-btn" data-factory="doorline">Дверь Line</button>
     `;
 
@@ -1929,6 +5397,34 @@
         switchFactory(btn.dataset.factory);
       });
     });
+  }
+
+  function getWsMoldingOptions(col) {
+    const mAdd = col?.molding_surcharge ?? 285;
+    return [
+      { id: 'base', label: 'По умолчанию (стандарт, 0 ₽)', shortLabel: '', surcharge: 0 },
+      { id: 'chrome', label: 'Хром матовый (0 ₽)', shortLabel: 'Хром матовый', surcharge: 0 },
+      { id: 'black', label: 'Чёрный матовый (0 ₽)', shortLabel: 'Чёрный матовый', surcharge: 0 },
+      { id: 'champagne', label: `Шампань (+${fmtRub(mAdd)})`, shortLabel: 'Шампань', surcharge: mAdd },
+      { id: 'gold', label: `Золото матовое (+${fmtRub(mAdd)})`, shortLabel: 'Золото матовое', surcharge: mAdd }
+    ];
+  }
+
+  function syncWsMoldingSelect(col) {
+    const sel = document.getElementById('wsMoldingSelect');
+    if (!sel) return;
+    const opts = getWsMoldingOptions(col || getCurrentCollection());
+    const prev = sel.value || state.wsMoldingMode || 'base';
+    sel.innerHTML = '';
+    opts.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.id;
+      opt.textContent = o.label;
+      sel.appendChild(opt);
+    });
+    if (opts.some(o => o.id === prev)) sel.value = prev;
+    else sel.value = 'base';
+    state.wsMoldingMode = sel.value;
   }
 
   function syncFactorySpecificOptions() {
@@ -1949,25 +5445,89 @@
       fChk.checked = false;
     }
 
+    const addonsGrid = document.getElementById('sizeAddonsGrid');
+    if (addonsGrid) addonsGrid.classList.toggle('hidden', isDoorLine);
+
+    const optRow = document.getElementById('sizeOptRow');
+    if (optRow) optRow.classList.toggle('hidden', isDoorLine);
+
     const kpChk = document.getElementById('kp58Chk');
     const kpWrap = kpChk?.closest('label, .check-row, .field-row');
     if (kpWrap) kpWrap.classList.toggle('hidden', isDoorLine);
     if (isDoorLine && kpChk && kpChk.checked) kpChk.checked = false;
+    if (kpWrap) kpWrap.classList.toggle('checked', Boolean(kpChk?.checked));
 
+    // Старый чекбокс молдинга всегда скрыт (заменён списком #wsMoldingSelect)
     const mChk = document.getElementById('moldingChk');
-    const mWrap = mChk?.closest('label, .check-row, .field-row');
-    if (mWrap) mWrap.classList.toggle('hidden', isDoorLine);
-    if (isDoorLine && mChk && mChk.checked) mChk.checked = false;
+    const mOldWrap = mChk?.closest('label, .check-row, .field-row');
+    if (mOldWrap) mOldWrap.classList.add('hidden');
+    if (mChk) mChk.checked = false;
 
-    if (kpWrap && mWrap && kpWrap.parentElement && kpWrap.parentElement === mWrap.parentElement) {
-      const parent = kpWrap.parentElement;
-      if (parent.children.length === 2) {
-        parent.classList.toggle('hidden', isDoorLine);
-      }
+    const wsMoldWrap = document.getElementById('wsMoldingFieldWrap');
+    if (wsMoldWrap) wsMoldWrap.classList.toggle('hidden', isDoorLine);
+    if (isDoorLine) {
+      state.wsMoldingMode = 'base';
+      const wsSel = document.getElementById('wsMoldingSelect');
+      if (wsSel) wsSel.value = 'base';
+    } else {
+      syncWsMoldingSelect(getCurrentCollection());
     }
+
+    // Временно скрываем фурнитуру для обеих фабрик
+    const hwWrap = document.getElementById('hardwareFieldWrap');
+    if (hwWrap) hwWrap.classList.add('hidden');
+    const dlHwWrap = document.getElementById('doorlineMultiHwWrap');
+    if (dlHwWrap) dlHwWrap.classList.add('hidden');
+  }
+
+  let doorlineLoadPromise = null;
+  function ensureDoorlineLoaded() {
+    if (DATABASES.doorline) return Promise.resolve(DATABASES.doorline);
+    if (doorlineLoadPromise) return doorlineLoadPromise;
+    const verQ = encodeURIComponent(APP_VERSION);
+    doorlineLoadPromise = Promise.all([
+      fetch('data_doorline.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('photos_index_doorline.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]).then(([loadedDl, dlIdxData]) => {
+      if (dlIdxData) loadDoorlinePhotoIndexEntries(dlIdxData);
+      if (loadedDl && Array.isArray(loadedDl.collections) && loadedDl.collections.length > 0) {
+        DATABASES.doorline = loadedDl;
+      }
+      return DATABASES.doorline;
+    }).catch(() => null);
+    return doorlineLoadPromise;
   }
 
   function switchFactory(factoryKey) {
+    if (factoryKey === 'weststyle_alu') {
+      if (!DATABASES.weststyle_alu) {
+        ensureAluLoaded().then((aluDb) => {
+          if (aluDb) switchFactory('weststyle_alu');
+          else alert('Не удалось загрузить прайс data_weststyle_alu.json. Проверьте, что файл загружен в корень сайта.');
+        });
+        return;
+      }
+      state.factory = 'weststyle_alu';
+      document.querySelectorAll('#factorySwitcher .factory-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.factory === 'weststyle_alu');
+      });
+      const metaEl = document.getElementById('priceMeta');
+      if (metaEl) {
+        metaEl.textContent = DATABASES.weststyle_alu?.meta?.title || 'Прайс WestStyle Alumin Technology (с 06.02.2026)';
+      }
+      setAluWorkspaceVisible(true);
+      renderAluWorkspace();
+      return;
+    }
+
+    setAluWorkspaceVisible(false);
+
+    if (factoryKey === 'doorline' && !DATABASES.doorline) {
+      ensureDoorlineLoaded().then((dbDl) => {
+        if (dbDl) switchFactory('doorline');
+      });
+      return;
+    }
     const targetDb = DATABASES[factoryKey];
     if (!targetDb) return;
     state.factory = factoryKey;
@@ -1986,6 +5546,7 @@
     state.collectionIdx = 0;
     state.modelId = null;
     state.variantIdx = 0;
+    state.glassSubIdx = 0;
     state.coatingId = null;
     state.reverseMode = false;
 
@@ -2015,10 +5576,2623 @@
     recalculate();
   }
 
+  const MEME_CAT_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="12" fill="#fde68a"/>
+    <ellipse cx="30" cy="36" rx="18" ry="17" fill="#d9c3a3" stroke="#5c4a32" stroke-width="2"/>
+    <polygon points="15,24 13,10 25,18" fill="#d9c3a3" stroke="#5c4a32" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="45,24 47,10 35,18" fill="#d9c3a3" stroke="#5c4a32" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="23" cy="33" r="4.5" fill="#1e293b"/>
+    <circle cx="37" cy="33" r="4.5" fill="#1e293b"/>
+    <circle cx="21.5" cy="31.5" r="1.6" fill="#fff"/>
+    <circle cx="35.5" cy="31.5" r="1.6" fill="#fff"/>
+    <path d="M21 38 Q22 43 24 38" fill="#60a5fa"/>
+    <path d="M36 38 Q37 43 39 38" fill="#60a5fa"/>
+    <polygon points="28,39 32,39 30,42" fill="#f472b6"/>
+    <path d="M26 44 Q30 41 34 44" stroke="#5c4a32" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g transform="translate(42,35)">
+      <rect x="4" y="10" width="13" height="12" rx="3" fill="#f5d0a9" stroke="#5c4a32" stroke-width="2"/>
+      <path d="M7 10 V3 Q7 0 10 0 Q13 0 13 3 V10" fill="#f5d0a9" stroke="#5c4a32" stroke-width="2"/>
+    </g>
+  </svg>`;
+
+  function getMaskKey(factoryKey, modelId) {
+    return `${factoryKey || state.factory}::${modelId}`;
+  }
+
+  function hasGlassMask(model) {
+    if (!model) return false;
+    return Boolean(GLASS_MASKS[getMaskKey(state.factory, model.id)] || GLASS_MASKS[model.id]);
+  }
+
+  function getGlassMaskForModel(model) {
+    if (!model) return null;
+    const own = GLASS_MASKS[getMaskKey(state.factory, model.id)] || GLASS_MASKS[model.id] || null;
+    // Если для FL-модели маска была нарисована на мелкой превьюшке (< 300px), а у базовой модели есть HD-маска — используем HD-маску
+    if (hasFlMarker(model.code || '') && (!own || (Number(own.imageWidth) || 0) < 300)) {
+      const baseId = String(model.id || '').replace(/[\s_-]*fl$/i, '');
+      if (baseId && baseId !== model.id) {
+        const sib = GLASS_MASKS[getMaskKey(state.factory, baseId)] || GLASS_MASKS[baseId] || null;
+        if (sib && (Number(sib.imageWidth) || 0) >= 300 && hasFlMarker(sib.imagePath || '') && Array.isArray(sib.shapes) && sib.shapes.length > 0) {
+          return sib;
+        }
+      }
+    }
+    return own;
+  }
+
+  function saveGlassMasksLocal() {
+    try {
+      localStorage.setItem(GLASS_MASKS_STORAGE_KEY, JSON.stringify(GLASS_MASKS));
+    } catch (_) {}
+  }
+
+  function maskHasValidAddShape(rec) {
+    return Boolean(rec && Array.isArray(rec.shapes) && rec.shapes.some(s => s && s.op !== 'subtract'));
+  }
+
+  function cleanFilmKey(name) {
+    return normKey(fixCommonTypos(String(name || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, ''));
+  }
+
+  function getFilmRecipeKey(factoryKey, modelId, filmName, seriesName = '') {
+    const sKey = (seriesName && isGenericSingleColorName(filmName)) ? (cleanFilmKey(seriesName) + '__') : '';
+    return `film::${factoryKey || state.factory}::${modelId}::${sKey}${cleanFilmKey(filmName)}`;
+  }
+
+  function getFilmSwatchKey(factoryKey, filmName, seriesName = '') {
+    const sKey = (seriesName && isGenericSingleColorName(filmName)) ? (cleanFilmKey(seriesName) + '__') : '';
+    return `swatch::${factoryKey || state.factory}::${sKey}${cleanFilmKey(filmName)}`;
+  }
+
+  function getFilmRecipeForModelAndColor(model, filmName, seriesName = '') {
+    if (!model || !filmName) return null;
+    if (seriesName && isGenericSingleColorName(filmName)) {
+      const kSeries = getFilmRecipeKey(state.factory, model.id, filmName, seriesName);
+      const recS = FILM_RECIPES[kSeries];
+      if (recS && !recS.deleted && recS.donorPath) return recS;
+    }
+    const kLegacy = `film::${state.factory}::${model.id}::${cleanFilmKey(filmName)}`;
+    const rec = FILM_RECIPES[kLegacy];
+    if (rec && !rec.deleted && rec.donorPath && isDonorPathCompatibleWithCoating(rec.donorPath, filmName, seriesName)) {
+      return rec;
+    }
+    return null;
+  }
+
+  function getGlobalFilmSwatchForColor(filmName, seriesName = '') {
+    if (!filmName) return null;
+    if (seriesName && isGenericSingleColorName(filmName)) {
+      const kSeries = getFilmSwatchKey(state.factory, filmName, seriesName);
+      const recS = FILM_RECIPES[kSeries];
+      if (recS && !recS.deleted && recS.donorPath) return recS;
+    }
+    const kLegacy = `swatch::${state.factory}::${cleanFilmKey(filmName)}`;
+    const rec = FILM_RECIPES[kLegacy];
+    if (rec && !rec.deleted && rec.donorPath && isDonorPathCompatibleWithCoating(rec.donorPath, filmName, seriesName)) {
+      return rec;
+    }
+    return null;
+  }
+
+  function saveFilmRecipesLocal() {
+    try {
+      localStorage.setItem(FILM_RECIPES_STORAGE_KEY, JSON.stringify(FILM_RECIPES));
+    } catch (_) {}
+  }
+
+  function downloadFilmRecipesFile() {
+    const cleanOut = {};
+    for (const [k, v] of Object.entries(FILM_RECIPES)) {
+      if (v && !v.deleted) cleanOut[k] = v;
+    }
+    const jsonStr = JSON.stringify(cleanOut, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'film_recipes.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function mergeFilmRecipesSmart(target, incoming, preferIncomingOnTie = false) {
+    if (!incoming || typeof incoming !== 'object') return;
+    for (const [k, rec] of Object.entries(incoming)) {
+      if (!k.startsWith('film::') && !k.startsWith('swatch::')) continue;
+      if (!rec || typeof rec !== 'object') continue;
+      const cur = target[k];
+      if (!cur) {
+        target[k] = rec;
+        continue;
+      }
+      const curT = Date.parse(cur.updatedAt || '') || 0;
+      const incT = Date.parse(rec.updatedAt || '') || 0;
+      if (incT > curT || (preferIncomingOnTie && incT === curT)) {
+        target[k] = rec;
+      }
+    }
+  }
+
+  function mergeMaskMapsSmart(target, incoming, preferIncomingOnTie = false) {
+    if (!incoming || typeof incoming !== 'object') return;
+    for (const [k, rec] of Object.entries(incoming)) {
+      if (k.startsWith('film::') || k.startsWith('swatch::')) continue;
+      if (!rec || !Array.isArray(rec.shapes) || rec.shapes.length === 0) continue;
+      const cur = target[k];
+      if (!cur) {
+        target[k] = rec;
+        continue;
+      }
+      const curValid = maskHasValidAddShape(cur);
+      const incValid = maskHasValidAddShape(rec);
+      if (!curValid && incValid) {
+        target[k] = rec;
+        continue;
+      }
+      if (curValid && !incValid) continue;
+      const curT = Date.parse(cur.updatedAt || '') || 0;
+      const incT = Date.parse(rec.updatedAt || '') || 0;
+      if (incT > curT || (preferIncomingOnTie && incT === curT)) {
+        target[k] = rec;
+      }
+    }
+  }
+
+  async function loadAllGlassMasks() {
+    const mergedMasks = {};
+    const mergedFilms = {};
+    const verQ = encodeURIComponent(APP_VERSION);
+
+    // 1. Параллельно загружаем glass_masks.json и film_recipes.json с кэшированием браузера по версии
+    const [repoMasks, repoFilms] = await Promise.all([
+      fetch('glass_masks.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('film_recipes.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+
+    if (repoMasks) {
+      mergeMaskMapsSmart(mergedMasks, repoMasks, true);
+      mergeFilmRecipesSmart(mergedFilms, repoMasks, true);
+    }
+    if (repoFilms) {
+      mergeFilmRecipesSmart(mergedFilms, repoFilms, true);
+    }
+
+    // 2. Локально сохранённые в браузере
+    try {
+      const raw = localStorage.getItem(GLASS_MASKS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        mergeMaskMapsSmart(mergedMasks, parsed, false);
+        mergeFilmRecipesSmart(mergedFilms, parsed, false);
+      }
+    } catch (_) {}
+    try {
+      const rawF = localStorage.getItem(FILM_RECIPES_STORAGE_KEY);
+      if (rawF) {
+        const parsedF = JSON.parse(rawF);
+        mergeFilmRecipesSmart(mergedFilms, parsedF, false);
+      }
+    } catch (_) {}
+
+    GLASS_MASKS = mergedMasks;
+    FILM_RECIPES = mergedFilms;
+  }
+
+  async function syncCloudMasksInBackground() {
+    if (!MASK_SYNC_API_URL) return;
+    try {
+      const apiRes = await fetch(MASK_SYNC_API_URL + (MASK_SYNC_API_URL.includes('?') ? '&' : '?') + 'v=' + Date.now());
+      if (!apiRes.ok) return;
+      const cloudAll = await apiRes.json();
+      if (!cloudAll || typeof cloudAll !== 'object') return;
+
+      const beforeM = JSON.stringify(GLASS_MASKS);
+      const beforeF = JSON.stringify(FILM_RECIPES);
+      mergeMaskMapsSmart(GLASS_MASKS, cloudAll, false);
+      mergeFilmRecipesSmart(FILM_RECIPES, cloudAll, false);
+
+      const changed = (JSON.stringify(GLASS_MASKS) !== beforeM) || (JSON.stringify(FILM_RECIPES) !== beforeF);
+      if (changed) {
+        RENDERED_PREVIEW_CACHE.clear();
+        refreshMainMaskBadges();
+        renderColorsForType();
+        updateDoorPreviewImage();
+      }
+    } catch (_) {}
+  }
+
+  async function pushMaskToCloud(maskKey, maskRecord) {
+    if (!MASK_SYNC_API_URL) return { synced: false, reason: 'local_only' };
+    try {
+      await fetch(MASK_SYNC_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ key: maskKey, mask: maskRecord })
+      });
+      return { synced: true };
+    } catch (err) {
+      return { synced: false, reason: 'network' };
+    }
+  }
+
+  function downloadGlassMasksFile() {
+    const jsonStr = JSON.stringify(GLASS_MASKS, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'glass_masks.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function getAllGlazedModelsInCurrentFactory() {
+    const list = [];
+    (DB.collections || []).forEach((col, cIdx) => {
+      (col.models || []).forEach(m => {
+        if (modelHasGlazing(m)) {
+          list.push({ cIdx, col, model: m });
+        }
+      });
+    });
+    return list;
+  }
+
+  function refreshMainMaskBadges() {
+    const devOn = isDevModeActive();
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    const chips = document.querySelectorAll('#modelChips .model-chip');
+    if (col && chips.length) {
+      chips.forEach((btn, idx) => {
+        const m = col.models[idx];
+        if (!m) return;
+        const done = devOn && hasGlassMask(m);
+        btn.classList.toggle('has-mask', done);
+        btn.innerHTML = done ? `${m.code}<span class="mask-check" title="Маска стекла уже есть">✓</span>` : m.code;
+      });
+    }
+    const badge = document.getElementById('modelMaskStatusBadge');
+    if (badge && model) {
+      const done = devOn && hasGlassMask(model);
+      badge.classList.toggle('hidden', !done);
+      if (done) badge.textContent = '✓ Маска стекла готова';
+    }
+  }
+
+  // Интерактивный редактор масок стёкол (Прямоугольник, Перо/Безье, Радиусное скругление, Лупа)
+  const maskEd = {
+    items: [],
+    idx: 0,
+    tool: 'poly', // 'rect' | 'poly'
+    layerMode: 'add', // 'add' (стекло / наружный) | 'subtract' (вырез / внутренний слой полотна)
+    shapes: [],
+    draftRect: null,
+    draftNodes: [], // [{x, y, cxOut?, cyOut?, cxIn?, cyIn?}]
+    isDrawing: false,
+    draggingBezier: false,
+    hoverPt: null,
+    rawHoverPt: null,
+    shiftDown: false,
+    cornerRadiusPx: 0,
+    canvasZoom: 1,
+    baseDisplayW: 360,
+    baseDisplayH: 640,
+    loupeEnabled: true,
+    loupeZoom: 4,
+    imgObj: null,
+    imgPath: '',
+    imgW: 0,
+    imgH: 0
+  };
+
+  function applyCanvasZoom(newZoom) {
+    maskEd.canvasZoom = Math.max(1, Math.min(4, Number(newZoom) || 1));
+    const canvas = document.getElementById('maskEditorCanvas');
+    if (canvas) {
+      canvas.style.width = Math.round(maskEd.baseDisplayW * maskEd.canvasZoom) + 'px';
+      canvas.style.height = Math.round(maskEd.baseDisplayH * maskEd.canvasZoom) + 'px';
+    }
+    const lbl = document.getElementById('maskCanvasZoomVal');
+    if (lbl) lbl.textContent = Math.round(maskEd.canvasZoom * 100) + '%';
+    redrawMaskCanvas();
+  }
+
+  function snapPointWithShift(canvas, pt, anchor) {
+    if (!anchor || !canvas) return pt;
+    const W = canvas.width || 1;
+    const H = canvas.height || 1;
+    const dx = (pt.x - anchor.x) * W;
+    const dy = (pt.y - anchor.y) * H;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return pt;
+    // Привязка к углам кратным 45° (0° горизонталь, 90° вертикаль, 45° диагональ)
+    const angle = Math.atan2(dy, dx);
+    const snappedAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+    const sx = anchor.x + (Math.cos(snappedAngle) * dist) / W;
+    const sy = anchor.y + (Math.sin(snappedAngle) * dist) / H;
+    return {
+      x: Number(Math.max(0, Math.min(1, sx)).toFixed(4)),
+      y: Number(Math.max(0, Math.min(1, sy)).toFixed(4))
+    };
+  }
+
+  function getCanvasNormPoint(canvas, clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (clientX - r.left) / (r.width || 1)));
+    const y = Math.max(0, Math.min(1, (clientY - r.top) / (r.height || 1)));
+    return { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) };
+  }
+
+  function evalCubicBezier(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    const tt = t * t, uu = u * u;
+    const uuu = uu * u, ttt = tt * t;
+    return [
+      uuu * p0[0] + 3 * uu * t * p1[0] + 3 * u * tt * p2[0] + ttt * p3[0],
+      uuu * p0[1] + 3 * uu * t * p1[1] + 3 * u * tt * p2[1] + ttt * p3[1]
+    ];
+  }
+
+  // Преобразует фигуру (прямоугольник с радиусом или полигон/Безье с радиусом скругления) в плотный массив нормализованных точек [x, y]
+  function buildRoundedPolygonPoints(sh, W, H) {
+    const w = W || 600;
+    const h = H || 1200;
+    const rPx = Math.max(0, Number(sh.cornerRadiusPx) || 0);
+
+    if (sh.type === 'rect') {
+      const x = sh.x * w, y = sh.y * h, rw = sh.w * w, rh = sh.h * h;
+      const r = Math.min(rPx, rw / 2, rh / 2);
+      if (r < 0.5) {
+        return [
+          [sh.x, sh.y],
+          [sh.x + sh.w, sh.y],
+          [sh.x + sh.w, sh.y + sh.h],
+          [sh.x, sh.y + sh.h]
+        ];
+      }
+      const pts = [];
+      const steps = 10;
+      const corners = [
+        { cx: x + rw - r, cy: y + r, a0: -Math.PI / 2, a1: 0 },
+        { cx: x + rw - r, cy: y + rh - r, a0: 0, a1: Math.PI / 2 },
+        { cx: x + r, cy: y + rh - r, a0: Math.PI / 2, a1: Math.PI },
+        { cx: x + r, cy: y + r, a0: Math.PI, a1: Math.PI * 1.5 }
+      ];
+      for (const c of corners) {
+        for (let i = 0; i <= steps; i++) {
+          const ang = c.a0 + (c.a1 - c.a0) * (i / steps);
+          pts.push([Number(((c.cx + Math.cos(ang) * r) / w).toFixed(4)), Number(((c.cy + Math.sin(ang) * r) / h).toFixed(4))]);
+        }
+      }
+      return pts;
+    }
+
+    // Если есть Bezier nodes
+    if (Array.isArray(sh.nodes) && sh.nodes.length >= 2) {
+      const nodes = sh.nodes;
+      const closed = sh.closed !== false && nodes.length >= 3;
+      const hasAnyBezier = nodes.some(n => n.cxIn != null || n.cxOut != null);
+
+      if (hasAnyBezier) {
+        const pts = [];
+        const segCount = closed ? nodes.length : nodes.length - 1;
+        for (let i = 0; i < segCount; i++) {
+          const a = nodes[i];
+          const b = nodes[(i + 1) % nodes.length];
+          const p0 = [a.x, a.y];
+          const p3 = [b.x, b.y];
+          const hasCurve = (a.cxOut != null || b.cxIn != null);
+          if (!hasCurve) {
+            pts.push([Number(a.x.toFixed(4)), Number(a.y.toFixed(4))]);
+          } else {
+            const p1 = a.cxOut != null ? [a.cxOut, a.cyOut] : p0;
+            const p2 = b.cxIn != null ? [b.cxIn, b.cyIn] : p3;
+            const steps = 18;
+            for (let s = 0; s < steps; s++) {
+              const p = evalCubicBezier(p0, p1, p2, p3, s / steps);
+              pts.push([Number(p[0].toFixed(4)), Number(p[1].toFixed(4))]);
+            }
+          }
+        }
+        if (!closed) {
+          const last = nodes[nodes.length - 1];
+          pts.push([Number(last.x.toFixed(4)), Number(last.y.toFixed(4))]);
+        }
+        return pts;
+      }
+
+      // Если без Безье — применяем радиусное скругление углов (как Live Corners в Photoshop)
+      const rawPts = nodes.map(n => [n.x * w, n.y * h]);
+      if (rPx < 0.5 || rawPts.length < 3) {
+        return rawPts.map(p => [Number((p[0] / w).toFixed(4)), Number((p[1] / h).toFixed(4))]);
+      }
+      const out = [];
+      const n = rawPts.length;
+      for (let i = 0; i < n; i++) {
+        if (!closed && (i === 0 || i === n - 1)) {
+          out.push([Number((rawPts[i][0] / w).toFixed(4)), Number((rawPts[i][1] / h).toFixed(4))]);
+          continue;
+        }
+        const prev = rawPts[(i - 1 + n) % n];
+        const curr = rawPts[i];
+        const next = rawPts[(i + 1) % n];
+        const v1x = prev[0] - curr[0], v1y = prev[1] - curr[1];
+        const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+        const len1 = Math.hypot(v1x, v1y);
+        const len2 = Math.hypot(v2x, v2y);
+        if (len1 < 1 || len2 < 1) {
+          out.push([Number((curr[0] / w).toFixed(4)), Number((curr[1] / h).toFixed(4))]);
+          continue;
+        }
+        const d = Math.min(rPx, len1 * 0.45, len2 * 0.45);
+        const pStart = [curr[0] + (v1x / len1) * d, curr[1] + (v1y / len1) * d];
+        const pEnd = [curr[0] + (v2x / len2) * d, curr[1] + (v2y / len2) * d];
+        const steps = 10;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const u = 1 - t;
+          const px = u * u * pStart[0] + 2 * u * t * curr[0] + t * t * pEnd[0];
+          const py = u * u * pStart[1] + 2 * u * t * curr[1] + t * t * pEnd[1];
+          out.push([Number((px / w).toFixed(4)), Number((py / h).toFixed(4))]);
+        }
+      }
+      return out;
+    }
+
+    // Старый формат {type:'poly', points:[[x,y], ...]}
+    if (Array.isArray(sh.points) && sh.points.length >= 2) {
+      if (rPx < 0.5 || sh.points.length < 3) return sh.points;
+      return buildRoundedPolygonPoints({
+        type: 'poly',
+        nodes: sh.points.map(p => ({ x: p[0], y: p[1] })),
+        cornerRadiusPx: rPx,
+        closed: true
+      }, w, h);
+    }
+    return [];
+  }
+
+  function redrawMaskCanvas() {
+    const canvas = document.getElementById('maskEditorCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (maskEd.imgObj && maskEd.imgObj.complete && maskEd.imgObj.naturalWidth > 0) {
+      ctx.drawImage(maskEd.imgObj, 0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('Загрузка фото двери...', 20, 40);
+      return;
+    }
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const zoomScale = Math.max(1, maskEd.canvasZoom || 1);
+    const lw = Math.max(0.75, 1.25 / Math.sqrt(zoomScale));
+
+    const tracePath = (tCtx, pts, closed) => {
+      tCtx.beginPath();
+      pts.forEach((pt, i) => {
+        if (i === 0) tCtx.moveTo(pt[0] * W, pt[1] * H);
+        else tCtx.lineTo(pt[0] * W, pt[1] * H);
+      });
+      if (closed && pts.length >= 3) tCtx.closePath();
+    };
+
+    const drawDraftPts = (pts, closed, opMode) => {
+      if (!pts || pts.length < 2) return;
+      const isSub = opMode === 'subtract';
+      ctx.save();
+      ctx.fillStyle = isSub ? 'rgba(249, 115, 22, 0.14)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.strokeStyle = isSub ? 'rgba(251, 146, 60, 0.58)' : 'rgba(56, 189, 248, 0.58)';
+      ctx.lineWidth = lw;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      if (isSub) ctx.setLineDash([4, 3]);
+      tracePath(ctx, pts, closed);
+      if (closed && pts.length >= 3) ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // 1. Готовые фигуры: сначала собираем композитную маску (Стекло + минус Вырез −) на offscreen-слое
+    if (maskEd.shapes.length > 0) {
+      const glassList = [];
+      const cutoutList = [];
+      maskEd.shapes.forEach(sh => {
+        const pts = buildRoundedPolygonPoints(sh, W, H);
+        if (pts.length < 2) return;
+        if (sh.op === 'subtract') cutoutList.push(pts);
+        else glassList.push(pts);
+      });
+
+      if (glassList.length > 0) {
+        const off = document.createElement('canvas');
+        off.width = W;
+        off.height = H;
+        const octx = off.getContext('2d');
+        octx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        glassList.forEach(pts => {
+          tracePath(octx, pts, true);
+          octx.fill();
+        });
+        if (cutoutList.length > 0) {
+          octx.globalCompositeOperation = 'destination-out';
+          octx.fillStyle = '#000000';
+          cutoutList.forEach(pts => {
+            tracePath(octx, pts, true);
+            octx.fill();
+          });
+        }
+        ctx.drawImage(off, 0, 0);
+      }
+
+      // Тонкие полупрозрачные обводки слоёв, чтобы чётко видеть стык стекла и МДФ
+      glassList.forEach(pts => {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.52)';
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        tracePath(ctx, pts, true);
+        ctx.stroke();
+        ctx.restore();
+      });
+      cutoutList.forEach(pts => {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.58)';
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        ctx.setLineDash([4, 3]);
+        tracePath(ctx, pts, true);
+        if (glassList.length === 0) {
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.14)';
+          ctx.fill();
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // 2. Черновик прямоугольника
+    if (maskEd.draftRect) {
+      const pts = buildRoundedPolygonPoints(maskEd.draftRect, W, H);
+      drawDraftPts(pts, true, maskEd.draftRect.op || maskEd.layerMode);
+    }
+
+    // 3. Черновик Пера / Полигона
+    if (maskEd.draftNodes.length > 0) {
+      const draftShape = {
+        type: 'poly',
+        nodes: maskEd.draftNodes,
+        cornerRadiusPx: maskEd.cornerRadiusPx,
+        closed: false
+      };
+      const pts = buildRoundedPolygonPoints(draftShape, W, H);
+      drawDraftPts(pts, false, maskEd.layerMode);
+
+      // Превью сегмента к текущему положению курсора
+      if (maskEd.hoverPt && !maskEd.draggingBezier) {
+        const last = maskEd.draftNodes[maskEd.draftNodes.length - 1];
+        ctx.save();
+        ctx.strokeStyle = maskEd.layerMode === 'subtract' ? 'rgba(251, 146, 60, 0.45)' : 'rgba(56, 189, 248, 0.45)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = Math.max(0.7, lw * 0.85);
+        ctx.beginPath();
+        ctx.moveTo(last.x * W, last.y * H);
+        if (last.cxOut != null) {
+          ctx.quadraticCurveTo(last.cxOut * W, last.cyOut * H, maskEd.hoverPt.x * W, maskEd.hoverPt.y * H);
+        } else {
+          ctx.lineTo(maskEd.hoverPt.x * W, maskEd.hoverPt.y * H);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Аккуратные тонкие узлы и «усики» Безье
+      const nodeR = Math.max(2.0, 2.8 / Math.sqrt(zoomScale));
+      const firstR = Math.max(3.0, 4.2 / Math.sqrt(zoomScale));
+      const handleR = Math.max(1.8, 2.4 / Math.sqrt(zoomScale));
+      maskEd.draftNodes.forEach((n, i) => {
+        ctx.save();
+        if (n.cxIn != null) {
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+          ctx.lineWidth = Math.max(0.7, lw * 0.8);
+          ctx.beginPath();
+          ctx.moveTo(n.x * W, n.y * H);
+          ctx.lineTo(n.cxIn * W, n.cyIn * H);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(n.cxIn * W, n.cyIn * H, handleR, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
+          ctx.fill();
+        }
+        if (n.cxOut != null) {
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+          ctx.lineWidth = Math.max(0.7, lw * 0.8);
+          ctx.beginPath();
+          ctx.moveTo(n.x * W, n.y * H);
+          ctx.lineTo(n.cxOut * W, n.cyOut * H);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(n.cxOut * W, n.cyOut * H, handleR, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(n.x * W, n.y * H, i === 0 ? firstR : nodeR, 0, Math.PI * 2);
+        ctx.fillStyle = i === 0 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(52, 211, 153, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+  }
+
+  function updateMaskLoupe(clientX, clientY) {
+    const wrap = document.getElementById('maskLoupeWrap');
+    const lCanvas = document.getElementById('maskLoupeCanvas');
+    const coordsEl = document.getElementById('maskLoupeCoords');
+    const srcCanvas = document.getElementById('maskEditorCanvas');
+    if (!wrap || !lCanvas || !srcCanvas || !maskEd.loupeEnabled) {
+      if (wrap) wrap.classList.remove('visible');
+      return;
+    }
+
+    const r = srcCanvas.getBoundingClientRect();
+    if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) {
+      wrap.classList.remove('visible');
+      return;
+    }
+
+    const normX = (clientX - r.left) / (r.width || 1);
+    const normY = (clientY - r.top) / (r.height || 1);
+    const cx = normX * srcCanvas.width;
+    const cy = normY * srcCanvas.height;
+
+    // Позиционируем лупу рядом с курсором, не вылезая за экран
+    const size = 148;
+    const offset = 26;
+    let left = clientX + offset;
+    let top = clientY + offset;
+    if (left + size + 16 > window.innerWidth) left = clientX - size - offset;
+    if (top + size + 42 > window.innerHeight) top = clientY - size - offset - 20;
+    left = Math.max(8, left);
+    top = Math.max(8, top);
+
+    wrap.style.left = left + 'px';
+    wrap.style.top = top + 'px';
+    wrap.classList.add('visible');
+
+    const zoom = maskEd.loupeZoom || 4;
+    const lctx = lCanvas.getContext('2d');
+    const lw = lCanvas.width;
+    const lh = lCanvas.height;
+    const srcSpanW = lw / zoom;
+    const srcSpanH = lh / zoom;
+
+    lctx.clearRect(0, 0, lw, lh);
+    lctx.fillStyle = '#0f172a';
+    lctx.fillRect(0, 0, lw, lh);
+    lctx.imageSmoothingEnabled = true;
+    lctx.imageSmoothingQuality = 'high';
+    lctx.drawImage(
+      srcCanvas,
+      cx - srcSpanW / 2,
+      cy - srcSpanH / 2,
+      srcSpanW,
+      srcSpanH,
+      0,
+      0,
+      lw,
+      lh
+    );
+
+    // Чистый тонкий прицел в центре (без решётки)
+    const half = lw / 2;
+    const arm = 12;
+    const gap = 3;
+    lctx.save();
+    lctx.lineCap = 'round';
+    // Тёмная обводка для контраста на светлых дверях
+    lctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+    lctx.lineWidth = 3;
+    lctx.beginPath();
+    lctx.moveTo(half - arm, half); lctx.lineTo(half - gap, half);
+    lctx.moveTo(half + gap, half); lctx.lineTo(half + arm, half);
+    lctx.moveTo(half, half - arm); lctx.lineTo(half, half - gap);
+    lctx.moveTo(half, half + gap); lctx.lineTo(half, half + arm);
+    lctx.stroke();
+    // Светлая линия прицела
+    lctx.strokeStyle = '#38bdf8';
+    lctx.lineWidth = 1.25;
+    lctx.beginPath();
+    lctx.moveTo(half - arm, half); lctx.lineTo(half - gap, half);
+    lctx.moveTo(half + gap, half); lctx.lineTo(half + arm, half);
+    lctx.moveTo(half, half - arm); lctx.lineTo(half, half - gap);
+    lctx.moveTo(half, half + gap); lctx.lineTo(half, half + arm);
+    lctx.stroke();
+    lctx.restore();
+
+    if (coordsEl) {
+      const px = Math.round(normX * (maskEd.imgW || srcCanvas.width));
+      const py = Math.round(normY * (maskEd.imgH || srcCanvas.height));
+      coordsEl.textContent = `X: ${px}  Y: ${py}  (${zoom}×)`;
+    }
+  }
+
+  function hideMaskLoupe() {
+    document.getElementById('maskLoupeWrap')?.classList.remove('visible');
+  }
+
+  function updateMaskEditorUiMeta() {
+    const cur = maskEd.items[maskEd.idx];
+    const sel = document.getElementById('maskEdModelSelect');
+    const prog = document.getElementById('maskEdProgress');
+    const stPill = document.getElementById('maskEdStatusPill');
+    const closePolyBtn = document.getElementById('btnMaskClosePoly');
+
+    const total = maskEd.items.length;
+    const doneCount = maskEd.items.filter(it => hasGlassMask(it.model)).length;
+    if (prog) prog.textContent = `Размечено: ${doneCount} из ${total}`;
+
+    if (sel && sel.options.length === total) {
+      maskEd.items.forEach((it, i) => {
+        const done = hasGlassMask(it.model);
+        sel.options[i].textContent = `${done ? '✓ ' : ''}${it.col.name} — ${it.model.code}`;
+      });
+      sel.value = String(maskEd.idx);
+    }
+
+    if (stPill && cur) {
+      const existing = getGlassMaskForModel(cur.model);
+      if (existing) {
+        stPill.className = 'mask-status-pill done';
+        stPill.textContent = `✓ Маска уже есть (${(existing.shapes || []).length} обл.) — можно обновить`;
+      } else {
+        stPill.className = 'mask-status-pill';
+        stPill.textContent = `Маски ещё нет • выделено областей: ${maskEd.shapes.length}`;
+      }
+    }
+
+    if (closePolyBtn) {
+      closePolyBtn.classList.toggle('hidden', maskEd.tool !== 'poly' || maskEd.draftNodes.length < 3);
+    }
+
+    const layersList = document.getElementById('maskLayersList');
+    const layersWrap = document.getElementById('maskLayersWrap');
+    if (layersList && layersWrap) {
+      layersWrap.classList.toggle('hidden', maskEd.shapes.length === 0);
+      layersList.innerHTML = '';
+      maskEd.shapes.forEach((sh, i) => {
+        const isSub = sh.op === 'subtract';
+        const row = document.createElement('div');
+        row.className = 'mask-layer-row';
+        row.innerHTML = `
+          <span>#${i + 1} ${sh.type === 'rect' ? 'Прямоуг.' : 'Контур'}</span>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="mask-layer-tag ${isSub ? 'cutout' : 'glass'}" title="Нажми, чтобы переключить слой (наружный / внутренний)">
+              ${isSub ? '− Вырез (внутр.)' : '+ Стекло (наруж.)'}
+            </button>
+            <button type="button" class="mask-layer-del" title="Удалить слой">✕</button>
+          </div>
+        `;
+        row.querySelector('.mask-layer-tag')?.addEventListener('click', () => {
+          sh.op = sh.op === 'subtract' ? 'add' : 'subtract';
+          sh.role = sh.op === 'subtract' ? 'inner_cutout' : 'outer_glass';
+          updateMaskEditorUiMeta();
+          redrawMaskCanvas();
+        });
+        row.querySelector('.mask-layer-del')?.addEventListener('click', () => {
+          maskEd.shapes.splice(i, 1);
+          updateMaskEditorUiMeta();
+          redrawMaskCanvas();
+        });
+        layersList.appendChild(row);
+      });
+    }
+  }
+
+  function loadDoorIntoMaskEditor(idx) {
+    if (!maskEd.items.length) return;
+    maskEd.idx = Math.max(0, Math.min(maskEd.items.length - 1, idx));
+    const cur = maskEd.items[maskEd.idx];
+    maskEd.draftRect = null;
+    maskEd.draftNodes = [];
+    maskEd.isDrawing = false;
+    maskEd.draggingBezier = false;
+    maskEd.hoverPt = null;
+    maskEd.layerMode = 'add';
+    document.getElementById('btnLayerAdd')?.classList.add('active-glass');
+    document.getElementById('btnLayerSub')?.classList.remove('active-cutout');
+    hideMaskLoupe();
+
+    const existing = getGlassMaskForModel(cur.model);
+    maskEd.shapes = existing && Array.isArray(existing.shapes)
+      ? JSON.parse(JSON.stringify(existing.shapes))
+      : [];
+
+    const pool = state.factory === 'doorline'
+      ? getDoorlinePhotoPoolForModel(cur.col, cur.model)
+      : getPhotoPoolForModel(cur.col, cur.model);
+    const wantFlEd = hasFlMarker(cur.model?.code || '');
+    const existingImgOk = Boolean(
+      existing &&
+      existing.imagePath &&
+      (Number(existing.imageWidth) || 0) >= 300 &&
+      !/^images\/image\d+\.png$/i.test(existing.imagePath) &&
+      hasFlMarker(existing.imagePath) === wantFlEd
+    );
+    const glazedRec = pool.find(r => r.glazingTags && r.glazingTags.some(t => t.startsWith('glass_')));
+    const chosenPath = (existingImgOk && existing.imagePath) || (glazedRec && glazedRec.path) || (pool[0] && pool[0].path) || resolveModelImage(cur.col, cur.model);
+    maskEd.imgPath = chosenPath || '';
+
+    const canvas = document.getElementById('maskEditorCanvas');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    maskEd.imgObj = img;
+    img.onload = () => {
+      maskEd.imgW = img.naturalWidth || 600;
+      maskEd.imgH = img.naturalHeight || 1200;
+      const maxDim = 1200;
+      const sc = Math.min(1, maxDim / Math.max(maskEd.imgW, maskEd.imgH));
+      if (canvas) {
+        canvas.width = Math.max(200, Math.round(maskEd.imgW * sc));
+        canvas.height = Math.max(200, Math.round(maskEd.imgH * sc));
+        const wrap = canvas.parentElement;
+        const maxH = Math.max(320, Math.min(window.innerHeight * 0.68, (wrap?.clientHeight || 620) - 32));
+        const maxW = Math.max(220, (wrap?.clientWidth || 540) - 32);
+        const fitSc = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
+        maskEd.baseDisplayW = Math.round(canvas.width * fitSc);
+        maskEd.baseDisplayH = Math.round(canvas.height * fitSc);
+        applyCanvasZoom(1);
+      }
+      redrawMaskCanvas();
+    };
+    img.onerror = () => {
+      const fb = resolveModelImage(cur.col, cur.model);
+      if (fb && img.getAttribute('src') !== encodeURI(fb)) {
+        maskEd.imgPath = fb;
+        img.src = encodeURI(fb);
+      }
+    };
+    img.src = encodeURI(maskEd.imgPath);
+
+    updateMaskEditorUiMeta();
+    redrawMaskCanvas();
+  }
+
+  function openMaskEditorModal() {
+    ensureDevHelpAndMaskEditorUi();
+    maskEd.items = getAllGlazedModelsInCurrentFactory();
+    const sel = document.getElementById('maskEdModelSelect');
+    if (sel) {
+      sel.innerHTML = '';
+      maskEd.items.forEach((it, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${hasGlassMask(it.model) ? '✓ ' : ''}${it.col.name} — ${it.model.code}`;
+        sel.appendChild(opt);
+      });
+    }
+    if (!maskEd.items.length) {
+      alert('В текущей фабрике не найдено моделей с остеклением.');
+      return;
+    }
+
+    const curModel = getCurrentModel();
+    let startIdx = maskEd.items.findIndex(it => curModel && it.model.id === curModel.id);
+    if (startIdx < 0) {
+      startIdx = maskEd.items.findIndex(it => !hasGlassMask(it.model));
+      if (startIdx < 0) startIdx = 0;
+    }
+
+    document.getElementById('maskIntroModal')?.classList.remove('open');
+    document.getElementById('maskEditorModal')?.classList.add('open');
+    loadDoorIntoMaskEditor(startIdx);
+  }
+
+  function ensureDevHelpAndMaskEditorUi() {
+    ensurePreviewStyles();
+
+    const footerBar = ensureFooterActionBar();
+    if (!document.getElementById('devHelpBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'devHelpBtn';
+      btn.title = 'Помочь с разметкой стёкол на дверях';
+      btn.innerHTML = `<span class="meme-thumb">${MEME_CAT_SVG}</span><span>Помощь разрабу</span>`;
+      btn.addEventListener('click', () => {
+        document.getElementById('maskIntroModal')?.classList.add('open');
+      });
+      (footerBar || document.body).appendChild(btn);
+    }
+
+    const titleEl = document.getElementById('modelTitle');
+    if (titleEl && !document.getElementById('modelMaskStatusBadge')) {
+      const b = document.createElement('div');
+      b.id = 'modelMaskStatusBadge';
+      b.className = 'hidden';
+      titleEl.parentNode.insertBefore(b, titleEl.nextSibling);
+    }
+
+    // Плавающая круглая лупа
+    if (!document.getElementById('maskLoupeWrap')) {
+      const lw = document.createElement('div');
+      lw.id = 'maskLoupeWrap';
+      lw.innerHTML = `
+        <canvas id="maskLoupeCanvas" width="148" height="148"></canvas>
+        <div id="maskLoupeCoords">X: 0  Y: 0</div>
+      `;
+      document.body.appendChild(lw);
+    }
+
+    // Модалка 1: Выбор инструмента «Помощь разрабу» (Маски стёкол / Перенос плёнок)
+    if (!document.getElementById('maskIntroModal')) {
+      const intro = document.createElement('div');
+      intro.id = 'maskIntroModal';
+      intro.className = 'mask-modal-backdrop';
+      intro.innerHTML = `
+        <div class="mask-intro-card">
+          <div class="mask-intro-hero">
+            <div style="width:68px;height:68px;flex-shrink:0;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,0.4);">
+              ${MEME_CAT_SVG}
+            </div>
+            <div>
+              <div style="font-size:16px;font-weight:800;color:#f8fafc;">Помощь разрабу: студия каталога</div>
+              <div style="font-size:12px;color:#fbbf24;margin-top:3px;">«It ain't much, but it's honest work» — выбери, чем поможем сегодня: разметкой стёкол или переносом недостающих плёнок!</div>
+            </div>
+          </div>
+          <div class="mask-intro-body">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="padding:10px 12px;border-radius:10px;border:1px solid #262c36;background:#0d1117;">
+                <strong style="color:#34d399;">🪟 1. Маски остекления</strong>
+                <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">Выделяй стёкла (Прямоугольник / Перо Безье + вырезы), чтобы на дверях работали все виды остекления и рисунков в любых плёнках.</div>
+              </div>
+              <div style="padding:10px 12px;border-radius:10px;border:1px solid #262c36;background:#0d1117;">
+                <strong style="color:#93c5fd;">🎨 2. Перенос плёнок (два превью)</strong>
+                <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">Слева — дверь и разрешённые плёнки без фото, справа — двери-доноры с реальным фото этой плёнки. Переноси текстуру с сохранением фрезеровки, правив яркость/рельеф/исключения ручек, и сохраняй в базу или в .webp!</div>
+              </div>
+            </div>
+          </div>
+          <div class="mask-intro-actions" style="flex-wrap:wrap;">
+            <button type="button" id="btnMaskIntroAgree" class="mask-btn-agree">🪟 Маски стёкол</button>
+            <button type="button" id="btnFilmIntroOpen" class="mask-btn-agree" style="background:#2563eb;border-color:#60a5fa;">🎨 Перенос плёнок</button>
+            <button type="button" id="btnMaskIntroCancel" class="mask-btn-cancel">Отмена</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(intro);
+
+      intro.addEventListener('click', (e) => {
+        if (e.target === intro || e.target.id === 'btnMaskIntroCancel') {
+          intro.classList.remove('open');
+        }
+      });
+      document.getElementById('btnMaskIntroAgree')?.addEventListener('click', () => {
+        openMaskEditorModal();
+      });
+      document.getElementById('btnFilmIntroOpen')?.addEventListener('click', () => {
+        openFilmStudioModal();
+      });
+    }
+
+    // Модалка 2: Интерактивный редактор масок
+    if (!document.getElementById('maskEditorModal')) {
+      const ed = document.createElement('div');
+      ed.id = 'maskEditorModal';
+      ed.className = 'mask-modal-backdrop';
+      ed.innerHTML = `
+        <div class="mask-editor-card">
+          <div class="mask-ed-head">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="dev-mode-tabs">
+                <button type="button" class="dev-mode-tab active">🪟 Маски стёкол</button>
+                <button type="button" class="dev-mode-tab" id="btnSwitchToFilmStudio">🎨 Перенос плёнок</button>
+              </div>
+              <span id="maskEdProgress" style="padding:3px 9px;border-radius:999px;background:rgba(59,130,246,0.2);color:#93c5fd;font-size:12px;font-weight:700;"></span>
+            </div>
+            <button type="button" id="btnCloseMaskEd" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 11px;color:#e6edf3;cursor:pointer;font-size:14px;">✕ Закрыть</button>
+          </div>
+          <div class="mask-ed-main">
+            <div class="mask-ed-canvas-wrap">
+              <canvas id="maskEditorCanvas" width="420" height="760"></canvas>
+            </div>
+            <div class="mask-ed-side">
+              <div>
+                <label class="field-label" style="margin-bottom:4px;display:block;">Дверь со стеклом</label>
+                <select id="maskEdModelSelect" class="select-control"></select>
+              </div>
+
+              <div id="maskEdStatusPill" class="mask-status-pill"></div>
+
+              <div>
+                <label class="field-label" style="margin-bottom:5px;display:block;">Инструмент выделения</label>
+                <div class="mask-tool-row">
+                  <button type="button" id="btnToolRect" class="mask-tool-btn">▭ Прямоугольник</button>
+                  <button type="button" id="btnToolPoly" class="mask-tool-btn active">✒ Перо / Полигон</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" style="margin-bottom:5px;display:block;">Тип слоя наложения</label>
+                <div class="mask-tool-row">
+                  <button type="button" id="btnLayerAdd" class="mask-tool-btn active-glass">+ Стекло (наруж.)</button>
+                  <button type="button" id="btnLayerSub" class="mask-tool-btn">− Вырез (внутр.)</button>
+                </div>
+              </div>
+
+              <div id="maskLayersWrap" class="hidden">
+                <label class="field-label" style="margin-bottom:4px;display:block;">Слои (клик меняет наруж./внутр.)</label>
+                <div id="maskLayersList" class="mask-layers-list"></div>
+              </div>
+
+              <div class="mask-slider-box">
+                <div class="mask-slider-head">
+                  <span>Радиус скругления углов</span>
+                  <span id="maskRadiusVal" style="color:#93c5fd;">0 px</span>
+                </div>
+                <input type="range" id="maskRadiusSlider" min="0" max="80" step="1" value="0" />
+              </div>
+
+              <div class="mask-slider-box">
+                <div class="mask-slider-head">
+                  <span>🔎 Приближение полотна</span>
+                  <span id="maskCanvasZoomVal" style="color:#93c5fd;">100%</span>
+                </div>
+                <div class="mask-tool-row">
+                  <button type="button" id="btnCanvasZoomOut" class="mask-tool-btn">−</button>
+                  <button type="button" id="btnCanvasZoomReset" class="mask-tool-btn">100%</button>
+                  <button type="button" id="btnCanvasZoomIn" class="mask-tool-btn">+</button>
+                </div>
+              </div>
+
+              <div class="mask-slider-box">
+                <div class="mask-slider-head">
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="checkbox" id="maskLoupeChk" checked />
+                    <span>🔍 Лупа при наведении</span>
+                  </label>
+                  <span id="maskZoomVal" style="color:#93c5fd;">4×</span>
+                </div>
+                <div class="mask-tool-row">
+                  <button type="button" class="mask-tool-btn" data-lzoom="2">2×</button>
+                  <button type="button" class="mask-tool-btn active" data-lzoom="4">4×</button>
+                  <button type="button" class="mask-tool-btn" data-lzoom="6">6×</button>
+                </div>
+              </div>
+
+              <button type="button" id="btnMaskClosePoly" class="mask-tool-btn hidden" style="border-color:#fbbf24;color:#fde68a;">✓ Замкнуть контур</button>
+
+              <div class="mask-tool-row">
+                <button type="button" id="btnMaskUndo" class="mask-tool-btn">↩ Отменить</button>
+                <button type="button" id="btnMaskClear" class="mask-tool-btn" style="color:#fca5a5;">🗑 Очистить</button>
+              </div>
+
+              <div class="mask-ed-hint" id="maskEdToolHint">
+                Перо: клик — угол; <strong>клик + потянуть</strong> — дуга/арка; <strong>Shift</strong> — строго прямая линия (0°/45°/90°). Колёсико мыши приближает полотно.
+              </div>
+
+              <button type="button" id="btnMaskSave" class="mask-btn-agree" style="width:100%;">💾 Сохранить маску</button>
+              <div id="maskSaveFeedback" style="font-size:12px;color:#34d399;min-height:16px;"></div>
+
+              <div class="mask-tool-row">
+                <button type="button" id="btnMaskPrev" class="mask-tool-btn">← Пред.</button>
+                <button type="button" id="btnMaskNextUnmasked" class="mask-tool-btn" style="border-color:#3b82f6;color:#93c5fd;">След. без маски →</button>
+              </div>
+
+              <button type="button" id="btnMaskDownloadJson" class="mask-tool-btn" style="margin-top:auto;border-color:#475569;color:#e2e8f0;">
+                ⬇ Скачать glass_masks.json
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ed);
+
+      document.getElementById('btnSwitchToFilmStudio')?.addEventListener('click', () => {
+        ed.classList.remove('open');
+        hideMaskLoupe();
+        openFilmStudioModal();
+      });
+
+      document.getElementById('btnCloseMaskEd')?.addEventListener('click', () => {
+        ed.classList.remove('open');
+        hideMaskLoupe();
+        refreshMainMaskBadges();
+        updateDoorPreviewImage();
+      });
+
+      document.getElementById('maskEdModelSelect')?.addEventListener('change', (e) => {
+        loadDoorIntoMaskEditor(Number(e.target.value) || 0);
+      });
+
+      const setTool = (t) => {
+        maskEd.tool = t;
+        maskEd.draftRect = null;
+        maskEd.draftNodes = [];
+        maskEd.isDrawing = false;
+        maskEd.draggingBezier = false;
+        document.getElementById('btnToolRect')?.classList.toggle('active', t === 'rect');
+        document.getElementById('btnToolPoly')?.classList.toggle('active', t === 'poly');
+        const hint = document.getElementById('maskEdToolHint');
+        if (hint) {
+          hint.innerHTML = t === 'rect'
+            ? 'Зажми и потяни по стеклу (<strong>Shift</strong> — ровный квадрат). Ползунок «Радиус скругления» закругляет углы.'
+            : 'Перо: клик — угол; <strong>клик + потянуть</strong> — дуга/арка; <strong>Shift</strong> — строго прямая линия (0°/45°/90°). Колёсико мыши приближает полотно.';
+        }
+        updateMaskEditorUiMeta();
+        redrawMaskCanvas();
+      };
+
+      document.getElementById('btnToolRect')?.addEventListener('click', () => setTool('rect'));
+      document.getElementById('btnToolPoly')?.addEventListener('click', () => setTool('poly'));
+
+      const setLayerMode = (mode) => {
+        maskEd.layerMode = mode === 'subtract' ? 'subtract' : 'add';
+        document.getElementById('btnLayerAdd')?.classList.toggle('active-glass', maskEd.layerMode === 'add');
+        document.getElementById('btnLayerSub')?.classList.toggle('active-cutout', maskEd.layerMode === 'subtract');
+        redrawMaskCanvas();
+      };
+      document.getElementById('btnLayerAdd')?.addEventListener('click', () => setLayerMode('add'));
+      document.getElementById('btnLayerSub')?.addEventListener('click', () => setLayerMode('subtract'));
+
+      // Ползунок радиуса скругления углов
+      const radSlider = document.getElementById('maskRadiusSlider');
+      const radVal = document.getElementById('maskRadiusVal');
+      radSlider?.addEventListener('input', (e) => {
+        const val = Number(e.target.value) || 0;
+        maskEd.cornerRadiusPx = val;
+        if (radVal) radVal.textContent = `${val} px`;
+        if (maskEd.draftRect) maskEd.draftRect.cornerRadiusPx = val;
+        else if (maskEd.draftNodes.length === 0 && maskEd.shapes.length > 0) {
+          // Вживую обновляем скругление на последней нарисованной фигуре
+          maskEd.shapes[maskEd.shapes.length - 1].cornerRadiusPx = val;
+        }
+        redrawMaskCanvas();
+      });
+
+      // Приближение полотна (отдельно от лупы)
+      document.getElementById('btnCanvasZoomOut')?.addEventListener('click', () => applyCanvasZoom(maskEd.canvasZoom - 0.25));
+      document.getElementById('btnCanvasZoomReset')?.addEventListener('click', () => applyCanvasZoom(1));
+      document.getElementById('btnCanvasZoomIn')?.addEventListener('click', () => applyCanvasZoom(maskEd.canvasZoom + 0.25));
+
+      // Управление лупой
+      document.getElementById('maskLoupeChk')?.addEventListener('change', (e) => {
+        maskEd.loupeEnabled = Boolean(e.target.checked);
+        if (!maskEd.loupeEnabled) hideMaskLoupe();
+      });
+
+      ed.querySelectorAll('[data-lzoom]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          maskEd.loupeZoom = Number(btn.dataset.lzoom) || 4;
+          ed.querySelectorAll('[data-lzoom]').forEach(b => b.classList.toggle('active', b === btn));
+          const zv = document.getElementById('maskZoomVal');
+          if (zv) zv.textContent = `${maskEd.loupeZoom}×`;
+        });
+      });
+
+      const finishPoly = () => {
+        if (maskEd.draftNodes.length >= 3) {
+          const canvas = document.getElementById('maskEditorCanvas');
+          const shape = {
+            type: 'poly',
+            op: maskEd.layerMode,
+            role: maskEd.layerMode === 'subtract' ? 'inner_cutout' : 'outer_glass',
+            nodes: JSON.parse(JSON.stringify(maskEd.draftNodes)),
+            cornerRadiusPx: maskEd.cornerRadiusPx,
+            closed: true
+          };
+          shape.points = buildRoundedPolygonPoints(shape, canvas?.width || maskEd.imgW, canvas?.height || maskEd.imgH);
+          maskEd.shapes.push(shape);
+          maskEd.draftNodes = [];
+          maskEd.draggingBezier = false;
+          updateMaskEditorUiMeta();
+          redrawMaskCanvas();
+        }
+      };
+
+      document.getElementById('btnMaskClosePoly')?.addEventListener('click', finishPoly);
+
+      document.getElementById('btnMaskUndo')?.addEventListener('click', () => {
+        if (maskEd.draftNodes.length > 0) maskEd.draftNodes.pop();
+        else if (maskEd.shapes.length > 0) maskEd.shapes.pop();
+        updateMaskEditorUiMeta();
+        redrawMaskCanvas();
+      });
+
+      document.getElementById('btnMaskClear')?.addEventListener('click', () => {
+        maskEd.shapes = [];
+        maskEd.draftRect = null;
+        maskEd.draftNodes = [];
+        maskEd.draggingBezier = false;
+        updateMaskEditorUiMeta();
+        redrawMaskCanvas();
+      });
+
+      document.getElementById('btnMaskPrev')?.addEventListener('click', () => {
+        if (maskEd.idx > 0) loadDoorIntoMaskEditor(maskEd.idx - 1);
+      });
+
+      document.getElementById('btnMaskNextUnmasked')?.addEventListener('click', () => {
+        const n = maskEd.items.length;
+        for (let step = 1; step <= n; step++) {
+          const cand = (maskEd.idx + step) % n;
+          if (!hasGlassMask(maskEd.items[cand].model)) {
+            loadDoorIntoMaskEditor(cand);
+            return;
+          }
+        }
+        loadDoorIntoMaskEditor((maskEd.idx + 1) % n);
+      });
+
+      document.getElementById('btnMaskDownloadJson')?.addEventListener('click', downloadGlassMasksFile);
+
+      document.getElementById('btnMaskSave')?.addEventListener('click', async () => {
+        const cur = maskEd.items[maskEd.idx];
+        const fb = document.getElementById('maskSaveFeedback');
+        if (!cur) return;
+        if (maskEd.draftNodes.length >= 3) finishPoly();
+        if (!maskEd.shapes.length) {
+          if (fb) {
+            fb.style.color = '#fbbf24';
+            fb.textContent = 'Сначала выдели хотя бы одно стекло на двери.';
+          }
+          return;
+        }
+
+        const canvas = document.getElementById('maskEditorCanvas');
+        const cW = canvas?.width || maskEd.imgW || 600;
+        const cH = canvas?.height || maskEd.imgH || 1200;
+
+        // Убеждаемся, что у каждой фигуры записаны готовые сглаженные points для Python-скрипта
+        const normalizedShapes = maskEd.shapes.map(sh => {
+          const copy = JSON.parse(JSON.stringify(sh));
+          copy.op = copy.op === 'subtract' ? 'subtract' : 'add';
+          copy.role = copy.op === 'subtract' ? 'inner_cutout' : 'outer_glass';
+          copy.points = buildRoundedPolygonPoints(copy, cW, cH);
+          return copy;
+        });
+
+        const key = getMaskKey(state.factory, cur.model.id);
+        const record = {
+          factory: state.factory,
+          collection: cur.col.name,
+          modelId: cur.model.id,
+          modelCode: cur.model.code,
+          imagePath: maskEd.imgPath,
+          imageWidth: maskEd.imgW,
+          imageHeight: maskEd.imgH,
+          availableVariants: (cur.model.variants || []).map(v => v.full_name),
+          shapes: normalizedShapes,
+          updatedAt: new Date().toISOString()
+        };
+
+        GLASS_MASKS[key] = record;
+        RENDERED_PREVIEW_CACHE.clear();
+        saveGlassMasksLocal();
+        updateMaskEditorUiMeta();
+        refreshMainMaskBadges();
+        updateDoorPreviewImage();
+
+        if (fb) {
+          fb.style.color = '#93c5fd';
+          fb.textContent = MASK_SYNC_API_URL ? 'Отправляю маску на сервер...' : 'Сохранено! (можно скачать glass_masks.json)';
+        }
+
+        if (MASK_SYNC_API_URL) {
+          const syncRes = await pushMaskToCloud(key, record);
+          if (fb) {
+            if (syncRes.synced) {
+              fb.style.color = '#34d399';
+              fb.textContent = '✓ Маска сохранена на сайте для всех!';
+            } else {
+              fb.style.color = '#fbbf24';
+              fb.textContent = 'Сохранено локально (сервер недоступен — можно скачать JSON).';
+            }
+          }
+        }
+      });
+
+      // События рисования, зума полотна, Shift-привязки и лупы на canvas
+      const canvas = document.getElementById('maskEditorCanvas');
+      if (canvas) {
+        let startPt = null;
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Shift' && !maskEd.shiftDown) {
+            maskEd.shiftDown = true;
+            if (ed.classList.contains('open') && maskEd.rawHoverPt && maskEd.tool === 'poly' && maskEd.draftNodes.length > 0) {
+              maskEd.hoverPt = snapPointWithShift(canvas, maskEd.rawHoverPt, maskEd.draftNodes[maskEd.draftNodes.length - 1]);
+              redrawMaskCanvas();
+            }
+          }
+        });
+
+        document.addEventListener('keyup', (e) => {
+          if (e.key === 'Shift' && maskEd.shiftDown) {
+            maskEd.shiftDown = false;
+            if (ed.classList.contains('open') && maskEd.rawHoverPt) {
+              maskEd.hoverPt = maskEd.rawHoverPt;
+              redrawMaskCanvas();
+            }
+          }
+        });
+
+        // Колёсико мыши приближает/отдаляет само полотно (отдельно от лупы)
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const wrap = canvas.parentElement;
+          const prevZoom = maskEd.canvasZoom || 1;
+          const step = e.deltaY < 0 ? 0.25 : -0.25;
+          const nextZoom = Math.max(1, Math.min(4, Math.round((prevZoom + step) * 100) / 100));
+          if (nextZoom === prevZoom) return;
+
+          const rect = canvas.getBoundingClientRect();
+          const relX = (e.clientX - rect.left) / (rect.width || 1);
+          const relY = (e.clientY - rect.top) / (rect.height || 1);
+
+          applyCanvasZoom(nextZoom);
+
+          if (wrap) {
+            const newRect = canvas.getBoundingClientRect();
+            const wrapRect = wrap.getBoundingClientRect();
+            const targetScrollLeft = (canvas.offsetLeft + relX * newRect.width) - (e.clientX - wrapRect.left);
+            const targetScrollTop = (canvas.offsetTop + relY * newRect.height) - (e.clientY - wrapRect.top);
+            wrap.scrollLeft = Math.max(0, targetScrollLeft);
+            wrap.scrollTop = Math.max(0, targetScrollTop);
+          }
+          updateMaskLoupe(e.clientX, e.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('pointerleave', () => {
+          maskEd.hoverPt = null;
+          maskEd.rawHoverPt = null;
+          hideMaskLoupe();
+          redrawMaskCanvas();
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+          const rawPt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          const useShift = Boolean(e.shiftKey || maskEd.shiftDown);
+          const pt = (maskEd.tool === 'poly' && useShift && maskEd.draftNodes.length > 0)
+            ? snapPointWithShift(canvas, rawPt, maskEd.draftNodes[maskEd.draftNodes.length - 1])
+            : rawPt;
+          maskEd.rawHoverPt = rawPt;
+          maskEd.hoverPt = pt;
+
+          if (maskEd.tool === 'rect') {
+            maskEd.isDrawing = true;
+            startPt = rawPt;
+            maskEd.draftRect = { type: 'rect', op: maskEd.layerMode, role: maskEd.layerMode === 'subtract' ? 'inner_cutout' : 'outer_glass', x: rawPt.x, y: rawPt.y, w: 0, h: 0, cornerRadiusPx: maskEd.cornerRadiusPx };
+            canvas.setPointerCapture?.(e.pointerId);
+            redrawMaskCanvas();
+            updateMaskLoupe(e.clientX, e.clientY);
+          } else {
+            // Если кликнули рядом с первой жёлтой точкой и точек >= 3 — замыкаем контур
+            if (maskEd.draftNodes.length >= 3) {
+              const first = maskEd.draftNodes[0];
+              const dx = (rawPt.x - first.x) * canvas.width;
+              const dy = (rawPt.y - first.y) * canvas.height;
+              if (Math.hypot(dx, dy) <= 14) {
+                finishPoly();
+                updateMaskLoupe(e.clientX, e.clientY);
+                return;
+              }
+            }
+            maskEd.draftNodes.push({ x: pt.x, y: pt.y });
+            maskEd.draggingBezier = true;
+            canvas.setPointerCapture?.(e.pointerId);
+            updateMaskEditorUiMeta();
+            redrawMaskCanvas();
+            updateMaskLoupe(e.clientX, e.clientY);
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          const rawPt = getCanvasNormPoint(canvas, e.clientX, e.clientY);
+          const useShift = Boolean(e.shiftKey || maskEd.shiftDown);
+          maskEd.rawHoverPt = rawPt;
+
+          if (maskEd.tool === 'poly' && !maskEd.draggingBezier && useShift && maskEd.draftNodes.length > 0) {
+            maskEd.hoverPt = snapPointWithShift(canvas, rawPt, maskEd.draftNodes[maskEd.draftNodes.length - 1]);
+          } else {
+            maskEd.hoverPt = rawPt;
+          }
+
+          if (maskEd.tool === 'rect' && maskEd.isDrawing && startPt) {
+            let ex = rawPt.x;
+            let ey = rawPt.y;
+            if (useShift) {
+              const dxPx = (ex - startPt.x) * canvas.width;
+              const dyPx = (ey - startPt.y) * canvas.height;
+              const side = Math.max(Math.abs(dxPx), Math.abs(dyPx));
+              ex = Math.max(0, Math.min(1, startPt.x + (Math.sign(dxPx || 1) * side) / canvas.width));
+              ey = Math.max(0, Math.min(1, startPt.y + (Math.sign(dyPx || 1) * side) / canvas.height));
+            }
+            maskEd.draftRect = {
+              type: 'rect',
+              op: maskEd.layerMode,
+              role: maskEd.layerMode === 'subtract' ? 'inner_cutout' : 'outer_glass',
+              x: Number(Math.min(startPt.x, ex).toFixed(4)),
+              y: Number(Math.min(startPt.y, ey).toFixed(4)),
+              w: Number(Math.abs(ex - startPt.x).toFixed(4)),
+              h: Number(Math.abs(ey - startPt.y).toFixed(4)),
+              cornerRadiusPx: maskEd.cornerRadiusPx
+            };
+          } else if (maskEd.tool === 'poly' && maskEd.draggingBezier && maskEd.draftNodes.length > 0) {
+            // Тянем «усики» кривой Безье как в Photoshop Pen Tool (с Shift — строго под 0°/45°/90°)
+            const node = maskEd.draftNodes[maskEd.draftNodes.length - 1];
+            const handlePt = useShift ? snapPointWithShift(canvas, rawPt, node) : rawPt;
+            const distPx = Math.hypot((handlePt.x - node.x) * canvas.width, (handlePt.y - node.y) * canvas.height);
+            if (distPx > 5) {
+              node.cxOut = handlePt.x;
+              node.cyOut = handlePt.y;
+              node.cxIn = Number((node.x - (handlePt.x - node.x)).toFixed(4));
+              node.cyIn = Number((node.y - (handlePt.y - node.y)).toFixed(4));
+            }
+          }
+
+          redrawMaskCanvas();
+          updateMaskLoupe(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+          if (maskEd.tool === 'rect' && maskEd.isDrawing) {
+            maskEd.isDrawing = false;
+            if (maskEd.draftRect) {
+              const wPx = maskEd.draftRect.w * (canvas.width || 1);
+              const hPx = maskEd.draftRect.h * (canvas.height || 1);
+              if (wPx >= 1.5 && hPx >= 1.5 && Math.max(wPx, hPx) >= 4) {
+                maskEd.draftRect.points = buildRoundedPolygonPoints(maskEd.draftRect, canvas.width, canvas.height);
+                maskEd.shapes.push(maskEd.draftRect);
+              }
+            }
+            maskEd.draftRect = null;
+            startPt = null;
+            updateMaskEditorUiMeta();
+            redrawMaskCanvas();
+          } else if (maskEd.tool === 'poly' && maskEd.draggingBezier) {
+            maskEd.draggingBezier = false;
+            redrawMaskCanvas();
+          }
+          updateMaskLoupe(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('dblclick', () => {
+          if (maskEd.tool === 'poly') finishPoly();
+        });
+      }
+    }
+  }
+
+
+  // =========================================================================
+  // СТУДИЯ ПЕРЕНОСА ПЛЁНОК (внутри «Помощь разрабу», Вариант C: рецепты + .webp)
+  // =========================================================================
+  function getBestBlankCandidatesForModel(col, model) {
+    const rawPool = state.factory === 'doorline'
+      ? getDoorlinePhotoPoolForModel(col, model)
+      : getPhotoPoolForModel(col, model);
+    const cleanPool = rawPool.filter(rec => !isExcludedDoorPhoto(col, model, rec, false));
+    const pool = cleanPool.length ? cleanPool : rawPool;
+    if (!pool.length) {
+      const fb = resolveModelImage(col, model);
+      return fb ? [{ path: fb, colorNorm: 'базовое фото', rawMeta: fb }] : [];
+    }
+    const maskRec = getGlassMaskForModel(model);
+    const maskIsImages = String(maskRec?.imagePath || '').startsWith('images/');
+
+    const scoreBlank = (rec) => {
+      const txt = `${rec.colorNorm || ''} ${rec.rawMeta || ''}`.toLowerCase();
+      let sc = 0;
+      if (/ral\s*9003|ral\s*тон\s*бел|белая\s*вуаль|cv\s*белый|бел(?:ый|ое|ая)\s*(?:мат|софт|глян|эмал)?|ncs\s*s\s*0502/.test(txt)) sc += 120;
+      else if (/светл|бел|крем|слонов|шампань|миндал|агат|сер(?:ый|ая)|лайт|молоч/.test(txt)) sc += 75;
+      else if (/дуб|ясен|беж|капучин|орех/.test(txt)) sc += 30;
+      else if (/черн|чёрн|антрацит|венге|графит|темн/.test(txt)) sc -= 40;
+      if (maskRec && (rec.path.startsWith('images/') === maskIsImages)) sc += 35;
+      if (rec.path.startsWith('images/')) sc += 10;
+      return sc;
+    };
+
+    return [...pool].sort((a, b) => scoreBlank(b) - scoreBlank(a));
+  }
+
+  function getAllowedCoatingsForStudio(col, model, showAll = false) {
+    if (!col || !model) return [];
+    if (state.factory === 'doorline') {
+      const films = Array.isArray(model.films) ? model.films : [];
+      return films
+        .filter(f => showAll || !hasDoorlinePhotoForFilm(col, model, f.name))
+        .map((f, idx) => ({
+          id: `dl_film_${idx}`,
+          series: f.tier || 'ПВХ',
+          color: f.name,
+          hasRealPhoto: hasDoorlinePhotoForFilm(col, model, f.name)
+        }));
+    }
+
+    const out = [];
+    const seen = new Set();
+    (DB.coatings || []).forEach(c => {
+      if (!c || !c.color || c.price_key === 'grunt') return;
+      const check = isCoatingAllowedForModel(c, col, model);
+      if (!check.allowed) return;
+      const cKey = (c.series && isGenericSingleColorName(c.color))
+        ? `${cleanFilmKey(c.series)}::${cleanFilmKey(c.color)}`
+        : cleanFilmKey(c.color);
+      if (!cKey || seen.has(cKey)) return;
+      seen.add(cKey);
+      const hasReal = hasPhotoForColor(col, model, c);
+      if (!showAll && hasReal) return;
+      out.push({
+        id: c.id,
+        series: c.series || c.type || '',
+        color: c.color,
+        hasRealPhoto: hasReal
+      });
+    });
+    return out;
+  }
+
+  function getDonorPhotosForFilm(filmName, seriesName = '') {
+    const cTarget = normToken(fixCommonTypos(filmName || '')).replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').trim();
+    if (!cTarget) return [];
+    const index = state.factory === 'doorline' ? DOORLINE_PHOTO_INDEX : PHOTO_INDEX;
+    const cClean = state.factory === 'doorline' ? cleanDlFilmToken(filmName) : '';
+
+    const matches = [];
+    const seenModelSrc = new Set();
+    for (const rec of index) {
+      let hit = false;
+      let matchBonus = 0;
+      if (state.factory === 'doorline') {
+        if (rec.colorNorm === cTarget || rec.colorNorm.includes(cTarget) || cTarget.includes(rec.colorNorm) || rec.rawMeta.includes(cTarget)) {
+          hit = true;
+        } else if (cClean && cClean.length >= 3) {
+          const rClean = cleanDlFilmToken(rec.colorNorm);
+          if (rClean && (rClean === cClean || rClean.includes(cClean) || cClean.includes(rClean))) hit = true;
+        }
+      } else {
+        const mRes = matchPhotoToCoating(rec, filmName, seriesName);
+        if (mRes.matched) {
+          hit = true;
+          matchBonus = (mRes.exact ? 80 : 0) + (mRes.seriesMatch ? 120 : 0);
+        }
+      }
+      if (!hit) continue;
+
+      const srcTag = rec.path.startsWith('photos/') ? 'photos' : 'images';
+      const dedupKey = `${rec.collection}::${rec.modelCompact}::${srcTag}`;
+      if (seenModelSrc.has(dedupKey)) continue;
+      seenModelSrc.add(dedupKey);
+
+      // Приоритет гладким/глухим дверям — на них больше ровной чистой площади плёнки
+      let sc = matchBonus;
+      const gTags = rec.glazingTags || [];
+      const hasGlass = gTags.some(t => t.startsWith('glass_')) || rec.isGlazed;
+      if (!hasGlass || gTags.includes('blind') || rec.isBlind) sc += 100;
+      if (/^in(?:1|9)|^f0|^re\d|^enika1|^demiss1|^брюгге1/.test(rec.modelCompact || '')) sc += 40;
+      if (rec.path.startsWith('images/')) sc += 15;
+
+      matches.push({ rec, score: sc });
+    }
+
+    matches.sort((a, b) => b.score - a.score);
+    return matches.map(m => m.rec);
+  }
+
+  const filmSt = {
+    allModels: [],
+    modelIdx: 0,
+    showAllFilms: false,
+    filmList: [],
+    filmIdx: 0,
+    blankList: [],
+    blankIdx: 0,
+    donorList: [],
+    donorIdx: 0,
+    targetAsset: null,
+    donorAsset: null,
+    targetGlassExcl: null,
+    compareBefore: false,
+    drawExclMode: false,
+    dragMode: null, // 'sample_move' | 'sample_draw' | 'excl_draw'
+    dragStart: null,
+    dragOriginBox: null,
+    draftExclRect: null,
+    renderTimer: null,
+    recipe: {
+      targetPath: '',
+      donorPath: '',
+      sampleBox: { x: 0.08, y: 0.22, w: 0.14, h: 0.56 },
+      tileMode: 'vertical',
+      scale: 1.0,
+      offsetX: 0,
+      offsetY: 0,
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+      hue: 0,
+      reliefStrength: 1.0,
+      autoExcludeGlass: true,
+      excludeRects: []
+    }
+  };
+
+  function getDefaultFilmRecipe(targetPath, donorPath) {
+    return {
+      targetPath: targetPath || '',
+      donorPath: donorPath || '',
+      sampleBox: { x: 0.08, y: 0.22, w: 0.14, h: 0.56 },
+      tileMode: 'vertical',
+      scale: 1.0,
+      offsetX: 0,
+      offsetY: 0,
+      brightness: 0,
+      contrast: 0,
+      saturation: 0,
+      hue: 0,
+      reliefStrength: 1.0,
+      autoExcludeGlass: true,
+      excludeRects: []
+    };
+  }
+
+  function syncFilmSlidersFromRecipe() {
+    const r = filmSt.recipe;
+    const setVal = (id, val, lblId, fmt) => {
+      const el = document.getElementById(id);
+      if (el) el.value = String(val);
+      const lb = document.getElementById(lblId);
+      if (lb) lb.textContent = fmt(val);
+    };
+    setVal('fsScale', Math.round((r.scale || 1) * 100), 'fsScaleVal', v => `${v}%`);
+    setVal('fsOffX', Math.round(r.offsetX || 0), 'fsOffXVal', v => `${v}%`);
+    setVal('fsOffY', Math.round(r.offsetY || 0), 'fsOffYVal', v => `${v}%`);
+    setVal('fsRelief', Math.round((r.reliefStrength || 1) * 100), 'fsReliefVal', v => `${v}%`);
+    setVal('fsBright', Math.round(r.brightness || 0), 'fsBrightVal', v => `${v > 0 ? '+' : ''}${v}`);
+    setVal('fsContrast', Math.round(r.contrast || 0), 'fsContrastVal', v => `${v > 0 ? '+' : ''}${v}`);
+    setVal('fsSat', Math.round(r.saturation || 0), 'fsSatVal', v => `${v > 0 ? '+' : ''}${v}`);
+    setVal('fsHue', Math.round(r.hue || 0), 'fsHueVal', v => `${v > 0 ? '+' : ''}${v}°`);
+
+    const gChk = document.getElementById('fsAutoExclGlass');
+    if (gChk) gChk.checked = r.autoExcludeGlass !== false;
+
+    document.querySelectorAll('#filmStudioModal [data-tilemode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tilemode === (r.tileMode || 'vertical'));
+    });
+
+    const exCnt = document.getElementById('fsExclCount');
+    if (exCnt) exCnt.textContent = String((r.excludeRects || []).length);
+  }
+
+  function updateFilmStudioProgress() {
+    const prog = document.getElementById('filmStudioProgress');
+    if (!prog) return;
+    const keys = Object.keys(FILM_RECIPES).filter(k => FILM_RECIPES[k] && !FILM_RECIPES[k].deleted);
+    const modCnt = keys.filter(k => k.startsWith('film::')).length;
+    const swCnt = keys.filter(k => k.startsWith('swatch::')).length;
+    prog.textContent = `Рецептов: ${modCnt} • Образцов: ${swCnt}`;
+  }
+
+  function redrawFilmDonorCanvas() {
+    const canvas = document.getElementById('filmDonorCanvas');
+    const swCanvas = document.getElementById('filmSwatchPreview');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    if (!filmSt.donorAsset || !filmSt.donorAsset.img) {
+      canvas.width = 320;
+      canvas.height = 560;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('Нет дверей-доноров для этой плёнки', 28, 280);
+      if (swCanvas) {
+        const sctx = swCanvas.getContext('2d');
+        sctx.clearRect(0, 0, swCanvas.width, swCanvas.height);
+      }
+      return;
+    }
+
+    const { img, bbox } = filmSt.donorAsset;
+    const maxH = 620;
+    const sc = Math.min(1, maxH / Math.max(1, bbox.ch));
+    const dw = Math.max(120, Math.round(bbox.cw * sc));
+    const dh = Math.max(200, Math.round(bbox.ch * sc));
+    if (canvas.width !== dw || canvas.height !== dh) {
+      canvas.width = dw;
+      canvas.height = dh;
+    }
+    ctx.clearRect(0, 0, dw, dh);
+    ctx.drawImage(img, bbox.sx, bbox.sy, bbox.cw, bbox.ch, 0, 0, dw, dh);
+
+    // Рисуем перетаскиваемую рамку образца плёнки
+    const sb = filmSt.recipe.sampleBox || { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+    const rx = sb.x * dw;
+    const ry = sb.y * dh;
+    const rw = sb.w * dw;
+    const rh = sb.h * dh;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rx, ry, rw, rh);
+
+    // Маркеры углов
+    ctx.fillStyle = '#f8fafc';
+    const hs = 6;
+    [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].forEach(([hx, hy]) => {
+      ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+      ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+    });
+    ctx.restore();
+
+    // Превью бесшовного образца
+    if (swCanvas) {
+      const tile = buildSeamlessMirrorTile(img, bbox, sb);
+      const sctx = swCanvas.getContext('2d');
+      sctx.clearRect(0, 0, swCanvas.width, swCanvas.height);
+      sctx.drawImage(tile, 0, 0, swCanvas.width, swCanvas.height);
+    }
+  }
+
+  function redrawFilmTargetCanvas() {
+    const canvas = document.getElementById('filmTargetCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    if (!filmSt.targetAsset || !filmSt.targetAsset.img) {
+      canvas.width = 320;
+      canvas.height = 560;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('Загрузка целевой двери...', 50, 280);
+      return;
+    }
+
+    const { img, bbox } = filmSt.targetAsset;
+    const maxH = 680;
+    const sc = Math.min(1, maxH / Math.max(1, bbox.ch));
+    const dw = Math.max(120, Math.round(bbox.cw * sc));
+    const dh = Math.max(200, Math.round(bbox.ch * sc));
+    if (canvas.width !== dw || canvas.height !== dh) {
+      canvas.width = dw;
+      canvas.height = dh;
+    }
+
+    ctx.clearRect(0, 0, dw, dh);
+    ctx.drawImage(img, bbox.sx, bbox.sy, bbox.cw, bbox.ch, 0, 0, dw, dh);
+
+    // Масштабируем glassExcl в координаты превью-канваса (dw × dh)
+    let scaledGlassExcl = null;
+    if (filmSt.targetGlassExcl) {
+      const kX = dw / Math.max(1, bbox.cw);
+      const kY = dh / Math.max(1, bbox.ch);
+      scaledGlassExcl = {
+        mappedAdds: (filmSt.targetGlassExcl.mappedAdds || []).map(pts => pts.map(p => [p[0] * kX, p[1] * kY])),
+        mappedSubs: (filmSt.targetGlassExcl.mappedSubs || []).map(pts => pts.map(p => [p[0] * kX, p[1] * kY]))
+      };
+    }
+
+    if (!filmSt.compareBefore && filmSt.donorAsset && filmSt.donorAsset.img) {
+      applyFilmTransferOnCanvas(canvas, bbox, filmSt.donorAsset, filmSt.recipe, scaledGlassExcl);
+    }
+
+    // Отрисовка рамок ручных исключений (если включён режим редактирования исключений или рисуем сейчас)
+    const rects = filmSt.recipe.excludeRects || [];
+    if (filmSt.drawExclMode || filmSt.draftExclRect) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.9)';
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.14)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 3]);
+      rects.forEach(r => {
+        ctx.fillRect(r.x * dw, r.y * dh, r.w * dw, r.h * dh);
+        ctx.strokeRect(r.x * dw, r.y * dh, r.w * dw, r.h * dh);
+      });
+      if (filmSt.draftExclRect) {
+        const d = filmSt.draftExclRect;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.fillRect(d.x * dw, d.y * dh, d.w * dw, d.h * dh);
+        ctx.strokeRect(d.x * dw, d.y * dh, d.w * dw, d.h * dh);
+      }
+      ctx.restore();
+    }
+  }
+
+  function scheduleFilmStudioRender() {
+    clearTimeout(filmSt.renderTimer);
+    filmSt.renderTimer = setTimeout(() => {
+      redrawFilmDonorCanvas();
+      redrawFilmTargetCanvas();
+    }, 16);
+  }
+
+  async function loadFilmStudioDonor(idx) {
+    const donorSel = document.getElementById('fsDonorSelect');
+    if (!filmSt.donorList.length) {
+      filmSt.donorAsset = null;
+      filmSt.recipe.donorPath = '';
+      redrawFilmDonorCanvas();
+      redrawFilmTargetCanvas();
+      return;
+    }
+    filmSt.donorIdx = Math.max(0, Math.min(filmSt.donorList.length - 1, idx));
+    if (donorSel) donorSel.value = String(filmSt.donorIdx);
+    const chosen = filmSt.donorList[filmSt.donorIdx];
+    filmSt.recipe.donorPath = chosen.path;
+    filmSt.donorAsset = await loadImageAsset(chosen.path);
+    redrawFilmDonorCanvas();
+    redrawFilmTargetCanvas();
+  }
+
+  async function loadFilmStudioBlank(idx) {
+    const blankSel = document.getElementById('fsBlankSelect');
+    if (!filmSt.blankList.length) {
+      filmSt.targetAsset = null;
+      filmSt.recipe.targetPath = '';
+      redrawFilmTargetCanvas();
+      return;
+    }
+    filmSt.blankIdx = Math.max(0, Math.min(filmSt.blankList.length - 1, idx));
+    if (blankSel) blankSel.value = String(filmSt.blankIdx);
+    const chosen = filmSt.blankList[filmSt.blankIdx];
+    filmSt.recipe.targetPath = chosen.path;
+    filmSt.targetAsset = await loadImageAsset(chosen.path);
+
+    // Подготавливаем карту исключения стекла для выбранной целевой болванки
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const maskRec = curItem ? getGlassMaskForModel(curItem.model) : null;
+    filmSt.targetGlassExcl = null;
+    if (maskRec && filmSt.targetAsset) {
+      const tb = filmSt.targetAsset.bbox;
+      let refBbox = tb;
+      const sameCam = normToken(chosen.path) === normToken(maskRec.imagePath || '') || (
+        chosen.path.startsWith('photos/') === String(maskRec.imagePath || '').startsWith('photos/') &&
+        tb.nw === (maskRec.imageWidth || 0) &&
+        tb.nh === (maskRec.imageHeight || 0)
+      );
+      if (!sameCam && maskRec.imagePath) {
+        const lr = await loadImageForBounds(maskRec.imagePath);
+        if (lr) refBbox = lr;
+      }
+      const camKey = getCameraFitKey(chosen.path, tb.nw, tb.nh);
+      const cal = maskRec.fitCalibration?.[camKey] || null;
+      filmSt.targetGlassExcl = buildMappedGlassPolysForTarget(maskRec, chosen.path, tb, refBbox, cal);
+    }
+    redrawFilmTargetCanvas();
+  }
+
+  async function loadFilmStudioFilm(idx) {
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const filmSel = document.getElementById('fsFilmSelect');
+    const donorSel = document.getElementById('fsDonorSelect');
+    const donorCountEl = document.getElementById('fsDonorCount');
+    const fb = document.getElementById('fsFeedback');
+    if (fb) fb.textContent = '';
+
+    if (!curItem || !filmSt.filmList.length) {
+      filmSt.donorList = [];
+      if (donorSel) donorSel.innerHTML = '<option>Нет недостающих плёнок</option>';
+      if (donorCountEl) donorCountEl.textContent = '0';
+      await loadFilmStudioDonor(0);
+      return;
+    }
+
+    filmSt.filmIdx = Math.max(0, Math.min(filmSt.filmList.length - 1, idx));
+    if (filmSel) filmSel.value = String(filmSt.filmIdx);
+    const chosenFilm = filmSt.filmList[filmSt.filmIdx];
+
+    // Заполняем список дверей-доноров с этой плёнкой
+    filmSt.donorList = getDonorPhotosForFilm(chosenFilm.color, chosenFilm.series || '');
+    if (donorCountEl) donorCountEl.textContent = String(filmSt.donorList.length);
+    if (donorSel) {
+      donorSel.innerHTML = '';
+      if (!filmSt.donorList.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Нет дверей с реальным фото этой плёнки';
+        donorSel.appendChild(opt);
+      } else {
+        filmSt.donorList.forEach((d, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          const srcLbl = d.path.startsWith('photos/') ? 'photos' : 'images';
+          opt.textContent = `${d.collection || 'Каталог'} — ${d.modelCompact.toUpperCase()} (${d.colorNorm || 'фото'}) [${srcLbl}]`;
+          donorSel.appendChild(opt);
+        });
+      }
+    }
+
+    // Подхватываем существующий рецепт (для двери или глобальный образец) либо чистые настройки
+    const savedModelRec = getFilmRecipeForModelAndColor(curItem.model, chosenFilm.color, chosenFilm.series || '');
+    const savedSwatch = getGlobalFilmSwatchForColor(chosenFilm.color, chosenFilm.series || '');
+    const baseRec = savedModelRec || savedSwatch;
+
+    const defaultBlank = filmSt.blankList[0]?.path || '';
+    const defaultDonor = filmSt.donorList[0]?.path || '';
+
+    if (baseRec) {
+      filmSt.recipe = {
+        ...getDefaultFilmRecipe(defaultBlank, defaultDonor),
+        ...JSON.parse(JSON.stringify(baseRec))
+      };
+      if (!savedModelRec) {
+        filmSt.recipe.targetPath = defaultBlank;
+        filmSt.recipe.excludeRects = [];
+      }
+    } else {
+      filmSt.recipe = getDefaultFilmRecipe(defaultBlank, defaultDonor);
+    }
+
+    // Подбираем индексы болванки и донора под загруженный рецепт
+    let bIdx = filmSt.blankList.findIndex(b => b.path === filmSt.recipe.targetPath);
+    if (bIdx < 0) bIdx = 0;
+    let dIdx = filmSt.donorList.findIndex(d => d.path === filmSt.recipe.donorPath);
+    if (dIdx < 0) dIdx = 0;
+
+    syncFilmSlidersFromRecipe();
+    await loadFilmStudioBlank(bIdx);
+    await loadFilmStudioDonor(dIdx);
+  }
+
+  async function loadFilmStudioModel(idx) {
+    if (!filmSt.allModels.length) return;
+    filmSt.modelIdx = Math.max(0, Math.min(filmSt.allModels.length - 1, idx));
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const modSel = document.getElementById('fsModelSelect');
+    const filmSel = document.getElementById('fsFilmSelect');
+    const blankSel = document.getElementById('fsBlankSelect');
+    const missCountEl = document.getElementById('fsMissingCount');
+
+    if (modSel) modSel.value = String(filmSt.modelIdx);
+
+    // 1. Болванки целевой двери (самые светлые сверху)
+    filmSt.blankList = getBestBlankCandidatesForModel(curItem.col, curItem.model);
+    if (blankSel) {
+      blankSel.innerHTML = '';
+      filmSt.blankList.forEach((b, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        const srcLbl = b.path.startsWith('photos/') ? 'photos' : 'images';
+        opt.textContent = `${b.colorNorm || 'базовое фото'} [${srcLbl}]`;
+        blankSel.appendChild(opt);
+      });
+    }
+
+    // 2. Плёнки без фото (разрешённые для этой двери)
+    filmSt.filmList = getAllowedCoatingsForStudio(curItem.col, curItem.model, filmSt.showAllFilms);
+    if (missCountEl) missCountEl.textContent = String(filmSt.filmList.length);
+    if (filmSel) {
+      filmSel.innerHTML = '';
+      if (!filmSt.filmList.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Все разрешённые плёнки уже имеют фото!';
+        filmSel.appendChild(opt);
+      } else {
+        filmSt.filmList.forEach((f, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          const mark = getFilmRecipeForModelAndColor(curItem.model, f.color, f.series || '')
+            ? ' [✦ сохранено]'
+            : (getGlobalFilmSwatchForColor(f.color, f.series || '') ? ' [✧ авто-образец]' : (f.hasRealPhoto ? ' [● фото]' : ''));
+          opt.textContent = `${f.series ? '[' + f.series + '] ' : ''}${f.color}${mark}`;
+          filmSel.appendChild(opt);
+        });
+      }
+    }
+
+    // Если текущая выбранная в калькуляторе плёнка есть в списке — откроем сразу её
+    const activeCoating = getSelectedCoatingObj();
+    let startFilmIdx = 0;
+    if (activeCoating?.color) {
+      const fHit = filmSt.filmList.findIndex(f => cleanFilmKey(f.color) === cleanFilmKey(activeCoating.color));
+      if (fHit >= 0) startFilmIdx = fHit;
+    }
+    await loadFilmStudioFilm(startFilmIdx);
+  }
+
+  function exportFilmStudioWebp() {
+    if (!filmSt.targetAsset?.img || !filmSt.donorAsset?.img) return;
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const curFilm = filmSt.filmList[filmSt.filmIdx];
+    const { img, bbox } = filmSt.targetAsset;
+
+    // Рендерим в полном разрешении целевой двери!
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = bbox.cw;
+    fullCanvas.height = bbox.ch;
+    const fctx = fullCanvas.getContext('2d');
+    fctx.drawImage(img, bbox.sx, bbox.sy, bbox.cw, bbox.ch, 0, 0, bbox.cw, bbox.ch);
+    applyFilmTransferOnCanvas(fullCanvas, bbox, filmSt.donorAsset, filmSt.recipe, filmSt.targetGlassExcl);
+
+    const safeMod = String(curItem?.model?.code || 'door').replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, '_');
+    const safeFilm = String(curFilm?.color || 'film').replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, '_');
+    const fileName = `${safeMod}__${safeFilm}__v0__base.webp`;
+
+    const triggerDownload = (blob, name) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    fullCanvas.toBlob((blob) => {
+      if (blob) triggerDownload(blob, fileName);
+      else fullCanvas.toBlob((pngBlob) => pngBlob && triggerDownload(pngBlob, fileName.replace('.webp', '.png')), 'image/png');
+    }, 'image/webp', 0.92);
+  }
+
+  function ensureFilmStudioModalUi() {
+    if (document.getElementById('filmStudioModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'filmStudioModal';
+    modal.className = 'mask-modal-backdrop';
+    modal.innerHTML = `
+      <div class="film-studio-card">
+        <div class="mask-ed-head">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="dev-mode-tabs">
+              <button type="button" class="dev-mode-tab" id="btnSwitchToMaskEditor">🪟 Маски стёкол</button>
+              <button type="button" class="dev-mode-tab active">🎨 Перенос плёнок</button>
+            </div>
+            <span id="filmStudioProgress" style="padding:3px 9px;border-radius:999px;background:rgba(59,130,246,0.2);color:#93c5fd;font-size:12px;font-weight:700;"></span>
+          </div>
+          <button type="button" id="btnCloseFilmStudio" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 11px;color:#e6edf3;cursor:pointer;font-size:14px;">✕ Закрыть</button>
+        </div>
+
+        <div class="film-studio-body">
+          <!-- ЛЕВОЕ ПРЕВЬЮ: Целевая дверь + недостающие плёнки -->
+          <div class="film-pane">
+            <div class="film-pane-head">
+              <div class="film-pane-title">
+                <span>1. Целевая дверь (результат)</span>
+                <span style="font-size:11px;color:#93c5fd;">Без фото: <strong id="fsMissingCount">0</strong></span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <select id="fsModelSelect" class="select-control" title="Целевая модель двери"></select>
+                <select id="fsBlankSelect" class="select-control" title="Фото-болванка (лучше светлая)"></select>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <select id="fsFilmSelect" class="select-control" style="flex:1;" title="Разрешённые плёнки без фото"></select>
+                <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;white-space:nowrap;cursor:pointer;" title="Показать также плёнки, у которых уже есть фото">
+                  <input type="checkbox" id="fsShowAllFilmsChk" /> Все
+                </label>
+              </div>
+            </div>
+            <div class="film-canvas-stage">
+              <canvas id="filmTargetCanvas" width="320" height="580"></canvas>
+            </div>
+            <div class="film-pane-toolbar">
+              <button type="button" id="btnFsCompare" class="mask-tool-btn" style="flex:0 0 auto;">👁 До / После</button>
+              <button type="button" id="btnFsDrawExcl" class="mask-tool-btn" style="flex:1;">🚫 Исключить зону (<span id="fsExclCount">0</span>)</button>
+              <button type="button" id="btnFsUndoExcl" class="mask-tool-btn" style="flex:0 0 auto;" title="Удалить последнее исключение">↩</button>
+            </div>
+          </div>
+
+          <!-- ПРАВОЕ ПРЕВЬЮ: Дверь-донор с выбранной плёнкой -->
+          <div class="film-pane">
+            <div class="film-pane-head">
+              <div class="film-pane-title">
+                <span>2. Дверь-донор (источник плёнки)</span>
+                <span style="font-size:11px;color:#34d399;">Доноров: <strong id="fsDonorCount">0</strong></span>
+              </div>
+              <select id="fsDonorSelect" class="select-control" title="Двери с реальным фото выбранной плёнки"></select>
+              <div class="film-swatch-row">
+                <canvas id="filmSwatchPreview" width="46" height="46"></canvas>
+                <div style="font-size:11.5px;color:#94a3b8;line-height:1.35;">
+                  <strong style="color:#e2e8f0;">Образец текстуры (бесшовный)</strong><br/>
+                  Двигай синюю рамку на фото ниже или нарисуй новую на чистом участке плёнки.
+                </div>
+              </div>
+            </div>
+            <div class="film-canvas-stage">
+              <canvas id="filmDonorCanvas" width="320" height="580" style="cursor:crosshair;"></canvas>
+            </div>
+            <div class="film-pane-toolbar">
+              <button type="button" id="btnFsResetSample" class="mask-tool-btn">↺ Авто-рамка (стоевая)</button>
+              <button type="button" id="btnFsNextDonor" class="mask-tool-btn">Следующий донор →</button>
+            </div>
+          </div>
+
+          <!-- ПАНЕЛЬ НАСТРОЕК И СОХРАНЕНИЯ -->
+          <div class="film-studio-side">
+            <div>
+              <label class="field-label" style="margin-bottom:4px;display:block;">Направление волокон</label>
+              <div class="mask-tool-row">
+                <button type="button" class="mask-tool-btn active" data-tilemode="vertical">↕ Верт.</button>
+                <button type="button" class="mask-tool-btn" data-tilemode="horizontal">↔ Гориз.</button>
+                <button type="button" class="mask-tool-btn" data-tilemode="frame_split">⊞ Царги</button>
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+              <input type="checkbox" id="fsAutoExclGlass" checked />
+              <span>Не закрашивать стекло (по маске)</span>
+            </label>
+
+            <div class="mask-slider-box">
+              <div class="mask-slider-head"><span>Масштаб текстуры</span><span id="fsScaleVal" style="color:#93c5fd;">100%</span></div>
+              <input type="range" id="fsScale" min="40" max="220" step="2" value="100" />
+              <div class="mask-slider-head"><span>Сдвиг X</span><span id="fsOffXVal" style="color:#93c5fd;">0%</span></div>
+              <input type="range" id="fsOffX" min="-100" max="100" step="2" value="0" />
+              <div class="mask-slider-head"><span>Сдвиг Y</span><span id="fsOffYVal" style="color:#93c5fd;">0%</span></div>
+              <input type="range" id="fsOffY" min="-100" max="100" step="2" value="0" />
+            </div>
+
+            <div class="mask-slider-box">
+              <div class="mask-slider-head"><span>Глубина фрезеровки/теней</span><span id="fsReliefVal" style="color:#93c5fd;">100%</span></div>
+              <input type="range" id="fsRelief" min="30" max="180" step="5" value="100" />
+              <div class="mask-slider-head"><span>Яркость</span><span id="fsBrightVal" style="color:#93c5fd;">0</span></div>
+              <input type="range" id="fsBright" min="-40" max="40" step="1" value="0" />
+              <div class="mask-slider-head"><span>Контраст</span><span id="fsContrastVal" style="color:#93c5fd;">0</span></div>
+              <input type="range" id="fsContrast" min="-40" max="40" step="1" value="0" />
+              <div class="mask-slider-head"><span>Насыщенность</span><span id="fsSatVal" style="color:#93c5fd;">0</span></div>
+              <input type="range" id="fsSat" min="-60" max="60" step="2" value="0" />
+              <div class="mask-slider-head"><span>Оттенок (Hue)</span><span id="fsHueVal" style="color:#93c5fd;">0°</span></div>
+              <input type="range" id="fsHue" min="-30" max="30" step="1" value="0" />
+            </div>
+
+            <button type="button" id="btnFsSaveModel" class="mask-btn-agree" style="width:100%;">💾 Сохранить для этой двери</button>
+            <button type="button" id="btnFsSaveSwatch" class="film-btn-secondary">🌐 Сохранить образец для всех дверей</button>
+            <div id="fsFeedback" style="font-size:11.5px;color:#34d399;min-height:15px;"></div>
+
+            <div class="mask-tool-row">
+              <button type="button" id="btnFsResetSliders" class="mask-tool-btn">↺ Сбросить</button>
+              <button type="button" id="btnFsDeleteRecipe" class="mask-tool-btn" style="color:#fca5a5;">🗑 Удалить</button>
+            </div>
+
+            <div class="mask-tool-row" style="margin-top:auto;">
+              <button type="button" id="btnFsExportWebp" class="mask-tool-btn" style="border-color:#34d399;color:#6ee7b7;">⬇ .webp</button>
+              <button type="button" id="btnFsDownloadJson" class="mask-tool-btn" style="border-color:#475569;color:#e2e8f0;">⬇ JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    // Переключение между Масками стёкол и Студией переноса плёнок
+    document.getElementById('btnSwitchToMaskEditor')?.addEventListener('click', () => {
+      modal.classList.remove('open');
+      openMaskEditorModal();
+    });
+    document.getElementById('btnCloseFilmStudio')?.addEventListener('click', () => {
+      modal.classList.remove('open');
+      renderColorsForType();
+      updateDoorPreviewImage();
+    });
+
+    // Селекторы
+    document.getElementById('fsModelSelect')?.addEventListener('change', (e) => loadFilmStudioModel(Number(e.target.value) || 0));
+    document.getElementById('fsBlankSelect')?.addEventListener('change', (e) => loadFilmStudioBlank(Number(e.target.value) || 0));
+    document.getElementById('fsFilmSelect')?.addEventListener('change', (e) => loadFilmStudioFilm(Number(e.target.value) || 0));
+    document.getElementById('fsDonorSelect')?.addEventListener('change', (e) => loadFilmStudioDonor(Number(e.target.value) || 0));
+    document.getElementById('fsShowAllFilmsChk')?.addEventListener('change', (e) => {
+      filmSt.showAllFilms = Boolean(e.target.checked);
+      loadFilmStudioModel(filmSt.modelIdx);
+    });
+
+    document.getElementById('btnFsNextDonor')?.addEventListener('click', () => {
+      if (filmSt.donorList.length > 1) {
+        loadFilmStudioDonor((filmSt.donorIdx + 1) % filmSt.donorList.length);
+      }
+    });
+    document.getElementById('btnFsResetSample')?.addEventListener('click', () => {
+      filmSt.recipe.sampleBox = { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+      scheduleFilmStudioRender();
+    });
+
+    // До / После
+    const cmpBtn = document.getElementById('btnFsCompare');
+    cmpBtn?.addEventListener('click', () => {
+      filmSt.compareBefore = !filmSt.compareBefore;
+      cmpBtn.classList.toggle('active', filmSt.compareBefore);
+      cmpBtn.textContent = filmSt.compareBefore ? '👁 Оригинал (До)' : '👁 До / После';
+      redrawFilmTargetCanvas();
+    });
+
+    // Режим обведения исключений (ручки/молдинги)
+    const exclBtn = document.getElementById('btnFsDrawExcl');
+    exclBtn?.addEventListener('click', () => {
+      filmSt.drawExclMode = !filmSt.drawExclMode;
+      exclBtn.classList.toggle('active-cutout', filmSt.drawExclMode);
+      const tc = document.getElementById('filmTargetCanvas');
+      if (tc) tc.style.cursor = filmSt.drawExclMode ? 'crosshair' : 'default';
+      redrawFilmTargetCanvas();
+    });
+    document.getElementById('btnFsUndoExcl')?.addEventListener('click', () => {
+      if (Array.isArray(filmSt.recipe.excludeRects) && filmSt.recipe.excludeRects.length > 0) {
+        filmSt.recipe.excludeRects.pop();
+        syncFilmSlidersFromRecipe();
+        redrawFilmTargetCanvas();
+      }
+    });
+
+    // Направление волокон
+    modal.querySelectorAll('[data-tilemode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filmSt.recipe.tileMode = btn.dataset.tilemode;
+        syncFilmSlidersFromRecipe();
+        scheduleFilmStudioRender();
+      });
+    });
+
+    document.getElementById('fsAutoExclGlass')?.addEventListener('change', (e) => {
+      filmSt.recipe.autoExcludeGlass = Boolean(e.target.checked);
+      scheduleFilmStudioRender();
+    });
+
+    // Ползунки
+    const bindSlider = (id, key, scaleDiv, lblId, fmt) => {
+      document.getElementById(id)?.addEventListener('input', (e) => {
+        const raw = Number(e.target.value) || 0;
+        filmSt.recipe[key] = scaleDiv ? raw / scaleDiv : raw;
+        const lb = document.getElementById(lblId);
+        if (lb) lb.textContent = fmt(raw);
+        scheduleFilmStudioRender();
+      });
+    };
+    bindSlider('fsScale', 'scale', 100, 'fsScaleVal', v => `${v}%`);
+    bindSlider('fsOffX', 'offsetX', 0, 'fsOffXVal', v => `${v}%`);
+    bindSlider('fsOffY', 'offsetY', 0, 'fsOffYVal', v => `${v}%`);
+    bindSlider('fsRelief', 'reliefStrength', 100, 'fsReliefVal', v => `${v}%`);
+    bindSlider('fsBright', 'brightness', 0, 'fsBrightVal', v => `${v > 0 ? '+' : ''}${v}`);
+    bindSlider('fsContrast', 'contrast', 0, 'fsContrastVal', v => `${v > 0 ? '+' : ''}${v}`);
+    bindSlider('fsSat', 'saturation', 0, 'fsSatVal', v => `${v > 0 ? '+' : ''}${v}`);
+    bindSlider('fsHue', 'hue', 0, 'fsHueVal', v => `${v > 0 ? '+' : ''}${v}°`);
+
+    // Сохранение рецепта (для конкретной двери или как глобальный образец плёнки)
+    const saveFilmRec = async (asGlobalSwatch) => {
+      const curItem = filmSt.allModels[filmSt.modelIdx];
+      const curFilm = filmSt.filmList[filmSt.filmIdx];
+      const fb = document.getElementById('fsFeedback');
+      if (!curItem || !curFilm || !filmSt.recipe.donorPath) {
+        if (fb) { fb.style.color = '#fbbf24'; fb.textContent = 'Сначала выбери плёнку и дверь-донор.'; }
+        return;
+      }
+
+      const key = asGlobalSwatch
+        ? getFilmSwatchKey(state.factory, curFilm.color, curFilm.series || '')
+        : getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color, curFilm.series || '');
+
+      const recToSave = {
+        ...JSON.parse(JSON.stringify(filmSt.recipe)),
+        factory: state.factory,
+        scope: asGlobalSwatch ? 'swatch' : 'model',
+        modelId: asGlobalSwatch ? '' : curItem.model.id,
+        modelCode: asGlobalSwatch ? '' : curItem.model.code,
+        filmName: curFilm.color,
+        deleted: false,
+        updatedAt: new Date().toISOString()
+      };
+      if (asGlobalSwatch) {
+        recToSave.targetPath = '';
+        recToSave.excludeRects = [];
+      }
+
+      FILM_RECIPES[key] = recToSave;
+      RENDERED_PREVIEW_CACHE.clear();
+      saveFilmRecipesLocal();
+      updateFilmStudioProgress();
+
+      // Обновляем метку в селекте плёнок
+      const fSel = document.getElementById('fsFilmSelect');
+      if (fSel && fSel.options[filmSt.filmIdx]) {
+        const f = curFilm;
+        const mark = getFilmRecipeForModelAndColor(curItem.model, f.color, f.series || '') ? ' [✦ сохранено]' : ' [✧ авто-образец]';
+        fSel.options[filmSt.filmIdx].textContent = `${f.series ? '[' + f.series + '] ' : ''}${f.color}${mark}`;
+      }
+
+      if (fb) { fb.style.color = '#93c5fd'; fb.textContent = 'Сохраняю в базу...'; }
+      await pushMaskToCloud(key, recToSave);
+      if (fb) {
+        fb.style.color = '#34d399';
+        fb.textContent = asGlobalSwatch
+          ? '✓ Образец плёнки сохранён для всех моделей без фото!'
+          : '✓ Рецепт сохранён для этой двери!';
+      }
+      renderColorsForType();
+      updateDoorPreviewImage();
+    };
+
+    document.getElementById('btnFsSaveModel')?.addEventListener('click', () => saveFilmRec(false));
+    document.getElementById('btnFsSaveSwatch')?.addEventListener('click', () => saveFilmRec(true));
+    document.getElementById('btnFsExportWebp')?.addEventListener('click', exportFilmStudioWebp);
+    document.getElementById('btnFsDownloadJson')?.addEventListener('click', downloadFilmRecipesFile);
+
+    document.getElementById('btnFsResetSliders')?.addEventListener('click', () => {
+      filmSt.recipe = getDefaultFilmRecipe(filmSt.recipe.targetPath, filmSt.recipe.donorPath);
+      syncFilmSlidersFromRecipe();
+      scheduleFilmStudioRender();
+    });
+
+    document.getElementById('btnFsDeleteRecipe')?.addEventListener('click', async () => {
+      const curItem = filmSt.allModels[filmSt.modelIdx];
+      const curFilm = filmSt.filmList[filmSt.filmIdx];
+      if (!curItem || !curFilm) return;
+      const kMod = getFilmRecipeKey(state.factory, curItem.model.id, curFilm.color, curFilm.series || '');
+      const delObj = { deleted: true, updatedAt: new Date().toISOString() };
+      FILM_RECIPES[kMod] = delObj;
+      saveFilmRecipesLocal();
+      RENDERED_PREVIEW_CACHE.clear();
+      await pushMaskToCloud(kMod, delObj);
+      updateFilmStudioProgress();
+      const fb = document.getElementById('fsFeedback');
+      if (fb) { fb.style.color = '#fca5a5'; fb.textContent = 'Рецепт для этой двери удалён.'; }
+      await loadFilmStudioModel(filmSt.modelIdx);
+      renderColorsForType();
+      updateDoorPreviewImage();
+    });
+
+    // Интерактивная рамка образца на ПРАВОМ превью (донор)
+    const dCanvas = document.getElementById('filmDonorCanvas');
+    if (dCanvas) {
+      dCanvas.addEventListener('pointerdown', (e) => {
+        if (!filmSt.donorAsset) return;
+        const pt = getCanvasNormPoint(dCanvas, e.clientX, e.clientY);
+        const sb = filmSt.recipe.sampleBox || { x: 0.08, y: 0.22, w: 0.14, h: 0.56 };
+        const inside = pt.x >= sb.x && pt.x <= sb.x + sb.w && pt.y >= sb.y && pt.y <= sb.y + sb.h;
+        filmSt.dragStart = pt;
+        filmSt.dragOriginBox = { ...sb };
+        filmSt.dragMode = inside ? 'sample_move' : 'sample_draw';
+        dCanvas.setPointerCapture?.(e.pointerId);
+      });
+      dCanvas.addEventListener('pointermove', (e) => {
+        if (!filmSt.dragMode || !filmSt.dragStart) return;
+        const pt = getCanvasNormPoint(dCanvas, e.clientX, e.clientY);
+        if (filmSt.dragMode === 'sample_move') {
+          const ob = filmSt.dragOriginBox;
+          const nx = Math.max(0, Math.min(1 - ob.w, ob.x + (pt.x - filmSt.dragStart.x)));
+          const ny = Math.max(0, Math.min(1 - ob.h, ob.y + (pt.y - filmSt.dragStart.y)));
+          filmSt.recipe.sampleBox = { x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)), w: ob.w, h: ob.h };
+          scheduleFilmStudioRender();
+        } else if (filmSt.dragMode === 'sample_draw') {
+          const x0 = Math.min(filmSt.dragStart.x, pt.x);
+          const y0 = Math.min(filmSt.dragStart.y, pt.y);
+          const w = Math.max(0.03, Math.abs(pt.x - filmSt.dragStart.x));
+          const h = Math.max(0.03, Math.abs(pt.y - filmSt.dragStart.y));
+          filmSt.recipe.sampleBox = { x: Number(x0.toFixed(4)), y: Number(y0.toFixed(4)), w: Number(Math.min(1 - x0, w).toFixed(4)), h: Number(Math.min(1 - y0, h).toFixed(4)) };
+          scheduleFilmStudioRender();
+        }
+      });
+      dCanvas.addEventListener('pointerup', () => {
+        if (filmSt.dragMode === 'sample_move' || filmSt.dragMode === 'sample_draw') {
+          filmSt.dragMode = null;
+          filmSt.dragStart = null;
+          scheduleFilmStudioRender();
+        }
+      });
+    }
+
+    // Интерактивное выделение исключений (ручка/молдинг) на ЛЕВОМ превью (целевая дверь)
+    const tCanvas = document.getElementById('filmTargetCanvas');
+    if (tCanvas) {
+      tCanvas.addEventListener('pointerdown', (e) => {
+        if (!filmSt.drawExclMode || !filmSt.targetAsset) return;
+        const pt = getCanvasNormPoint(tCanvas, e.clientX, e.clientY);
+        filmSt.dragStart = pt;
+        filmSt.dragMode = 'excl_draw';
+        filmSt.draftExclRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+        tCanvas.setPointerCapture?.(e.pointerId);
+      });
+      tCanvas.addEventListener('pointermove', (e) => {
+        if (filmSt.dragMode !== 'excl_draw' || !filmSt.dragStart) return;
+        const pt = getCanvasNormPoint(tCanvas, e.clientX, e.clientY);
+        filmSt.draftExclRect = {
+          x: Number(Math.min(filmSt.dragStart.x, pt.x).toFixed(4)),
+          y: Number(Math.min(filmSt.dragStart.y, pt.y).toFixed(4)),
+          w: Number(Math.abs(pt.x - filmSt.dragStart.x).toFixed(4)),
+          h: Number(Math.abs(pt.y - filmSt.dragStart.y).toFixed(4))
+        };
+        redrawFilmTargetCanvas();
+      });
+      tCanvas.addEventListener('pointerup', () => {
+        if (filmSt.dragMode === 'excl_draw') {
+          if (filmSt.draftExclRect) {
+            const wPx = filmSt.draftExclRect.w * (tCanvas.width || 1);
+            const hPx = filmSt.draftExclRect.h * (tCanvas.height || 1);
+            if (wPx >= 1.5 && hPx >= 1.5 && Math.max(wPx, hPx) >= 4) {
+              filmSt.recipe.excludeRects = filmSt.recipe.excludeRects || [];
+              filmSt.recipe.excludeRects.push(filmSt.draftExclRect);
+            }
+          }
+          filmSt.draftExclRect = null;
+          filmSt.dragMode = null;
+          filmSt.dragStart = null;
+          syncFilmSlidersFromRecipe();
+          redrawFilmTargetCanvas();
+        }
+      });
+    }
+  }
+
+  async function openFilmStudioModal() {
+    ensureDevHelpAndMaskEditorUi();
+    ensureFilmStudioModalUi();
+
+    filmSt.allModels = [];
+    (DB.collections || []).forEach((col, cIdx) => {
+      (col.models || []).forEach(m => {
+        filmSt.allModels.push({ cIdx, col, model: m });
+      });
+    });
+
+    const modSel = document.getElementById('fsModelSelect');
+    if (modSel) {
+      modSel.innerHTML = '';
+      filmSt.allModels.forEach((it, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${it.col.name} — ${it.model.code}`;
+        modSel.appendChild(opt);
+      });
+    }
+
+    const curModel = getCurrentModel();
+    let startIdx = filmSt.allModels.findIndex(it => curModel && it.model.id === curModel.id);
+    if (startIdx < 0) startIdx = 0;
+
+    filmSt.compareBefore = false;
+    const cmpBtn = document.getElementById('btnFsCompare');
+    if (cmpBtn) { cmpBtn.classList.remove('active'); cmpBtn.textContent = '👁 До / После'; }
+
+    document.getElementById('maskIntroModal')?.classList.remove('open');
+    document.getElementById('maskEditorModal')?.classList.remove('open');
+    document.getElementById('filmStudioModal')?.classList.add('open');
+
+    updateFilmStudioProgress();
+    await loadFilmStudioModel(startIdx);
+  }
+
+  function ensureFooterActionBar() {
+    let footer = document.getElementById('siteFooterActions');
+    if (!footer) {
+      footer = document.createElement('div');
+      footer.id = 'siteFooterActions';
+    }
+    const summaryCard = document.getElementById('summaryCard') || document.querySelector('.summary-card');
+    if (summaryCard && summaryCard.parentNode) {
+      if (footer.parentNode !== summaryCard.parentNode || summaryCard.nextSibling !== footer) {
+        summaryCard.parentNode.insertBefore(footer, summaryCard.nextSibling);
+      }
+    } else if (!footer.parentNode) {
+      document.body.appendChild(footer);
+    }
+    return footer;
+  }
+
+  function ensureVersionAndChangelogUi() {
+    ensurePreviewStyles();
+    const footerBar = ensureFooterActionBar();
+    if (!document.getElementById('appVersionBadge')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'appVersionBadge';
+      btn.title = 'Открыть историю изменений';
+      btn.innerHTML = `<span class="ver-dot"></span><span>${APP_VERSION}</span><span style="opacity:.78;font-weight:600;">История изменений</span>`;
+      btn.addEventListener('click', () => {
+        document.getElementById('changelogModal')?.classList.add('open');
+      });
+      (footerBar || document.body).appendChild(btn);
+    }
+
+    if (!document.getElementById('changelogModal')) {
+      const modal = document.createElement('div');
+      modal.id = 'changelogModal';
+      modal.className = 'changelog-modal';
+      const releasesHtml = APP_CHANGELOG.map(rel => `
+        <div class="cl-release">
+          <div class="cl-release-head">
+            <span class="cl-ver-pill">${rel.ver}</span>
+            <span class="cl-date">${rel.date}</span>
+          </div>
+          <ul class="cl-list">
+            ${rel.items.map(it => `<li>${it}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      modal.innerHTML = `
+        <div class="changelog-box">
+          <div class="changelog-head">
+            <div>
+              <strong style="color:#f0f6fc;font-size:15px;">История изменений</strong>
+              <span style="margin-left:8px;color:#34d399;font-size:12px;font-weight:700;">Текущая: ${APP_VERSION}</span>
+            </div>
+            <button type="button" id="btnCloseChangelog" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 10px;color:#e6edf3;cursor:pointer;font-size:14px;">✕</button>
+          </div>
+          <div class="changelog-body">${releasesHtml}</div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal || e.target.id === 'btnCloseChangelog') {
+          modal.classList.remove('open');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) {
+          modal.classList.remove('open');
+        }
+      });
+    }
+  }
+
+  function ensureUnifiedHeroLayout() {
+    const imgEl = document.getElementById('modelImg');
+    const titleEl = document.getElementById('modelTitle');
+    if (!imgEl || !titleEl) return;
+
+    const imgBox = imgEl.closest('.hero-img-box') || imgEl.parentNode;
+    const layoutRow = imgBox?.parentNode;
+    const heroCard = imgBox?.closest('.card, .hero-card, section') || layoutRow;
+    const infoCol = titleEl.parentNode;
+    if (!infoCol || !heroCard) return;
+
+    if (layoutRow) layoutRow.classList.add('hero-layout-fixed');
+    infoCol.classList.add('hero-info-col');
+
+    let inlineWrap = document.getElementById('heroInlineControls');
+    if (!inlineWrap) {
+      inlineWrap = document.createElement('div');
+      inlineWrap.id = 'heroInlineControls';
+      infoCol.appendChild(inlineWrap);
+    }
+
+    const varCard = document.getElementById('variantCard');
+    if (varCard && varCard !== heroCard && varCard.parentNode !== inlineWrap) {
+      varCard.classList.add('hero-embedded-block');
+      inlineWrap.appendChild(varCard);
+    }
+
+    let coatingCard = document.getElementById('coatingCard');
+    if (!coatingCard) {
+      const colorSel = document.getElementById('colorSelect');
+      const typeTabs = document.getElementById('typeTabs');
+      const cand = colorSel?.closest('.card, section') || typeTabs?.closest('.card, section');
+      if (cand && cand !== heroCard && cand !== varCard) {
+        coatingCard = cand;
+        if (!coatingCard.id) coatingCard.id = 'coatingCard';
+      }
+    }
+    if (coatingCard && coatingCard !== heroCard && coatingCard.parentNode !== inlineWrap) {
+      coatingCard.classList.add('hero-embedded-block');
+      inlineWrap.appendChild(coatingCard);
+    }
+  }
+
   function ensureControlsAndContainers() {
+    ensureVersionAndChangelogUi();
+    ensureDevHelpAndMaskEditorUi();
     ensureFactorySwitcher();
     ensureLightboxModal();
     ensurePrintTagModalAndStyles();
+    ensureUnifiedHeroLayout();
 
     const typeTabs = document.getElementById('typeTabs');
     if (typeTabs && !typeTabs.querySelector('[data-type="grunt"]')) {
@@ -2059,6 +8233,133 @@
       }
     }
 
+    // Секция 3: «Размеры, толщина и кромка» — переносим сюда Молдинг (списком), Умный порог и Фальш-фрамугу
+    const sizeCard = document.getElementById('thicknessSelect')?.closest('.card, section')
+      || document.getElementById('sizeRuleHint')?.parentNode;
+
+    if (sizeCard) {
+      const sizeInsertAnchor = document.getElementById('reverseToggleWrap')
+        || document.getElementById('sizeLimitWarning')
+        || document.getElementById('sizeRuleHint');
+
+      // 1. Удобная строка: Опция «КП» (слева) + Выбор молдинга списком (справа)
+      let optRow = document.getElementById('sizeOptRow');
+      if (!optRow) {
+        optRow = document.createElement('div');
+        optRow.id = 'sizeOptRow';
+        optRow.className = 'size-opt-row';
+        if (sizeInsertAnchor && sizeInsertAnchor.parentNode === sizeCard) {
+          sizeCard.insertBefore(optRow, sizeInsertAnchor);
+        } else {
+          sizeCard.appendChild(optRow);
+        }
+      }
+
+      const kpChk = document.getElementById('kp58Chk');
+      const kpWrap = kpChk?.closest('label, .check-row, .field-row');
+      const mChk = document.getElementById('moldingChk');
+      const mOldWrap = mChk?.closest('label, .check-row, .field-row');
+      const oldCheckGrid = (kpWrap && mOldWrap && kpWrap.parentElement === mOldWrap.parentElement) ? kpWrap.parentElement : null;
+
+      if (kpWrap && kpWrap.parentNode !== optRow) {
+        kpWrap.classList.add('kp-pill-card');
+        optRow.appendChild(kpWrap);
+      }
+      if (mOldWrap) {
+        mOldWrap.classList.add('hidden');
+        if (mChk) mChk.checked = false;
+      }
+      if (oldCheckGrid && oldCheckGrid !== sizeCard && oldCheckGrid !== optRow && oldCheckGrid.querySelectorAll('input:not(.hidden)').length <= 1) {
+        oldCheckGrid.classList.add('hidden');
+      }
+
+      if (!document.getElementById('wsMoldingFieldWrap')) {
+        const mField = document.createElement('div');
+        mField.id = 'wsMoldingFieldWrap';
+        mField.className = 'field-row';
+        mField.innerHTML = `
+          <label class="field-label">Цвет молдинга</label>
+          <select id="wsMoldingSelect" class="select-control"></select>
+        `;
+        optRow.appendChild(mField);
+        syncWsMoldingSelect(getCurrentCollection());
+      }
+
+      // 2. Компактная 2-колоночная сетка для «Умного порога» и «Фальш-фрамуги» прямо в блоке 3
+      let addonsGrid = document.getElementById('sizeAddonsGrid');
+      if (!addonsGrid) {
+        addonsGrid = document.createElement('div');
+        addonsGrid.id = 'sizeAddonsGrid';
+        addonsGrid.className = 'size-addons-grid';
+        if (sizeInsertAnchor && sizeInsertAnchor.parentNode === sizeCard) {
+          sizeCard.insertBefore(addonsGrid, sizeInsertAnchor);
+        } else {
+          sizeCard.appendChild(addonsGrid);
+        }
+      }
+
+      if (!document.getElementById('smartThresholdBox')) {
+        const stBox = document.createElement('div');
+        stBox.id = 'smartThresholdBox';
+        stBox.className = 'sub-box';
+        stBox.innerHTML = `
+          <label class="addon-head-row">
+            <span class="addon-head-left">
+              <input type="checkbox" id="smartThresholdChk" />
+              <span><strong>Умный порог</strong></span>
+            </span>
+            <span class="addon-price-pill">+2 550 ₽</span>
+          </label>
+          <div id="smartThresholdOptions" class="addon-sub-body hidden">
+            <div class="field-row" style="margin-bottom:6px;">
+              <label class="field-label">Модель по ширине полотна</label>
+              <select id="smartThresholdModelSelect" class="select-control"></select>
+            </div>
+            <label class="check-row" style="margin-bottom:0;font-size:12px;">
+              <input type="checkbox" id="smartCutOnlyChk" />
+              <span>Только врезка без механизма (+245 ₽)</span>
+            </label>
+          </div>
+          <div id="smartThresholdNote" class="hint-line"></div>
+        `;
+        addonsGrid.appendChild(stBox);
+      }
+
+      if (!document.getElementById('framugaBox')) {
+        const fBox = document.createElement('div');
+        fBox.id = 'framugaBox';
+        fBox.className = 'sub-box';
+        fBox.innerHTML = `
+          <label class="addon-head-row">
+            <span class="addon-head-left">
+              <input type="checkbox" id="framugaChk" />
+              <span><strong>Фальш-фрамуга / фрамуга</strong></span>
+            </span>
+            <span class="addon-price-pill">опция</span>
+          </label>
+          <div id="framugaOptions" class="addon-sub-body hidden">
+            <div class="field-row" style="margin-bottom:6px;">
+              <label class="field-label">Вариант исполнения</label>
+              <select id="framugaSelect" class="select-control"></select>
+            </div>
+            <div class="grid-2">
+              <div class="field-row hidden" id="framugaHeightWrap" style="margin-bottom:6px;">
+                <label class="field-label">Высота, мм</label>
+                <input type="number" id="framugaHeightInput" class="input-control" step="10" min="200" max="1200" value="400" />
+              </div>
+              <div class="field-row" style="margin-bottom:6px;">
+                <label class="field-label">Кол-во, шт.</label>
+                <input type="number" id="framugaQty" class="input-control" step="1" min="1" max="20" value="1" />
+              </div>
+            </div>
+            <div id="framugaWarning" class="restriction-note warn hidden" style="margin-top:4px;"></div>
+          </div>
+        `;
+        addonsGrid.appendChild(fBox);
+        populateFramugaSelect();
+      }
+    }
+
     const calcModeCard = document.getElementById('calcModeCard');
     if (calcModeCard) {
       if (!document.getElementById('pogonazhWarning')) {
@@ -2071,36 +8372,12 @@
         else calcModeCard.appendChild(warn);
       }
 
-      if (!document.getElementById('smartThresholdBox')) {
-        const stBox = document.createElement('div');
-        stBox.id = 'smartThresholdBox';
-        stBox.className = 'sub-box';
-        stBox.style.marginTop = '10px';
-        stBox.innerHTML = `
-          <label class="check-row" style="margin-bottom:6px;">
-            <input type="checkbox" id="smartThresholdChk" />
-            <span><strong>Умный порог</strong> (по прайсу «Умный порог РОЗ», 2 550 ₽)</span>
-          </label>
-          <div id="smartThresholdOptions" class="hidden">
-            <div class="field-row" style="margin-bottom:6px;">
-              <label class="field-label">Модель умного порога по ширине полотна</label>
-              <select id="smartThresholdModelSelect" class="select-control"></select>
-            </div>
-            <label class="check-row" style="margin-bottom:4px;">
-              <input type="checkbox" id="smartCutOnlyChk" />
-              <span>Только врезка под умный порог без механизма (+245 ₽)</span>
-            </label>
-          </div>
-          <div id="smartThresholdNote" class="hint-line"></div>
-        `;
-        calcModeCard.appendChild(stBox);
-      }
-
+      // Фурнитура временно скрыта (контейнеры остаются скрытыми для совместимости)
       if (!document.getElementById('hardwareSelect')) {
         const wrap = document.createElement('div');
-        wrap.className = 'field-row';
+        wrap.className = 'field-row hidden';
         wrap.id = 'hardwareFieldWrap';
-        wrap.style.marginTop = '10px';
+        wrap.style.display = 'none';
         wrap.innerHTML = `
           <label class="field-label">Врезка и фурнитура</label>
           <select id="hardwareSelect" class="select-control"></select>
@@ -2112,6 +8389,7 @@
         const dlWrap = document.createElement('div');
         dlWrap.id = 'doorlineMultiHwWrap';
         dlWrap.className = 'dl-multi-hw-wrap hidden';
+        dlWrap.style.display = 'none';
         dlWrap.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
             <label class="field-label" style="margin:0;">Доп. опции и фурнитура (можно выбрать несколько)</label>
@@ -2122,44 +8400,6 @@
         const hwWrap = document.getElementById('hardwareFieldWrap');
         if (hwWrap && hwWrap.parentNode) hwWrap.parentNode.insertBefore(dlWrap, hwWrap.nextSibling);
         else calcModeCard.appendChild(dlWrap);
-
-        document.getElementById('btnClearDlHw')?.addEventListener('click', () => {
-          state.doorlineSelectedHwIds = [];
-          renderDoorlineMultiHardware();
-          recalculate();
-        });
-      }
-
-      if (!document.getElementById('framugaBox')) {
-        const fBox = document.createElement('div');
-        fBox.id = 'framugaBox';
-        fBox.className = 'sub-box';
-        fBox.style.marginTop = '10px';
-        fBox.innerHTML = `
-          <label class="check-row" style="margin-bottom:6px;">
-            <input type="checkbox" id="framugaChk" />
-            <span><strong>Фальш-фрамуга / фрамуга</strong> (добавить в расчёт)</span>
-          </label>
-          <div id="framugaOptions" class="hidden">
-            <div class="field-row" style="margin-bottom:6px;">
-              <label class="field-label">Вариант исполнения фрамуги</label>
-              <select id="framugaSelect" class="select-control"></select>
-            </div>
-            <div class="grid-2">
-              <div class="field-row" id="framugaHeightWrap" class="hidden" style="margin-bottom:6px;">
-                <label class="field-label">Высота фрамуги, мм</label>
-                <input type="number" id="framugaHeightInput" class="input-control" step="10" min="200" max="1200" value="400" />
-              </div>
-              <div class="field-row" style="margin-bottom:6px;">
-                <label class="field-label">Кол-во, шт.</label>
-                <input type="number" id="framugaQty" class="input-control" step="1" min="1" max="20" value="1" />
-              </div>
-            </div>
-            <div id="framugaWarning" class="restriction-note warn hidden" style="margin-top:4px;"></div>
-          </div>
-        `;
-        calcModeCard.appendChild(fBox);
-        populateFramugaSelect();
       }
     }
 
@@ -2203,6 +8443,7 @@
         else summaryCard.appendChild(btnPrint);
       }
     }
+    ensureFooterActionBar();
   }
 
   function populateSmartThresholdSelect() {
@@ -2250,6 +8491,11 @@
       chk.checked = false;
       state.smartThreshold = false;
     }
+    const stBox = document.getElementById('smartThresholdBox');
+    if (stBox) {
+      stBox.classList.toggle('addon-active', Boolean(chk.checked && appInfo.allowed));
+      stBox.classList.toggle('addon-disabled', !appInfo.allowed);
+    }
     if (opts) opts.classList.toggle('hidden', !chk.checked || !appInfo.allowed);
     noteEl.textContent = appInfo.reason;
     noteEl.style.color = appInfo.allowed ? '' : '#fbbf24';
@@ -2266,6 +8512,7 @@
   function setCoatingType(newType) {
     if (!newType) return;
     state.coatingType = newType;
+    state.previewFocus = 'film';
     document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(b => {
       highlightActiveTab(b, b.dataset.type === newType);
     });
@@ -2742,9 +8989,10 @@
     const groupsEl = document.getElementById('doorlineMultiHwGroups');
     const isDl = state.factory === 'doorline';
 
-    if (hwWrap) hwWrap.classList.toggle('hidden', isDl);
-    if (dlWrap) dlWrap.classList.toggle('hidden', !isDl);
-    if (!isDl || !groupsEl) return;
+    // Фурнитура временно скрыта
+    if (hwWrap) hwWrap.classList.add('hidden');
+    if (dlWrap) dlWrap.classList.add('hidden');
+    return;
 
     const selectedSet = new Set(state.doorlineSelectedHwIds || []);
     const allHw = (DB.hardware || []).filter(hw => {
@@ -2901,6 +9149,7 @@
     const targetModel = (preferredModelId && col.models.find(m => m.id === preferredModelId)) || col.models[0];
     state.modelId = targetModel ? targetModel.id : null;
     state.variantIdx = 0;
+    state.glassSubIdx = 0;
 
     if (chips) {
       col.models.forEach(m => {
@@ -2911,6 +9160,7 @@
         btn.addEventListener('click', () => {
           state.modelId = m.id;
           state.variantIdx = 0;
+          state.glassSubIdx = 0;
           selectCollection(colIdx, m.id);
         });
         chips.appendChild(btn);
@@ -3156,6 +9406,61 @@
     return { allowed: true, reason: 'Доступно (' + note + ')' };
   }
 
+  function renderGlassSubOptionsUi(model) {
+    const varCard = document.getElementById('variantCard');
+    const varSel = document.getElementById('variantSelect');
+    if (!varCard) return;
+
+    let wrap = document.getElementById('glassSubOptionWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'glassSubOptionWrap';
+      wrap.className = 'glass-sub-wrap hidden';
+      wrap.innerHTML = `
+        <label class="field-label" style="margin-bottom:2px;display:block;">Конкретное стекло в группе</label>
+        <div id="glassSubOptionGrid" class="glass-sub-grid"></div>
+      `;
+      if (varSel && varSel.parentNode) {
+        varSel.parentNode.insertBefore(wrap, varSel.nextSibling);
+      } else {
+        varCard.appendChild(wrap);
+      }
+    }
+
+    const grid = document.getElementById('glassSubOptionGrid');
+    const vObj = getSelectedVariantObj(model);
+    const subs = (state.factory === 'weststyle' && vObj) ? extractGlassSubOptions(vObj.full_name || '') : [];
+
+    if (!subs.length) {
+      wrap.classList.add('hidden');
+      if (grid) grid.innerHTML = '';
+      return;
+    }
+
+    if (state.glassSubIdx < 0 || state.glassSubIdx >= subs.length) {
+      state.glassSubIdx = 0;
+    }
+
+    wrap.classList.remove('hidden');
+    if (!grid) return;
+    grid.innerHTML = '';
+    subs.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'glass-sub-chip' + (idx === state.glassSubIdx ? ' active' : '');
+      const swCss = getGlassSwatchCss(opt.kind);
+      btn.innerHTML = `<span class="glass-sub-swatch" style="background:${swCss};"></span><span>${opt.label}</span>`;
+      btn.addEventListener('click', () => {
+        state.glassSubIdx = idx;
+        state.previewFocus = 'glazing';
+        grid.querySelectorAll('.glass-sub-chip').forEach((el, i) => el.classList.toggle('active', i === idx));
+        updateDoorPreviewImage();
+        recalculate();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
   function renderModelDetails() {
     const col = getCurrentCollection();
     const model = getCurrentModel();
@@ -3200,6 +9505,8 @@
       varSel.classList.toggle('hidden', !hasGlazing && hasMoldings);
     }
 
+    renderGlassSubOptionsUi(model);
+
     if (varCard) {
       let mWrap = document.getElementById('moldingColorWrap');
       if (!mWrap) {
@@ -3239,7 +9546,11 @@
       }
     }
 
+    if (state.factory !== 'doorline') {
+      syncWsMoldingSelect(col);
+    }
     renderColorsForType();
+    refreshMainMaskBadges();
   }
 
   function renderColorsForType() {
@@ -3269,7 +9580,7 @@
         opt.dataset.tier = f.tier;
         opt.dataset.filmName = f.name;
         const prefix = tiersUsed.size > 1 ? `[${tierLabels[f.tier] || f.tier}] ` : '';
-        const photoMark = (DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
+        const photoMark = (isDevModeActive() && DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
         opt.textContent = prefix + f.name + photoMark;
         colorSel.appendChild(opt);
       });
@@ -3291,12 +9602,12 @@
     }
 
     const testWrap = document.getElementById('testPhotosLoaderWrap');
-    if (testWrap) testWrap.style.display = 'flex';
+    if (testWrap) testWrap.style.display = isDevModeActive() ? 'flex' : 'none';
     if (ralBox) ralBox.classList.toggle('hidden', state.coatingType !== 'enamel');
     if (colorSel.parentNode && !document.getElementById('testPhotosLoaderWrap')) {
       const wrap = document.createElement('div');
       wrap.id = 'testPhotosLoaderWrap';
-      wrap.style.cssText = 'margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+      wrap.style.cssText = 'margin-top:8px;display:' + (isDevModeActive() ? 'flex' : 'none') + ';gap:8px;align-items:center;flex-wrap:wrap;';
       wrap.innerHTML = `
         <label style="cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #30363d;background:#1f2630;color:#e6edf3;font-size:12px;font-weight:600;">
           📂 Подключить папку фото (тест)
@@ -3341,6 +9652,14 @@
         { id: 'c_enamel_ton', type: 'Эмаль', price_key: 'enamel', series: 'RAL', color: 'RAL Тон', rules: {} }
       ];
     }
+    if (state.coatingType === 'enamel') {
+      const photoEnamels = extractRalNcsCoatingsForModel(col, model);
+      if (photoEnamels.length) {
+        const existingColors = new Set(filtered.map(c => normKey(c.color)));
+        const extras = photoEnamels.filter(pe => !existingColors.has(normKey(pe.color)));
+        filtered = [...extras, ...filtered];
+      }
+    }
 
     colorSel.innerHTML = '';
     let firstAllowedId = null;
@@ -3352,7 +9671,16 @@
       const opt = document.createElement('option');
       opt.value = c.id;
       opt.disabled = !check.allowed;
-      const photoMark = (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) ? ' [● фото]' : '';
+      let photoMark = '';
+      if (isDevModeActive()) {
+        if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) {
+          photoMark = ' [● фото]';
+        } else if (getFilmRecipeForModelAndColor(model, c.color, c.series || '')) {
+          photoMark = ' [✦ перенос]';
+        } else if (getGlobalFilmSwatchForColor(c.color, c.series || '')) {
+          photoMark = ' [✧ авто-плёнка]';
+        }
+      }
       opt.textContent = (c.series ? `[${c.series}] ` : '') + c.color + photoMark + (check.allowed ? '' : ' (недоступно)');
       colorSel.appendChild(opt);
       if (check.allowed && !firstAllowedId) firstAllowedId = c.id;
@@ -3383,7 +9711,7 @@
       const withPhoto = DOORLINE_PHOTO_INDEX.length > 0
         ? films.filter(f => hasDoorlinePhotoForFilm(col, model, f.name)).length
         : 0;
-      const photoTxt = withPhoto > 0 ? ` • с HD-фото: ${withPhoto}` : '';
+      const photoTxt = (isDevModeActive() && withPhoto > 0) ? ` • с HD-фото: ${withPhoto}` : '';
       box.textContent = `Доступно пленок для модели ${model?.code || ''}: ${cnt}${photoTxt}`;
       box.className = 'restriction-note';
       return;
@@ -3395,7 +9723,7 @@
       return;
     }
 
-    const coating = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const coating = getSelectedCoatingObj();
     if (!coating) { box.textContent = ''; return; }
     const check = isCoatingAllowedForModel(coating, col, model);
     box.textContent = check.reason;
@@ -3486,7 +9814,7 @@
   function resolvePogonazhUnitPrice(item) {
     if (!item) return { price: 0, available: false };
     const pr = item.prices || {};
-    const coatingObj = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const coatingObj = getSelectedCoatingObj();
     const cNameLower = (coatingObj?.color || '').toLowerCase();
 
     if (state.coatingType === 'grunt') {
@@ -3531,6 +9859,10 @@
   }
 
   function recalculate() {
+    if (state.factory === 'weststyle_alu') {
+      if (typeof aluRecalculate === 'function') aluRecalculate();
+      return;
+    }
     ensureControlsAndContainers();
     syncFactorySpecificOptions();
     syncSmartThresholdState();
@@ -3544,7 +9876,8 @@
 
     const baseLeaf = getBaseLeafPrice(variant);
     let leafExtra = 0;
-    const leafSubLines = [{ name: `База полотна (${variant.full_name})`, val: baseLeaf }];
+    const effectiveVariantName = getEffectiveVariantName(model) || variant.full_name;
+    const leafSubLines = [{ name: `База полотна (${effectiveVariantName})`, val: baseLeaf }];
     const twoToneChk = document.getElementById('twoToneEnamelChk')?.checked || false;
 
     if (state.coatingType === 'enamel') {
@@ -3646,10 +9979,21 @@
       }
     }
 
-    if (state.factory !== 'doorline' && document.getElementById('moldingChk')?.checked) {
-      const mAdd = col.molding_surcharge ?? 285;
-      leafExtra += mAdd;
-      leafSubLines.push({ name: 'Молдинг спеццвет', val: mAdd });
+    const kpChkEl = document.getElementById('kp58Chk');
+    kpChkEl?.closest('.kp-pill-card')?.classList.toggle('checked', Boolean(kpChkEl?.checked));
+
+    let wsMoldingQuoteLabel = '';
+    if (state.factory !== 'doorline') {
+      const mSelVal = document.getElementById('wsMoldingSelect')?.value || state.wsMoldingMode || 'base';
+      state.wsMoldingMode = mSelVal;
+      const mOpt = getWsMoldingOptions(col).find(o => o.id === mSelVal);
+      if (mOpt && mOpt.shortLabel) {
+        wsMoldingQuoteLabel = mOpt.shortLabel;
+      }
+      if (mOpt && mOpt.surcharge > 0) {
+        leafExtra += mOpt.surcharge;
+        leafSubLines.push({ name: `Молдинг (${mOpt.shortLabel})`, val: mOpt.surcharge });
+      }
     }
 
     const stChk = document.getElementById('smartThresholdChk');
@@ -3668,15 +10012,8 @@
       }
     }
 
+    // Фурнитура временно отключена и скрыта из интерфейса
     let selectedHwItems = [];
-    if (state.factory === 'doorline') {
-      const idSet = new Set(state.doorlineSelectedHwIds || []);
-      selectedHwItems = (DB.hardware || []).filter(item => idSet.has(item.id));
-    } else {
-      const hwSel = document.getElementById('hardwareSelect');
-      const hwSingle = (DB.hardware || []).find(item => item.id === hwSel?.value);
-      if (hwSingle) selectedHwItems = [hwSingle];
-    }
     const hwItem = selectedHwItems[0] || null;
     const factoryHw = selectedHwItems.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
     const hwCleanName = selectedHwItems.map(it => stripHandlesText(it.label)).join(' + ');
@@ -3685,6 +10022,7 @@
     const framugaActive = state.factory !== 'doorline' && Boolean(document.getElementById('framugaChk')?.checked);
     const framugaOpts = document.getElementById('framugaOptions');
     if (framugaOpts) framugaOpts.classList.toggle('hidden', !framugaActive);
+    document.getElementById('framugaBox')?.classList.toggle('addon-active', framugaActive);
 
     let factoryFramuga = 0, framugaLabel = '';
     const fWarnEl = document.getElementById('framugaWarning');
@@ -3851,7 +10189,7 @@
     if (qtyLblEl) qtyLblEl.textContent = setsQty;
     if (rOrderEl) rOrderEl.textContent = fmtRub(retailOrder);
 
-    const selectedCoating = (DB.coatings || []).find(c => c.id === state.coatingId);
+    const selectedCoating = getSelectedCoatingObj();
     const coatingLabel = state.factory === 'doorline'
       ? (state.doorlineFilmName || selectedCoating?.color || 'Пленка')
       : (state.coatingType === 'grunt'
@@ -3941,7 +10279,7 @@
         : coatingLabel;
     } else {
       const wsColorShort = selectedCoating?.color || coatingLabel;
-      const wsCleanModel = normalizeDoorPrefix(variant.full_name, modelHasGlazing(model));
+      const wsCleanModel = normalizeDoorPrefix(effectiveVariantName, modelHasGlazing(model));
       formattedDoorName = [
         wsCleanModel,
         `${sizeRes.effW}×${sizeRes.effH}`,
@@ -3961,7 +10299,7 @@
       ...(state.reverseMode ? ['Открывание: РЕВЕРС (обратное)'] : []),
       `Кромка: ${edgeText}`,
       ...(dlBase500LockIncluded ? ['Замок: магнитный хром (входит в базу 500 серии)'] : []),
-      ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : []),
+      ...(state.moldingColor ? [`Молдинг: ${state.moldingColor}`] : (wsMoldingQuoteLabel ? [`Молдинг: ${wsMoldingQuoteLabel}`] : [])),
       `Полотно: ${fmtRub(retailLeaf)}`
     ];
     if (sizeWarnings.length > 0) quoteLines.push(`Примечание по размеру: ${sizeWarnings.join('; ')}`);
@@ -4028,6 +10366,40 @@
     box.classList.remove('hidden');
   }
 
+  function ensureDevModeSettingsControl() {
+    const settingsStep = document.getElementById('settingsStep');
+    if (!settingsStep || document.getElementById('devModeChkWrap')) return;
+    const fChk = document.getElementById('showFactoryChk');
+    const anchor = fChk?.closest('label, .check-row, div') || settingsStep.firstElementChild;
+
+    const wrap = document.createElement('label');
+    wrap.id = 'devModeChkWrap';
+    wrap.className = 'check-row';
+    wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;';
+    wrap.innerHTML = `<input type="checkbox" id="devModeChk" ${state.devMode ? 'checked' : ''} /><span>Режим разработчика (маски, подгонка, тех. статусы фото)</span>`;
+
+    if (anchor && anchor.parentNode === settingsStep) {
+      settingsStep.insertBefore(wrap, anchor.nextSibling);
+    } else {
+      settingsStep.appendChild(wrap);
+    }
+
+    const lockBtn = document.createElement('button');
+    lockBtn.type = 'button';
+    lockBtn.id = 'btnLockDevMode';
+    lockBtn.style.cssText = 'width:100%;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid #30363d;background:#1f2630;color:#fca5a5;font-size:12.5px;font-weight:700;cursor:pointer;';
+    lockBtn.textContent = '🔒 Выйти в обычный режим (закрыть PIN)';
+    lockBtn.addEventListener('click', () => {
+      state.unlocked = false;
+      state.devMode = false;
+      state.showFactoryPrice = false;
+      syncDevModeUi();
+      recalculate();
+      document.getElementById('pinModal')?.classList.add('hidden');
+    });
+    settingsStep.appendChild(lockBtn);
+  }
+
   function openPinModal() {
     const modal = document.getElementById('pinModal');
     if (!modal) return;
@@ -4035,13 +10407,16 @@
     document.getElementById('pinError')?.classList.add('hidden');
     const pinInput = document.getElementById('pinInput');
     if (pinInput) pinInput.value = '';
+    ensureDevModeSettingsControl();
     if (state.unlocked) {
       document.getElementById('pinStep')?.classList.add('hidden');
       document.getElementById('settingsStep')?.classList.remove('hidden');
       const mInp = document.getElementById('markupInput');
       const fChk = document.getElementById('showFactoryChk');
+      const dChk = document.getElementById('devModeChk');
       if (mInp) mInp.value = state.markupPct;
       if (fChk) fChk.checked = state.showFactoryPrice;
+      if (dChk) dChk.checked = state.devMode;
     } else {
       document.getElementById('pinStep')?.classList.remove('hidden');
       document.getElementById('settingsStep')?.classList.add('hidden');
@@ -4075,6 +10450,7 @@
 
     document.getElementById('framugaChk')?.addEventListener('change', () => {
       populateFramugaSelect();
+      updateDoorPreviewImage();
       recalculate();
     });
 
@@ -4093,17 +10469,31 @@
 
     document.getElementById('variantSelect')?.addEventListener('change', e => {
       state.variantIdx = Number(e.target.value) || 0;
+      state.glassSubIdx = 0;
+      state.previewFocus = 'glazing';
+      const curM = getCurrentModel();
+      renderGlassSubOptionsUi(curM);
+      if (curM && Array.isArray(curM.variants) && curM.variants.some(v => hasFlMarker(v.full_name)) && curM.variants.some(v => !hasFlMarker(v.full_name))) {
+        renderColorsForType();
+      }
       updateDoorPreviewImage();
       recalculate();
     });
 
     document.getElementById('colorSelect')?.addEventListener('change', e => {
       state.coatingId = e.target.value;
+      state.previewFocus = 'film';
       if (state.factory === 'doorline') {
         const opt = e.target.selectedOptions?.[0];
         if (opt?.dataset?.tier) state.coatingType = opt.dataset.tier;
         if (opt?.dataset?.filmName) state.doorlineFilmName = opt.dataset.filmName;
         refreshPogonazhSelects();
+      } else if (state.coatingType === 'enamel') {
+        const cObj = getSelectedCoatingObj();
+        const rSel = document.getElementById('ralModeSelect');
+        if (cObj && cObj.isPhotoEnamel && rSel) {
+          rSel.value = cObj.isIndividualRal ? 'ral_single' : 'standard';
+        }
       }
       updateCoatingRestrictionMessage();
       updateDoorPreviewImage();
@@ -4143,7 +10533,7 @@
     });
 
     ['ralModeSelect', 'twoToneEnamelChk', 'widthInput', 'heightInput',
-     'edgeSelect', 'kp58Chk', 'moldingChk', 'hardwareSelect',
+     'edgeSelect', 'kp58Chk', 'moldingChk', 'wsMoldingSelect', 'hardwareSelect',
      'smartThresholdModelSelect', 'smartCutOnlyChk', 'framugaSelect', 'framugaHeightInput', 'framugaQty', 'boxQty',
      'casingSelect', 'casingQty', 'extSelect', 'extQty', 'setsQty'].forEach(id => {
       const el = document.getElementById(id);
@@ -4171,13 +10561,18 @@
       if (val === String(DB?.meta?.pin_code || '2304')) {
         state.unlocked = true;
         state.showFactoryPrice = true;
+        state.devMode = true;
+        ensureDevModeSettingsControl();
+        syncDevModeUi();
         recalculate();
         document.getElementById('pinStep')?.classList.add('hidden');
         document.getElementById('settingsStep')?.classList.remove('hidden');
         const mInp = document.getElementById('markupInput');
         const fChk = document.getElementById('showFactoryChk');
+        const dChk = document.getElementById('devModeChk');
         if (mInp) mInp.value = state.markupPct;
         if (fChk) fChk.checked = state.showFactoryPrice;
+        if (dChk) dChk.checked = state.devMode;
       } else {
         document.getElementById('pinError')?.classList.remove('hidden');
       }
@@ -4187,6 +10582,9 @@
       const newPct = Number(document.getElementById('markupInput')?.value);
       if (!Number.isNaN(newPct) && newPct >= 0) state.markupPct = newPct;
       state.showFactoryPrice = Boolean(document.getElementById('showFactoryChk')?.checked);
+      const dChk = document.getElementById('devModeChk');
+      if (dChk) state.devMode = Boolean(dChk.checked);
+      syncDevModeUi();
       recalculate();
       document.getElementById('pinModal')?.classList.add('hidden');
     });
@@ -4207,7 +10605,7 @@
   function mergeGlassVariantModels(db) {
     if (!db || !Array.isArray(db.collections)) return;
     // Суффиксы видов стёкол и зеркал, которые должны быть вариантами остекления внутри базовой модели
-    const glassSuffixRe = /\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|стекло\b.*|зеркало\b.*)$/i;
+    const glassSuffixRe = /\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|рифл[её]н[а-я]*|рефл[её]н[а-я]*|стекло\b.*|зеркало\b.*)$/i;
 
     db.collections.forEach(col => {
       if (!Array.isArray(col.models) || col.models.length < 2) return;
@@ -4273,57 +10671,1826 @@
     });
   }
 
-  async function boot() {
-    ensureControlsAndContainers();
-    ensureGruntCatalogEntries();
-    populateSmartThresholdSelect();
-    populateFramugaSelect();
-    bindEvents();
-    setCoatingType('type1');
-    setCalcMode('leaf');
+  const SM_PRELOADER_STATE = {
+    startTime: Date.now(),
+    minDisplayMs: 900,
+    maxWaitMs: 6000,
+    isClosing: false,
+    safetyTimer: null
+  };
 
+  function ensureSmPreloaderMounted() {
     try {
-      const idxRes = await fetch('photos_index.json?v=' + Date.now());
-      if (idxRes.ok) {
-        const idxData = await idxRes.json();
+      if (!document.getElementById('smPreloaderFontLink')) {
+        const lnk = document.createElement('link');
+        lnk.id = 'smPreloaderFontLink';
+        lnk.rel = 'stylesheet';
+        lnk.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;800&display=swap';
+        document.head?.appendChild(lnk);
+      }
+
+      if (!document.getElementById('smPreloaderStyle')) {
+        const st = document.createElement('style');
+        st.id = 'smPreloaderStyle';
+        st.textContent = `
+          .sm-preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+          }
+          .sm-preloader.is-hidden { display: none; }
+          .sm-logo-lockup { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 20px); }
+          .sm-door-stage { width: clamp(32px, 6vw, 44px); height: clamp(54px, 10vw, 72px); flex-shrink: 0; perspective: 600px; }
+          .sm-door-svg { width: 100%; height: 100%; overflow: visible; display: block; }
+          .sm-brand-text { display: flex; flex-direction: column; user-select: none; }
+          .sm-brand-title-wrap { position: relative; overflow: hidden; line-height: 1; }
+          .sm-brand-title {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: clamp(24px, 5.2vw, 46px);
+            line-height: 0.96;
+            letter-spacing: 0.02em;
+            color: #1d130e;
+            text-transform: uppercase;
+            white-space: nowrap;
+            position: relative;
+            display: inline-block;
+          }
+          .sm-brand-subtitle {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            font-size: clamp(9.5px, 1.9vw, 15.5px);
+            color: #b82620;
+            text-transform: uppercase;
+            letter-spacing: 0.145em;
+            margin-top: clamp(4px, 0.8vw, 7px);
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            white-space: nowrap;
+          }
+          .sm-brand-subtitle .sm-cap { font-size: 1.18em; font-weight: 600; }
+          .sm-door-left-l {
+            stroke-dasharray: 160;
+            stroke-dashoffset: 160;
+            fill-opacity: 0;
+            stroke: #c7342e;
+            stroke-width: 1.4;
+            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards, smFillSolid 0.35s ease 0.55s forwards;
+          }
+          .sm-door-right-l {
+            stroke-dasharray: 160;
+            stroke-dashoffset: 160;
+            fill-opacity: 0;
+            stroke: #c7342e;
+            stroke-width: 1.4;
+            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.18s forwards, smFillSolid 0.35s ease 0.65s forwards;
+          }
+          .sm-door-handle {
+            opacity: 0;
+            transform: scaleY(0);
+            transform-origin: center;
+            animation: smHandlePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s forwards;
+          }
+          .sm-brand-title-wrap {
+            opacity: 0;
+            transform: translateX(-14px);
+            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+          }
+          .sm-brand-subtitle {
+            opacity: 0;
+            transform: translateX(-10px);
+            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+          }
+          .sm-progress-track {
+            width: clamp(180px, 40vw, 280px);
+            height: 2px;
+            background: rgba(184, 38, 32, 0.12);
+            border-radius: 99px;
+            margin-top: 28px;
+            overflow: hidden;
+            opacity: 0;
+            animation: smSubReveal 0.4s ease 0.55s forwards;
+          }
+          .sm-progress-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #dc4c45, #b0211b);
+            transform-origin: left center;
+            transform: scaleX(0);
+            animation: smProgressFill 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards;
+          }
+          .sm-preloader.is-exiting {
+            animation: smOverlaySlideUp 0.6s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+            pointer-events: none;
+          }
+          @keyframes smDrawStroke { to { stroke-dashoffset: 0; } }
+          @keyframes smFillSolid { to { fill-opacity: 1; stroke-opacity: 0; } }
+          @keyframes smHandlePop { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
+          @keyframes smSlideInRight { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
+          @keyframes smSubReveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+          @keyframes smProgressFill { 0% { transform: scaleX(0); } 65% { transform: scaleX(0.78); } 100% { transform: scaleX(1); } }
+          @keyframes smOverlaySlideUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }
+          @media print { #sm-preloader { display: none !important; } }
+        `;
+        document.head?.appendChild(st);
+      }
+
+      if (!document.getElementById('sm-preloader') && document.body) {
+        const el = document.createElement('div');
+        el.id = 'sm-preloader';
+        el.className = 'sm-preloader';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-label', 'Загрузка сайта и прайсов');
+        el.innerHTML = `
+          <div class="sm-logo-lockup">
+            <div class="sm-door-stage">
+              <svg class="sm-door-svg" viewBox="0 0 38 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="smDoorGrad" x1="0" y1="0" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#dc4c45"/>
+                    <stop offset="100%" stop-color="#b0211b"/>
+                  </linearGradient>
+                </defs>
+                <g class="sm-door-frame-static">
+                  <path class="sm-door-left-l" d="M0 0 H7.5 V54.5 H38 V62 H0 Z" fill="url(#smDoorGrad)"/>
+                </g>
+                <g class="sm-door-leaf">
+                  <path class="sm-door-right-l" d="M11 0 H38 V51 H30.5 V7.5 H11 Z" fill="url(#smDoorGrad)"/>
+                  <rect class="sm-door-handle" x="25.2" y="30.5" width="3.2" height="8.5" rx="0.6" fill="url(#smDoorGrad)"/>
+                </g>
+              </svg>
+            </div>
+            <div class="sm-brand-text">
+              <div class="sm-brand-title-wrap"><div class="sm-brand-title">СТРОЙМАГНАТ</div></div>
+              <div class="sm-brand-subtitle">
+                <span><span class="sm-cap">Т</span>ЮМЕНСКАЯ</span>
+                <span><span class="sm-cap">Д</span>ВЕРНАЯ</span>
+                <span><span class="sm-cap">К</span>ОМПАНИЯ</span>
+              </div>
+            </div>
+          </div>
+          <div class="sm-progress-track" aria-hidden="true"><div class="sm-progress-bar"></div></div>
+        `;
+        document.body.insertBefore(el, document.body.firstChild);
+      }
+
+      if (!SM_PRELOADER_STATE.safetyTimer) {
+        SM_PRELOADER_STATE.safetyTimer = setTimeout(hideSmPreloader, SM_PRELOADER_STATE.maxWaitMs);
+      }
+    } catch (_) {}
+  }
+
+  function hideSmPreloader() {
+    if (SM_PRELOADER_STATE.isClosing) return;
+    const preloader = document.getElementById('sm-preloader');
+    if (!preloader) return;
+    SM_PRELOADER_STATE.isClosing = true;
+    if (SM_PRELOADER_STATE.safetyTimer) {
+      clearTimeout(SM_PRELOADER_STATE.safetyTimer);
+      SM_PRELOADER_STATE.safetyTimer = null;
+    }
+    const elapsed = Date.now() - SM_PRELOADER_STATE.startTime;
+    const delay = Math.max(0, SM_PRELOADER_STATE.minDisplayMs - elapsed);
+    setTimeout(() => {
+      preloader.classList.add('is-exiting');
+      setTimeout(() => {
+        preloader.classList.add('is-hidden');
+      }, 650);
+    }, delay);
+  }
+
+
+  // =========================================================================
+  // WESTSTYLE ALUMIN TECHNOLOGY MODULE (Slim Door, Slim P&D, Split, Book, InterioLin, Evo)
+  // =========================================================================
+  let aluLoadPromise = null;
+  function ensureAluLoaded() {
+    if (DATABASES.weststyle_alu) return Promise.resolve(DATABASES.weststyle_alu);
+    if (aluLoadPromise) return aluLoadPromise;
+    const verQ = encodeURIComponent(APP_VERSION);
+    aluLoadPromise = fetch('data_weststyle_alu.json?v=' + verQ)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data && data.systems && data.systems.slim_door) {
+          DATABASES.weststyle_alu = data;
+        }
+        return DATABASES.weststyle_alu;
+      })
+      .catch(() => null);
+    return aluLoadPromise;
+  }
+
+  const aluState = {
+    system: 'slim_door', // slim_door | slim_pd | slim_split | slim_book | interiolin | interiolin_evo
+    modelNum: 1,
+    glassId: 'sg_1',
+    ilGlassId: 'ilg_1',
+    profileColor: 'black',
+    ralCode: '',
+    // Slim Door
+    sdLeafCount: 1, // 1 | 2
+    sdEqualLeaves: true,
+    sdWidth: 800,
+    sdPassiveWidth: 600,
+    sdHeight: 2000,
+    sdOpeningDir: 'Правое',
+    sdPocketExec: 'exec1', // none | exec1 | exec2 | exec3
+    sdHandleId: 'h_flou',
+    sdHandleColorIdx: 0,
+    sdWcTurn: false,
+    sdCylCover: false,
+    sdBoxType: 'hdf_simple', // none | invisible_evo | hdf_simple
+    sdHingesOverride: 0, // 0 = auto
+    sdCasingQty: 5,
+    sdExtId: '',
+    sdExtQty: 0,
+    sdExtCustomW: 220,
+    sdExtCustomH: 2070,
+    sdBolt: 'none', // none | top | both
+    sdStopper: false,
+    sdOptionId: 'none',
+    sdSetsQty: 1,
+    // Slim P&D
+    pdExecId: 'pd_1',
+    pdOpenW: 900,
+    pdOpenH: 2100,
+    pdActiveW: 800,
+    pdActiveH: 2050,
+    pdEqualLeaves: true,
+    pdPassiveW: 600,
+    pdHingeType: 'aldeghi', // aldeghi | albox
+    pdHandleId: 'h_slim_pd',
+    pdHandleColorIdx: 0,
+    pdMagModule: true,
+    pdPocketExec: 'none',
+    pdBolt: 'none',
+    pdZakladnaya: false,
+    pdOptionId: 'none',
+    // Slim Split
+    spMountId: 'wall',
+    spExecId: 'sp_3',
+    spOpenW: 1800,
+    spOpenH: 2200,
+    spStaticLeaves: 2,
+    spCloser: false,
+    spSynchro: false,
+    spZakladnaya: false,
+    spOptionId: 'none',
+    // Slim Book
+    bkExecId: 'book_2',
+    bkOpenW: 1000,
+    bkOpenH: 2100,
+    bkHandleId: 'bk_slimpd',
+    // InterioLin
+    ilExecId: 'il_5',
+    ilOpenW: 1800,
+    ilOpenH: 2300,
+    ilStaticLeaves: 2,
+    ilHandleId: 'il_h_skoba',
+    ilZakladnaya: false,
+    ilOptionId: 'none',
+    // InterioLin Evo
+    evoExecId: 'evo_4',
+    evoOpenW: 2000,
+    evoOpenH: 2300,
+    evoSensor: 'none', // none | 1 | 2
+    evoHandleId: 'evo_h_110',
+    evoZakladnaya: false,
+    evoOptionId: 'none'
+  };
+
+  function ensureAluStyles() {
+    if (document.getElementById('aluWorkspaceStyle')) return;
+    const st = document.createElement('style');
+    st.id = 'aluWorkspaceStyle';
+    st.textContent = `
+      .alu-hidden-sibling { display: none !important; }
+      #aluWorkspace {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 4px;
+      }
+      #aluWorkspace.hidden { display: none !important; }
+      .alu-sys-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+      @media (max-width: 640px) {
+        .alu-sys-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .alu-sys-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #161b22;
+        color: #c9d1d9;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.15s ease;
+      }
+      .alu-sys-tab:hover { border-color: #3b82f6; color: #fff; }
+      .alu-sys-tab.active {
+        background: rgba(37, 99, 235, 0.22);
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25);
+      }
+      .alu-sys-tab strong { font-size: 13px; line-height: 1.2; }
+      .alu-sys-tab span { font-size: 11px; color: #8b949e; line-height: 1.2; }
+      .alu-sys-tab.active span { color: #bfdbfe; }
+      .alu-card {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 14px;
+        padding: 14px 16px;
+      }
+      .alu-card-title {
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #93c5fd;
+        margin: 0 0 10px;
+      }
+      .alu-model-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .alu-model-chip {
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-model-chip:hover { border-color: #3b82f6; color: #fff; }
+      .alu-model-chip.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .alu-hero-grid {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+      }
+      @media (max-width: 720px) {
+        .alu-hero-grid { flex-direction: column; }
+      }
+      .alu-preview-col {
+        flex: 0 0 190px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: center;
+      }
+      @media (max-width: 720px) {
+        .alu-preview-col { width: 100%; flex: 0 0 auto; }
+      }
+      .alu-preview-img {
+        max-height: 310px;
+        max-width: 190px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 6px;
+        cursor: zoom-in;
+      }
+      .alu-scheme-img {
+        max-height: 150px;
+        max-width: 190px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 4px;
+        cursor: zoom-in;
+      }
+      .alu-mini-thumbs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+      }
+      .alu-thumb-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 10.5px;
+        color: #94a3b8;
+        max-width: 88px;
+        text-align: center;
+      }
+      .alu-thumb-box img {
+        width: 72px;
+        height: 52px;
+        object-fit: contain;
+        background: #ffffff;
+        border-radius: 6px;
+        padding: 2px;
+        cursor: zoom-in;
+      }
+      .alu-form-col {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .alu-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .alu-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 640px) {
+        .alu-grid-2, .alu-grid-3 { grid-template-columns: 1fr; }
+      }
+      .alu-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .alu-field label {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #94a3b8;
+      }
+      .alu-info-banner {
+        padding: 8px 11px;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.4;
+        background: rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(52, 211, 153, 0.28);
+        color: #6ee7b7;
+      }
+      .alu-warn-banner {
+        padding: 8px 11px;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.4;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #fde68a;
+      }
+      .alu-check-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 9px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .alu-check-pill:hover { border-color: #3b82f6; }
+      .alu-summary-card {
+        background: linear-gradient(180deg, #161b22 0%, #0f172a 100%);
+        border: 1px solid #3b82f6;
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .alu-breakdown-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 5px 0;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+        font-size: 13px;
+        color: #e2e8f0;
+      }
+      .alu-breakdown-row:last-child { border-bottom: none; }
+      .alu-total-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(59, 130, 246, 0.4);
+      }
+      .alu-total-val {
+        font-size: 24px;
+        font-weight: 800;
+        color: #60a5fa;
+      }
+      .alu-factory-pill {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(251, 191, 36, 0.3);
+        color: #fde68a;
+        font-size: 12px;
+      }
+      .alu-actions-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function setAluWorkspaceVisible(visible) {
+    ensureAluStyles();
+    const sw = document.getElementById('factorySwitcher');
+    if (!sw || !sw.parentNode) return;
+    const container = sw.parentNode;
+
+    let wsEl = document.getElementById('aluWorkspace');
+    if (!wsEl) {
+      wsEl = document.createElement('div');
+      wsEl.id = 'aluWorkspace';
+      wsEl.className = 'hidden';
+      sw.parentNode.insertBefore(wsEl, sw.nextSibling);
+    }
+
+    // Скрываем/показываем элементы стандартного калькулятора после #factorySwitcher (не трогая header, footer и модалки)
+    let passedSw = false;
+    Array.from(container.children).forEach(ch => {
+      if (ch === sw) { passedSw = true; return; }
+      if (!passedSw) return;
+      if (ch.id === 'aluWorkspace' || ch.id === 'siteFooterActions') return;
+      if (ch.classList.contains('modal') || ch.id === 'pinModal' || ch.id === 'lightboxModal' || ch.id === 'printTagModal') return;
+      ch.classList.toggle('alu-hidden-sibling', visible);
+    });
+
+    wsEl.classList.toggle('hidden', !visible);
+  }
+
+  function aluOpenLightboxImage(src, caption) {
+    if (!src) return;
+    ensureLightboxModal();
+    const modal = document.getElementById('lightboxModal');
+    const lbImg = document.getElementById('lightboxImg');
+    const lbCap = document.getElementById('lightboxCaption');
+    if (lbImg) { lbImg.src = encodeURI(src); lbImg.style.filter = 'none'; }
+    if (lbCap) lbCap.textContent = caption || '';
+    if (modal) { modal.classList.remove('hidden'); modal.style.display = 'flex'; }
+  }
+
+  function aluLookupHinges(matrixKey, wMm, hMm, isHeavy) {
+    const db = DATABASES.weststyle_alu;
+    const mat = db?.hingeMatrices?.[matrixKey];
+    if (!mat || !mat.rows?.length) return hMm > 2100 ? (matrixKey === 'albox' ? 4 : 3) : (matrixKey === 'albox' ? 3 : 2);
+    const wCeil = Math.ceil((Number(wMm) || 800) / 50) * 50;
+    const hCeil = Math.ceil((Number(hMm) || 2000) / 50) * 50;
+
+    let wi = mat.widths.findIndex(w => w >= wCeil);
+    if (wi < 0) wi = mat.widths.length - 1;
+    let row = mat.rows.find(r => r.h >= hCeil) || mat.rows[mat.rows.length - 1];
+    let cnt = row.counts[wi] || 2;
+    if (isHeavy && cnt < 4) cnt += 1;
+    return cnt;
+  }
+
+  function aluGetCurrentSystem() {
+    const db = DATABASES.weststyle_alu;
+    return db?.systems?.[aluState.system] || null;
+  }
+
+  function aluGetCurrentProfileColorObj() {
+    const db = DATABASES.weststyle_alu;
+    const groupKey = aluState.system === 'slim_door' ? 'slim_door'
+      : (aluState.system === 'slim_pd' ? 'slim_pd'
+        : ((aluState.system === 'slim_split' || aluState.system === 'slim_book') ? 'slim_split' : 'interiolin'));
+    const list = db?.profileColors?.[groupKey] || [];
+    return list.find(c => c.id === aluState.profileColor) || list[0];
+  }
+
+  function aluGetAllSlimHandles() {
+    const db = DATABASES.weststyle_alu;
+    return [...(db?.handles?.lever || []), ...(db?.handles?.special || [])];
+  }
+
+  function aluComputeCurrentSystem() {
+    const db = DATABASES.weststyle_alu;
+    if (!db) return null;
+    const sys = aluGetCurrentSystem();
+    if (!sys) return null;
+
+    const profColor = aluGetCurrentProfileColorObj();
+    const isRal = profColor?.tier === 'ral';
+    const isCustomRal = Boolean(profColor?.customCode);
+    const profLabel = isCustomRal && aluState.ralCode.trim()
+      ? `${profColor.name} (${aluState.ralCode.trim()})`
+      : (profColor?.name || '');
+
+    const mult = 1 + (Number(state.markupPct) || 0) / 100;
+    const lines = []; // { name, factory, retail, note }
+    const warnings = [];
+    const infoLines = [];
+    let title = '';
+    let modelImg = '';
+    let schemeImg = '';
+    let glassObj = null;
+    let handleImg = '';
+    let leafPriceRetail = 0;
+    let boxPriceRetail = 0;
+    let casingPriceRetail = 0;
+    let setsQty = 1;
+
+    const addLine = (name, factoryVal, qtyNote = '') => {
+      const fv = Math.round(Number(factoryVal) || 0);
+      if (fv <= 0) return;
+      lines.push({ name: qtyNote ? `${name} (${qtyNote})` : name, factory: fv, retail: Math.round(fv * mult) });
+    };
+
+    if (aluState.system === 'slim_door') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const w = Math.max(400, Math.min(1000, Number(aluState.sdWidth) || 800));
+      const h = Math.max(1900, Math.min(2500, Number(aluState.sdHeight) || 2000));
+      const pw = Math.max(400, Math.min(1000, Number(aluState.sdPassiveWidth) || 600));
+      setsQty = Math.max(1, Number(aluState.sdSetsQty) || 1);
+
+      if (h > glassObj.maxHeight) {
+        warnings.push(`Для стекла «${glassObj.name}» максимальная высота ${glassObj.maxHeight} мм (указано ${h} мм).`);
+      }
+
+      const baseLeaf = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      const hMult = h > 2300 ? sys.prices.height_2500_mult : (h > 2100 ? sys.prices.height_2300_mult : 1);
+      const calcLeafPrice = (wVal) => Math.round(baseLeaf * hMult + (wVal >= 950 ? sys.prices.width_950_1000_add : 0));
+
+      const activeLeafF = calcLeafPrice(w);
+      let passiveLeafF = 0;
+      if (aluState.sdLeafCount === 2) {
+        passiveLeafF = aluState.sdEqualLeaves ? activeLeafF : calcLeafPrice(pw);
+        if (aluState.sdEqualLeaves) {
+          addLine(`Полотно ${mod.code} — 2 равнопольные створки ${w}×${h} мм`, activeLeafF * 2);
+        } else {
+          addLine(`Активное полотно ${mod.code} (${w}×${h} мм)`, activeLeafF);
+          addLine(`Пассивное полотно ${mod.code} (${pw}×${h} мм)`, passiveLeafF);
+        }
+      } else {
+        addLine(`Полотно ${mod.code} (${w}×${h} мм)`, activeLeafF);
+      }
+      leafPriceRetail = Math.round((activeLeafF + passiveLeafF) * mult);
+
+      // Замковый карман и магнитный замок Morelli
+      if (aluState.sdPocketExec !== 'none') {
+        const lName = aluState.sdPocketExec === 'exec3'
+          ? 'Магнитный замок Morelli под цилиндр (Исп. 3)'
+          : (aluState.sdPocketExec === 'exec2' ? 'Магнитный замок Morelli под фиксатор (Исп. 2)' : 'Магнитный замок Morelli с заглушкой (Исп. 1)');
+        addLine(lName, sys.prices.lock_wc);
+      }
+
+      // Ручка + завёртка + накладка
+      const allH = aluGetAllSlimHandles();
+      const hFam = allH.find(x => x.id === aluState.sdHandleId);
+      if (hFam) {
+        handleImg = hFam.image || '';
+        const cObj = hFam.colors[aluState.sdHandleColorIdx] || hFam.colors[0];
+        const hQty = (hFam.kind === 'pull' && aluState.sdLeafCount === 2) ? 2 : 1;
+        addLine(`${hFam.name} — ${cObj.color}`, cObj.price * hQty, hQty > 1 ? `${hQty} компл.` : '');
+        if (hFam.kind === 'lever' && hFam.rosette !== 'none') {
+          const shape = hFam.rosette;
+          const colKey = cObj.color.toLowerCase();
+          if (aluState.sdWcTurn) {
+            const wcBase = db.handles.wc_turns[shape]?.[colKey] || db.handles.wc_turns[shape]?.['черный матовый'] || 1055;
+            const wcPrice = cObj.isRal ? (db.handles.wc_turns[shape]?.['черный матовый'] || 1055) * 2 : wcBase;
+            addLine(`Завертка сантехническая (${shape === 'round' ? 'круглая' : 'квадратная'})`, wcPrice);
+          }
+          if (aluState.sdCylCover) {
+            const cyBase = db.handles.cyl_covers[shape]?.[colKey] || db.handles.cyl_covers[shape]?.['черный матовый'] || 895;
+            const cyPrice = cObj.isRal ? (db.handles.cyl_covers[shape]?.['черный матовый'] || 895) * 2 : cyBase;
+            addLine(`Накладка на цилиндр (${shape === 'round' ? 'круглая' : 'квадратная'})`, cyPrice);
+          }
+        }
+      }
+
+      // Короб + петли
+      if (aluState.sdBoxType !== 'none') {
+        const wantKit = aluState.sdLeafCount === 2 ? '3' : '2.5';
+        const boxesOfType = sys.boxes.filter(b => b.type === aluState.sdBoxType && b.kit === wantKit);
+        const boxObj = boxesOfType.find(b => b.maxH >= h) || boxesOfType[boxesOfType.length - 1];
+        if (boxObj) {
+          const bPrice = isRal ? boxObj.ral : boxObj.base;
+          addLine(boxObj.name, bPrice);
+          boxPriceRetail = Math.round(bPrice * mult);
+        }
+
+        const isEvo = aluState.sdBoxType === 'invisible_evo';
+        const autoHinges = aluLookupHinges(isEvo ? 'albox' : 'aldeghi', w, h, mod.heavy);
+        const hingesPerLeaf = aluState.sdHingesOverride > 0 ? aluState.sdHingesOverride : autoHinges;
+        const totalHinges = hingesPerLeaf * aluState.sdLeafCount;
+        const hUnit = isEvo
+          ? (isRal ? sys.prices.hinge_albox_ral : sys.prices.hinge_albox_base)
+          : (isRal ? sys.prices.hinge_aldeghi_ral : sys.prices.hinge_aldeghi_base);
+        addLine(`Петли ${isEvo ? 'ALBOX' : 'ALDEGHI'}`, hUnit * totalHinges, `${totalHinges} шт.`);
+
+        // Рекомендуемый проём
+        const totalW = aluState.sdLeafCount === 2 ? (w + (aluState.sdEqualLeaves ? w : pw)) : w;
+        if (isEvo) {
+          const pwMin = aluState.sdLeafCount === 2 ? totalW + 105 : totalW + 110;
+          const pwMax = aluState.sdLeafCount === 2 ? totalW + 145 : totalW + 150;
+          infoLines.push(`Рекомендуемый проём (Короб Invisible Evo): ширина ${pwMin}–${pwMax} мм × высота ${h + 60}–${h + 80} мм.`);
+        } else {
+          const pwMin = aluState.sdLeafCount === 2 ? totalW + 85 : totalW + 80;
+          const pwMax = aluState.sdLeafCount === 2 ? totalW + 125 : totalW + 120;
+          infoLines.push(`Рекомендуемый проём (Короб HDF Simple): ширина ${pwMin}–${pwMax} мм × высота ${h + 50}–${h + 70} мм.`);
+        }
+
+        // Наличники и доборы для HDF Simple
+        if (!isEvo) {
+          const casQty = Math.max(0, Number(aluState.sdCasingQty) || 0);
+          if (casQty > 0) {
+            const casObj = sys.casings.find(c => c.maxH >= h + 150) || sys.casings[sys.casings.length - 1];
+            const cPrice = (isRal ? casObj.ral : casObj.base) * casQty;
+            addLine(casObj.name, cPrice, `${casQty} шт.`);
+            casingPriceRetail = Math.round(cPrice * mult);
+          }
+          const extQty = Math.max(0, Number(aluState.sdExtQty) || 0);
+          if (aluState.sdExtId && extQty > 0) {
+            const extObj = sys.extensions.find(e => e.id === aluState.sdExtId);
+            if (extObj) {
+              const unitP = isRal ? extObj.ral : extObj.base;
+              if (extObj.isCustomM2) {
+                const ew = Math.max(180, Math.min(950, Number(aluState.sdExtCustomW) || 220));
+                const eh = Math.max(2000, Math.min(2800, Number(aluState.sdExtCustomH) || 2070));
+                const m2 = (ew * eh) / 1e6;
+                addLine(`Добор нестандартный 10×${ew}×${eh} мм`, Math.round(unitP * m2 * extQty), `${extQty} шт.`);
+              } else {
+                addLine(extObj.name, unitP * extQty, `${extQty} шт.`);
+              }
+            }
+          }
+        }
+      }
+
+      // Шпингалет (для 2 створок)
+      if (aluState.sdLeafCount === 2 && aluState.sdBolt !== 'none') {
+        const bCnt = aluState.sdBolt === 'both' ? 2 : 1;
+        const bUnit = isRal ? sys.prices.bolt_ral : sys.prices.bolt_base;
+        addLine(`Шпингалет (${bCnt === 2 ? 'сверху и снизу' : 'сверху'})`, bUnit * bCnt, `${bCnt} шт.`);
+      }
+      if (aluState.sdStopper) {
+        addLine('Стопор скрытый магнитный', sys.prices.stopper);
+      }
+
+      // Опции (гравировка / арка)
+      const optObj = db.options.slim_door.find(o => o.id === aluState.sdOptionId);
+      if (optObj && optObj.price > 0) {
+        if (optObj.onlyModel1 && mod.num !== 1) {
+          warnings.push(`Опция «${optObj.name}» по прайсу допустима только для модели Slim Door 1.`);
+        } else {
+          const areaM2 = (w * h / 1e6) + (aluState.sdLeafCount === 2 ? ((aluState.sdEqualLeaves ? w : pw) * h / 1e6) : 0);
+          addLine(optObj.name, Math.round(optObj.price * areaM2), `${areaM2.toFixed(2)} м²`);
+        }
+      }
+
+      title = `${mod.code} (${aluState.sdLeafCount === 2 ? '2 створки' : '1 створка'})`;
+    } else if (aluState.system === 'slim_pd') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const exec = sys.executions.find(e => e.id === aluState.pdExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const openW = Math.max(660, Number(aluState.pdOpenW) || 900);
+      const openH = Math.max(1940, Number(aluState.pdOpenH) || 2100);
+      const boxW = openW - 4;
+      const boxH = openH - 4;
+      const priceM2 = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+
+      let totalAreaM2 = 0;
+      if (exec.static) {
+        totalAreaM2 = (boxW * boxH) / 1e6;
+        infoLines.push(`Стационарная панель: ${boxW}×${boxH} мм (${totalAreaM2.toFixed(2)} м²).`);
+        addLine(`Полотно ${mod.code} (${exec.name})`, Math.round(totalAreaM2 * priceM2), `${totalAreaM2.toFixed(2)} м²`);
+        if (exec.arch) addLine('Наценка за арочную конструкцию', sys.prices.arch_surcharge);
+      } else {
+        const leafH = exec.transom ? Math.min(boxH - 300, Math.max(1900, Number(aluState.pdActiveH) || 2100)) : (boxH - 39);
+        let activeW = exec.shelves ? Math.max(600, Math.min(1000, Number(aluState.pdActiveW) || 800)) : (exec.leaves === 2 ? Math.round((boxW - 60) / 2) : (boxW - 57));
+        let passiveW = exec.leaves === 2 ? (aluState.pdEqualLeaves ? activeW : Math.max(200, Math.min(1000, Number(aluState.pdPassiveW) || 600))) : 0;
+        const shelvesW = exec.shelves ? Math.max(0, boxW - activeW - passiveW - 36) : 0;
+        const transomH = exec.transom ? Math.max(200, boxH - leafH - 39) : 0;
+
+        if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла (${glassObj.maxHeight} мм).`);
+        const a1 = (activeW * leafH) / 1e6;
+        const a2 = passiveW > 0 ? (passiveW * leafH) / 1e6 : 0;
+        const aSh = shelvesW > 0 ? (shelvesW * (exec.transom === 1 ? leafH : boxH)) / 1e6 : 0;
+        const aTr = transomH > 0 ? (boxW * transomH) / 1e6 : 0;
+        totalAreaM2 = a1 + a2 + aSh + aTr;
+
+        infoLines.push(`Створка: ${activeW}×${leafH} мм${passiveW ? ` + пассивная ${passiveW}×${leafH} мм` : ''}${shelvesW ? ` | полки: ${shelvesW} мм` : ''}${transomH ? ` | фрамуга: ${boxW}×${transomH} мм` : ''} (итого ${totalAreaM2.toFixed(2)} м²).`);
+        addLine(`Полотна ${mod.code} (${exec.name})`, Math.round(totalAreaM2 * priceM2), `${totalAreaM2.toFixed(2)} м²`);
+        leafPriceRetail = Math.round(totalAreaM2 * priceM2 * mult);
+
+        if (exec.arch) {
+          addLine('Наценка за арочные створки', sys.prices.arch_surcharge);
+          addLine(`Короб арочный (${exec.leaves === 2 ? 'двухстворчатый' : 'одностворчатый'})`, exec.leaves === 2 ? sys.prices.arch_box_2 : sys.prices.arch_box_1);
+        } else {
+          const boxPm = ((boxH * 2 + boxW) / 1000);
+          addLine('Короб с притвором', Math.round(boxPm * sys.prices.box_pm), `${boxPm.toFixed(2)} п.м.`);
+          boxPriceRetail = Math.round(boxPm * sys.prices.box_pm * mult);
+          if (exec.leaves === 2) {
+            const prPm = leafH / 1000;
+            addLine('Притворный профиль ID09', Math.round(prPm * sys.prices.pritvor_pm), `${prPm.toFixed(2)} п.м.`);
+          }
+        }
+
+        // Петли
+        const isAlbox = aluState.pdHingeType === 'albox';
+        const hPerLeaf = aluLookupHinges(isAlbox ? 'albox' : 'aldeghi', activeW, leafH, mod.heavy);
+        const hTot = hPerLeaf * exec.leaves;
+        const hUnit = isAlbox
+          ? (isRal ? sys.prices.hinge_albox_ral : sys.prices.hinge_albox_base)
+          : (isRal ? sys.prices.hinge_aldeghi_ral : sys.prices.hinge_aldeghi_base);
+        addLine(`Петли ${isAlbox ? 'ALBOX' : 'ALDEGHI'}`, hUnit * hTot, `${hTot} шт.`);
+
+        // Ручка + магнитный модуль / замок
+        const allH = aluGetAllSlimHandles();
+        const hFam = allH.find(x => x.id === aluState.pdHandleId);
+        if (hFam) {
+          handleImg = hFam.image || '';
+          const cObj = hFam.colors[aluState.pdHandleColorIdx] || hFam.colors[0];
+          const hQty = (hFam.kind !== 'lever' && exec.leaves === 2) ? 2 : 1;
+          addLine(`${hFam.name} — ${cObj.color}`, cObj.price * hQty, hQty > 1 ? `${hQty} компл.` : '');
+        }
+        if (aluState.pdMagModule) {
+          addLine(`Магнитный модуль (${exec.leaves === 2 ? 'двухстворчатый' : 'одностворчатый'})`, exec.leaves === 2 ? sys.prices.mag_mod_2 : sys.prices.mag_mod_1);
+        }
+        if (aluState.pdPocketExec !== 'none') {
+          addLine('Врезка замкового кармана + магнитный замок Morelli', sys.prices.pocket_cut + sys.prices.lock_morelli);
+        }
+        if (exec.leaves === 2 && aluState.pdBolt !== 'none') {
+          const bc = aluState.pdBolt === 'both' ? 2 : 1;
+          addLine('Шпингалет', (isRal ? sys.prices.bolt_ral : sys.prices.bolt_base) * bc, `${bc} шт.`);
+        }
+        const mkPrice = (exec.shelves || exec.transom) ? sys.prices.mount_kit_2 : sys.prices.mount_kit_1;
+        addLine('Монтажный комплект', mkPrice);
+      }
+
+      if (aluState.pdZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        const fIdx = Math.min(5, Math.max(0, zM - 1));
+        addLine('Закладная (Исп. 1) + крепёж', zM * sys.prices.zakladnaya_pm + sys.prices.fastener_1[fIdx], `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.pdOptionId);
+      if (optObj && optObj.price > 0) {
+        if (optObj.onlyModel1 && mod.num !== 1) warnings.push(`Опция «${optObj.name}» допустима только для модели 1.`);
+        else addLine(optObj.name, Math.round(optObj.price * totalAreaM2), `${totalAreaM2.toFixed(2)} м²`);
+      }
+      title = `${mod.code} — ${exec.name}`;
+    } else if (aluState.system === 'slim_split') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const exec = sys.executions.find(e => e.id === aluState.spExecId) || sys.executions[0];
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const openW = Math.max(600, Number(aluState.spOpenW) || 1800);
+      const openH = Math.max(1900, Number(aluState.spOpenH) || 2200);
+      const isCeil = aluState.spMountId === 'wall_ceil' || aluState.spMountId === 'ceil_open';
+      const leafH = isCeil ? (openH - 67) : (openH + 10);
+      const leaves = exec.customLeaves ? Math.max(1, Number(aluState.spStaticLeaves) || 2) : exec.leaves;
+      const moving = exec.customLeaves ? 0 : exec.moving;
+      const fixed = exec.customLeaves ? leaves : exec.fixed;
+      const leafW = Math.round((openW + exec.overlap) / leaves);
+      const area1 = (leafW * leafH) / 1e6;
+      const totalArea = area1 * leaves;
+
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Створка: ${leafW}×${leafH} мм (${area1.toFixed(2)} м²) × ${leaves} шт. = ${totalArea.toFixed(2)} м².`);
+
+      const priceM2 = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Полотна ${mod.code} (${leaves} шт.)`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      // Треки и карниз по ширине проёма
+      const railSpan = (exec.id === 'sp_1' || exec.id === 'sp_2') ? openW * 2 : openW;
+      const railLen = railSpan <= 2000 ? '2000' : (railSpan <= 3000 ? '3000' : '4000');
+      const railCnt = exec.tracks * (railSpan > 4000 ? 2 : 1);
+      const railUnit = isRal ? sys.prices.rail_ral[railLen] : sys.prices.rail_base[railLen];
+      addLine(`Рельс А12 (${railLen} мм)`, railUnit * railCnt, `${railCnt} шт.`);
+
+      const cornUnit = isRal ? sys.prices.cornice_ral[railLen] : sys.prices.cornice_base[railLen];
+      const cornCnt = aluState.spMountId === 'ceil_open' ? 2 : 1;
+      addLine(`Карниз 68 мм (${railLen} мм)`, cornUnit * cornCnt, `${cornCnt} шт.`);
+      addLine('Заглушки торцевые для карниза', isRal ? sys.prices.endcap_ral : sys.prices.endcap_base);
+
+      if (aluState.spMountId === 'wall') {
+        const brCnt = Math.max(4, Math.ceil(railSpan / 400));
+        addLine('Кронштейны настенные А12', sys.prices.bracket * brCnt, `${brCnt} шт.`);
+      }
+      if (moving > 0) {
+        addLine('Роликовый механизм', sys.prices.roller * moving, `${moving} компл.`);
+        addLine('Нижний поводок', sys.prices.guide * moving, `${moving} шт.`);
+        addLine('Комплект ручек Split New (2 шт.)', sys.prices.handle_split * moving, `${moving} компл.`);
+      }
+      if (fixed > 0) addLine('Комплект для неподвижной створки', sys.prices.fixed_kit * fixed, `${fixed} шт.`);
+      if (exec.tele === 2) {
+        addLine('Механизм телескопический ТЛ2 + доп. поводок', sys.prices.tele_2 + sys.prices.guide_tele);
+      } else if (exec.tele === 3) {
+        addLine('Механизм телескопический ТЛ3 + доп. поводки', sys.prices.tele_3 + sys.prices.guide_tele * 2);
+      }
+      if (aluState.spCloser) {
+        if (leafW < 740 || leafW > 1100) warnings.push(`Доводчик на 80 кг работает при ширине створки 740–1100 мм (сейчас ${leafW} мм).`);
+        addLine('Доводчик на 80 кг', sys.prices.closer_80 * Math.max(1, moving), `${Math.max(1, moving)} компл.`);
+      }
+      if (aluState.spSynchro && exec.syncOk) {
+        addLine('Механизм синхронного движения на 2 полотна', sys.prices.sync_2);
+      }
+      if (aluState.spZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        const tKey = String(Math.min(4, Math.max(1, exec.tracks)));
+        const fIdx = Math.min(5, Math.max(0, zM - 1));
+        addLine(`Закладная (Исп. ${tKey}) + крепёж`, zM * sys.prices.zakladnaya[tKey] + sys.prices.fasteners[tKey][fIdx], `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.spOptionId);
+      if (optObj && optObj.price > 0) {
+        if (optObj.onlyModel1 && mod.num !== 1) warnings.push(`Опция «${optObj.name}» допустима только для модели 1.`);
+        else addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      }
+      title = `${mod.code} — ${exec.name}`;
+    } else if (aluState.system === 'slim_book') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const exec = sys.executions.find(e => e.id === aluState.bkExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const openW = Math.max(766, Number(aluState.bkOpenW) || 1000);
+      const openH = Math.max(1963, Number(aluState.bkOpenH) || 2100);
+      const leafH = openH - 63;
+      const hingeLeafW = exec.leaves === 4 ? Math.round((openW - 280) / 4) : Math.round((openW - 166) / 2);
+      const hangLeafW = hingeLeafW + 100;
+      const totalArea = ((hingeLeafW * leafH + hangLeafW * leafH) / 1e6) * (exec.leaves === 4 ? 2 : 1);
+
+      if (openW < exec.minW || openW > exec.maxW) warnings.push(`Допустимая ширина проёма для ${exec.leaves} створок: ${exec.minW}–${exec.maxW} мм.`);
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Петлевая створка: ${hingeLeafW}×${leafH} мм | Подвесная створка: ${hangLeafW}×${leafH} мм (${exec.leaves} ств., ${totalArea.toFixed(2)} м²).`);
+
+      const priceM2 = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Створки ${mod.code} (${exec.leaves} шт.)`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      const guideM = openW / 1000;
+      addLine('Комплект направляющей АП-1', Math.round(guideM * sys.prices.guide_ap1_pm), `${guideM.toFixed(2)} п.м.`);
+      const rollers = exec.leaves === 4 ? 2 : 1;
+      addLine('Ролик четырёхколёсный с кронштейном', sys.prices.roller * rollers, `${rollers} шт.`);
+      const prM = ((openH - 40) / 1000) * 2;
+      addLine('Притворный профиль (2 стороны)', Math.round(prM * (isRal ? sys.prices.pritvor_ral_pm : sys.prices.pritvor_base_pm)), `${prM.toFixed(2)} п.м.`);
+      const hinges = (leafH < 2200 ? 4 : (leafH < 2700 ? 6 : 8)) * (exec.leaves === 4 ? 2 : 1);
+      addLine('Петли ALDEGHI', (isRal ? sys.prices.hinge_aldeghi_ral : sys.prices.hinge_aldeghi_base) * hinges, `${hinges} шт.`);
+      const hObj = sys.handles.find(x => x.id === aluState.bkHandleId) || sys.handles[0];
+      addLine(hObj.name, (isRal ? hObj.ral : hObj.base) * exec.leaves, `${exec.leaves} компл.`);
+      addLine('Монтажный комплект 1', sys.prices.mount_kit_1);
+      title = `${mod.code} — ${exec.name}`;
+    } else if (aluState.system === 'interiolin') {
+      modelImg = sys.modelImage || '';
+      const exec = sys.executions.find(e => e.id === aluState.ilExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      glassObj = db.glasses.interiolin.find(g => g.id === aluState.ilGlassId) || db.glasses.interiolin[0];
+      aluState.ilGlassId = glassObj.id;
+
+      const openW = Math.max(600, Number(aluState.ilOpenW) || 1800);
+      const openH = Math.max(1958, Number(aluState.ilOpenH) || 2300);
+      const leaves = exec.customLeaves ? Math.max(1, Number(aluState.ilStaticLeaves) || 2) : exec.leaves;
+      const moving = exec.customLeaves ? 0 : exec.moving;
+      const fixed = exec.customLeaves ? leaves : exec.fixed;
+      const leafH = openH - 64;
+      const overlap = leaves === 2 ? 16 : (leaves === 3 ? 32 : (leaves >= 4 ? 48 : 0));
+      const leafW = Math.round((openW + overlap) / leaves);
+      const area1 = (leafW * leafH) / 1e6;
+      const totalArea = area1 * leaves;
+
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла 8 мм (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Створка InterioLin 8 мм: ${leafW}×${leafH} мм (${area1.toFixed(2)} м²) × ${leaves} шт. = ${totalArea.toFixed(2)} м².`);
+
+      const priceM2 = sys.pricesM2[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Створки InterioLin 1 (${leaves} шт., ${glassObj.groupLabel})`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      const railM = Math.max(1.5, Math.ceil((openW / 1000) * 2) / 2);
+      addLine('Комплект рельсов и карнизов (47 трек)', Math.round(railM * (sys.prices.rail_47_pm + sys.prices.cornice_side_47_pm * 2 + sys.prices.cornice_bot_34_pm)), `${railM.toFixed(1)} п.м.`);
+      const capPrice = (isRal ? sys.prices.cap_vert_ral : sys.prices.cap_vert_base) + (isRal ? sys.prices.cap_groove_ral : sys.prices.cap_groove_base);
+      addLine('Крышки вертикального профиля (3000 мм)', capPrice * Math.max(1, Math.ceil(leaves / 2)));
+
+      if (moving > 0) {
+        addLine('Комплект фурнитуры Standart 47', sys.prices.hw_standart_47 * moving, `${moving} компл.`);
+        if (exec.synchro === 'synchro') addLine('Комплект фурнитуры Synchro', sys.prices.hw_synchro);
+        else if (exec.synchro === 'pro3') addLine('Комплект фурнитуры Synchro Pro 3', sys.prices.hw_synchro_pro3);
+        else if (exec.synchro === 'pro4') addLine('Комплект фурнитуры Synchro Pro 4', sys.prices.hw_synchro_pro4);
+        else if (exec.synchro === 'pro3_x2') addLine('Комплект фурнитуры Double Synchro Pro 3', sys.prices.hw_synchro_pro3 * 2);
+        const hObj = sys.handles.find(x => x.id === aluState.ilHandleId) || sys.handles[0];
+        addLine(hObj.name, (isRal ? hObj.ral : hObj.base) * moving, `${moving} компл.`);
+      }
+      if (fixed > 0) addLine('Фурнитура для стационарной створки', sys.prices.hw_fixed * fixed, `${fixed} шт.`);
+      if (aluState.ilZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        addLine('Закладная', zM * sys.prices.zakladnaya_pm, `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.ilOptionId);
+      if (optObj && optObj.price > 0) addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      title = `InterioLin — ${exec.name}`;
+    } else if (aluState.system === 'interiolin_evo') {
+      modelImg = sys.modelImage || '';
+      const exec = sys.executions.find(e => e.id === aluState.evoExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      glassObj = db.glasses.interiolin.find(g => g.id === aluState.ilGlassId) || db.glasses.interiolin[0];
+      aluState.ilGlassId = glassObj.id;
+
+      const openW = Math.max(800, Number(aluState.evoOpenW) || 2000);
+      const openH = Math.max(1960, Number(aluState.evoOpenH) || 2300);
+      const leafH = openH - 64;
+      const overlap = exec.leaves === 2 ? 16 : (exec.leaves === 3 ? 32 : (exec.leaves >= 4 ? 48 : 0));
+      const leafW = Math.round((openW + overlap) / exec.leaves);
+      const area1 = (leafW * leafH) / 1e6;
+      const totalArea = area1 * exec.leaves;
+
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла 8 мм (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Створка InterioLin Evo 8 мм: ${leafW}×${leafH} мм (${area1.toFixed(2)} м²) × ${exec.leaves} шт. = ${totalArea.toFixed(2)} м².`);
+
+      const priceM2 = sys.pricesM2[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Створки InterioLin Evo (${exec.leaves} шт., ${glassObj.groupLabel})`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      const trLen = openW <= 2500 ? '2500' : (openW <= 3500 ? '3500' : '5000');
+      const trTable = exec.tracks === 3 ? sys.prices.track_triple : (exec.tracks === 2 ? sys.prices.track_double : sys.prices.track_single);
+      const trLabel = exec.tracks === 3 ? 'Трек тройной А80' : (exec.tracks === 2 ? 'Трек двойной А80' : 'Трек одинарный А80');
+      addLine(`Моторизованная направляющая (${trLabel}, ${trLen} мм)`, trTable[trLen]);
+      addLine('Сенсорная панель управления (чёрный глянец)', sys.prices.touch_panel);
+
+      if (aluState.evoSensor === '1') addLine('Датчик движения (на 1 сторону)', sys.prices.sensor_1);
+      else if (aluState.evoSensor === '2') addLine('Датчик движения (на 2 стороны)', sys.prices.sensor_2);
+
+      const cSide = isRal ? sys.prices.cornice_side_62_ral[trLen] : sys.prices.cornice_side_62_base[trLen];
+      const cBot = isRal ? sys.prices.cornice_bot_34_ral[trLen] : sys.prices.cornice_bot_34_base[trLen];
+      addLine(`Карниз боковой 62 + нижний 34 (${trLen} мм)`, cSide * 2 + cBot);
+      addLine('Крышки вертикального профиля (3000 мм)', (isRal ? sys.prices.cap_vert_ral : sys.prices.cap_vert_base) + (isRal ? sys.prices.cap_groove_ral : sys.prices.cap_groove_base));
+      if (exec.fixed > 0) addLine('Фурнитура для стационарной створки', (isRal ? sys.prices.hw_fixed_ral : sys.prices.hw_fixed_base) * exec.fixed, `${exec.fixed} шт.`);
+
+      const hObj = sys.handles.find(x => x.id === aluState.evoHandleId) || sys.handles[0];
+      if (exec.moving > 0) addLine(hObj.name, (isRal ? hObj.ral : hObj.base) * exec.moving, `${exec.moving} компл.`);
+
+      if (aluState.evoZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        const tk = String(Math.min(3, Math.max(1, exec.tracks)));
+        addLine(`Закладная (Исп. ${tk})`, zM * sys.prices.zakladnaya[tk], `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.evoOptionId);
+      if (optObj && optObj.price > 0) addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      title = `InterioLin Evo — ${exec.name}`;
+    }
+
+    const factoryUnit = lines.reduce((s, l) => s + l.factory, 0);
+    const retailUnit = lines.reduce((s, l) => s + l.retail, 0);
+    const retailOrder = retailUnit * setsQty;
+    const factoryOrder = factoryUnit * setsQty;
+
+    // Готовим текст расчёта и данные ценника
+    const qLines = [
+      `WestStyle Alumin Technology — ${sys.title} (${sys.subtitle})`,
+      title,
+      `Цвет профиля: ${profLabel}`,
+      glassObj ? `Остекление: ${glassObj.name} (${glassObj.groupLabel})` : '',
+      ...infoLines,
+      ...lines.map(l => `• ${l.name}: ${fmtRub(l.retail)}`),
+      `Итого за 1 шт.: ${fmtRub(retailUnit)}`,
+      ...(setsQty > 1 ? [`Итого за заказ (${setsQty} шт.): ${fmtRub(retailOrder)}`] : [])
+    ].filter(Boolean);
+    window.__LAST_QUOTE_TEXT = qLines.join('\n');
+
+    window.__LAST_TAG_DATA = {
+      factory: 'weststyle',
+      modelName: title,
+      colorName: profLabel,
+      coatingDesc: glassObj ? `Алюминий / ${glassObj.name}` : 'Алюминиевый профиль',
+      leafPriceStr: fmtRub(leafPriceRetail || retailUnit),
+      boxPriceStr: boxPriceRetail > 0 ? fmtRub(boxPriceRetail) : 'по комплектации',
+      casingPriceStr: casingPriceRetail > 0 ? fmtRub(casingPriceRetail) : '—',
+      setPriceStr: fmtRub(retailUnit),
+      setsQty
+    };
+
+    return {
+      sys, title, modelImg, schemeImg, glassObj, handleImg, profLabel,
+      lines, warnings, infoLines, factoryUnit, retailUnit, retailOrder, factoryOrder, setsQty
+    };
+  }
+
+  function aluRecalculate() {
+    const res = aluComputeCurrentSystem();
+    if (!res) return;
+
+    const warnEl = document.getElementById('aluWarningsBox');
+    if (warnEl) {
+      warnEl.innerHTML = res.warnings.map(w => `<div class="alu-warn-banner">⚠ ${w}</div>`).join('');
+      warnEl.classList.toggle('hidden', res.warnings.length === 0);
+    }
+    const infoEl = document.getElementById('aluInfoBox');
+    if (infoEl) {
+      infoEl.innerHTML = res.infoLines.map(t => `<div class="alu-info-banner">${t}</div>`).join('');
+      infoEl.classList.toggle('hidden', res.infoLines.length === 0);
+    }
+
+    const listEl = document.getElementById('aluBreakdownList');
+    if (listEl) {
+      listEl.innerHTML = res.lines.map(l => `
+        <div class="alu-breakdown-row">
+          <span>${l.name}</span>
+          <strong>${fmtRub(l.retail)}${state.showFactoryPrice ? ` <span style="font-size:11px;color:#fbbf24;font-weight:600;">(закуп: ${fmtRub(l.factory)})</span>` : ''}</strong>
+        </div>
+      `).join('');
+    }
+    const totEl = document.getElementById('aluRetailTotal');
+    if (totEl) {
+      totEl.textContent = res.setsQty > 1 ? `${fmtRub(res.retailOrder)} (${res.setsQty} шт.)` : fmtRub(res.retailUnit);
+    }
+    const facBox = document.getElementById('aluFactoryBox');
+    if (facBox) {
+      facBox.classList.toggle('hidden', !state.showFactoryPrice);
+      facBox.innerHTML = `Закупка по прайсу (без наценки): <strong>${fmtRub(res.setsQty > 1 ? res.factoryOrder : res.factoryUnit)}</strong> • Текущая наценка: <strong>+${state.markupPct}%</strong>`;
+    }
+
+    // Обновляем мини-превью (модель, схема, стекло, ручка)
+    const mImg = document.getElementById('aluPreviewModelImg');
+    if (mImg) {
+      if (res.modelImg) { mImg.src = encodeURI(res.modelImg); mImg.style.display = 'block'; }
+      else mImg.style.display = 'none';
+    }
+    const sImg = document.getElementById('aluPreviewSchemeImg');
+    if (sImg) {
+      if (res.schemeImg) { sImg.src = encodeURI(res.schemeImg); sImg.style.display = 'block'; }
+      else sImg.style.display = 'none';
+    }
+    const gThumb = document.getElementById('aluGlassThumbWrap');
+    if (gThumb) {
+      if (res.glassObj?.image) {
+        gThumb.innerHTML = `<img src="${encodeURI(res.glassObj.image)}" alt="Стекло" data-lb-cap="${res.glassObj.name}" /><span>${res.glassObj.groupLabel}</span>`;
+        gThumb.classList.remove('hidden');
+      } else gThumb.classList.add('hidden');
+    }
+    const hThumb = document.getElementById('aluHandleThumbWrap');
+    if (hThumb) {
+      if (res.handleImg) {
+        hThumb.innerHTML = `<img src="${encodeURI(res.handleImg)}" alt="Ручка" data-lb-cap="Выбранная ручка" /><span>Ручка</span>`;
+        hThumb.classList.remove('hidden');
+      } else hThumb.classList.add('hidden');
+    }
+  }
+
+  function renderAluWorkspace() {
+    const wsEl = document.getElementById('aluWorkspace');
+    const db = DATABASES.weststyle_alu;
+    if (!wsEl || !db) return;
+
+    const sysKeys = ['slim_door', 'slim_pd', 'slim_split', 'slim_book', 'interiolin', 'interiolin_evo'];
+    const sys = aluGetCurrentSystem();
+    const hasModels = Array.isArray(sys.models) && sys.models.length > 0;
+    const curMod = hasModels ? (sys.models.find(m => m.num === aluState.modelNum) || sys.models[0]) : null;
+    if (curMod) aluState.modelNum = curMod.num;
+
+    const isIL = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
+    const glasses = isIL
+      ? db.glasses.interiolin
+      : db.glasses.slim.filter(g => !curMod || curMod.allowFluted || !g.isFlutedOrCathedral);
+    const curGlassId = isIL ? aluState.ilGlassId : aluState.glassId;
+    if (!glasses.some(g => g.id === curGlassId) && glasses[0]) {
+      if (isIL) aluState.ilGlassId = glasses[0].id;
+      else aluState.glassId = glasses[0].id;
+    }
+
+    const profGroupKey = aluState.system === 'slim_door' ? 'slim_door'
+      : (aluState.system === 'slim_pd' ? 'slim_pd'
+        : ((aluState.system === 'slim_split' || aluState.system === 'slim_book') ? 'slim_split' : 'interiolin'));
+    const profColors = db.profileColors[profGroupKey] || [];
+    if (!profColors.some(c => c.id === aluState.profileColor) && profColors[0]) {
+      aluState.profileColor = profColors[0].id;
+    }
+    const curProf = profColors.find(c => c.id === aluState.profileColor) || profColors[0];
+
+    const sysTabsHtml = sysKeys.map(k => {
+      const s = db.systems[k];
+      return `<button type="button" class="alu-sys-tab ${aluState.system === k ? 'active' : ''}" data-alusys="${k}">
+        <strong>${s.title}</strong><span>${s.subtitle}</span>
+      </button>`;
+    }).join('');
+
+    const modelChipsHtml = hasModels ? `
+      <div class="alu-card">
+        <div class="alu-card-title">Модель (${sys.title})</div>
+        <div class="alu-model-chips">
+          ${sys.models.map(m => `<button type="button" class="alu-model-chip ${m.num === aluState.modelNum ? 'active' : ''}" data-alumod="${m.num}">${m.code}</button>`).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    // Execution dropdown for systems that have executions
+    let execSelectHtml = '';
+    if (aluState.system === 'slim_door') {
+      execSelectHtml = `
+        <div class="alu-field">
+          <label>Исполнение двери</label>
+          <select id="aluSdLeafCount" class="select-control">
+            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''}>Одностворчатая</option>
+            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''}>Двухстворчатая</option>
+          </select>
+        </div>`;
+    } else if (Array.isArray(sys.executions)) {
+      const curExecVal = aluState.system === 'slim_pd' ? aluState.pdExecId
+        : (aluState.system === 'slim_split' ? aluState.spExecId
+          : (aluState.system === 'slim_book' ? aluState.bkExecId
+            : (aluState.system === 'interiolin' ? aluState.ilExecId : aluState.evoExecId)));
+      execSelectHtml = `
+        <div class="alu-field">
+          <label>Вид исполнения</label>
+          <select id="aluExecSelect" class="select-control">
+            ${sys.executions.map(ex => `<option value="${ex.id}" ${ex.id === curExecVal ? 'selected' : ''}>${ex.name}</option>`).join('')}
+          </select>
+        </div>`;
+    }
+
+    // System-specific parameters card
+    let paramsHtml = '';
+    if (aluState.system === 'slim_door') {
+      const allH = aluGetAllSlimHandles();
+      const curH = allH.find(h => h.id === aluState.sdHandleId) || allH[0];
+      if (aluState.sdHandleColorIdx >= curH.colors.length) aluState.sdHandleColorIdx = 0;
+      const widthOpts = [400,450,500,550,600,650,700,750,800,850,900,950,1000];
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры, короб и погонаж</div>
+          <div class="alu-grid-2">
+            <div class="alu-field">
+              <label>${aluState.sdLeafCount === 2 ? 'Ширина активного полотна, мм' : 'Ширина полотна, мм'}</label>
+              <select id="aluSdWidth" class="select-control">
+                ${widthOpts.map(w => `<option value="${w}" ${w === aluState.sdWidth ? 'selected' : ''}>${w} мм${w >= 950 ? ' (+500 ₽)' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Высота полотна, мм (1900–2500, шаг 10)</label>
+              <input type="number" id="aluSdHeight" class="input-control" min="1900" max="2500" step="10" value="${aluState.sdHeight}" />
+            </div>
+          </div>
+          ${aluState.sdLeafCount === 2 ? `
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdEqualLeaves" ${aluState.sdEqualLeaves ? 'checked' : ''} /><span>Створки равнопольные</span></label>
+            ${!aluState.sdEqualLeaves ? `
+            <div class="alu-field">
+              <label>Ширина пассивного полотна, мм</label>
+              <select id="aluSdPassiveWidth" class="select-control">
+                ${widthOpts.map(w => `<option value="${w}" ${w === aluState.sdPassiveWidth ? 'selected' : ''}>${w} мм${w >= 950 ? ' (+500 ₽)' : ''}</option>`).join('')}
+              </select>
+            </div>` : ''}
+          </div>` : ''}
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Короб</label>
+              <select id="aluSdBoxType" class="select-control">
+                <option value="hdf_simple" ${aluState.sdBoxType === 'hdf_simple' ? 'selected' : ''}>Короб HDF Simple (петли ALDEGHI)</option>
+                <option value="invisible_evo" ${aluState.sdBoxType === 'invisible_evo' ? 'selected' : ''}>Скрытый короб Invisible Evo (петли ALBOX)</option>
+                <option value="none" ${aluState.sdBoxType === 'none' ? 'selected' : ''}>Только полотно (без короба)</option>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Кол-во петель на 1 створку</label>
+              <select id="aluSdHingesOverride" class="select-control">
+                <option value="0" ${aluState.sdHingesOverride === 0 ? 'selected' : ''}>Автоподбор по матрице завода</option>
+                <option value="2" ${aluState.sdHingesOverride === 2 ? 'selected' : ''}>2 петли</option>
+                <option value="3" ${aluState.sdHingesOverride === 3 ? 'selected' : ''}>3 петли</option>
+                <option value="4" ${aluState.sdHingesOverride === 4 ? 'selected' : ''}>4 петли</option>
+              </select>
+            </div>
+          </div>
+          ${aluState.sdBoxType === 'hdf_simple' ? `
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Наличник телескоп., шт.</label>
+              <input type="number" id="aluSdCasingQty" class="input-control" min="0" max="20" step="1" value="${aluState.sdCasingQty}" />
+            </div>
+            <div class="alu-field">
+              <label>Добор</label>
+              <select id="aluSdExtId" class="select-control">
+                <option value="">— Без добора —</option>
+                ${sys.extensions.map(e => `<option value="${e.id}" ${e.id === aluState.sdExtId ? 'selected' : ''}>${e.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Кол-во доборов, шт.</label>
+              <input type="number" id="aluSdExtQty" class="input-control" min="0" max="20" step="1" value="${aluState.sdExtQty}" />
+            </div>
+          </div>` : ''}
+        </div>
+
+        <div class="alu-card">
+          <div class="alu-card-title">3. Фурнитура, ручки и опции</div>
+          <div class="alu-grid-2">
+            <div class="alu-field">
+              <label>Исполнение врезки замкового кармана</label>
+              <select id="aluSdPocketExec" class="select-control">
+                <option value="exec1" ${aluState.sdPocketExec === 'exec1' ? 'selected' : ''}>Исп. 1 — 1 отв. + магнитный замок Morelli с заглушкой</option>
+                <option value="exec2" ${aluState.sdPocketExec === 'exec2' ? 'selected' : ''}>Исп. 2 — 2 отв. + магнитный замок Morelli под фиксатор</option>
+                <option value="exec3" ${aluState.sdPocketExec === 'exec3' ? 'selected' : ''}>Исп. 3 — 2 отв. + магнитный замок Morelli под цилиндр</option>
+                <option value="none" ${aluState.sdPocketExec === 'none' ? 'selected' : ''}>Без замка</option>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Опция (гравировка / арка)</label>
+              <select id="aluSdOptionId" class="select-control">
+                ${db.options.slim_door.map(o => `<option value="${o.id}" ${o.id === aluState.sdOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluSdHandleId" class="select-control">
+                <option value="">— Без ручки —</option>
+                <optgroup label="Нажимные ручки (квадратная / круглая розетка)">
+                  ${db.handles.lever.map(h => `<option value="${h.id}" ${h.id === aluState.sdHandleId ? 'selected' : ''}>${h.name} (${h.rosette === 'square' ? 'квадр.' : 'круг.'})</option>`).join('')}
+                </optgroup>
+                <optgroup label="Профильные и специальные ручки">
+                  ${db.handles.special.map(h => `<option value="${h.id}" ${h.id === aluState.sdHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+                </optgroup>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Цвет ручки</label>
+              <select id="aluSdHandleColorIdx" class="select-control">
+                ${curH ? curH.colors.map((c, idx) => `<option value="${idx}" ${idx === aluState.sdHandleColorIdx ? 'selected' : ''}>${c.color} (${fmtRub(c.price)})</option>`).join('') : ''}
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdWcTurn" ${aluState.sdWcTurn ? 'checked' : ''} /><span>Завертка WC</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdCylCover" ${aluState.sdCylCover ? 'checked' : ''} /><span>Накладка цилиндра</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdStopper" ${aluState.sdStopper ? 'checked' : ''} /><span>Магнитный стопор</span></label>
+          </div>
+          <div class="alu-grid-2" style="margin-top:10px;">
+            ${aluState.sdLeafCount === 2 ? `
+            <div class="alu-field">
+              <label>Шпингалет</label>
+              <select id="aluSdBolt" class="select-control">
+                <option value="none" ${aluState.sdBolt === 'none' ? 'selected' : ''}>Без шпингалета</option>
+                <option value="top" ${aluState.sdBolt === 'top' ? 'selected' : ''}>Только сверху (1 шт.)</option>
+                <option value="both" ${aluState.sdBolt === 'both' ? 'selected' : ''}>Сверху и снизу (2 шт.)</option>
+              </select>
+            </div>` : '<div></div>'}
+            <div class="alu-field">
+              <label>Кол-во комплектов в заказе</label>
+              <input type="number" id="aluSdSetsQty" class="input-control" min="1" max="50" step="1" value="${aluState.sdSetsQty}" />
+            </div>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'slim_pd') {
+      const exec = sys.executions.find(e => e.id === aluState.pdExecId) || sys.executions[0];
+      const allH = aluGetAllSlimHandles();
+      const curH = allH.find(h => h.id === aluState.pdHandleId) || allH[0];
+      if (aluState.pdHandleColorIdx >= curH.colors.length) aluState.pdHandleColorIdx = 0;
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры проёма и комплектация (Slim P&D)</div>
+          <div class="alu-grid-2">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluPdOpenW" class="input-control" min="660" max="4500" step="10" value="${aluState.pdOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluPdOpenH" class="input-control" min="1940" max="3500" step="10" value="${aluState.pdOpenH}" /></div>
+          </div>
+          ${(!exec.static && (exec.shelves || exec.transom)) ? `
+          <div class="alu-grid-2" style="margin-top:10px;">
+            ${exec.shelves ? `<div class="alu-field"><label>Ширина активной створки, мм (600–1000)</label><input type="number" id="aluPdActiveW" class="input-control" min="600" max="1000" step="10" value="${aluState.pdActiveW}" /></div>` : ''}
+            ${exec.transom ? `<div class="alu-field"><label>Высота створки, мм</label><input type="number" id="aluPdActiveH" class="input-control" min="1900" max="2800" step="10" value="${aluState.pdActiveH}" /></div>` : ''}
+          </div>` : ''}
+          ${!exec.static ? `
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Петли</label>
+              <select id="aluPdHingeType" class="select-control">
+                <option value="aldeghi" ${aluState.pdHingeType === 'aldeghi' ? 'selected' : ''}>ALDEGHI</option>
+                <option value="albox" ${aluState.pdHingeType === 'albox' ? 'selected' : ''}>ALBOX</option>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluPdHandleId" class="select-control">
+                <option value="">— Без ручки —</option>
+                ${allH.map(h => `<option value="${h.id}" ${h.id === aluState.pdHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Цвет ручки</label>
+              <select id="aluPdHandleColorIdx" class="select-control">
+                ${curH ? curH.colors.map((c, idx) => `<option value="${idx}" ${idx === aluState.pdHandleColorIdx ? 'selected' : ''}>${c.color}</option>`).join('') : ''}
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdMagModule" ${aluState.pdMagModule ? 'checked' : ''} /><span>Магнитный модуль</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdPocket" ${aluState.pdPocketExec !== 'none' ? 'checked' : ''} /><span>Замковый карман + замок</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>` : `
+          <div style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>`}
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Опция (гравировка / арка)</label>
+            <select id="aluPdOptionId" class="select-control">
+              ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.pdOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+            </select>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'slim_split') {
+      const exec = sys.executions.find(e => e.id === aluState.spExecId) || sys.executions[0];
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Крепление, размеры проёма и механизмы (Slim Split)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field">
+              <label>Вид крепления</label>
+              <select id="aluSpMountId" class="select-control">
+                ${sys.mounts.map(m => `<option value="${m.id}" ${m.id === aluState.spMountId ? 'selected' : ''}>${m.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluSpOpenW" class="input-control" min="600" max="6000" step="10" value="${aluState.spOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluSpOpenH" class="input-control" min="1900" max="3100" step="10" value="${aluState.spOpenH}" /></div>
+          </div>
+          ${exec.customLeaves ? `<div class="alu-field" style="margin-top:10px;"><label>Количество стационарных створок</label><input type="number" id="aluSpStaticLeaves" class="input-control" min="1" max="10" value="${aluState.spStaticLeaves}" /></div>` : ''}
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluSpCloser" ${aluState.spCloser ? 'checked' : ''} /><span>Доводчик (80 кг)</span></label>
+            ${exec.syncOk ? `<label class="alu-check-pill"><input type="checkbox" id="aluSpSynchro" ${aluState.spSynchro ? 'checked' : ''} /><span>Синхронный механизм</span></label>` : ''}
+            <label class="alu-check-pill"><input type="checkbox" id="aluSpZakladnaya" ${aluState.spZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Опция (гравировка / арка)</label>
+            <select id="aluSpOptionId" class="select-control">
+              ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.spOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+            </select>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'slim_book') {
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры проёма и ручки (Slim P&D Book)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluBkOpenW" class="input-control" min="766" max="3680" step="10" value="${aluState.bkOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluBkOpenH" class="input-control" min="1963" max="3063" step="10" value="${aluState.bkOpenH}" /></div>
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluBkHandleId" class="select-control">
+                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.bkHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'interiolin') {
+      const exec = sys.executions.find(e => e.id === aluState.ilExecId) || sys.executions[0];
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры проёма, ручки и опции (InterioLin 8 мм)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluIlOpenW" class="input-control" min="600" max="6000" step="10" value="${aluState.ilOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluIlOpenH" class="input-control" min="1958" max="3064" step="10" value="${aluState.ilOpenH}" /></div>
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluIlHandleId" class="select-control">
+                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.ilHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${exec.customLeaves ? `<div class="alu-field" style="margin-top:10px;"><label>Кол-во стационарных створок</label><input type="number" id="aluIlStaticLeaves" class="input-control" min="1" max="10" value="${aluState.ilStaticLeaves}" /></div>` : ''}
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluIlZakladnaya" ${aluState.ilZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+            <div class="alu-field">
+              <label>Опция (гравировка / арка)</label>
+              <select id="aluIlOptionId" class="select-control">
+                ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.ilOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'interiolin_evo') {
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры, моторизация и датчики (InterioLin Evo 8 мм)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluEvoOpenW" class="input-control" min="800" max="5000" step="10" value="${aluState.evoOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluEvoOpenH" class="input-control" min="1960" max="3064" step="10" value="${aluState.evoOpenH}" /></div>
+            <div class="alu-field">
+              <label>Датчик движения</label>
+              <select id="aluEvoSensor" class="select-control">
+                <option value="none" ${aluState.evoSensor === 'none' ? 'selected' : ''}>Без датчика</option>
+                <option value="1" ${aluState.evoSensor === '1' ? 'selected' : ''}>На 1 сторону (+13 260 ₽ закуп)</option>
+                <option value="2" ${aluState.evoSensor === '2' ? 'selected' : ''}>На 2 стороны (+26 520 ₽ закуп)</option>
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluEvoHandleId" class="select-control">
+                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.evoHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Опция (гравировка / арка)</label>
+              <select id="aluEvoOptionId" class="select-control">
+                ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.evoOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+              </select>
+            </div>
+            <label class="alu-check-pill" style="align-self:end;"><input type="checkbox" id="aluEvoZakladnaya" ${aluState.evoZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>
+        </div>`;
+    }
+
+    wsEl.innerHTML = `
+      <div class="alu-sys-tabs">${sysTabsHtml}</div>
+      ${modelChipsHtml}
+      <div class="alu-card">
+        <div class="alu-card-title">1. Конфигурация, остекление и цвет профиля</div>
+        <div class="alu-hero-grid">
+          <div class="alu-preview-col">
+            <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
+            <img id="aluPreviewSchemeImg" class="alu-scheme-img" src="" alt="Схема исполнения" style="display:none;" />
+            <div class="alu-mini-thumbs">
+              <div id="aluGlassThumbWrap" class="alu-thumb-box hidden"></div>
+              <div id="aluHandleThumbWrap" class="alu-thumb-box hidden"></div>
+            </div>
+          </div>
+          <div class="alu-form-col">
+            ${execSelectHtml}
+            <div class="alu-field">
+              <label>Остекление</label>
+              <select id="aluGlassSelect" class="select-control">
+                ${glasses.map(g => `<option value="${g.id}" ${g.id === (isIL ? aluState.ilGlassId : aluState.glassId) ? 'selected' : ''}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-grid-2">
+              <div class="alu-field">
+                <label>Цвет алюминиевого профиля</label>
+                <select id="aluProfileColor" class="select-control">
+                  ${profColors.map(c => `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''}>${c.name}</option>`).join('')}
+                </select>
+              </div>
+              ${curProf?.customCode ? `
+              <div class="alu-field">
+                <label>Код RAL / NCS</label>
+                <input type="text" id="aluRalCode" class="input-control" placeholder="Например RAL 9005" value="${aluState.ralCode}" />
+              </div>` : ''}
+            </div>
+            <div id="aluInfoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div id="aluWarningsBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      ${paramsHtml}
+
+      <div class="alu-summary-card">
+        <div class="alu-card-title" style="color:#ffffff;">Итоговый расчёт (${sys.title})</div>
+        <div id="aluBreakdownList"></div>
+        <div class="alu-total-bar">
+          <span style="font-size:15px;font-weight:700;color:#e2e8f0;">Итого (розница):</span>
+          <span id="aluRetailTotal" class="alu-total-val">0 ₽</span>
+        </div>
+        <div id="aluFactoryBox" class="alu-factory-pill hidden"></div>
+        <div class="alu-actions-row">
+          <button type="button" id="btnAluCopyQuote" class="btn-primary" style="flex:1;min-width:160px;">📋 Скопировать расчёт</button>
+          <button type="button" id="btnAluPrintTag" class="btn-primary" style="flex:1;min-width:160px;background:#1f2937;border:1px solid #475569;">🏷 Печать ценника</button>
+        </div>
+        <div id="aluCopyFb" class="hidden" style="margin-top:8px;font-size:12px;color:#34d399;font-weight:600;">✓ Расчёт скопирован в буфер обмена</div>
+      </div>
+    `;
+
+    // Привязываем события
+    wsEl.querySelectorAll('[data-alusys]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aluState.system = btn.dataset.alusys;
+        renderAluWorkspace();
+      });
+    });
+    wsEl.querySelectorAll('[data-alumod]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aluState.modelNum = Number(btn.dataset.alumod) || 1;
+        renderAluWorkspace();
+      });
+    });
+
+    // Lightbox clicks inside Aluminum previews
+    wsEl.addEventListener('click', (e) => {
+      const im = e.target.closest('img');
+      if (im && im.getAttribute('src')) {
+        aluOpenLightboxImage(im.getAttribute('src'), im.dataset.lbCap || im.alt || sys.title);
+      }
+    });
+
+    document.getElementById('aluGlassSelect')?.addEventListener('change', (e) => {
+      if (isIL) aluState.ilGlassId = e.target.value;
+      else aluState.glassId = e.target.value;
+      aluRecalculate();
+    });
+    document.getElementById('aluProfileColor')?.addEventListener('change', (e) => {
+      aluState.profileColor = e.target.value;
+      renderAluWorkspace();
+    });
+    document.getElementById('aluRalCode')?.addEventListener('input', (e) => {
+      aluState.ralCode = e.target.value;
+      aluRecalculate();
+    });
+
+    // Execution select
+    document.getElementById('aluSdLeafCount')?.addEventListener('change', (e) => {
+      aluState.sdLeafCount = Number(e.target.value) || 1;
+      renderAluWorkspace();
+    });
+    document.getElementById('aluExecSelect')?.addEventListener('change', (e) => {
+      const v = e.target.value;
+      if (aluState.system === 'slim_pd') aluState.pdExecId = v;
+      else if (aluState.system === 'slim_split') aluState.spExecId = v;
+      else if (aluState.system === 'slim_book') aluState.bkExecId = v;
+      else if (aluState.system === 'interiolin') aluState.ilExecId = v;
+      else if (aluState.system === 'interiolin_evo') aluState.evoExecId = v;
+      renderAluWorkspace();
+    });
+
+    const bindVal = (id, key, isNum = false, reRender = false) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const ev = el.tagName === 'INPUT' && el.type !== 'checkbox' ? 'input' : 'change';
+      el.addEventListener(ev, () => {
+        if (el.type === 'checkbox') aluState[key] = Boolean(el.checked);
+        else aluState[key] = isNum ? (Number(el.value) || 0) : el.value;
+        if (reRender) renderAluWorkspace();
+        else aluRecalculate();
+      });
+    };
+
+    // Slim Door bindings
+    bindVal('aluSdWidth', 'sdWidth', true);
+    bindVal('aluSdHeight', 'sdHeight', true);
+    bindVal('aluSdEqualLeaves', 'sdEqualLeaves', false, true);
+    bindVal('aluSdPassiveWidth', 'sdPassiveWidth', true);
+    bindVal('aluSdBoxType', 'sdBoxType', false, true);
+    bindVal('aluSdHingesOverride', 'sdHingesOverride', true);
+    bindVal('aluSdCasingQty', 'sdCasingQty', true);
+    bindVal('aluSdExtId', 'sdExtId', false);
+    bindVal('aluSdExtQty', 'sdExtQty', true);
+    bindVal('aluSdPocketExec', 'sdPocketExec', false);
+    bindVal('aluSdOptionId', 'sdOptionId', false);
+    bindVal('aluSdHandleId', 'sdHandleId', false, true);
+    bindVal('aluSdHandleColorIdx', 'sdHandleColorIdx', true);
+    bindVal('aluSdWcTurn', 'sdWcTurn', false);
+    bindVal('aluSdCylCover', 'sdCylCover', false);
+    bindVal('aluSdStopper', 'sdStopper', false);
+    bindVal('aluSdBolt', 'sdBolt', false);
+    bindVal('aluSdSetsQty', 'sdSetsQty', true);
+
+    // Slim P&D bindings
+    bindVal('aluPdOpenW', 'pdOpenW', true);
+    bindVal('aluPdOpenH', 'pdOpenH', true);
+    bindVal('aluPdActiveW', 'pdActiveW', true);
+    bindVal('aluPdActiveH', 'pdActiveH', true);
+    bindVal('aluPdHingeType', 'pdHingeType', false);
+    bindVal('aluPdHandleId', 'pdHandleId', false, true);
+    bindVal('aluPdHandleColorIdx', 'pdHandleColorIdx', true);
+    bindVal('aluPdMagModule', 'pdMagModule', false);
+    document.getElementById('aluPdPocket')?.addEventListener('change', (e) => {
+      aluState.pdPocketExec = e.target.checked ? 'exec1' : 'none';
+      aluRecalculate();
+    });
+    bindVal('aluPdZakladnaya', 'pdZakladnaya', false);
+    bindVal('aluPdOptionId', 'pdOptionId', false);
+
+    // Split bindings
+    bindVal('aluSpMountId', 'spMountId', false);
+    bindVal('aluSpOpenW', 'spOpenW', true);
+    bindVal('aluSpOpenH', 'spOpenH', true);
+    bindVal('aluSpStaticLeaves', 'spStaticLeaves', true);
+    bindVal('aluSpCloser', 'spCloser', false);
+    bindVal('aluSpSynchro', 'spSynchro', false);
+    bindVal('aluSpZakladnaya', 'spZakladnaya', false);
+    bindVal('aluSpOptionId', 'spOptionId', false);
+
+    // Book bindings
+    bindVal('aluBkOpenW', 'bkOpenW', true);
+    bindVal('aluBkOpenH', 'bkOpenH', true);
+    bindVal('aluBkHandleId', 'bkHandleId', false);
+
+    // InterioLin bindings
+    bindVal('aluIlOpenW', 'ilOpenW', true);
+    bindVal('aluIlOpenH', 'ilOpenH', true);
+    bindVal('aluIlStaticLeaves', 'ilStaticLeaves', true);
+    bindVal('aluIlHandleId', 'ilHandleId', false);
+    bindVal('aluIlZakladnaya', 'ilZakladnaya', false);
+    bindVal('aluIlOptionId', 'ilOptionId', false);
+
+    // Evo bindings
+    bindVal('aluEvoOpenW', 'evoOpenW', true);
+    bindVal('aluEvoOpenH', 'evoOpenH', true);
+    bindVal('aluEvoSensor', 'evoSensor', false);
+    bindVal('aluEvoHandleId', 'evoHandleId', false);
+    bindVal('aluEvoZakladnaya', 'evoZakladnaya', false);
+    bindVal('aluEvoOptionId', 'evoOptionId', false);
+
+    document.getElementById('btnAluCopyQuote')?.addEventListener('click', async () => {
+      if (!window.__LAST_QUOTE_TEXT) return;
+      try {
+        await navigator.clipboard.writeText(window.__LAST_QUOTE_TEXT);
+        const fb = document.getElementById('aluCopyFb');
+        if (fb) { fb.classList.remove('hidden'); setTimeout(() => fb.classList.add('hidden'), 2500); }
+      } catch (_) {}
+    });
+    document.getElementById('btnAluPrintTag')?.addEventListener('click', () => {
+      renderAndOpenPrintTags();
+    });
+
+    aluRecalculate();
+  }
+
+  async function boot() {
+    ensureSmPreloaderMounted();
+    try {
+      ensureControlsAndContainers();
+      ensureGruntCatalogEntries();
+      populateSmartThresholdSelect();
+      populateFramugaSelect();
+      bindEvents();
+      setCoatingType('type1');
+      setCalcMode('leaf');
+
+      const verQ = encodeURIComponent(APP_VERSION);
+
+      // Параллельно загружаем только файлы WestStyle и локальные маски (с кэшем браузера по версии)
+      const [idxData, loadedWs] = await Promise.all([
+        fetch('photos_index.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch('data.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+        loadAllGlassMasks()
+      ]);
+
+      if (idxData) {
         loadPhotoIndexEntries(idxData);
       }
-    } catch (_) {}
-
-    try {
-      const dlIdxRes = await fetch('photos_index_doorline.json?v=' + Date.now());
-      if (dlIdxRes.ok) {
-        const dlIdxData = await dlIdxRes.json();
-        loadDoorlinePhotoIndexEntries(dlIdxData);
+      if (loadedWs && Array.isArray(loadedWs.collections) && loadedWs.collections.length > 0) {
+        mergeGlassVariantModels(loadedWs);
+        DATABASES.weststyle = loadedWs;
       }
-    } catch (_) {}
 
-    try {
-      const res = await fetch('data.json?v=' + Date.now());
-      if (res.ok) {
-        const loaded = await res.json();
-        if (loaded && Array.isArray(loaded.collections) && loaded.collections.length > 0) {
-          mergeGlassVariantModels(loaded);
-          DATABASES.weststyle = loaded;
-        }
-      }
-    } catch (_) {}
+      state.markupPct = 60;
+      const mInp = document.getElementById('markupInput');
+      if (mInp) mInp.value = 60;
 
-    try {
-      const resDl = await fetch('data_doorline.json?v=' + Date.now());
-      if (resDl.ok) {
-        const loadedDl = await resDl.json();
-        if (loadedDl && Array.isArray(loadedDl.collections) && loadedDl.collections.length > 0) {
-          DATABASES.doorline = loadedDl;
-        }
-      }
-    } catch (_) {}
+      switchFactory('weststyle');
+    } finally {
+      hideSmPreloader();
+      // Фоновая догрузка без задержки старта: облачный GAS, прайс Дверь Line и ручные фото (SE 1 FL.png)
+      setTimeout(() => {
+        syncCloudMasksInBackground();
+        ensureDoorlineLoaded();
+        ensureAluLoaded();
+        probeAndRegisterCustomManualPhotos().then(() => {
+          const curM = getCurrentModel();
+          if (curM && hasFlMarker(curM.code || '')) {
+            updateDoorPreviewImage();
+          }
+        }).catch(() => {});
+      }, 150);
+    }
+  }
 
-    state.markupPct = 60;
-    const mInp = document.getElementById('markupInput');
-    if (mInp) mInp.value = 60;
-
-    switchFactory('weststyle');
+  if (document.body) {
+    ensureSmPreloaderMounted();
   }
 
   if (document.readyState === 'loading') {

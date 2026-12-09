@@ -8,6 +8,15 @@
 
   const APP_CHANGELOG = [
     {
+      ver: 'v3.33',
+      date: '09.12.2026',
+      items: [
+        'Добавлен полноценный раздел «WestStyle Алюминий» (прайс Alumin Technology от 06.02.2026) третьей кнопкой в верхнем переключателе с базовой наценкой +60% и отображением закупки под PIN-кодом.',
+        'Внутри реализованы все 6 алюминиевых систем: двери Slim Door (21 модель), распашные перегородки Slim P&D (18 исполнений), раздвижные Slim (Split), складная «книжка» Slim P&D Book, раздвижные InterioLin (8 мм) и моторизованные InterioLin Evolution.',
+        'Подключены точные заводские матрицы петель ALDEGHI/ALBOX, расчёт проёмов и вычетов створок/полок/фрамуг, 30 видов остекления с образцами и лимитами высоты, полный каталог ручек с фото, завёртками, накладками, покраской RAL/NCS, копирование сметы и печать ценника.'
+      ]
+    },
+    {
       ver: 'v3.32',
       date: '09.12.2026',
       items: [
@@ -399,6 +408,7 @@
   let DB = FALLBACK_DB;
   const DATABASES = {
     weststyle: FALLBACK_DB,
+    weststyle_alu: null,
     doorline: null
   };
   let currentTagLogo = 'none';
@@ -5370,6 +5380,7 @@
     sw.className = 'factory-switcher';
     sw.innerHTML = `
       <button type="button" class="factory-btn active" data-factory="weststyle">WestStyle</button>
+      <button type="button" class="factory-btn" data-factory="weststyle_alu">WestStyle Алюминий</button>
       <button type="button" class="factory-btn" data-factory="doorline">Дверь Line</button>
     `;
 
@@ -5488,6 +5499,29 @@
   }
 
   function switchFactory(factoryKey) {
+    if (factoryKey === 'weststyle_alu') {
+      if (!DATABASES.weststyle_alu) {
+        ensureAluLoaded().then((aluDb) => {
+          if (aluDb) switchFactory('weststyle_alu');
+          else alert('Не удалось загрузить прайс data_weststyle_alu.json. Проверьте, что файл загружен в корень сайта.');
+        });
+        return;
+      }
+      state.factory = 'weststyle_alu';
+      document.querySelectorAll('#factorySwitcher .factory-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.factory === 'weststyle_alu');
+      });
+      const metaEl = document.getElementById('priceMeta');
+      if (metaEl) {
+        metaEl.textContent = DATABASES.weststyle_alu?.meta?.title || 'Прайс WestStyle Alumin Technology (с 06.02.2026)';
+      }
+      setAluWorkspaceVisible(true);
+      renderAluWorkspace();
+      return;
+    }
+
+    setAluWorkspaceVisible(false);
+
     if (factoryKey === 'doorline' && !DATABASES.doorline) {
       ensureDoorlineLoaded().then((dbDl) => {
         if (dbDl) switchFactory('doorline');
@@ -9825,6 +9859,10 @@
   }
 
   function recalculate() {
+    if (state.factory === 'weststyle_alu') {
+      if (typeof aluRecalculate === 'function') aluRecalculate();
+      return;
+    }
     ensureControlsAndContainers();
     syncFactorySpecificOptions();
     syncSmartThresholdState();
@@ -10828,6 +10866,1579 @@
     }, delay);
   }
 
+
+  // =========================================================================
+  // WESTSTYLE ALUMIN TECHNOLOGY MODULE (Slim Door, Slim P&D, Split, Book, InterioLin, Evo)
+  // =========================================================================
+  let aluLoadPromise = null;
+  function ensureAluLoaded() {
+    if (DATABASES.weststyle_alu) return Promise.resolve(DATABASES.weststyle_alu);
+    if (aluLoadPromise) return aluLoadPromise;
+    const verQ = encodeURIComponent(APP_VERSION);
+    aluLoadPromise = fetch('data_weststyle_alu.json?v=' + verQ)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data && data.systems && data.systems.slim_door) {
+          DATABASES.weststyle_alu = data;
+        }
+        return DATABASES.weststyle_alu;
+      })
+      .catch(() => null);
+    return aluLoadPromise;
+  }
+
+  const aluState = {
+    system: 'slim_door', // slim_door | slim_pd | slim_split | slim_book | interiolin | interiolin_evo
+    modelNum: 1,
+    glassId: 'sg_1',
+    ilGlassId: 'ilg_1',
+    profileColor: 'black',
+    ralCode: '',
+    // Slim Door
+    sdLeafCount: 1, // 1 | 2
+    sdEqualLeaves: true,
+    sdWidth: 800,
+    sdPassiveWidth: 600,
+    sdHeight: 2000,
+    sdOpeningDir: 'Правое',
+    sdPocketExec: 'exec1', // none | exec1 | exec2 | exec3
+    sdHandleId: 'h_flou',
+    sdHandleColorIdx: 0,
+    sdWcTurn: false,
+    sdCylCover: false,
+    sdBoxType: 'hdf_simple', // none | invisible_evo | hdf_simple
+    sdHingesOverride: 0, // 0 = auto
+    sdCasingQty: 5,
+    sdExtId: '',
+    sdExtQty: 0,
+    sdExtCustomW: 220,
+    sdExtCustomH: 2070,
+    sdBolt: 'none', // none | top | both
+    sdStopper: false,
+    sdOptionId: 'none',
+    sdSetsQty: 1,
+    // Slim P&D
+    pdExecId: 'pd_1',
+    pdOpenW: 900,
+    pdOpenH: 2100,
+    pdActiveW: 800,
+    pdActiveH: 2050,
+    pdEqualLeaves: true,
+    pdPassiveW: 600,
+    pdHingeType: 'aldeghi', // aldeghi | albox
+    pdHandleId: 'h_slim_pd',
+    pdHandleColorIdx: 0,
+    pdMagModule: true,
+    pdPocketExec: 'none',
+    pdBolt: 'none',
+    pdZakladnaya: false,
+    pdOptionId: 'none',
+    // Slim Split
+    spMountId: 'wall',
+    spExecId: 'sp_3',
+    spOpenW: 1800,
+    spOpenH: 2200,
+    spStaticLeaves: 2,
+    spCloser: false,
+    spSynchro: false,
+    spZakladnaya: false,
+    spOptionId: 'none',
+    // Slim Book
+    bkExecId: 'book_2',
+    bkOpenW: 1000,
+    bkOpenH: 2100,
+    bkHandleId: 'bk_slimpd',
+    // InterioLin
+    ilExecId: 'il_5',
+    ilOpenW: 1800,
+    ilOpenH: 2300,
+    ilStaticLeaves: 2,
+    ilHandleId: 'il_h_skoba',
+    ilZakladnaya: false,
+    ilOptionId: 'none',
+    // InterioLin Evo
+    evoExecId: 'evo_4',
+    evoOpenW: 2000,
+    evoOpenH: 2300,
+    evoSensor: 'none', // none | 1 | 2
+    evoHandleId: 'evo_h_110',
+    evoZakladnaya: false,
+    evoOptionId: 'none'
+  };
+
+  function ensureAluStyles() {
+    if (document.getElementById('aluWorkspaceStyle')) return;
+    const st = document.createElement('style');
+    st.id = 'aluWorkspaceStyle';
+    st.textContent = `
+      .alu-hidden-sibling { display: none !important; }
+      #aluWorkspace {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 4px;
+      }
+      #aluWorkspace.hidden { display: none !important; }
+      .alu-sys-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+      @media (max-width: 640px) {
+        .alu-sys-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .alu-sys-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #161b22;
+        color: #c9d1d9;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.15s ease;
+      }
+      .alu-sys-tab:hover { border-color: #3b82f6; color: #fff; }
+      .alu-sys-tab.active {
+        background: rgba(37, 99, 235, 0.22);
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25);
+      }
+      .alu-sys-tab strong { font-size: 13px; line-height: 1.2; }
+      .alu-sys-tab span { font-size: 11px; color: #8b949e; line-height: 1.2; }
+      .alu-sys-tab.active span { color: #bfdbfe; }
+      .alu-card {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 14px;
+        padding: 14px 16px;
+      }
+      .alu-card-title {
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #93c5fd;
+        margin: 0 0 10px;
+      }
+      .alu-model-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .alu-model-chip {
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-model-chip:hover { border-color: #3b82f6; color: #fff; }
+      .alu-model-chip.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .alu-hero-grid {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+      }
+      @media (max-width: 720px) {
+        .alu-hero-grid { flex-direction: column; }
+      }
+      .alu-preview-col {
+        flex: 0 0 190px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: center;
+      }
+      @media (max-width: 720px) {
+        .alu-preview-col { width: 100%; flex: 0 0 auto; }
+      }
+      .alu-preview-img {
+        max-height: 310px;
+        max-width: 190px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 6px;
+        cursor: zoom-in;
+      }
+      .alu-scheme-img {
+        max-height: 150px;
+        max-width: 190px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 4px;
+        cursor: zoom-in;
+      }
+      .alu-mini-thumbs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+      }
+      .alu-thumb-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 10.5px;
+        color: #94a3b8;
+        max-width: 88px;
+        text-align: center;
+      }
+      .alu-thumb-box img {
+        width: 72px;
+        height: 52px;
+        object-fit: contain;
+        background: #ffffff;
+        border-radius: 6px;
+        padding: 2px;
+        cursor: zoom-in;
+      }
+      .alu-form-col {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .alu-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .alu-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 640px) {
+        .alu-grid-2, .alu-grid-3 { grid-template-columns: 1fr; }
+      }
+      .alu-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .alu-field label {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #94a3b8;
+      }
+      .alu-info-banner {
+        padding: 8px 11px;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.4;
+        background: rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(52, 211, 153, 0.28);
+        color: #6ee7b7;
+      }
+      .alu-warn-banner {
+        padding: 8px 11px;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.4;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #fde68a;
+      }
+      .alu-check-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 9px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .alu-check-pill:hover { border-color: #3b82f6; }
+      .alu-summary-card {
+        background: linear-gradient(180deg, #161b22 0%, #0f172a 100%);
+        border: 1px solid #3b82f6;
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .alu-breakdown-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 5px 0;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+        font-size: 13px;
+        color: #e2e8f0;
+      }
+      .alu-breakdown-row:last-child { border-bottom: none; }
+      .alu-total-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(59, 130, 246, 0.4);
+      }
+      .alu-total-val {
+        font-size: 24px;
+        font-weight: 800;
+        color: #60a5fa;
+      }
+      .alu-factory-pill {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(251, 191, 36, 0.3);
+        color: #fde68a;
+        font-size: 12px;
+      }
+      .alu-actions-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function setAluWorkspaceVisible(visible) {
+    ensureAluStyles();
+    const sw = document.getElementById('factorySwitcher');
+    if (!sw || !sw.parentNode) return;
+    const container = sw.parentNode;
+
+    let wsEl = document.getElementById('aluWorkspace');
+    if (!wsEl) {
+      wsEl = document.createElement('div');
+      wsEl.id = 'aluWorkspace';
+      wsEl.className = 'hidden';
+      sw.parentNode.insertBefore(wsEl, sw.nextSibling);
+    }
+
+    // Скрываем/показываем элементы стандартного калькулятора после #factorySwitcher (не трогая header, footer и модалки)
+    let passedSw = false;
+    Array.from(container.children).forEach(ch => {
+      if (ch === sw) { passedSw = true; return; }
+      if (!passedSw) return;
+      if (ch.id === 'aluWorkspace' || ch.id === 'siteFooterActions') return;
+      if (ch.classList.contains('modal') || ch.id === 'pinModal' || ch.id === 'lightboxModal' || ch.id === 'printTagModal') return;
+      ch.classList.toggle('alu-hidden-sibling', visible);
+    });
+
+    wsEl.classList.toggle('hidden', !visible);
+  }
+
+  function aluOpenLightboxImage(src, caption) {
+    if (!src) return;
+    ensureLightboxModal();
+    const modal = document.getElementById('lightboxModal');
+    const lbImg = document.getElementById('lightboxImg');
+    const lbCap = document.getElementById('lightboxCaption');
+    if (lbImg) { lbImg.src = encodeURI(src); lbImg.style.filter = 'none'; }
+    if (lbCap) lbCap.textContent = caption || '';
+    if (modal) { modal.classList.remove('hidden'); modal.style.display = 'flex'; }
+  }
+
+  function aluLookupHinges(matrixKey, wMm, hMm, isHeavy) {
+    const db = DATABASES.weststyle_alu;
+    const mat = db?.hingeMatrices?.[matrixKey];
+    if (!mat || !mat.rows?.length) return hMm > 2100 ? (matrixKey === 'albox' ? 4 : 3) : (matrixKey === 'albox' ? 3 : 2);
+    const wCeil = Math.ceil((Number(wMm) || 800) / 50) * 50;
+    const hCeil = Math.ceil((Number(hMm) || 2000) / 50) * 50;
+
+    let wi = mat.widths.findIndex(w => w >= wCeil);
+    if (wi < 0) wi = mat.widths.length - 1;
+    let row = mat.rows.find(r => r.h >= hCeil) || mat.rows[mat.rows.length - 1];
+    let cnt = row.counts[wi] || 2;
+    if (isHeavy && cnt < 4) cnt += 1;
+    return cnt;
+  }
+
+  function aluGetCurrentSystem() {
+    const db = DATABASES.weststyle_alu;
+    return db?.systems?.[aluState.system] || null;
+  }
+
+  function aluGetCurrentProfileColorObj() {
+    const db = DATABASES.weststyle_alu;
+    const groupKey = aluState.system === 'slim_door' ? 'slim_door'
+      : (aluState.system === 'slim_pd' ? 'slim_pd'
+        : ((aluState.system === 'slim_split' || aluState.system === 'slim_book') ? 'slim_split' : 'interiolin'));
+    const list = db?.profileColors?.[groupKey] || [];
+    return list.find(c => c.id === aluState.profileColor) || list[0];
+  }
+
+  function aluGetAllSlimHandles() {
+    const db = DATABASES.weststyle_alu;
+    return [...(db?.handles?.lever || []), ...(db?.handles?.special || [])];
+  }
+
+  function aluComputeCurrentSystem() {
+    const db = DATABASES.weststyle_alu;
+    if (!db) return null;
+    const sys = aluGetCurrentSystem();
+    if (!sys) return null;
+
+    const profColor = aluGetCurrentProfileColorObj();
+    const isRal = profColor?.tier === 'ral';
+    const isCustomRal = Boolean(profColor?.customCode);
+    const profLabel = isCustomRal && aluState.ralCode.trim()
+      ? `${profColor.name} (${aluState.ralCode.trim()})`
+      : (profColor?.name || '');
+
+    const mult = 1 + (Number(state.markupPct) || 0) / 100;
+    const lines = []; // { name, factory, retail, note }
+    const warnings = [];
+    const infoLines = [];
+    let title = '';
+    let modelImg = '';
+    let schemeImg = '';
+    let glassObj = null;
+    let handleImg = '';
+    let leafPriceRetail = 0;
+    let boxPriceRetail = 0;
+    let casingPriceRetail = 0;
+    let setsQty = 1;
+
+    const addLine = (name, factoryVal, qtyNote = '') => {
+      const fv = Math.round(Number(factoryVal) || 0);
+      if (fv <= 0) return;
+      lines.push({ name: qtyNote ? `${name} (${qtyNote})` : name, factory: fv, retail: Math.round(fv * mult) });
+    };
+
+    if (aluState.system === 'slim_door') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const w = Math.max(400, Math.min(1000, Number(aluState.sdWidth) || 800));
+      const h = Math.max(1900, Math.min(2500, Number(aluState.sdHeight) || 2000));
+      const pw = Math.max(400, Math.min(1000, Number(aluState.sdPassiveWidth) || 600));
+      setsQty = Math.max(1, Number(aluState.sdSetsQty) || 1);
+
+      if (h > glassObj.maxHeight) {
+        warnings.push(`Для стекла «${glassObj.name}» максимальная высота ${glassObj.maxHeight} мм (указано ${h} мм).`);
+      }
+
+      const baseLeaf = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      const hMult = h > 2300 ? sys.prices.height_2500_mult : (h > 2100 ? sys.prices.height_2300_mult : 1);
+      const calcLeafPrice = (wVal) => Math.round(baseLeaf * hMult + (wVal >= 950 ? sys.prices.width_950_1000_add : 0));
+
+      const activeLeafF = calcLeafPrice(w);
+      let passiveLeafF = 0;
+      if (aluState.sdLeafCount === 2) {
+        passiveLeafF = aluState.sdEqualLeaves ? activeLeafF : calcLeafPrice(pw);
+        if (aluState.sdEqualLeaves) {
+          addLine(`Полотно ${mod.code} — 2 равнопольные створки ${w}×${h} мм`, activeLeafF * 2);
+        } else {
+          addLine(`Активное полотно ${mod.code} (${w}×${h} мм)`, activeLeafF);
+          addLine(`Пассивное полотно ${mod.code} (${pw}×${h} мм)`, passiveLeafF);
+        }
+      } else {
+        addLine(`Полотно ${mod.code} (${w}×${h} мм)`, activeLeafF);
+      }
+      leafPriceRetail = Math.round((activeLeafF + passiveLeafF) * mult);
+
+      // Замковый карман и магнитный замок Morelli
+      if (aluState.sdPocketExec !== 'none') {
+        const lName = aluState.sdPocketExec === 'exec3'
+          ? 'Магнитный замок Morelli под цилиндр (Исп. 3)'
+          : (aluState.sdPocketExec === 'exec2' ? 'Магнитный замок Morelli под фиксатор (Исп. 2)' : 'Магнитный замок Morelli с заглушкой (Исп. 1)');
+        addLine(lName, sys.prices.lock_wc);
+      }
+
+      // Ручка + завёртка + накладка
+      const allH = aluGetAllSlimHandles();
+      const hFam = allH.find(x => x.id === aluState.sdHandleId);
+      if (hFam) {
+        handleImg = hFam.image || '';
+        const cObj = hFam.colors[aluState.sdHandleColorIdx] || hFam.colors[0];
+        const hQty = (hFam.kind === 'pull' && aluState.sdLeafCount === 2) ? 2 : 1;
+        addLine(`${hFam.name} — ${cObj.color}`, cObj.price * hQty, hQty > 1 ? `${hQty} компл.` : '');
+        if (hFam.kind === 'lever' && hFam.rosette !== 'none') {
+          const shape = hFam.rosette;
+          const colKey = cObj.color.toLowerCase();
+          if (aluState.sdWcTurn) {
+            const wcBase = db.handles.wc_turns[shape]?.[colKey] || db.handles.wc_turns[shape]?.['черный матовый'] || 1055;
+            const wcPrice = cObj.isRal ? (db.handles.wc_turns[shape]?.['черный матовый'] || 1055) * 2 : wcBase;
+            addLine(`Завертка сантехническая (${shape === 'round' ? 'круглая' : 'квадратная'})`, wcPrice);
+          }
+          if (aluState.sdCylCover) {
+            const cyBase = db.handles.cyl_covers[shape]?.[colKey] || db.handles.cyl_covers[shape]?.['черный матовый'] || 895;
+            const cyPrice = cObj.isRal ? (db.handles.cyl_covers[shape]?.['черный матовый'] || 895) * 2 : cyBase;
+            addLine(`Накладка на цилиндр (${shape === 'round' ? 'круглая' : 'квадратная'})`, cyPrice);
+          }
+        }
+      }
+
+      // Короб + петли
+      if (aluState.sdBoxType !== 'none') {
+        const wantKit = aluState.sdLeafCount === 2 ? '3' : '2.5';
+        const boxesOfType = sys.boxes.filter(b => b.type === aluState.sdBoxType && b.kit === wantKit);
+        const boxObj = boxesOfType.find(b => b.maxH >= h) || boxesOfType[boxesOfType.length - 1];
+        if (boxObj) {
+          const bPrice = isRal ? boxObj.ral : boxObj.base;
+          addLine(boxObj.name, bPrice);
+          boxPriceRetail = Math.round(bPrice * mult);
+        }
+
+        const isEvo = aluState.sdBoxType === 'invisible_evo';
+        const autoHinges = aluLookupHinges(isEvo ? 'albox' : 'aldeghi', w, h, mod.heavy);
+        const hingesPerLeaf = aluState.sdHingesOverride > 0 ? aluState.sdHingesOverride : autoHinges;
+        const totalHinges = hingesPerLeaf * aluState.sdLeafCount;
+        const hUnit = isEvo
+          ? (isRal ? sys.prices.hinge_albox_ral : sys.prices.hinge_albox_base)
+          : (isRal ? sys.prices.hinge_aldeghi_ral : sys.prices.hinge_aldeghi_base);
+        addLine(`Петли ${isEvo ? 'ALBOX' : 'ALDEGHI'}`, hUnit * totalHinges, `${totalHinges} шт.`);
+
+        // Рекомендуемый проём
+        const totalW = aluState.sdLeafCount === 2 ? (w + (aluState.sdEqualLeaves ? w : pw)) : w;
+        if (isEvo) {
+          const pwMin = aluState.sdLeafCount === 2 ? totalW + 105 : totalW + 110;
+          const pwMax = aluState.sdLeafCount === 2 ? totalW + 145 : totalW + 150;
+          infoLines.push(`Рекомендуемый проём (Короб Invisible Evo): ширина ${pwMin}–${pwMax} мм × высота ${h + 60}–${h + 80} мм.`);
+        } else {
+          const pwMin = aluState.sdLeafCount === 2 ? totalW + 85 : totalW + 80;
+          const pwMax = aluState.sdLeafCount === 2 ? totalW + 125 : totalW + 120;
+          infoLines.push(`Рекомендуемый проём (Короб HDF Simple): ширина ${pwMin}–${pwMax} мм × высота ${h + 50}–${h + 70} мм.`);
+        }
+
+        // Наличники и доборы для HDF Simple
+        if (!isEvo) {
+          const casQty = Math.max(0, Number(aluState.sdCasingQty) || 0);
+          if (casQty > 0) {
+            const casObj = sys.casings.find(c => c.maxH >= h + 150) || sys.casings[sys.casings.length - 1];
+            const cPrice = (isRal ? casObj.ral : casObj.base) * casQty;
+            addLine(casObj.name, cPrice, `${casQty} шт.`);
+            casingPriceRetail = Math.round(cPrice * mult);
+          }
+          const extQty = Math.max(0, Number(aluState.sdExtQty) || 0);
+          if (aluState.sdExtId && extQty > 0) {
+            const extObj = sys.extensions.find(e => e.id === aluState.sdExtId);
+            if (extObj) {
+              const unitP = isRal ? extObj.ral : extObj.base;
+              if (extObj.isCustomM2) {
+                const ew = Math.max(180, Math.min(950, Number(aluState.sdExtCustomW) || 220));
+                const eh = Math.max(2000, Math.min(2800, Number(aluState.sdExtCustomH) || 2070));
+                const m2 = (ew * eh) / 1e6;
+                addLine(`Добор нестандартный 10×${ew}×${eh} мм`, Math.round(unitP * m2 * extQty), `${extQty} шт.`);
+              } else {
+                addLine(extObj.name, unitP * extQty, `${extQty} шт.`);
+              }
+            }
+          }
+        }
+      }
+
+      // Шпингалет (для 2 створок)
+      if (aluState.sdLeafCount === 2 && aluState.sdBolt !== 'none') {
+        const bCnt = aluState.sdBolt === 'both' ? 2 : 1;
+        const bUnit = isRal ? sys.prices.bolt_ral : sys.prices.bolt_base;
+        addLine(`Шпингалет (${bCnt === 2 ? 'сверху и снизу' : 'сверху'})`, bUnit * bCnt, `${bCnt} шт.`);
+      }
+      if (aluState.sdStopper) {
+        addLine('Стопор скрытый магнитный', sys.prices.stopper);
+      }
+
+      // Опции (гравировка / арка)
+      const optObj = db.options.slim_door.find(o => o.id === aluState.sdOptionId);
+      if (optObj && optObj.price > 0) {
+        if (optObj.onlyModel1 && mod.num !== 1) {
+          warnings.push(`Опция «${optObj.name}» по прайсу допустима только для модели Slim Door 1.`);
+        } else {
+          const areaM2 = (w * h / 1e6) + (aluState.sdLeafCount === 2 ? ((aluState.sdEqualLeaves ? w : pw) * h / 1e6) : 0);
+          addLine(optObj.name, Math.round(optObj.price * areaM2), `${areaM2.toFixed(2)} м²`);
+        }
+      }
+
+      title = `${mod.code} (${aluState.sdLeafCount === 2 ? '2 створки' : '1 створка'})`;
+    } else if (aluState.system === 'slim_pd') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const exec = sys.executions.find(e => e.id === aluState.pdExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const openW = Math.max(660, Number(aluState.pdOpenW) || 900);
+      const openH = Math.max(1940, Number(aluState.pdOpenH) || 2100);
+      const boxW = openW - 4;
+      const boxH = openH - 4;
+      const priceM2 = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+
+      let totalAreaM2 = 0;
+      if (exec.static) {
+        totalAreaM2 = (boxW * boxH) / 1e6;
+        infoLines.push(`Стационарная панель: ${boxW}×${boxH} мм (${totalAreaM2.toFixed(2)} м²).`);
+        addLine(`Полотно ${mod.code} (${exec.name})`, Math.round(totalAreaM2 * priceM2), `${totalAreaM2.toFixed(2)} м²`);
+        if (exec.arch) addLine('Наценка за арочную конструкцию', sys.prices.arch_surcharge);
+      } else {
+        const leafH = exec.transom ? Math.min(boxH - 300, Math.max(1900, Number(aluState.pdActiveH) || 2100)) : (boxH - 39);
+        let activeW = exec.shelves ? Math.max(600, Math.min(1000, Number(aluState.pdActiveW) || 800)) : (exec.leaves === 2 ? Math.round((boxW - 60) / 2) : (boxW - 57));
+        let passiveW = exec.leaves === 2 ? (aluState.pdEqualLeaves ? activeW : Math.max(200, Math.min(1000, Number(aluState.pdPassiveW) || 600))) : 0;
+        const shelvesW = exec.shelves ? Math.max(0, boxW - activeW - passiveW - 36) : 0;
+        const transomH = exec.transom ? Math.max(200, boxH - leafH - 39) : 0;
+
+        if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла (${glassObj.maxHeight} мм).`);
+        const a1 = (activeW * leafH) / 1e6;
+        const a2 = passiveW > 0 ? (passiveW * leafH) / 1e6 : 0;
+        const aSh = shelvesW > 0 ? (shelvesW * (exec.transom === 1 ? leafH : boxH)) / 1e6 : 0;
+        const aTr = transomH > 0 ? (boxW * transomH) / 1e6 : 0;
+        totalAreaM2 = a1 + a2 + aSh + aTr;
+
+        infoLines.push(`Створка: ${activeW}×${leafH} мм${passiveW ? ` + пассивная ${passiveW}×${leafH} мм` : ''}${shelvesW ? ` | полки: ${shelvesW} мм` : ''}${transomH ? ` | фрамуга: ${boxW}×${transomH} мм` : ''} (итого ${totalAreaM2.toFixed(2)} м²).`);
+        addLine(`Полотна ${mod.code} (${exec.name})`, Math.round(totalAreaM2 * priceM2), `${totalAreaM2.toFixed(2)} м²`);
+        leafPriceRetail = Math.round(totalAreaM2 * priceM2 * mult);
+
+        if (exec.arch) {
+          addLine('Наценка за арочные створки', sys.prices.arch_surcharge);
+          addLine(`Короб арочный (${exec.leaves === 2 ? 'двухстворчатый' : 'одностворчатый'})`, exec.leaves === 2 ? sys.prices.arch_box_2 : sys.prices.arch_box_1);
+        } else {
+          const boxPm = ((boxH * 2 + boxW) / 1000);
+          addLine('Короб с притвором', Math.round(boxPm * sys.prices.box_pm), `${boxPm.toFixed(2)} п.м.`);
+          boxPriceRetail = Math.round(boxPm * sys.prices.box_pm * mult);
+          if (exec.leaves === 2) {
+            const prPm = leafH / 1000;
+            addLine('Притворный профиль ID09', Math.round(prPm * sys.prices.pritvor_pm), `${prPm.toFixed(2)} п.м.`);
+          }
+        }
+
+        // Петли
+        const isAlbox = aluState.pdHingeType === 'albox';
+        const hPerLeaf = aluLookupHinges(isAlbox ? 'albox' : 'aldeghi', activeW, leafH, mod.heavy);
+        const hTot = hPerLeaf * exec.leaves;
+        const hUnit = isAlbox
+          ? (isRal ? sys.prices.hinge_albox_ral : sys.prices.hinge_albox_base)
+          : (isRal ? sys.prices.hinge_aldeghi_ral : sys.prices.hinge_aldeghi_base);
+        addLine(`Петли ${isAlbox ? 'ALBOX' : 'ALDEGHI'}`, hUnit * hTot, `${hTot} шт.`);
+
+        // Ручка + магнитный модуль / замок
+        const allH = aluGetAllSlimHandles();
+        const hFam = allH.find(x => x.id === aluState.pdHandleId);
+        if (hFam) {
+          handleImg = hFam.image || '';
+          const cObj = hFam.colors[aluState.pdHandleColorIdx] || hFam.colors[0];
+          const hQty = (hFam.kind !== 'lever' && exec.leaves === 2) ? 2 : 1;
+          addLine(`${hFam.name} — ${cObj.color}`, cObj.price * hQty, hQty > 1 ? `${hQty} компл.` : '');
+        }
+        if (aluState.pdMagModule) {
+          addLine(`Магнитный модуль (${exec.leaves === 2 ? 'двухстворчатый' : 'одностворчатый'})`, exec.leaves === 2 ? sys.prices.mag_mod_2 : sys.prices.mag_mod_1);
+        }
+        if (aluState.pdPocketExec !== 'none') {
+          addLine('Врезка замкового кармана + магнитный замок Morelli', sys.prices.pocket_cut + sys.prices.lock_morelli);
+        }
+        if (exec.leaves === 2 && aluState.pdBolt !== 'none') {
+          const bc = aluState.pdBolt === 'both' ? 2 : 1;
+          addLine('Шпингалет', (isRal ? sys.prices.bolt_ral : sys.prices.bolt_base) * bc, `${bc} шт.`);
+        }
+        const mkPrice = (exec.shelves || exec.transom) ? sys.prices.mount_kit_2 : sys.prices.mount_kit_1;
+        addLine('Монтажный комплект', mkPrice);
+      }
+
+      if (aluState.pdZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        const fIdx = Math.min(5, Math.max(0, zM - 1));
+        addLine('Закладная (Исп. 1) + крепёж', zM * sys.prices.zakladnaya_pm + sys.prices.fastener_1[fIdx], `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.pdOptionId);
+      if (optObj && optObj.price > 0) {
+        if (optObj.onlyModel1 && mod.num !== 1) warnings.push(`Опция «${optObj.name}» допустима только для модели 1.`);
+        else addLine(optObj.name, Math.round(optObj.price * totalAreaM2), `${totalAreaM2.toFixed(2)} м²`);
+      }
+      title = `${mod.code} — ${exec.name}`;
+    } else if (aluState.system === 'slim_split') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const exec = sys.executions.find(e => e.id === aluState.spExecId) || sys.executions[0];
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const openW = Math.max(600, Number(aluState.spOpenW) || 1800);
+      const openH = Math.max(1900, Number(aluState.spOpenH) || 2200);
+      const isCeil = aluState.spMountId === 'wall_ceil' || aluState.spMountId === 'ceil_open';
+      const leafH = isCeil ? (openH - 67) : (openH + 10);
+      const leaves = exec.customLeaves ? Math.max(1, Number(aluState.spStaticLeaves) || 2) : exec.leaves;
+      const moving = exec.customLeaves ? 0 : exec.moving;
+      const fixed = exec.customLeaves ? leaves : exec.fixed;
+      const leafW = Math.round((openW + exec.overlap) / leaves);
+      const area1 = (leafW * leafH) / 1e6;
+      const totalArea = area1 * leaves;
+
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Створка: ${leafW}×${leafH} мм (${area1.toFixed(2)} м²) × ${leaves} шт. = ${totalArea.toFixed(2)} м².`);
+
+      const priceM2 = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Полотна ${mod.code} (${leaves} шт.)`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      // Треки и карниз по ширине проёма
+      const railSpan = (exec.id === 'sp_1' || exec.id === 'sp_2') ? openW * 2 : openW;
+      const railLen = railSpan <= 2000 ? '2000' : (railSpan <= 3000 ? '3000' : '4000');
+      const railCnt = exec.tracks * (railSpan > 4000 ? 2 : 1);
+      const railUnit = isRal ? sys.prices.rail_ral[railLen] : sys.prices.rail_base[railLen];
+      addLine(`Рельс А12 (${railLen} мм)`, railUnit * railCnt, `${railCnt} шт.`);
+
+      const cornUnit = isRal ? sys.prices.cornice_ral[railLen] : sys.prices.cornice_base[railLen];
+      const cornCnt = aluState.spMountId === 'ceil_open' ? 2 : 1;
+      addLine(`Карниз 68 мм (${railLen} мм)`, cornUnit * cornCnt, `${cornCnt} шт.`);
+      addLine('Заглушки торцевые для карниза', isRal ? sys.prices.endcap_ral : sys.prices.endcap_base);
+
+      if (aluState.spMountId === 'wall') {
+        const brCnt = Math.max(4, Math.ceil(railSpan / 400));
+        addLine('Кронштейны настенные А12', sys.prices.bracket * brCnt, `${brCnt} шт.`);
+      }
+      if (moving > 0) {
+        addLine('Роликовый механизм', sys.prices.roller * moving, `${moving} компл.`);
+        addLine('Нижний поводок', sys.prices.guide * moving, `${moving} шт.`);
+        addLine('Комплект ручек Split New (2 шт.)', sys.prices.handle_split * moving, `${moving} компл.`);
+      }
+      if (fixed > 0) addLine('Комплект для неподвижной створки', sys.prices.fixed_kit * fixed, `${fixed} шт.`);
+      if (exec.tele === 2) {
+        addLine('Механизм телескопический ТЛ2 + доп. поводок', sys.prices.tele_2 + sys.prices.guide_tele);
+      } else if (exec.tele === 3) {
+        addLine('Механизм телескопический ТЛ3 + доп. поводки', sys.prices.tele_3 + sys.prices.guide_tele * 2);
+      }
+      if (aluState.spCloser) {
+        if (leafW < 740 || leafW > 1100) warnings.push(`Доводчик на 80 кг работает при ширине створки 740–1100 мм (сейчас ${leafW} мм).`);
+        addLine('Доводчик на 80 кг', sys.prices.closer_80 * Math.max(1, moving), `${Math.max(1, moving)} компл.`);
+      }
+      if (aluState.spSynchro && exec.syncOk) {
+        addLine('Механизм синхронного движения на 2 полотна', sys.prices.sync_2);
+      }
+      if (aluState.spZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        const tKey = String(Math.min(4, Math.max(1, exec.tracks)));
+        const fIdx = Math.min(5, Math.max(0, zM - 1));
+        addLine(`Закладная (Исп. ${tKey}) + крепёж`, zM * sys.prices.zakladnaya[tKey] + sys.prices.fasteners[tKey][fIdx], `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.spOptionId);
+      if (optObj && optObj.price > 0) {
+        if (optObj.onlyModel1 && mod.num !== 1) warnings.push(`Опция «${optObj.name}» допустима только для модели 1.`);
+        else addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      }
+      title = `${mod.code} — ${exec.name}`;
+    } else if (aluState.system === 'slim_book') {
+      const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
+      modelImg = mod.image || '';
+      const exec = sys.executions.find(e => e.id === aluState.bkExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      const glasses = db.glasses.slim.filter(g => mod.allowFluted || !g.isFlutedOrCathedral);
+      glassObj = glasses.find(g => g.id === aluState.glassId) || glasses[0];
+      aluState.glassId = glassObj.id;
+
+      const openW = Math.max(766, Number(aluState.bkOpenW) || 1000);
+      const openH = Math.max(1963, Number(aluState.bkOpenH) || 2100);
+      const leafH = openH - 63;
+      const hingeLeafW = exec.leaves === 4 ? Math.round((openW - 280) / 4) : Math.round((openW - 166) / 2);
+      const hangLeafW = hingeLeafW + 100;
+      const totalArea = ((hingeLeafW * leafH + hangLeafW * leafH) / 1e6) * (exec.leaves === 4 ? 2 : 1);
+
+      if (openW < exec.minW || openW > exec.maxW) warnings.push(`Допустимая ширина проёма для ${exec.leaves} створок: ${exec.minW}–${exec.maxW} мм.`);
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Петлевая створка: ${hingeLeafW}×${leafH} мм | Подвесная створка: ${hangLeafW}×${leafH} мм (${exec.leaves} ств., ${totalArea.toFixed(2)} м²).`);
+
+      const priceM2 = mod.prices[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Створки ${mod.code} (${exec.leaves} шт.)`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      const guideM = openW / 1000;
+      addLine('Комплект направляющей АП-1', Math.round(guideM * sys.prices.guide_ap1_pm), `${guideM.toFixed(2)} п.м.`);
+      const rollers = exec.leaves === 4 ? 2 : 1;
+      addLine('Ролик четырёхколёсный с кронштейном', sys.prices.roller * rollers, `${rollers} шт.`);
+      const prM = ((openH - 40) / 1000) * 2;
+      addLine('Притворный профиль (2 стороны)', Math.round(prM * (isRal ? sys.prices.pritvor_ral_pm : sys.prices.pritvor_base_pm)), `${prM.toFixed(2)} п.м.`);
+      const hinges = (leafH < 2200 ? 4 : (leafH < 2700 ? 6 : 8)) * (exec.leaves === 4 ? 2 : 1);
+      addLine('Петли ALDEGHI', (isRal ? sys.prices.hinge_aldeghi_ral : sys.prices.hinge_aldeghi_base) * hinges, `${hinges} шт.`);
+      const hObj = sys.handles.find(x => x.id === aluState.bkHandleId) || sys.handles[0];
+      addLine(hObj.name, (isRal ? hObj.ral : hObj.base) * exec.leaves, `${exec.leaves} компл.`);
+      addLine('Монтажный комплект 1', sys.prices.mount_kit_1);
+      title = `${mod.code} — ${exec.name}`;
+    } else if (aluState.system === 'interiolin') {
+      modelImg = sys.modelImage || '';
+      const exec = sys.executions.find(e => e.id === aluState.ilExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      glassObj = db.glasses.interiolin.find(g => g.id === aluState.ilGlassId) || db.glasses.interiolin[0];
+      aluState.ilGlassId = glassObj.id;
+
+      const openW = Math.max(600, Number(aluState.ilOpenW) || 1800);
+      const openH = Math.max(1958, Number(aluState.ilOpenH) || 2300);
+      const leaves = exec.customLeaves ? Math.max(1, Number(aluState.ilStaticLeaves) || 2) : exec.leaves;
+      const moving = exec.customLeaves ? 0 : exec.moving;
+      const fixed = exec.customLeaves ? leaves : exec.fixed;
+      const leafH = openH - 64;
+      const overlap = leaves === 2 ? 16 : (leaves === 3 ? 32 : (leaves >= 4 ? 48 : 0));
+      const leafW = Math.round((openW + overlap) / leaves);
+      const area1 = (leafW * leafH) / 1e6;
+      const totalArea = area1 * leaves;
+
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла 8 мм (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Створка InterioLin 8 мм: ${leafW}×${leafH} мм (${area1.toFixed(2)} м²) × ${leaves} шт. = ${totalArea.toFixed(2)} м².`);
+
+      const priceM2 = sys.pricesM2[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Створки InterioLin 1 (${leaves} шт., ${glassObj.groupLabel})`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      const railM = Math.max(1.5, Math.ceil((openW / 1000) * 2) / 2);
+      addLine('Комплект рельсов и карнизов (47 трек)', Math.round(railM * (sys.prices.rail_47_pm + sys.prices.cornice_side_47_pm * 2 + sys.prices.cornice_bot_34_pm)), `${railM.toFixed(1)} п.м.`);
+      const capPrice = (isRal ? sys.prices.cap_vert_ral : sys.prices.cap_vert_base) + (isRal ? sys.prices.cap_groove_ral : sys.prices.cap_groove_base);
+      addLine('Крышки вертикального профиля (3000 мм)', capPrice * Math.max(1, Math.ceil(leaves / 2)));
+
+      if (moving > 0) {
+        addLine('Комплект фурнитуры Standart 47', sys.prices.hw_standart_47 * moving, `${moving} компл.`);
+        if (exec.synchro === 'synchro') addLine('Комплект фурнитуры Synchro', sys.prices.hw_synchro);
+        else if (exec.synchro === 'pro3') addLine('Комплект фурнитуры Synchro Pro 3', sys.prices.hw_synchro_pro3);
+        else if (exec.synchro === 'pro4') addLine('Комплект фурнитуры Synchro Pro 4', sys.prices.hw_synchro_pro4);
+        else if (exec.synchro === 'pro3_x2') addLine('Комплект фурнитуры Double Synchro Pro 3', sys.prices.hw_synchro_pro3 * 2);
+        const hObj = sys.handles.find(x => x.id === aluState.ilHandleId) || sys.handles[0];
+        addLine(hObj.name, (isRal ? hObj.ral : hObj.base) * moving, `${moving} компл.`);
+      }
+      if (fixed > 0) addLine('Фурнитура для стационарной створки', sys.prices.hw_fixed * fixed, `${fixed} шт.`);
+      if (aluState.ilZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        addLine('Закладная', zM * sys.prices.zakladnaya_pm, `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.ilOptionId);
+      if (optObj && optObj.price > 0) addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      title = `InterioLin — ${exec.name}`;
+    } else if (aluState.system === 'interiolin_evo') {
+      modelImg = sys.modelImage || '';
+      const exec = sys.executions.find(e => e.id === aluState.evoExecId) || sys.executions[0];
+      schemeImg = exec.scheme || '';
+      glassObj = db.glasses.interiolin.find(g => g.id === aluState.ilGlassId) || db.glasses.interiolin[0];
+      aluState.ilGlassId = glassObj.id;
+
+      const openW = Math.max(800, Number(aluState.evoOpenW) || 2000);
+      const openH = Math.max(1960, Number(aluState.evoOpenH) || 2300);
+      const leafH = openH - 64;
+      const overlap = exec.leaves === 2 ? 16 : (exec.leaves === 3 ? 32 : (exec.leaves >= 4 ? 48 : 0));
+      const leafW = Math.round((openW + overlap) / exec.leaves);
+      const area1 = (leafW * leafH) / 1e6;
+      const totalArea = area1 * exec.leaves;
+
+      if (leafH > glassObj.maxHeight) warnings.push(`Высота створки ${leafH} мм превышает лимит стекла 8 мм (${glassObj.maxHeight} мм).`);
+      infoLines.push(`Створка InterioLin Evo 8 мм: ${leafW}×${leafH} мм (${area1.toFixed(2)} м²) × ${exec.leaves} шт. = ${totalArea.toFixed(2)} м².`);
+
+      const priceM2 = sys.pricesM2[isRal ? 'ral' : 'base']?.[glassObj.group] || 0;
+      addLine(`Створки InterioLin Evo (${exec.leaves} шт., ${glassObj.groupLabel})`, Math.round(totalArea * priceM2), `${totalArea.toFixed(2)} м²`);
+      leafPriceRetail = Math.round(totalArea * priceM2 * mult);
+
+      const trLen = openW <= 2500 ? '2500' : (openW <= 3500 ? '3500' : '5000');
+      const trTable = exec.tracks === 3 ? sys.prices.track_triple : (exec.tracks === 2 ? sys.prices.track_double : sys.prices.track_single);
+      const trLabel = exec.tracks === 3 ? 'Трек тройной А80' : (exec.tracks === 2 ? 'Трек двойной А80' : 'Трек одинарный А80');
+      addLine(`Моторизованная направляющая (${trLabel}, ${trLen} мм)`, trTable[trLen]);
+      addLine('Сенсорная панель управления (чёрный глянец)', sys.prices.touch_panel);
+
+      if (aluState.evoSensor === '1') addLine('Датчик движения (на 1 сторону)', sys.prices.sensor_1);
+      else if (aluState.evoSensor === '2') addLine('Датчик движения (на 2 стороны)', sys.prices.sensor_2);
+
+      const cSide = isRal ? sys.prices.cornice_side_62_ral[trLen] : sys.prices.cornice_side_62_base[trLen];
+      const cBot = isRal ? sys.prices.cornice_bot_34_ral[trLen] : sys.prices.cornice_bot_34_base[trLen];
+      addLine(`Карниз боковой 62 + нижний 34 (${trLen} мм)`, cSide * 2 + cBot);
+      addLine('Крышки вертикального профиля (3000 мм)', (isRal ? sys.prices.cap_vert_ral : sys.prices.cap_vert_base) + (isRal ? sys.prices.cap_groove_ral : sys.prices.cap_groove_base));
+      if (exec.fixed > 0) addLine('Фурнитура для стационарной створки', (isRal ? sys.prices.hw_fixed_ral : sys.prices.hw_fixed_base) * exec.fixed, `${exec.fixed} шт.`);
+
+      const hObj = sys.handles.find(x => x.id === aluState.evoHandleId) || sys.handles[0];
+      if (exec.moving > 0) addLine(hObj.name, (isRal ? hObj.ral : hObj.base) * exec.moving, `${exec.moving} компл.`);
+
+      if (aluState.evoZakladnaya) {
+        const zM = Math.ceil(openW / 1000);
+        const tk = String(Math.min(3, Math.max(1, exec.tracks)));
+        addLine(`Закладная (Исп. ${tk})`, zM * sys.prices.zakladnaya[tk], `${zM} п.м.`);
+      }
+      const optObj = db.options.partition.find(o => o.id === aluState.evoOptionId);
+      if (optObj && optObj.price > 0) addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      title = `InterioLin Evo — ${exec.name}`;
+    }
+
+    const factoryUnit = lines.reduce((s, l) => s + l.factory, 0);
+    const retailUnit = lines.reduce((s, l) => s + l.retail, 0);
+    const retailOrder = retailUnit * setsQty;
+    const factoryOrder = factoryUnit * setsQty;
+
+    // Готовим текст расчёта и данные ценника
+    const qLines = [
+      `WestStyle Alumin Technology — ${sys.title} (${sys.subtitle})`,
+      title,
+      `Цвет профиля: ${profLabel}`,
+      glassObj ? `Остекление: ${glassObj.name} (${glassObj.groupLabel})` : '',
+      ...infoLines,
+      ...lines.map(l => `• ${l.name}: ${fmtRub(l.retail)}`),
+      `Итого за 1 шт.: ${fmtRub(retailUnit)}`,
+      ...(setsQty > 1 ? [`Итого за заказ (${setsQty} шт.): ${fmtRub(retailOrder)}`] : [])
+    ].filter(Boolean);
+    window.__LAST_QUOTE_TEXT = qLines.join('\n');
+
+    window.__LAST_TAG_DATA = {
+      factory: 'weststyle',
+      modelName: title,
+      colorName: profLabel,
+      coatingDesc: glassObj ? `Алюминий / ${glassObj.name}` : 'Алюминиевый профиль',
+      leafPriceStr: fmtRub(leafPriceRetail || retailUnit),
+      boxPriceStr: boxPriceRetail > 0 ? fmtRub(boxPriceRetail) : 'по комплектации',
+      casingPriceStr: casingPriceRetail > 0 ? fmtRub(casingPriceRetail) : '—',
+      setPriceStr: fmtRub(retailUnit),
+      setsQty
+    };
+
+    return {
+      sys, title, modelImg, schemeImg, glassObj, handleImg, profLabel,
+      lines, warnings, infoLines, factoryUnit, retailUnit, retailOrder, factoryOrder, setsQty
+    };
+  }
+
+  function aluRecalculate() {
+    const res = aluComputeCurrentSystem();
+    if (!res) return;
+
+    const warnEl = document.getElementById('aluWarningsBox');
+    if (warnEl) {
+      warnEl.innerHTML = res.warnings.map(w => `<div class="alu-warn-banner">⚠ ${w}</div>`).join('');
+      warnEl.classList.toggle('hidden', res.warnings.length === 0);
+    }
+    const infoEl = document.getElementById('aluInfoBox');
+    if (infoEl) {
+      infoEl.innerHTML = res.infoLines.map(t => `<div class="alu-info-banner">${t}</div>`).join('');
+      infoEl.classList.toggle('hidden', res.infoLines.length === 0);
+    }
+
+    const listEl = document.getElementById('aluBreakdownList');
+    if (listEl) {
+      listEl.innerHTML = res.lines.map(l => `
+        <div class="alu-breakdown-row">
+          <span>${l.name}</span>
+          <strong>${fmtRub(l.retail)}${state.showFactoryPrice ? ` <span style="font-size:11px;color:#fbbf24;font-weight:600;">(закуп: ${fmtRub(l.factory)})</span>` : ''}</strong>
+        </div>
+      `).join('');
+    }
+    const totEl = document.getElementById('aluRetailTotal');
+    if (totEl) {
+      totEl.textContent = res.setsQty > 1 ? `${fmtRub(res.retailOrder)} (${res.setsQty} шт.)` : fmtRub(res.retailUnit);
+    }
+    const facBox = document.getElementById('aluFactoryBox');
+    if (facBox) {
+      facBox.classList.toggle('hidden', !state.showFactoryPrice);
+      facBox.innerHTML = `Закупка по прайсу (без наценки): <strong>${fmtRub(res.setsQty > 1 ? res.factoryOrder : res.factoryUnit)}</strong> • Текущая наценка: <strong>+${state.markupPct}%</strong>`;
+    }
+
+    // Обновляем мини-превью (модель, схема, стекло, ручка)
+    const mImg = document.getElementById('aluPreviewModelImg');
+    if (mImg) {
+      if (res.modelImg) { mImg.src = encodeURI(res.modelImg); mImg.style.display = 'block'; }
+      else mImg.style.display = 'none';
+    }
+    const sImg = document.getElementById('aluPreviewSchemeImg');
+    if (sImg) {
+      if (res.schemeImg) { sImg.src = encodeURI(res.schemeImg); sImg.style.display = 'block'; }
+      else sImg.style.display = 'none';
+    }
+    const gThumb = document.getElementById('aluGlassThumbWrap');
+    if (gThumb) {
+      if (res.glassObj?.image) {
+        gThumb.innerHTML = `<img src="${encodeURI(res.glassObj.image)}" alt="Стекло" data-lb-cap="${res.glassObj.name}" /><span>${res.glassObj.groupLabel}</span>`;
+        gThumb.classList.remove('hidden');
+      } else gThumb.classList.add('hidden');
+    }
+    const hThumb = document.getElementById('aluHandleThumbWrap');
+    if (hThumb) {
+      if (res.handleImg) {
+        hThumb.innerHTML = `<img src="${encodeURI(res.handleImg)}" alt="Ручка" data-lb-cap="Выбранная ручка" /><span>Ручка</span>`;
+        hThumb.classList.remove('hidden');
+      } else hThumb.classList.add('hidden');
+    }
+  }
+
+  function renderAluWorkspace() {
+    const wsEl = document.getElementById('aluWorkspace');
+    const db = DATABASES.weststyle_alu;
+    if (!wsEl || !db) return;
+
+    const sysKeys = ['slim_door', 'slim_pd', 'slim_split', 'slim_book', 'interiolin', 'interiolin_evo'];
+    const sys = aluGetCurrentSystem();
+    const hasModels = Array.isArray(sys.models) && sys.models.length > 0;
+    const curMod = hasModels ? (sys.models.find(m => m.num === aluState.modelNum) || sys.models[0]) : null;
+    if (curMod) aluState.modelNum = curMod.num;
+
+    const isIL = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
+    const glasses = isIL
+      ? db.glasses.interiolin
+      : db.glasses.slim.filter(g => !curMod || curMod.allowFluted || !g.isFlutedOrCathedral);
+    const curGlassId = isIL ? aluState.ilGlassId : aluState.glassId;
+    if (!glasses.some(g => g.id === curGlassId) && glasses[0]) {
+      if (isIL) aluState.ilGlassId = glasses[0].id;
+      else aluState.glassId = glasses[0].id;
+    }
+
+    const profGroupKey = aluState.system === 'slim_door' ? 'slim_door'
+      : (aluState.system === 'slim_pd' ? 'slim_pd'
+        : ((aluState.system === 'slim_split' || aluState.system === 'slim_book') ? 'slim_split' : 'interiolin'));
+    const profColors = db.profileColors[profGroupKey] || [];
+    if (!profColors.some(c => c.id === aluState.profileColor) && profColors[0]) {
+      aluState.profileColor = profColors[0].id;
+    }
+    const curProf = profColors.find(c => c.id === aluState.profileColor) || profColors[0];
+
+    const sysTabsHtml = sysKeys.map(k => {
+      const s = db.systems[k];
+      return `<button type="button" class="alu-sys-tab ${aluState.system === k ? 'active' : ''}" data-alusys="${k}">
+        <strong>${s.title}</strong><span>${s.subtitle}</span>
+      </button>`;
+    }).join('');
+
+    const modelChipsHtml = hasModels ? `
+      <div class="alu-card">
+        <div class="alu-card-title">Модель (${sys.title})</div>
+        <div class="alu-model-chips">
+          ${sys.models.map(m => `<button type="button" class="alu-model-chip ${m.num === aluState.modelNum ? 'active' : ''}" data-alumod="${m.num}">${m.code}</button>`).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    // Execution dropdown for systems that have executions
+    let execSelectHtml = '';
+    if (aluState.system === 'slim_door') {
+      execSelectHtml = `
+        <div class="alu-field">
+          <label>Исполнение двери</label>
+          <select id="aluSdLeafCount" class="select-control">
+            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''}>Одностворчатая</option>
+            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''}>Двухстворчатая</option>
+          </select>
+        </div>`;
+    } else if (Array.isArray(sys.executions)) {
+      const curExecVal = aluState.system === 'slim_pd' ? aluState.pdExecId
+        : (aluState.system === 'slim_split' ? aluState.spExecId
+          : (aluState.system === 'slim_book' ? aluState.bkExecId
+            : (aluState.system === 'interiolin' ? aluState.ilExecId : aluState.evoExecId)));
+      execSelectHtml = `
+        <div class="alu-field">
+          <label>Вид исполнения</label>
+          <select id="aluExecSelect" class="select-control">
+            ${sys.executions.map(ex => `<option value="${ex.id}" ${ex.id === curExecVal ? 'selected' : ''}>${ex.name}</option>`).join('')}
+          </select>
+        </div>`;
+    }
+
+    // System-specific parameters card
+    let paramsHtml = '';
+    if (aluState.system === 'slim_door') {
+      const allH = aluGetAllSlimHandles();
+      const curH = allH.find(h => h.id === aluState.sdHandleId) || allH[0];
+      if (aluState.sdHandleColorIdx >= curH.colors.length) aluState.sdHandleColorIdx = 0;
+      const widthOpts = [400,450,500,550,600,650,700,750,800,850,900,950,1000];
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры, короб и погонаж</div>
+          <div class="alu-grid-2">
+            <div class="alu-field">
+              <label>${aluState.sdLeafCount === 2 ? 'Ширина активного полотна, мм' : 'Ширина полотна, мм'}</label>
+              <select id="aluSdWidth" class="select-control">
+                ${widthOpts.map(w => `<option value="${w}" ${w === aluState.sdWidth ? 'selected' : ''}>${w} мм${w >= 950 ? ' (+500 ₽)' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Высота полотна, мм (1900–2500, шаг 10)</label>
+              <input type="number" id="aluSdHeight" class="input-control" min="1900" max="2500" step="10" value="${aluState.sdHeight}" />
+            </div>
+          </div>
+          ${aluState.sdLeafCount === 2 ? `
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdEqualLeaves" ${aluState.sdEqualLeaves ? 'checked' : ''} /><span>Створки равнопольные</span></label>
+            ${!aluState.sdEqualLeaves ? `
+            <div class="alu-field">
+              <label>Ширина пассивного полотна, мм</label>
+              <select id="aluSdPassiveWidth" class="select-control">
+                ${widthOpts.map(w => `<option value="${w}" ${w === aluState.sdPassiveWidth ? 'selected' : ''}>${w} мм${w >= 950 ? ' (+500 ₽)' : ''}</option>`).join('')}
+              </select>
+            </div>` : ''}
+          </div>` : ''}
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Короб</label>
+              <select id="aluSdBoxType" class="select-control">
+                <option value="hdf_simple" ${aluState.sdBoxType === 'hdf_simple' ? 'selected' : ''}>Короб HDF Simple (петли ALDEGHI)</option>
+                <option value="invisible_evo" ${aluState.sdBoxType === 'invisible_evo' ? 'selected' : ''}>Скрытый короб Invisible Evo (петли ALBOX)</option>
+                <option value="none" ${aluState.sdBoxType === 'none' ? 'selected' : ''}>Только полотно (без короба)</option>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Кол-во петель на 1 створку</label>
+              <select id="aluSdHingesOverride" class="select-control">
+                <option value="0" ${aluState.sdHingesOverride === 0 ? 'selected' : ''}>Автоподбор по матрице завода</option>
+                <option value="2" ${aluState.sdHingesOverride === 2 ? 'selected' : ''}>2 петли</option>
+                <option value="3" ${aluState.sdHingesOverride === 3 ? 'selected' : ''}>3 петли</option>
+                <option value="4" ${aluState.sdHingesOverride === 4 ? 'selected' : ''}>4 петли</option>
+              </select>
+            </div>
+          </div>
+          ${aluState.sdBoxType === 'hdf_simple' ? `
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Наличник телескоп., шт.</label>
+              <input type="number" id="aluSdCasingQty" class="input-control" min="0" max="20" step="1" value="${aluState.sdCasingQty}" />
+            </div>
+            <div class="alu-field">
+              <label>Добор</label>
+              <select id="aluSdExtId" class="select-control">
+                <option value="">— Без добора —</option>
+                ${sys.extensions.map(e => `<option value="${e.id}" ${e.id === aluState.sdExtId ? 'selected' : ''}>${e.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Кол-во доборов, шт.</label>
+              <input type="number" id="aluSdExtQty" class="input-control" min="0" max="20" step="1" value="${aluState.sdExtQty}" />
+            </div>
+          </div>` : ''}
+        </div>
+
+        <div class="alu-card">
+          <div class="alu-card-title">3. Фурнитура, ручки и опции</div>
+          <div class="alu-grid-2">
+            <div class="alu-field">
+              <label>Исполнение врезки замкового кармана</label>
+              <select id="aluSdPocketExec" class="select-control">
+                <option value="exec1" ${aluState.sdPocketExec === 'exec1' ? 'selected' : ''}>Исп. 1 — 1 отв. + магнитный замок Morelli с заглушкой</option>
+                <option value="exec2" ${aluState.sdPocketExec === 'exec2' ? 'selected' : ''}>Исп. 2 — 2 отв. + магнитный замок Morelli под фиксатор</option>
+                <option value="exec3" ${aluState.sdPocketExec === 'exec3' ? 'selected' : ''}>Исп. 3 — 2 отв. + магнитный замок Morelli под цилиндр</option>
+                <option value="none" ${aluState.sdPocketExec === 'none' ? 'selected' : ''}>Без замка</option>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Опция (гравировка / арка)</label>
+              <select id="aluSdOptionId" class="select-control">
+                ${db.options.slim_door.map(o => `<option value="${o.id}" ${o.id === aluState.sdOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluSdHandleId" class="select-control">
+                <option value="">— Без ручки —</option>
+                <optgroup label="Нажимные ручки (квадратная / круглая розетка)">
+                  ${db.handles.lever.map(h => `<option value="${h.id}" ${h.id === aluState.sdHandleId ? 'selected' : ''}>${h.name} (${h.rosette === 'square' ? 'квадр.' : 'круг.'})</option>`).join('')}
+                </optgroup>
+                <optgroup label="Профильные и специальные ручки">
+                  ${db.handles.special.map(h => `<option value="${h.id}" ${h.id === aluState.sdHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+                </optgroup>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Цвет ручки</label>
+              <select id="aluSdHandleColorIdx" class="select-control">
+                ${curH ? curH.colors.map((c, idx) => `<option value="${idx}" ${idx === aluState.sdHandleColorIdx ? 'selected' : ''}>${c.color} (${fmtRub(c.price)})</option>`).join('') : ''}
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdWcTurn" ${aluState.sdWcTurn ? 'checked' : ''} /><span>Завертка WC</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdCylCover" ${aluState.sdCylCover ? 'checked' : ''} /><span>Накладка цилиндра</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluSdStopper" ${aluState.sdStopper ? 'checked' : ''} /><span>Магнитный стопор</span></label>
+          </div>
+          <div class="alu-grid-2" style="margin-top:10px;">
+            ${aluState.sdLeafCount === 2 ? `
+            <div class="alu-field">
+              <label>Шпингалет</label>
+              <select id="aluSdBolt" class="select-control">
+                <option value="none" ${aluState.sdBolt === 'none' ? 'selected' : ''}>Без шпингалета</option>
+                <option value="top" ${aluState.sdBolt === 'top' ? 'selected' : ''}>Только сверху (1 шт.)</option>
+                <option value="both" ${aluState.sdBolt === 'both' ? 'selected' : ''}>Сверху и снизу (2 шт.)</option>
+              </select>
+            </div>` : '<div></div>'}
+            <div class="alu-field">
+              <label>Кол-во комплектов в заказе</label>
+              <input type="number" id="aluSdSetsQty" class="input-control" min="1" max="50" step="1" value="${aluState.sdSetsQty}" />
+            </div>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'slim_pd') {
+      const exec = sys.executions.find(e => e.id === aluState.pdExecId) || sys.executions[0];
+      const allH = aluGetAllSlimHandles();
+      const curH = allH.find(h => h.id === aluState.pdHandleId) || allH[0];
+      if (aluState.pdHandleColorIdx >= curH.colors.length) aluState.pdHandleColorIdx = 0;
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры проёма и комплектация (Slim P&D)</div>
+          <div class="alu-grid-2">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluPdOpenW" class="input-control" min="660" max="4500" step="10" value="${aluState.pdOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluPdOpenH" class="input-control" min="1940" max="3500" step="10" value="${aluState.pdOpenH}" /></div>
+          </div>
+          ${(!exec.static && (exec.shelves || exec.transom)) ? `
+          <div class="alu-grid-2" style="margin-top:10px;">
+            ${exec.shelves ? `<div class="alu-field"><label>Ширина активной створки, мм (600–1000)</label><input type="number" id="aluPdActiveW" class="input-control" min="600" max="1000" step="10" value="${aluState.pdActiveW}" /></div>` : ''}
+            ${exec.transom ? `<div class="alu-field"><label>Высота створки, мм</label><input type="number" id="aluPdActiveH" class="input-control" min="1900" max="2800" step="10" value="${aluState.pdActiveH}" /></div>` : ''}
+          </div>` : ''}
+          ${!exec.static ? `
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Петли</label>
+              <select id="aluPdHingeType" class="select-control">
+                <option value="aldeghi" ${aluState.pdHingeType === 'aldeghi' ? 'selected' : ''}>ALDEGHI</option>
+                <option value="albox" ${aluState.pdHingeType === 'albox' ? 'selected' : ''}>ALBOX</option>
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluPdHandleId" class="select-control">
+                <option value="">— Без ручки —</option>
+                ${allH.map(h => `<option value="${h.id}" ${h.id === aluState.pdHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Цвет ручки</label>
+              <select id="aluPdHandleColorIdx" class="select-control">
+                ${curH ? curH.colors.map((c, idx) => `<option value="${idx}" ${idx === aluState.pdHandleColorIdx ? 'selected' : ''}>${c.color}</option>`).join('') : ''}
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdMagModule" ${aluState.pdMagModule ? 'checked' : ''} /><span>Магнитный модуль</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdPocket" ${aluState.pdPocketExec !== 'none' ? 'checked' : ''} /><span>Замковый карман + замок</span></label>
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>` : `
+          <div style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>`}
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Опция (гравировка / арка)</label>
+            <select id="aluPdOptionId" class="select-control">
+              ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.pdOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+            </select>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'slim_split') {
+      const exec = sys.executions.find(e => e.id === aluState.spExecId) || sys.executions[0];
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Крепление, размеры проёма и механизмы (Slim Split)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field">
+              <label>Вид крепления</label>
+              <select id="aluSpMountId" class="select-control">
+                ${sys.mounts.map(m => `<option value="${m.id}" ${m.id === aluState.spMountId ? 'selected' : ''}>${m.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluSpOpenW" class="input-control" min="600" max="6000" step="10" value="${aluState.spOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluSpOpenH" class="input-control" min="1900" max="3100" step="10" value="${aluState.spOpenH}" /></div>
+          </div>
+          ${exec.customLeaves ? `<div class="alu-field" style="margin-top:10px;"><label>Количество стационарных створок</label><input type="number" id="aluSpStaticLeaves" class="input-control" min="1" max="10" value="${aluState.spStaticLeaves}" /></div>` : ''}
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluSpCloser" ${aluState.spCloser ? 'checked' : ''} /><span>Доводчик (80 кг)</span></label>
+            ${exec.syncOk ? `<label class="alu-check-pill"><input type="checkbox" id="aluSpSynchro" ${aluState.spSynchro ? 'checked' : ''} /><span>Синхронный механизм</span></label>` : ''}
+            <label class="alu-check-pill"><input type="checkbox" id="aluSpZakladnaya" ${aluState.spZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Опция (гравировка / арка)</label>
+            <select id="aluSpOptionId" class="select-control">
+              ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.spOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+            </select>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'slim_book') {
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры проёма и ручки (Slim P&D Book)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluBkOpenW" class="input-control" min="766" max="3680" step="10" value="${aluState.bkOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluBkOpenH" class="input-control" min="1963" max="3063" step="10" value="${aluState.bkOpenH}" /></div>
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluBkHandleId" class="select-control">
+                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.bkHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'interiolin') {
+      const exec = sys.executions.find(e => e.id === aluState.ilExecId) || sys.executions[0];
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры проёма, ручки и опции (InterioLin 8 мм)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluIlOpenW" class="input-control" min="600" max="6000" step="10" value="${aluState.ilOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluIlOpenH" class="input-control" min="1958" max="3064" step="10" value="${aluState.ilOpenH}" /></div>
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluIlHandleId" class="select-control">
+                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.ilHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${exec.customLeaves ? `<div class="alu-field" style="margin-top:10px;"><label>Кол-во стационарных створок</label><input type="number" id="aluIlStaticLeaves" class="input-control" min="1" max="10" value="${aluState.ilStaticLeaves}" /></div>` : ''}
+          <div class="alu-grid-2" style="margin-top:10px;">
+            <label class="alu-check-pill"><input type="checkbox" id="aluIlZakladnaya" ${aluState.ilZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+            <div class="alu-field">
+              <label>Опция (гравировка / арка)</label>
+              <select id="aluIlOptionId" class="select-control">
+                ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.ilOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>`;
+    } else if (aluState.system === 'interiolin_evo') {
+      paramsHtml = `
+        <div class="alu-card">
+          <div class="alu-card-title">2. Размеры, моторизация и датчики (InterioLin Evo 8 мм)</div>
+          <div class="alu-grid-3">
+            <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluEvoOpenW" class="input-control" min="800" max="5000" step="10" value="${aluState.evoOpenW}" /></div>
+            <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluEvoOpenH" class="input-control" min="1960" max="3064" step="10" value="${aluState.evoOpenH}" /></div>
+            <div class="alu-field">
+              <label>Датчик движения</label>
+              <select id="aluEvoSensor" class="select-control">
+                <option value="none" ${aluState.evoSensor === 'none' ? 'selected' : ''}>Без датчика</option>
+                <option value="1" ${aluState.evoSensor === '1' ? 'selected' : ''}>На 1 сторону (+13 260 ₽ закуп)</option>
+                <option value="2" ${aluState.evoSensor === '2' ? 'selected' : ''}>На 2 стороны (+26 520 ₽ закуп)</option>
+              </select>
+            </div>
+          </div>
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <div class="alu-field">
+              <label>Ручка</label>
+              <select id="aluEvoHandleId" class="select-control">
+                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.evoHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-field">
+              <label>Опция (гравировка / арка)</label>
+              <select id="aluEvoOptionId" class="select-control">
+                ${db.options.partition.map(o => `<option value="${o.id}" ${o.id === aluState.evoOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
+              </select>
+            </div>
+            <label class="alu-check-pill" style="align-self:end;"><input type="checkbox" id="aluEvoZakladnaya" ${aluState.evoZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+          </div>
+        </div>`;
+    }
+
+    wsEl.innerHTML = `
+      <div class="alu-sys-tabs">${sysTabsHtml}</div>
+      ${modelChipsHtml}
+      <div class="alu-card">
+        <div class="alu-card-title">1. Конфигурация, остекление и цвет профиля</div>
+        <div class="alu-hero-grid">
+          <div class="alu-preview-col">
+            <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
+            <img id="aluPreviewSchemeImg" class="alu-scheme-img" src="" alt="Схема исполнения" style="display:none;" />
+            <div class="alu-mini-thumbs">
+              <div id="aluGlassThumbWrap" class="alu-thumb-box hidden"></div>
+              <div id="aluHandleThumbWrap" class="alu-thumb-box hidden"></div>
+            </div>
+          </div>
+          <div class="alu-form-col">
+            ${execSelectHtml}
+            <div class="alu-field">
+              <label>Остекление</label>
+              <select id="aluGlassSelect" class="select-control">
+                ${glasses.map(g => `<option value="${g.id}" ${g.id === (isIL ? aluState.ilGlassId : aluState.glassId) ? 'selected' : ''}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)</option>`).join('')}
+              </select>
+            </div>
+            <div class="alu-grid-2">
+              <div class="alu-field">
+                <label>Цвет алюминиевого профиля</label>
+                <select id="aluProfileColor" class="select-control">
+                  ${profColors.map(c => `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''}>${c.name}</option>`).join('')}
+                </select>
+              </div>
+              ${curProf?.customCode ? `
+              <div class="alu-field">
+                <label>Код RAL / NCS</label>
+                <input type="text" id="aluRalCode" class="input-control" placeholder="Например RAL 9005" value="${aluState.ralCode}" />
+              </div>` : ''}
+            </div>
+            <div id="aluInfoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div id="aluWarningsBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+      </div>
+
+      ${paramsHtml}
+
+      <div class="alu-summary-card">
+        <div class="alu-card-title" style="color:#ffffff;">Итоговый расчёт (${sys.title})</div>
+        <div id="aluBreakdownList"></div>
+        <div class="alu-total-bar">
+          <span style="font-size:15px;font-weight:700;color:#e2e8f0;">Итого (розница):</span>
+          <span id="aluRetailTotal" class="alu-total-val">0 ₽</span>
+        </div>
+        <div id="aluFactoryBox" class="alu-factory-pill hidden"></div>
+        <div class="alu-actions-row">
+          <button type="button" id="btnAluCopyQuote" class="btn-primary" style="flex:1;min-width:160px;">📋 Скопировать расчёт</button>
+          <button type="button" id="btnAluPrintTag" class="btn-primary" style="flex:1;min-width:160px;background:#1f2937;border:1px solid #475569;">🏷 Печать ценника</button>
+        </div>
+        <div id="aluCopyFb" class="hidden" style="margin-top:8px;font-size:12px;color:#34d399;font-weight:600;">✓ Расчёт скопирован в буфер обмена</div>
+      </div>
+    `;
+
+    // Привязываем события
+    wsEl.querySelectorAll('[data-alusys]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aluState.system = btn.dataset.alusys;
+        renderAluWorkspace();
+      });
+    });
+    wsEl.querySelectorAll('[data-alumod]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aluState.modelNum = Number(btn.dataset.alumod) || 1;
+        renderAluWorkspace();
+      });
+    });
+
+    // Lightbox clicks inside Aluminum previews
+    wsEl.addEventListener('click', (e) => {
+      const im = e.target.closest('img');
+      if (im && im.getAttribute('src')) {
+        aluOpenLightboxImage(im.getAttribute('src'), im.dataset.lbCap || im.alt || sys.title);
+      }
+    });
+
+    document.getElementById('aluGlassSelect')?.addEventListener('change', (e) => {
+      if (isIL) aluState.ilGlassId = e.target.value;
+      else aluState.glassId = e.target.value;
+      aluRecalculate();
+    });
+    document.getElementById('aluProfileColor')?.addEventListener('change', (e) => {
+      aluState.profileColor = e.target.value;
+      renderAluWorkspace();
+    });
+    document.getElementById('aluRalCode')?.addEventListener('input', (e) => {
+      aluState.ralCode = e.target.value;
+      aluRecalculate();
+    });
+
+    // Execution select
+    document.getElementById('aluSdLeafCount')?.addEventListener('change', (e) => {
+      aluState.sdLeafCount = Number(e.target.value) || 1;
+      renderAluWorkspace();
+    });
+    document.getElementById('aluExecSelect')?.addEventListener('change', (e) => {
+      const v = e.target.value;
+      if (aluState.system === 'slim_pd') aluState.pdExecId = v;
+      else if (aluState.system === 'slim_split') aluState.spExecId = v;
+      else if (aluState.system === 'slim_book') aluState.bkExecId = v;
+      else if (aluState.system === 'interiolin') aluState.ilExecId = v;
+      else if (aluState.system === 'interiolin_evo') aluState.evoExecId = v;
+      renderAluWorkspace();
+    });
+
+    const bindVal = (id, key, isNum = false, reRender = false) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const ev = el.tagName === 'INPUT' && el.type !== 'checkbox' ? 'input' : 'change';
+      el.addEventListener(ev, () => {
+        if (el.type === 'checkbox') aluState[key] = Boolean(el.checked);
+        else aluState[key] = isNum ? (Number(el.value) || 0) : el.value;
+        if (reRender) renderAluWorkspace();
+        else aluRecalculate();
+      });
+    };
+
+    // Slim Door bindings
+    bindVal('aluSdWidth', 'sdWidth', true);
+    bindVal('aluSdHeight', 'sdHeight', true);
+    bindVal('aluSdEqualLeaves', 'sdEqualLeaves', false, true);
+    bindVal('aluSdPassiveWidth', 'sdPassiveWidth', true);
+    bindVal('aluSdBoxType', 'sdBoxType', false, true);
+    bindVal('aluSdHingesOverride', 'sdHingesOverride', true);
+    bindVal('aluSdCasingQty', 'sdCasingQty', true);
+    bindVal('aluSdExtId', 'sdExtId', false);
+    bindVal('aluSdExtQty', 'sdExtQty', true);
+    bindVal('aluSdPocketExec', 'sdPocketExec', false);
+    bindVal('aluSdOptionId', 'sdOptionId', false);
+    bindVal('aluSdHandleId', 'sdHandleId', false, true);
+    bindVal('aluSdHandleColorIdx', 'sdHandleColorIdx', true);
+    bindVal('aluSdWcTurn', 'sdWcTurn', false);
+    bindVal('aluSdCylCover', 'sdCylCover', false);
+    bindVal('aluSdStopper', 'sdStopper', false);
+    bindVal('aluSdBolt', 'sdBolt', false);
+    bindVal('aluSdSetsQty', 'sdSetsQty', true);
+
+    // Slim P&D bindings
+    bindVal('aluPdOpenW', 'pdOpenW', true);
+    bindVal('aluPdOpenH', 'pdOpenH', true);
+    bindVal('aluPdActiveW', 'pdActiveW', true);
+    bindVal('aluPdActiveH', 'pdActiveH', true);
+    bindVal('aluPdHingeType', 'pdHingeType', false);
+    bindVal('aluPdHandleId', 'pdHandleId', false, true);
+    bindVal('aluPdHandleColorIdx', 'pdHandleColorIdx', true);
+    bindVal('aluPdMagModule', 'pdMagModule', false);
+    document.getElementById('aluPdPocket')?.addEventListener('change', (e) => {
+      aluState.pdPocketExec = e.target.checked ? 'exec1' : 'none';
+      aluRecalculate();
+    });
+    bindVal('aluPdZakladnaya', 'pdZakladnaya', false);
+    bindVal('aluPdOptionId', 'pdOptionId', false);
+
+    // Split bindings
+    bindVal('aluSpMountId', 'spMountId', false);
+    bindVal('aluSpOpenW', 'spOpenW', true);
+    bindVal('aluSpOpenH', 'spOpenH', true);
+    bindVal('aluSpStaticLeaves', 'spStaticLeaves', true);
+    bindVal('aluSpCloser', 'spCloser', false);
+    bindVal('aluSpSynchro', 'spSynchro', false);
+    bindVal('aluSpZakladnaya', 'spZakladnaya', false);
+    bindVal('aluSpOptionId', 'spOptionId', false);
+
+    // Book bindings
+    bindVal('aluBkOpenW', 'bkOpenW', true);
+    bindVal('aluBkOpenH', 'bkOpenH', true);
+    bindVal('aluBkHandleId', 'bkHandleId', false);
+
+    // InterioLin bindings
+    bindVal('aluIlOpenW', 'ilOpenW', true);
+    bindVal('aluIlOpenH', 'ilOpenH', true);
+    bindVal('aluIlStaticLeaves', 'ilStaticLeaves', true);
+    bindVal('aluIlHandleId', 'ilHandleId', false);
+    bindVal('aluIlZakladnaya', 'ilZakladnaya', false);
+    bindVal('aluIlOptionId', 'ilOptionId', false);
+
+    // Evo bindings
+    bindVal('aluEvoOpenW', 'evoOpenW', true);
+    bindVal('aluEvoOpenH', 'evoOpenH', true);
+    bindVal('aluEvoSensor', 'evoSensor', false);
+    bindVal('aluEvoHandleId', 'evoHandleId', false);
+    bindVal('aluEvoZakladnaya', 'evoZakladnaya', false);
+    bindVal('aluEvoOptionId', 'evoOptionId', false);
+
+    document.getElementById('btnAluCopyQuote')?.addEventListener('click', async () => {
+      if (!window.__LAST_QUOTE_TEXT) return;
+      try {
+        await navigator.clipboard.writeText(window.__LAST_QUOTE_TEXT);
+        const fb = document.getElementById('aluCopyFb');
+        if (fb) { fb.classList.remove('hidden'); setTimeout(() => fb.classList.add('hidden'), 2500); }
+      } catch (_) {}
+    });
+    document.getElementById('btnAluPrintTag')?.addEventListener('click', () => {
+      renderAndOpenPrintTags();
+    });
+
+    aluRecalculate();
+  }
+
   async function boot() {
     ensureSmPreloaderMounted();
     try {
@@ -10867,6 +12478,7 @@
       setTimeout(() => {
         syncCloudMasksInBackground();
         ensureDoorlineLoaded();
+        ensureAluLoaded();
         probeAndRegisterCustomManualPhotos().then(() => {
           const curM = getCurrentModel();
           if (curM && hasFlMarker(curM.code || '')) {

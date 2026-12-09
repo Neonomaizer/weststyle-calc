@@ -1,0 +1,5518 @@
+{
+  "meta": {
+    "title": "Прайс WestStyle Alumin Technology (с 06.02.2026)",
+    "default_markup_pct": 60,
+    "version": "2026-02-06"
+  },
+  "profileColors": {
+    "slim_door": [
+      {
+        "id": "black",
+        "name": "Черный (Анодирование)",
+        "tier": "base"
+      },
+      {
+        "id": "gold",
+        "name": "Матовое золото RAL J060PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "bronze",
+        "name": "Бронза RAL J020PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "ral",
+        "name": "Окрас по RAL и NCS",
+        "tier": "ral",
+        "customCode": true
+      }
+    ],
+    "slim_pd": [
+      {
+        "id": "black",
+        "name": "Черный (Анодирование)",
+        "tier": "base"
+      },
+      {
+        "id": "silver",
+        "name": "Серебристый (Анодирование)",
+        "tier": "base"
+      },
+      {
+        "id": "champagne",
+        "name": "Шампань RAL 1035",
+        "tier": "base"
+      },
+      {
+        "id": "gold",
+        "name": "Матовое золото RAL J060PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "bronze",
+        "name": "Бронза RAL J020PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "ral",
+        "name": "Окрас по RAL и NCS",
+        "tier": "ral",
+        "customCode": true
+      }
+    ],
+    "slim_split": [
+      {
+        "id": "black",
+        "name": "Черный (Анодирование)",
+        "tier": "base"
+      },
+      {
+        "id": "champagne",
+        "name": "Шампань RAL 1035",
+        "tier": "base"
+      },
+      {
+        "id": "gold",
+        "name": "Матовое золото RAL J060PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "bronze",
+        "name": "Бронза RAL J020PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "ral",
+        "name": "Окрас по RAL и NCS",
+        "tier": "ral",
+        "customCode": true
+      }
+    ],
+    "interiolin": [
+      {
+        "id": "black",
+        "name": "Черный (Анодирование)",
+        "tier": "base"
+      },
+      {
+        "id": "copper",
+        "name": "Медный (Анодирование)",
+        "tier": "base"
+      },
+      {
+        "id": "champagne",
+        "name": "Шампань RAL 1035",
+        "tier": "base"
+      },
+      {
+        "id": "gold",
+        "name": "Матовое золото RAL J060PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "bronze",
+        "name": "Бронза RAL J020PL77",
+        "tier": "ral"
+      },
+      {
+        "id": "ral",
+        "name": "Покраска по RAL и NCS",
+        "tier": "ral",
+        "customCode": true
+      }
+    ]
+  },
+  "glasses": {
+    "slim": [
+      {
+        "id": "sg_1",
+        "name": "Прозрачное (Закаленное стекло, 5 мм)",
+        "group": "1",
+        "groupLabel": "Группа 1",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_04.webp"
+      },
+      {
+        "id": "sg_2",
+        "name": "Бронзовое тонированное (Закаленное стекло, 5 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_06.webp"
+      },
+      {
+        "id": "sg_3",
+        "name": "Графитовое тонированное (Закаленное стекло, 5 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_05.webp"
+      },
+      {
+        "id": "sg_4",
+        "name": "Отражение графит (Закаленное стекло, 4 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_07.webp"
+      },
+      {
+        "id": "sg_5",
+        "name": "Белое (Сатинат, Закаленное стекло, 5 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_10.webp"
+      },
+      {
+        "id": "sg_6",
+        "name": "Бронза (Сатинат, Закаленное стекло, 5 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_01.webp"
+      },
+      {
+        "id": "sg_7",
+        "name": "Графит (Сатинат, Закаленное стекло, 5 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_02.webp"
+      },
+      {
+        "id": "sg_8",
+        "name": "Прозрачное (Триплекс, 4 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_04.webp"
+      },
+      {
+        "id": "sg_9",
+        "name": "Черный (Триплекс, 4 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": ""
+      },
+      {
+        "id": "sg_10",
+        "name": "Белый (Триплекс, 4 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": ""
+      },
+      {
+        "id": "sg_11",
+        "name": "Осветленное (Закаленное стекло, 4 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_09.webp"
+      },
+      {
+        "id": "sg_12",
+        "name": "Сатинат Белое (Осветлённое, Защитная пленка, 4 мм)",
+        "group": "2a",
+        "groupLabel": "Группа 2а",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_14.webp"
+      },
+      {
+        "id": "sg_13",
+        "name": "Stopsol Бронза (Защитная пленка, 4 мм)",
+        "group": "2a",
+        "groupLabel": "Группа 2а",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_26.webp"
+      },
+      {
+        "id": "sg_14",
+        "name": "Etereo Glass (Триплекс с сеткой, 4 мм)",
+        "group": "4",
+        "groupLabel": "Группа 4",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_27.webp"
+      },
+      {
+        "id": "sg_15",
+        "name": "Dragon Glass (Триплекс с сеткой, 4 мм)",
+        "group": "4",
+        "groupLabel": "Группа 4",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_25.webp"
+      },
+      {
+        "id": "sg_16",
+        "name": "Aurum glass (Триплекс с сеткой, 4 мм)",
+        "group": "4",
+        "groupLabel": "Группа 4",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_28.webp"
+      },
+      {
+        "id": "sg_17",
+        "name": "Черное тонированное (Закаленное, 4 мм)",
+        "group": "5",
+        "groupLabel": "Группа 5",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_13.webp"
+      },
+      {
+        "id": "sg_18",
+        "name": "Дихроник (Закаленное, 4 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_12.webp"
+      },
+      {
+        "id": "sg_19",
+        "name": "Estriado (Защитная пленка, 4 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_22.webp"
+      },
+      {
+        "id": "sg_20",
+        "name": "Estriado бронза(Защитная пленка, 4 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_24.webp"
+      },
+      {
+        "id": "sg_21",
+        "name": "Estriado графит (Защитная пленка, 4 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 3000,
+        "isFlutedOrCathedral": false,
+        "image": "images/alu/glass/glass_23.webp"
+      },
+      {
+        "id": "sg_22",
+        "name": "Кафедральное (Защитная пленка, 4 мм)",
+        "group": "6",
+        "groupLabel": "Группа 6",
+        "maxHeight": 2150,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_11.webp"
+      },
+      {
+        "id": "sg_23",
+        "name": "Кафедральное бронза (Защитная пленка, 4 мм)",
+        "group": "6a",
+        "groupLabel": "Группа 6а",
+        "maxHeight": 2150,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_11.webp"
+      },
+      {
+        "id": "sg_24",
+        "name": "Кафедральное графит (Защитная пленка, 4 мм)",
+        "group": "6a",
+        "groupLabel": "Группа 6а",
+        "maxHeight": 2150,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_20.webp"
+      },
+      {
+        "id": "sg_25",
+        "name": "Кафедральное дихроник (Защитная пленка, 4 мм)",
+        "group": "6a",
+        "groupLabel": "Группа 6а",
+        "maxHeight": 2150,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_21.webp"
+      },
+      {
+        "id": "sg_26",
+        "name": "Рифленое Прозрачное (Закаленное стекло, 4 мм)",
+        "group": "3",
+        "groupLabel": "Группа 3",
+        "maxHeight": 2500,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_08.webp"
+      },
+      {
+        "id": "sg_27",
+        "name": "Рифленое Прозрачное (Защитная пленка, 4 мм)",
+        "group": "3a",
+        "groupLabel": "Группа 3а",
+        "maxHeight": 2800,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_16.webp"
+      },
+      {
+        "id": "sg_28",
+        "name": "Рифленое Графит (Защитная пленка, 4 мм)",
+        "group": "3a",
+        "groupLabel": "Группа 3а",
+        "maxHeight": 2800,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_17.webp"
+      },
+      {
+        "id": "sg_29",
+        "name": "Рифленое Бронза (Защитная пленка, 4 мм)",
+        "group": "3a",
+        "groupLabel": "Группа 3а",
+        "maxHeight": 2800,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_15.webp"
+      },
+      {
+        "id": "sg_30",
+        "name": "Рифленое дихроник (Защитная пленка, 4 мм)",
+        "group": "3b",
+        "groupLabel": "Группа 3б",
+        "maxHeight": 2800,
+        "isFlutedOrCathedral": true,
+        "image": "images/alu/glass/glass_18.webp"
+      }
+    ],
+    "interiolin": [
+      {
+        "id": "ilg_1",
+        "name": "Сатинат Белый (Закаленное, 8 мм)",
+        "group": "1",
+        "groupLabel": "Группа 1",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_2",
+        "name": "Бронза (Тонированное, Закаленное 8 мм)",
+        "group": "1",
+        "groupLabel": "Группа 1",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_3",
+        "name": "Графит (Тонированное, Закаленное 8 мм)",
+        "group": "1",
+        "groupLabel": "Группа 1",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_4",
+        "name": "Осветленное (Прозрачное, Закаленное, 8 мм)",
+        "group": "2",
+        "groupLabel": "Группа 2",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_09.webp"
+      },
+      {
+        "id": "ilg_5",
+        "name": "Черное (Тонированное, Закаленное, 8 мм)",
+        "group": "3",
+        "groupLabel": "Группа 3",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_6",
+        "name": "Рифленое (Прозрачное закаленное 8 мм)",
+        "group": "4",
+        "groupLabel": "Группа 4",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_08.webp"
+      },
+      {
+        "id": "ilg_7",
+        "name": "Рифленое (Прозрачное Осветленное закаленное 8 мм)",
+        "group": "4",
+        "groupLabel": "Группа 4",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_08.webp"
+      },
+      {
+        "id": "ilg_8",
+        "name": "Прозрачное (Триплекс, 8 мм)",
+        "group": "5",
+        "groupLabel": "Группа 5",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_04.webp"
+      },
+      {
+        "id": "ilg_9",
+        "name": "Зеркало Серебро (Триплекс, 8 мм)",
+        "group": "5",
+        "groupLabel": "Группа 5",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_10",
+        "name": "Зеркало + Черное (Триплекс, 8 мм)",
+        "group": "5",
+        "groupLabel": "Группа 5",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_11",
+        "name": "Черное (Триплекс, 8 мм)",
+        "group": "6",
+        "groupLabel": "Группа 6",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_12",
+        "name": "Белое (Триплекс, 8 мм)",
+        "group": "6",
+        "groupLabel": "Группа 6",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_13",
+        "name": "Бронза (Тонированное, Триплекс, 8 мм)",
+        "group": "6",
+        "groupLabel": "Группа 6",
+        "maxHeight": 2500,
+        "image": ""
+      },
+      {
+        "id": "ilg_14",
+        "name": "Графит (Тонированное, Триплекс, 8 мм)",
+        "group": "6",
+        "groupLabel": "Группа 6",
+        "maxHeight": 2500,
+        "image": ""
+      },
+      {
+        "id": "ilg_15",
+        "name": "Сатинат Бронза (Триплекс, 8 мм)",
+        "group": "6",
+        "groupLabel": "Группа 6",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_16",
+        "name": "Сатинат Графит (Триплекс, 8 мм)",
+        "group": "6",
+        "groupLabel": "Группа 6",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_17",
+        "name": "Зеркало Бронза (Триплекс, 8 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_18",
+        "name": "Зеркало Графит (Триплекс, 8 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_19",
+        "name": "Зеркало Осветленное (Триплекс, 8 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_09.webp"
+      },
+      {
+        "id": "ilg_20",
+        "name": "Etereo Glass (Триплекс с сеткой осветленное, 8 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 2500,
+        "image": "images/alu/glass/glass_27.webp"
+      },
+      {
+        "id": "ilg_21",
+        "name": "Dragon Glass (Триплекс с сеткой осветленное, 8 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 2500,
+        "image": "images/alu/glass/glass_25.webp"
+      },
+      {
+        "id": "ilg_22",
+        "name": "Aurum glass (Триплекс с сеткой осветленное, 8 мм)",
+        "group": "7",
+        "groupLabel": "Группа 7",
+        "maxHeight": 2500,
+        "image": "images/alu/glass/glass_28.webp"
+      },
+      {
+        "id": "ilg_23",
+        "name": "Сатинат Белый Осветленный (Триплекс, 8 мм)",
+        "group": "8",
+        "groupLabel": "Группа 8",
+        "maxHeight": 3000,
+        "image": ""
+      },
+      {
+        "id": "ilg_24",
+        "name": "Stopsol Бронза (Триплекс, 8 мм)",
+        "group": "8",
+        "groupLabel": "Группа 8",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_26.webp"
+      },
+      {
+        "id": "ilg_25",
+        "name": "Отражение Графит (Триплекс, 8 мм)",
+        "group": "8",
+        "groupLabel": "Группа 8",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_07.webp"
+      },
+      {
+        "id": "ilg_26",
+        "name": "Рифленое + Рифленое (Прозрачное, Триплекс, 8 мм)",
+        "group": "8",
+        "groupLabel": "Группа 8",
+        "maxHeight": 2500,
+        "image": "images/alu/glass/glass_08.webp"
+      },
+      {
+        "id": "ilg_27",
+        "name": "Рифленое графит + Рифленое графит (Тонированное, Триплекс, 8 мм)",
+        "group": "8",
+        "groupLabel": "Группа 8",
+        "maxHeight": 2400,
+        "image": "images/alu/glass/glass_17.webp"
+      },
+      {
+        "id": "ilg_28",
+        "name": "Estriado (Триплекс, 8 мм)",
+        "group": "9",
+        "groupLabel": "Группа 9",
+        "maxHeight": 3000,
+        "image": "images/alu/glass/glass_22.webp"
+      },
+      {
+        "id": "ilg_29",
+        "name": "Рифленое + Прозрачное (Прозрачное, Триплекс, 8 мм)",
+        "group": "9",
+        "groupLabel": "Группа 9",
+        "maxHeight": 2500,
+        "image": "images/alu/glass/glass_08.webp"
+      },
+      {
+        "id": "ilg_30",
+        "name": "Рифленое графит + Прозрачное (Тонированное, Триплекс, 8 мм)",
+        "group": "9",
+        "groupLabel": "Группа 9",
+        "maxHeight": 2400,
+        "image": "images/alu/glass/glass_17.webp"
+      }
+    ]
+  },
+  "handles": {
+    "lever": [
+      {
+        "id": "h_flou",
+        "name": "Ручка Flou",
+        "rosette": "square",
+        "kind": "lever",
+        "image": "images/alu/handles/flou.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 1475,
+            "sku": "Ручка Flou LT832-506-MB Черный матовый"
+          },
+          {
+            "color": "Белый Матовый",
+            "price": 1685,
+            "sku": "Ручка Flou LT832-506-MW Белый Матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 1685,
+            "sku": "Ручка Flou LT832-506-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 1685,
+            "sku": "Ручка Flou LT832-506-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 2950,
+            "isRal": true,
+            "sku": "Ручка Flou Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_umis",
+        "name": "Ручка Umis",
+        "rosette": "square",
+        "kind": "lever",
+        "image": "images/alu/handles/umis.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 1420,
+            "sku": "Ручка Umis LT832-206-MB Черный матовый"
+          },
+          {
+            "color": "Белый Матовый",
+            "price": 1630,
+            "sku": "Ручка Umis LT832-206-MW Белый Матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 1630,
+            "sku": "Ручка Umis LT832-206-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 1630,
+            "sku": "Ручка Umis LT832-206-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 2840,
+            "isRal": true,
+            "sku": "Ручка Umis Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_meridian",
+        "name": "Ручка Meridian",
+        "rosette": "square",
+        "kind": "lever",
+        "image": "images/alu/handles/meridian.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 1420,
+            "sku": "Ручка Meridian LT832-203-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 1630,
+            "sku": "Ручка Meridian LT832-203-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 1630,
+            "sku": "Ручка Meridian LT832-203-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 2840,
+            "isRal": true,
+            "sku": "Ручка Meridian Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_akcent",
+        "name": "Ручка Akcent",
+        "rosette": "square",
+        "kind": "lever",
+        "image": "images/alu/handles/akcent.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 1420,
+            "sku": "Ручка Akcent LT832-101-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 1630,
+            "sku": "Ручка Akcent LT832-101-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 1630,
+            "sku": "Ручка Akcent LT832-101-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 2840,
+            "isRal": true,
+            "sku": "Ручка Akcent Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_phoenix",
+        "name": "Ручка Phoenix",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/phoenix.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2315,
+            "sku": "Ручка Phoenix F33Z80-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 2735,
+            "sku": "Ручка Phoenix F33Z80-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2470,
+            "sku": "Ручка Phoenix F33Z80-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 4630,
+            "isRal": true,
+            "sku": "Ручка Phoenix Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_ecliptic",
+        "name": "Ручка Ecliptic",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/ecliptic.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2420,
+            "sku": "Ручка Ecliptic F33Z07S-MB Черный матовый"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2630,
+            "sku": "Ручка Ecliptic F33Z07S-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 4840,
+            "isRal": true,
+            "sku": "Ручка Ecliptic Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_reflex",
+        "name": "Ручка Reflex",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/reflex.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2470,
+            "sku": "Ручка Reflex F33Z93-MB Черный матовый"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2680,
+            "sku": "Ручка Reflex F33Z93-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 4940,
+            "isRal": true,
+            "sku": "Ручка Reflex Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_stellar",
+        "name": "Ручка Stellar",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/stellar.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2365,
+            "sku": "Ручка Stellar F33Z76-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 2785,
+            "sku": "Ручка Stellar F33Z76-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2525,
+            "sku": "Ручка Stellar F33Z76-MS Матовый хром"
+          },
+          {
+            "color": "Шампань",
+            "price": 2890,
+            "sku": "Ручка Stellar F33Z76-CG Шампань"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 4730,
+            "isRal": true,
+            "sku": "Ручка Stellar Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_opus",
+        "name": "Ручка Opus",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/opus.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2735,
+            "sku": "Ручка Opus F33Z81-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 3155,
+            "sku": "Ручка Opus F33Z81-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2945,
+            "sku": "Ручка Opus F33Z81-MS Матовый хром"
+          },
+          {
+            "color": "Шампань",
+            "price": 3365,
+            "sku": "Ручка Opus F33Z81-CG Шампань"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 5470,
+            "isRal": true,
+            "sku": "Ручка Opus Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_allure",
+        "name": "Ручка Allure",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/allure.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2470,
+            "sku": "Ручка Allure F33Z37-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 2945,
+            "sku": "Ручка Allure F33Z37-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2680,
+            "sku": "Ручка Allure F33Z37-MS Матовый хром"
+          },
+          {
+            "color": "Графитовый черный",
+            "price": 2680,
+            "sku": "Ручка Allure F33Z37-FB Графитовый черный"
+          },
+          {
+            "color": "Шампань",
+            "price": 3050,
+            "sku": "Ручка Allure F33Z37-CG Шампань"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 4940,
+            "isRal": true,
+            "sku": "Ручка Allure Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_radiant",
+        "name": "Ручка Radiant",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/radiant.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2735,
+            "sku": "Ручка Radiant F33Z85-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 3155,
+            "sku": "Ручка Radiant F33Z85-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2945,
+            "sku": "Ручка Radiant F33Z85-MS Матовый хром"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 5470,
+            "isRal": true,
+            "sku": "Ручка Radiant Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_nimb",
+        "name": "Ручка NiMB",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/nimb.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2785,
+            "sku": "Ручка NiMB F33Z38-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 3260,
+            "sku": "Ручка NiMB F33Z38-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2995,
+            "sku": "Ручка NiMB F33Z38-MS Матовый хром"
+          },
+          {
+            "color": "Графитовый черный",
+            "price": 2995,
+            "sku": "Ручка NiMB F33Z38-FB Графитовый черный"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 5570,
+            "isRal": true,
+            "sku": "Ручка NiMB Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_quasar",
+        "name": "Ручка Quasar",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/quasar.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2575,
+            "sku": "Ручка Quasar F33Z56-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 2995,
+            "sku": "Ручка Quasar F33Z56-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2735,
+            "sku": "Ручка Quasar F33Z56-MS Матовый хром"
+          },
+          {
+            "color": "Шампань",
+            "price": 3100,
+            "sku": "Ручка Quasar F33Z56-CG Шампань"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 5150,
+            "isRal": true,
+            "sku": "Ручка Quasar Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_intrigue",
+        "name": "Ручка Intrigue",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/intrigue.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 2630,
+            "sku": "Ручка Intrigue F33Z83-MB Черный матовый"
+          },
+          {
+            "color": "Матовое золото",
+            "price": 3050,
+            "sku": "Ручка Intrigue F33Z83-MG Матовое золото"
+          },
+          {
+            "color": "Матовый хром",
+            "price": 2785,
+            "sku": "Ручка Intrigue F33Z83-MS Матовый хром"
+          },
+          {
+            "color": "Шампань",
+            "price": 3205,
+            "sku": "Ручка Intrigue F33Z83-CG Шампань"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 5260,
+            "isRal": true,
+            "sku": "Ручка Intrigue Окрас по RAL и NCS"
+          }
+        ]
+      },
+      {
+        "id": "h_aurelia",
+        "name": "Ручка Aurelia",
+        "rosette": "round",
+        "kind": "lever",
+        "image": "images/alu/handles/aurelia.webp",
+        "colors": [
+          {
+            "color": "Шампань",
+            "price": 3205,
+            "sku": "Ручка Aurelia F33Z66-СG Шампань"
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 6410,
+            "isRal": true,
+            "sku": "Ручка Aurelia Окрас по RAL и NCS"
+          }
+        ]
+      }
+    ],
+    "special": [
+      {
+        "id": "h_slim_pd",
+        "name": "Ручка Slim P&D (150×30×30)",
+        "rosette": "none",
+        "kind": "pull",
+        "image": "",
+        "colors": [
+          {
+            "color": "Черный",
+            "price": 865
+          },
+          {
+            "color": "Хром",
+            "price": 865
+          },
+          {
+            "color": "Матовое золото",
+            "price": 865
+          },
+          {
+            "color": "Бронза RAL J020PL77",
+            "price": 865
+          },
+          {
+            "color": "Шампань",
+            "price": 865
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 1125,
+            "isRal": true
+          }
+        ]
+      },
+      {
+        "id": "h_halo",
+        "name": "Ручка HALO",
+        "rosette": "none",
+        "kind": "pull",
+        "image": "",
+        "colors": [
+          {
+            "color": "Черный",
+            "price": 2450
+          },
+          {
+            "color": "Шампань",
+            "price": 2450
+          },
+          {
+            "color": "Матовое золото",
+            "price": 2450
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 2450,
+            "isRal": true
+          }
+        ]
+      },
+      {
+        "id": "h_prof_400",
+        "name": "Ручка профильная 400",
+        "rosette": "none",
+        "kind": "profile",
+        "image": "",
+        "colors": [
+          {
+            "color": "В цвет профиля / RAL и NCS",
+            "price": 2500
+          }
+        ]
+      },
+      {
+        "id": "h_prof_600",
+        "name": "Ручка профильная 600",
+        "rosette": "none",
+        "kind": "profile",
+        "image": "",
+        "colors": [
+          {
+            "color": "В цвет профиля / RAL и NCS",
+            "price": 3250
+          }
+        ]
+      },
+      {
+        "id": "h_prof_800",
+        "name": "Ручка профильная 800",
+        "rosette": "none",
+        "kind": "profile",
+        "image": "",
+        "colors": [
+          {
+            "color": "В цвет профиля / RAL и NCS",
+            "price": 3790
+          }
+        ]
+      },
+      {
+        "id": "h_prof_1000",
+        "name": "Ручка профильная 1000",
+        "rosette": "none",
+        "kind": "profile",
+        "image": "",
+        "colors": [
+          {
+            "color": "В цвет профиля / RAL и NCS",
+            "price": 4335
+          }
+        ]
+      },
+      {
+        "id": "h_prof_1200",
+        "name": "Ручка профильная 1200",
+        "rosette": "none",
+        "kind": "profile",
+        "image": "",
+        "colors": [
+          {
+            "color": "В цвет профиля / RAL и NCS",
+            "price": 5090
+          }
+        ]
+      },
+      {
+        "id": "h_fix",
+        "name": "Ручка с фиксацией",
+        "rosette": "none",
+        "kind": "fix",
+        "image": "images/alu/hardware/handle_fix.webp",
+        "colors": [
+          {
+            "color": "Черный матовый",
+            "price": 3055
+          },
+          {
+            "color": "Окрас по RAL и NCS",
+            "price": 4675,
+            "isRal": true
+          }
+        ]
+      }
+    ],
+    "wc_turns": {
+      "round": {
+        "черный матовый": 1055,
+        "белый матовый": 1055,
+        "матовое золото": 1265,
+        "матовый хром": 1105,
+        "графитовый черный": 1105,
+        "шампань": 1265
+      },
+      "square": {
+        "черный матовый": 1000,
+        "белый матовый": 1055,
+        "матовое золото": 1055,
+        "матовый хром": 1055
+      }
+    },
+    "cyl_covers": {
+      "round": {
+        "черный матовый": 895,
+        "белый матовый": 845,
+        "матовое золото": 1000,
+        "матовый хром": 895,
+        "графитовый черный": 895,
+        "шампань": 1000
+      },
+      "square": {
+        "черный матовый": 895,
+        "белый матовый": 895,
+        "матовое золото": 950,
+        "матовый хром": 950
+      }
+    },
+    "wc_image": "images/alu/handles/wc_round.webp",
+    "cyl_image": "images/alu/handles/cyl_round.webp"
+  },
+  "hingeMatrices": {
+    "aldeghi": {
+      "widths": [
+        600,
+        650,
+        700,
+        750,
+        800,
+        850,
+        900,
+        950,
+        1000
+      ],
+      "rows": [
+        {
+          "h": 1900,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "h": 1950,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "h": 2000,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2050,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2100,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2150,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2200,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2250,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2300,
+          "counts": [
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2350,
+          "counts": [
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2400,
+          "counts": [
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4
+          ]
+        },
+        {
+          "h": 2450,
+          "counts": [
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4
+          ]
+        },
+        {
+          "h": 2500,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4
+          ]
+        },
+        {
+          "h": 2550,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4
+          ]
+        },
+        {
+          "h": 2600,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4
+          ]
+        },
+        {
+          "h": 2650,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4
+          ]
+        },
+        {
+          "h": 2700,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4
+          ]
+        },
+        {
+          "h": 2750,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2800,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2850,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2900,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2950,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 3000,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
+          ]
+        }
+      ]
+    },
+    "albox": {
+      "widths": [
+        600,
+        650,
+        700,
+        750,
+        800,
+        850,
+        900,
+        950,
+        1000
+      ],
+      "rows": [
+        {
+          "h": 1900,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "h": 1950,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        },
+        {
+          "h": 2000,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2050,
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2100,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2150,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        {
+          "h": 2200,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2250,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2300,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2350,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2400,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2450,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2500,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2550,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2600,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2650,
+          "counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2700,
+          "counts": [
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2750,
+          "counts": [
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2800,
+          "counts": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2850,
+          "counts": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2900,
+          "counts": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 2950,
+          "counts": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        },
+        {
+          "h": 3000,
+          "counts": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ]
+        }
+      ]
+    }
+  },
+  "hardwareImages": {
+    "lock_wc": "images/alu/hardware/lock_wc.webp",
+    "lock_cyl": "images/alu/hardware/lock_cyl.webp",
+    "stopper": "images/alu/hardware/stopper.webp",
+    "hinge_aldeghi": "images/alu/hardware/hinge_aldeghi.webp",
+    "hinge_albox": "images/alu/hardware/hinge_albox.webp",
+    "handle_fix": "images/alu/hardware/handle_fix.webp"
+  },
+  "options": {
+    "slim_door": [
+      {
+        "id": "none",
+        "name": "Без опций",
+        "price": 0,
+        "unit": "m2",
+        "image": ""
+      },
+      {
+        "id": "molis",
+        "name": "Гравировка Molis",
+        "price": 10405,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/molis.webp"
+      },
+      {
+        "id": "chocolate",
+        "name": "Гравировка Chocolate",
+        "price": 10825,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/chocolate.webp"
+      },
+      {
+        "id": "neoclassic",
+        "name": "Гравировка Неоклассика",
+        "price": 5525,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/neoclassic.webp"
+      },
+      {
+        "id": "arch_design",
+        "name": "Гравировка Arch Design",
+        "price": 3250,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": ""
+      },
+      {
+        "id": "arch_1",
+        "name": "Арка №1 (пластик 3×15)",
+        "price": 29220,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/arch_1.webp"
+      },
+      {
+        "id": "arch_2",
+        "name": "Арка №2 (пластик 3×15)",
+        "price": 29220,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/arch_2.webp"
+      },
+      {
+        "id": "arch_3",
+        "name": "Арка №3 (пластик 3×15)",
+        "price": 29220,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/arch_3.webp"
+      }
+    ],
+    "partition": [
+      {
+        "id": "none",
+        "name": "Без опций",
+        "price": 0,
+        "unit": "m2",
+        "image": ""
+      },
+      {
+        "id": "molis",
+        "name": "Гравировка Molis",
+        "price": 5520,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/molis.webp"
+      },
+      {
+        "id": "chocolate",
+        "name": "Гравировка Chocolate",
+        "price": 5415,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/chocolate.webp"
+      },
+      {
+        "id": "neoclassic",
+        "name": "Гравировка Неоклассика",
+        "price": 5525,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/neoclassic.webp"
+      },
+      {
+        "id": "arch_1",
+        "name": "Арка №1 (пластик 3×15)",
+        "price": 16235,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/arch_1.webp"
+      },
+      {
+        "id": "arch_2",
+        "name": "Арка №2 (пластик 3×15)",
+        "price": 16235,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/arch_2.webp"
+      },
+      {
+        "id": "arch_3",
+        "name": "Арка №3 (пластик 3×15)",
+        "price": 16560,
+        "unit": "m2",
+        "onlyModel1": true,
+        "image": "images/alu/options/arch_3.webp"
+      }
+    ]
+  },
+  "systems": {
+    "slim_door": {
+      "id": "slim_door",
+      "title": "Slim Door",
+      "subtitle": "Алюминиевые двери",
+      "models": [
+        {
+          "num": 1,
+          "code": "Slim Door 1",
+          "image": "images/alu/models/slim_1.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 26350,
+              "2": 31810,
+              "2a": 36860,
+              "3": 37175,
+              "3a": 43310,
+              "3b": 48405,
+              "4": 48890,
+              "5": 36940,
+              "6": 47755,
+              "6a": 53575,
+              "7": 50400
+            },
+            "ral": {
+              "1": 30445,
+              "2": 35510,
+              "2a": 39325,
+              "3": 39560,
+              "3a": 46780,
+              "3b": 50475,
+              "4": 50560,
+              "5": 39010,
+              "6": 51580,
+              "6a": 57860,
+              "7": 51590
+            }
+          }
+        },
+        {
+          "num": 2,
+          "code": "Slim Door 2",
+          "image": "images/alu/models/slim_2.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 30290,
+              "2": 36920,
+              "2a": 39430,
+              "4": 50420,
+              "5": 40620,
+              "7": 51975
+            },
+            "ral": {
+              "1": 34720,
+              "2": 39795,
+              "2a": 42620,
+              "4": 54530,
+              "5": 42050,
+              "7": 55635
+            }
+          }
+        },
+        {
+          "num": 3,
+          "code": "Slim Door 3",
+          "image": "images/alu/models/slim_3.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 31490,
+              "2": 38390,
+              "2a": 40610,
+              "4": 51550,
+              "5": 41815,
+              "7": 53135
+            },
+            "ral": {
+              "1": 36430,
+              "2": 41505,
+              "2a": 44270,
+              "4": 56130,
+              "5": 43310,
+              "7": 57270
+            }
+          }
+        },
+        {
+          "num": 4,
+          "code": "Slim Door 4",
+          "image": "images/alu/models/slim_4.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 35130,
+              "2": 39520,
+              "2a": 42975,
+              "4": 53805,
+              "5": 46795,
+              "7": 55465
+            },
+            "ral": {
+              "1": 39870,
+              "2": 44945,
+              "2a": 47570,
+              "4": 59320,
+              "5": 48445,
+              "7": 60530
+            }
+          }
+        },
+        {
+          "num": 5,
+          "code": "Slim Door 5",
+          "image": "images/alu/models/slim_5.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 31490,
+              "2": 35325,
+              "2a": 40610,
+              "4": 51550,
+              "5": 41815,
+              "7": 53135
+            },
+            "ral": {
+              "1": 36430,
+              "2": 41505,
+              "2a": 44270,
+              "4": 56130,
+              "5": 43510,
+              "7": 57270
+            }
+          }
+        },
+        {
+          "num": 6,
+          "code": "Slim Door 6",
+          "image": "images/alu/models/slim_6.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 29170,
+              "2": 33835,
+              "2a": 38575,
+              "3": 39140,
+              "3a": 44980,
+              "3b": 49415,
+              "4": 49605,
+              "5": 38905,
+              "6": 49170,
+              "6a": 55005,
+              "7": 51135
+            },
+            "ral": {
+              "1": 33130,
+              "2": 38185,
+              "2a": 41260,
+              "3": 42310,
+              "3a": 48585,
+              "3b": 52640,
+              "4": 53205,
+              "5": 41470,
+              "6": 53115,
+              "6a": 59405,
+              "7": 54285
+            }
+          }
+        },
+        {
+          "num": 7,
+          "code": "Slim Door 7",
+          "image": "images/alu/models/slim_7.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 31490,
+              "2": 35325,
+              "2a": 39430,
+              "3": 41430,
+              "3a": 45830,
+              "3b": 50015,
+              "4": 50420,
+              "5": 41815,
+              "6": 49885,
+              "6a": 55710,
+              "7": 51975
+            },
+            "ral": {
+              "1": 34480,
+              "2": 39550,
+              "2a": 42620,
+              "3": 44160,
+              "3a": 49500,
+              "3b": 53820,
+              "4": 54530,
+              "5": 43310,
+              "6": 53880,
+              "6a": 60160,
+              "7": 55635
+            }
+          }
+        },
+        {
+          "num": 8,
+          "code": "Slim Door 8",
+          "image": "images/alu/models/slim_8.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 27595,
+              "2": 33980,
+              "2a": 37715,
+              "3": 38305,
+              "3a": 44140,
+              "3b": 48415,
+              "4": 48795,
+              "5": 37790,
+              "6": 48460,
+              "6a": 54285,
+              "7": 50300
+            },
+            "ral": {
+              "1": 31790,
+              "2": 36835,
+              "2a": 39900,
+              "3": 41210,
+              "3a": 47680,
+              "3b": 51210,
+              "4": 51885,
+              "5": 40390,
+              "6": 52335,
+              "6a": 58625,
+              "7": 52935
+            }
+          }
+        },
+        {
+          "num": 9,
+          "code": "Slim Door 9",
+          "image": "images/alu/models/slim_9.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 29170,
+              "2": 33835,
+              "2a": 38575,
+              "3": 39140,
+              "3a": 44980,
+              "3b": 49415,
+              "4": 49605,
+              "5": 38905,
+              "6": 49170,
+              "6a": 55005,
+              "7": 51135
+            },
+            "ral": {
+              "1": 33130,
+              "2": 38185,
+              "2a": 41260,
+              "3": 42310,
+              "3a": 48585,
+              "3b": 52640,
+              "4": 53205,
+              "5": 41470,
+              "6": 53115,
+              "6a": 59405,
+              "7": 54285
+            }
+          }
+        },
+        {
+          "num": 10,
+          "code": "Slim Door 10",
+          "image": "images/alu/models/slim_10.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 33925,
+              "2": 39630,
+              "2a": 43180,
+              "4": 53995,
+              "5": 45575,
+              "7": 55665
+            },
+            "ral": {
+              "1": 38800,
+              "2": 43620,
+              "2a": 48360,
+              "4": 60110,
+              "5": 48595,
+              "7": 61330
+            }
+          }
+        },
+        {
+          "num": 11,
+          "code": "Slim Door 11",
+          "image": "images/alu/models/slim_11.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 63775,
+              "2": 67615,
+              "2a": 70485,
+              "4": 74535,
+              "5": 77755,
+              "7": 76835
+            },
+            "ral": {
+              "1": 71215,
+              "2": 76025,
+              "2a": 82200,
+              "4": 93940,
+              "5": 85765,
+              "7": 95850
+            }
+          }
+        },
+        {
+          "num": 12,
+          "code": "Slim Door 12",
+          "image": "images/alu/models/slim_12.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 61620,
+              "2": 65460,
+              "2a": 66855,
+              "4": 73210,
+              "5": 75300,
+              "7": 75465
+            },
+            "ral": {
+              "1": 68785,
+              "2": 73595,
+              "2a": 80795,
+              "4": 91575,
+              "5": 83025,
+              "7": 92415
+            }
+          }
+        },
+        {
+          "num": 13,
+          "code": "Slim Door 13",
+          "image": "images/alu/models/slim_13.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 53890,
+              "2": 59585,
+              "2a": 59980,
+              "4": 67735,
+              "5": 67505,
+              "7": 69825
+            },
+            "ral": {
+              "1": 65760,
+              "2": 70570,
+              "2a": 75135,
+              "4": 86090,
+              "5": 74800,
+              "7": 87845
+            }
+          }
+        },
+        {
+          "num": 14,
+          "code": "Slim Door 14",
+          "image": "images/alu/models/slim_14.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 35240,
+              "2": 40155,
+              "2a": 42395,
+              "4": 53260,
+              "5": 45965,
+              "7": 54900
+            },
+            "ral": {
+              "1": 38795,
+              "2": 43620,
+              "2a": 48295,
+              "4": 60035,
+              "5": 49200,
+              "7": 61255
+            }
+          }
+        },
+        {
+          "num": 15,
+          "code": "Slim Door 15",
+          "image": "images/alu/models/slim_15.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 76535,
+              "2": 82245,
+              "2a": 83950,
+              "4": 89470,
+              "5": 94720,
+              "7": 92235
+            },
+            "ral": {
+              "1": 94465,
+              "2": 99265,
+              "2a": 107025,
+              "4": 116995,
+              "5": 106060,
+              "7": 119405
+            }
+          }
+        },
+        {
+          "num": 16,
+          "code": "Slim Door 16",
+          "image": "images/alu/models/slim_16.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 70835,
+              "2": 76535,
+              "2a": 77190,
+              "4": 80900,
+              "5": 88165,
+              "7": 83405
+            },
+            "ral": {
+              "1": 90280,
+              "2": 95095,
+              "2a": 99545,
+              "4": 108750,
+              "5": 97720,
+              "7": 110990
+            }
+          }
+        },
+        {
+          "num": 17,
+          "code": "Slim Door 17",
+          "image": "images/alu/models/slim_17.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 35480,
+              "2": 40330,
+              "2a": 43055,
+              "4": 53880,
+              "5": 46230,
+              "7": 55540
+            },
+            "ral": {
+              "1": 39015,
+              "2": 43840,
+              "2a": 48865,
+              "4": 61130,
+              "5": 49465,
+              "7": 61810
+            }
+          }
+        },
+        {
+          "num": 18,
+          "code": "Slim Door 18",
+          "image": "images/alu/models/slim_18.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 35480,
+              "2": 40330,
+              "2a": 43055,
+              "4": 53880,
+              "5": 46230,
+              "7": 55540
+            },
+            "ral": {
+              "1": 39015,
+              "2": 43840,
+              "2a": 48865,
+              "4": 61130,
+              "5": 49465,
+              "7": 61810
+            }
+          }
+        },
+        {
+          "num": 19,
+          "code": "Slim Door 19",
+          "image": "images/alu/models/slim_19.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 46970,
+              "2": 51830,
+              "2a": 52255,
+              "4": 64670,
+              "5": 48750,
+              "7": 64565
+            },
+            "ral": {
+              "1": 52085,
+              "2": 56900,
+              "2a": 63065,
+              "4": 74365,
+              "5": 64185,
+              "7": 75880
+            }
+          }
+        },
+        {
+          "num": 20,
+          "code": "Slim Door 20",
+          "image": "images/alu/models/slim_20.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 76540,
+              "2": 81245,
+              "2a": 82190,
+              "4": 84600,
+              "5": 93435,
+              "7": 87210
+            },
+            "ral": {
+              "1": 85715,
+              "2": 91540,
+              "2a": 98845,
+              "4": 109075,
+              "5": 97025,
+              "7": 111315
+            }
+          }
+        },
+        {
+          "num": 21,
+          "code": "Slim Door 21",
+          "image": "images/alu/models/slim_21.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 31490,
+              "2": 38390,
+              "2a": 40610,
+              "4": 51550,
+              "5": 41815,
+              "7": 53135
+            },
+            "ral": {
+              "1": 36430,
+              "2": 41505,
+              "2a": 44270,
+              "4": 56130,
+              "5": 43310,
+              "7": 57270
+            }
+          }
+        }
+      ],
+      "prices": {
+        "lock_wc": 1250,
+        "lock_cyl": 1250,
+        "hinge_aldeghi_base": 1400,
+        "hinge_aldeghi_ral": 1900,
+        "hinge_albox_base": 850,
+        "hinge_albox_ral": 1380,
+        "bolt_base": 550,
+        "bolt_ral": 695,
+        "stopper": 2275,
+        "width_950_1000_add": 500,
+        "height_2300_mult": 1.3,
+        "height_2500_mult": 1.45
+      },
+      "boxes": [
+        {
+          "id": "box_evo_199",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2000 (1 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2000,
+          "kit": "1",
+          "base": 3160,
+          "ral": 6035
+        },
+        {
+          "id": "box_evo_200",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2350 (1 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2350,
+          "kit": "1",
+          "base": 3500,
+          "ral": 6650
+        },
+        {
+          "id": "box_evo_201",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2500 (1 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2500,
+          "kit": "1",
+          "base": 4695,
+          "ral": 9385
+        },
+        {
+          "id": "box_evo_202",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2000 (комплект 2,5 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2000,
+          "kit": "2.5",
+          "base": 7890,
+          "ral": 15025
+        },
+        {
+          "id": "box_evo_203",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2350 (комплект 2,5 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2350,
+          "kit": "2.5",
+          "base": 8685,
+          "ral": 16535
+        },
+        {
+          "id": "box_evo_204",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2500 (комплект 2,5 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2500,
+          "kit": "2.5",
+          "base": 11730,
+          "ral": 23460
+        },
+        {
+          "id": "box_evo_205",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2000 (комплект 3 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2000,
+          "kit": "3",
+          "base": 9465,
+          "ral": 18030
+        },
+        {
+          "id": "box_evo_206",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2350 (комплект 3 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2350,
+          "kit": "3",
+          "base": 10410,
+          "ral": 20010
+        },
+        {
+          "id": "box_evo_207",
+          "type": "invisible_evo",
+          "name": "Короб \"Invisible Evo\" (правый/левый) до 2500 (комплект 3 шт. без врезки под петли и без зарезки под 45)",
+          "maxH": 2500,
+          "kit": "3",
+          "base": 14080,
+          "ral": 28155
+        },
+        {
+          "id": "box_hdf_211",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2100 (1 шт. без врезки под петли) до 2000 мм",
+          "maxH": 2000,
+          "kit": "1",
+          "base": 930,
+          "ral": 2325
+        },
+        {
+          "id": "box_hdf_212",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2400 (1 шт. без врезки под петли) до 2300 мм",
+          "maxH": 2300,
+          "kit": "1",
+          "base": 1075,
+          "ral": 2680
+        },
+        {
+          "id": "box_hdf_213",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2750 (1 шт. без врезки под петли) до 2500 мм",
+          "maxH": 2500,
+          "kit": "1",
+          "base": 1505,
+          "ral": 3765
+        },
+        {
+          "id": "box_hdf_214",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2100 (комплект 2,5 шт. без врезки под петли) до 2000 мм",
+          "maxH": 2000,
+          "kit": "2.5",
+          "base": 2295,
+          "ral": 5740
+        },
+        {
+          "id": "box_hdf_215",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2400 (комплект 2,5 шт. без врезки под петли) до 2300 мм",
+          "maxH": 2300,
+          "kit": "2.5",
+          "base": 2720,
+          "ral": 6800
+        },
+        {
+          "id": "box_hdf_216",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2750 (комплект 2,5 шт. без врезки под петли) до 2500 мм",
+          "maxH": 2500,
+          "kit": "2.5",
+          "base": 3815,
+          "ral": 9540
+        },
+        {
+          "id": "box_hdf_217",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2100 (комплект 3 шт., распашной, без врезки под петли)",
+          "maxH": 2000,
+          "kit": "3",
+          "base": 2785,
+          "ral": 6965
+        },
+        {
+          "id": "box_hdf_218",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2400 (комплект 3 шт., распашной, без врезки под петли)",
+          "maxH": 2300,
+          "kit": "3",
+          "base": 3265,
+          "ral": 8160
+        },
+        {
+          "id": "box_hdf_219",
+          "type": "hdf_simple",
+          "name": "Комплект Короб HDF Simple 2750 (комплект 3 шт., распашной, без врезки под петли)",
+          "maxH": 2500,
+          "kit": "3",
+          "base": 4570,
+          "ral": 11425
+        }
+      ],
+      "casings": [
+        {
+          "id": "cas_199",
+          "name": "Наличник телескопический 10*80*2200 мм",
+          "maxH": 2200,
+          "base": 665,
+          "ral": 1660
+        },
+        {
+          "id": "cas_200",
+          "name": "Наличник телескопический 10*80*2500 мм",
+          "maxH": 2500,
+          "base": 800,
+          "ral": 1990
+        },
+        {
+          "id": "cas_201",
+          "name": "Наличник телескопический 10*80*2750 мм",
+          "maxH": 2750,
+          "base": 960,
+          "ral": 2400
+        }
+      ],
+      "extensions": [
+        {
+          "id": "ext_204",
+          "name": "Добор телескопический 10*90*2070 мм",
+          "isCustomM2": false,
+          "base": 725,
+          "ral": 1815
+        },
+        {
+          "id": "ext_205",
+          "name": "Добор телескопический 10*90*2400 мм",
+          "isCustomM2": false,
+          "base": 870,
+          "ral": 2170
+        },
+        {
+          "id": "ext_206",
+          "name": "Добор телескопический 10*90*2800 мм",
+          "isCustomM2": false,
+          "base": 1045,
+          "ral": 2605
+        },
+        {
+          "id": "ext_207",
+          "name": "Добор телескопический 10*130*2070 мм",
+          "isCustomM2": false,
+          "base": 970,
+          "ral": 2425
+        },
+        {
+          "id": "ext_208",
+          "name": "Добор телескопический 10*130*2400 мм",
+          "isCustomM2": false,
+          "base": 1165,
+          "ral": 2910
+        },
+        {
+          "id": "ext_209",
+          "name": "Добор телескопический 10*130*2800 мм",
+          "isCustomM2": false,
+          "base": 1400,
+          "ral": 3495
+        },
+        {
+          "id": "ext_210",
+          "name": "Добор телескопический 10*170*2070 мм",
+          "isCustomM2": false,
+          "base": 1185,
+          "ral": 2960
+        },
+        {
+          "id": "ext_211",
+          "name": "Добор телескопический 10*170*2400 мм",
+          "isCustomM2": false,
+          "base": 1400,
+          "ral": 3495
+        },
+        {
+          "id": "ext_212",
+          "name": "Добор телескопический 10*170*2800 мм",
+          "isCustomM2": false,
+          "base": 1705,
+          "ral": 4260
+        },
+        {
+          "id": "ext_213",
+          "name": "Добор телескопический 10*200*2070 мм",
+          "isCustomM2": false,
+          "base": 1460,
+          "ral": 3650
+        },
+        {
+          "id": "ext_214",
+          "name": "Добор телескопический 10*200*2400 мм",
+          "isCustomM2": false,
+          "base": 1750,
+          "ral": 4375
+        },
+        {
+          "id": "ext_215",
+          "name": "Добор телескопический 10*200*2800 мм",
+          "isCustomM2": false,
+          "base": 2095,
+          "ral": 5230
+        },
+        {
+          "id": "ext_216",
+          "name": "Добор телескопический 10*250*2070 мм",
+          "isCustomM2": false,
+          "base": 1675,
+          "ral": 4185
+        },
+        {
+          "id": "ext_217",
+          "name": "Добор телескопический 10*250*2400 мм",
+          "isCustomM2": false,
+          "base": 2010,
+          "ral": 5025
+        },
+        {
+          "id": "ext_218",
+          "name": "Добор телескопический 10*250*2800 мм",
+          "isCustomM2": false,
+          "base": 2415,
+          "ral": 6035
+        },
+        {
+          "id": "ext_219",
+          "name": "Добор телескопический нестандартный в ширинах от 180-190, 210-240, 260-950 мм (за кв.м.)",
+          "isCustomM2": true,
+          "base": 5245,
+          "ral": 13110
+        }
+      ]
+    },
+    "slim_pd": {
+      "id": "slim_pd",
+      "title": "Slim P&D",
+      "subtitle": "Распашные перегородки",
+      "models": [
+        {
+          "num": 1,
+          "code": "Slim P&D 1",
+          "image": "images/alu/models/slim_1.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 13175,
+              "2": 16560,
+              "2a": 18430,
+              "3": 18590,
+              "3a": 21655,
+              "3b": 24205,
+              "4": 24920,
+              "5": 18475,
+              "6": 23880,
+              "6a": 26790,
+              "7": 25200
+            },
+            "ral": {
+              "1": 15230,
+              "2": 17755,
+              "2a": 19665,
+              "3": 19780,
+              "3a": 23390,
+              "3b": 25245,
+              "4": 25285,
+              "5": 19885,
+              "6": 25795,
+              "6a": 28935,
+              "7": 25800
+            }
+          }
+        },
+        {
+          "num": 2,
+          "code": "Slim P&D 2",
+          "image": "images/alu/models/slim_2.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 15150,
+              "2": 18465,
+              "2a": 19715,
+              "4": 25210,
+              "5": 20310,
+              "7": 25990
+            },
+            "ral": {
+              "1": 17360,
+              "2": 19900,
+              "2a": 21310,
+              "4": 27265,
+              "5": 21440,
+              "7": 27820
+            }
+          }
+        },
+        {
+          "num": 3,
+          "code": "Slim P&D 3",
+          "image": "images/alu/models/slim_3.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 15745,
+              "2": 19200,
+              "2a": 20305,
+              "4": 25025,
+              "5": 20910,
+              "7": 26570
+            },
+            "ral": {
+              "1": 18215,
+              "2": 20755,
+              "2a": 22135,
+              "4": 28070,
+              "5": 22080,
+              "7": 28640
+            }
+          }
+        },
+        {
+          "num": 4,
+          "code": "Slim P&D 4",
+          "image": "images/alu/models/slim_4.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 17565,
+              "2": 19765,
+              "2a": 21490,
+              "4": 26905,
+              "5": 23400,
+              "7": 27735
+            },
+            "ral": {
+              "1": 19940,
+              "2": 22475,
+              "2a": 23785,
+              "4": 29665,
+              "5": 24695,
+              "7": 30265
+            }
+          }
+        },
+        {
+          "num": 5,
+          "code": "Slim P&D 5",
+          "image": "images/alu/models/slim_5.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 16535,
+              "2": 17665,
+              "2a": 20305,
+              "4": 25780,
+              "5": 20910,
+              "7": 26570
+            },
+            "ral": {
+              "1": 18215,
+              "2": 20755,
+              "2a": 22135,
+              "4": 28070,
+              "5": 22175,
+              "7": 28640
+            }
+          }
+        },
+        {
+          "num": 6,
+          "code": "Slim P&D 6",
+          "image": "images/alu/models/slim_6.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 14590,
+              "2": 16920,
+              "2a": 19285,
+              "3": 19570,
+              "3a": 22495,
+              "3b": 24705,
+              "4": 24805,
+              "5": 19455,
+              "6": 24590,
+              "6a": 27500,
+              "7": 25570
+            },
+            "ral": {
+              "1": 16565,
+              "2": 19095,
+              "2a": 20630,
+              "3": 21155,
+              "3a": 24295,
+              "3b": 26330,
+              "4": 26605,
+              "5": 21140,
+              "6": 26565,
+              "6a": 29705,
+              "7": 27145
+            }
+          }
+        },
+        {
+          "num": 7,
+          "code": "Slim P&D 7",
+          "image": "images/alu/models/slim_7.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 16535,
+              "2": 17665,
+              "2a": 19715,
+              "3": 20720,
+              "3a": 22915,
+              "3b": 25010,
+              "4": 25210,
+              "5": 21960,
+              "6": 24945,
+              "6a": 27855,
+              "7": 25990
+            },
+            "ral": {
+              "1": 17240,
+              "2": 19775,
+              "2a": 21310,
+              "3": 22080,
+              "3a": 24755,
+              "3b": 26910,
+              "4": 27265,
+              "5": 22080,
+              "6": 26940,
+              "6a": 30090,
+              "7": 27820
+            }
+          }
+        },
+        {
+          "num": 8,
+          "code": "Slim P&D 8",
+          "image": "images/alu/models/slim_8.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 13800,
+              "2": 16990,
+              "2a": 18855,
+              "3": 19155,
+              "3a": 22070,
+              "3b": 24210,
+              "4": 24400,
+              "5": 18900,
+              "6": 24235,
+              "6a": 27145,
+              "7": 25150
+            },
+            "ral": {
+              "1": 15900,
+              "2": 18420,
+              "2a": 19955,
+              "3": 20605,
+              "3a": 23845,
+              "3b": 25610,
+              "4": 25945,
+              "5": 20590,
+              "6": 26170,
+              "6a": 29315,
+              "7": 26470
+            }
+          }
+        },
+        {
+          "num": 9,
+          "code": "Slim P&D 9",
+          "image": "images/alu/models/slim_9.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 14590,
+              "2": 16920,
+              "2a": 19285,
+              "3": 19570,
+              "3a": 22495,
+              "3b": 24705,
+              "4": 24805,
+              "5": 19455,
+              "6": 24590,
+              "6a": 27500,
+              "7": 25570
+            },
+            "ral": {
+              "1": 16565,
+              "2": 19095,
+              "2a": 20630,
+              "3": 21155,
+              "3a": 24295,
+              "3b": 26330,
+              "4": 26605,
+              "5": 21140,
+              "6": 26565,
+              "6a": 29705,
+              "7": 27145
+            }
+          }
+        },
+        {
+          "num": 10,
+          "code": "Slim P&D 10",
+          "image": "images/alu/models/slim_10.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 16965,
+              "2": 19815,
+              "2a": 21590,
+              "4": 27000,
+              "5": 22790,
+              "7": 27835
+            },
+            "ral": {
+              "1": 19405,
+              "2": 21810,
+              "2a": 24180,
+              "4": 30055,
+              "5": 24775,
+              "7": 30670
+            }
+          }
+        },
+        {
+          "num": 11,
+          "code": "Slim P&D 11",
+          "image": "images/alu/models/slim_11.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 31890,
+              "2": 34320,
+              "2a": 35755,
+              "4": 37270,
+              "5": 39390,
+              "7": 38420
+            },
+            "ral": {
+              "1": 35610,
+              "2": 38015,
+              "2a": 41615,
+              "4": 46975,
+              "5": 43720,
+              "7": 47925
+            }
+          }
+        },
+        {
+          "num": 12,
+          "code": "Slim P&D 12",
+          "image": "images/alu/models/slim_12.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 30810,
+              "2": 33245,
+              "2a": 33940,
+              "4": 36605,
+              "5": 38160,
+              "7": 37735
+            },
+            "ral": {
+              "1": 34395,
+              "2": 36800,
+              "2a": 40400,
+              "4": 45790,
+              "5": 42320,
+              "7": 46720
+            }
+          }
+        },
+        {
+          "num": 13,
+          "code": "Slim P&D 13",
+          "image": "images/alu/models/slim_13.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 26945,
+              "2": 29795,
+              "2a": 30500,
+              "4": 33870,
+              "5": 34265,
+              "7": 34915
+            },
+            "ral": {
+              "1": 32880,
+              "2": 35290,
+              "2a": 37570,
+              "4": 43045,
+              "5": 38125,
+              "7": 43925
+            }
+          }
+        },
+        {
+          "num": 14,
+          "code": "Slim P&D 14",
+          "image": "images/alu/models/slim_14.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 17625,
+              "2": 20080,
+              "2a": 21200,
+              "4": 26630,
+              "5": 22985,
+              "7": 27450
+            },
+            "ral": {
+              "1": 19405,
+              "2": 21810,
+              "2a": 24150,
+              "4": 30020,
+              "5": 25085,
+              "7": 30630
+            }
+          }
+        },
+        {
+          "num": 15,
+          "code": "Slim P&D 15",
+          "image": "images/alu/models/slim_15.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 38780,
+              "2": 41635,
+              "2a": 42485,
+              "4": 44740,
+              "5": 47870,
+              "7": 46120
+            },
+            "ral": {
+              "1": 47235,
+              "2": 49635,
+              "2a": 54025,
+              "4": 59010,
+              "5": 54060,
+              "7": 60215
+            }
+          }
+        },
+        {
+          "num": 16,
+          "code": "Slim P&D 16",
+          "image": "images/alu/models/slim_16.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 35930,
+              "2": 38780,
+              "2a": 39110,
+              "4": 40450,
+              "5": 44595,
+              "7": 41705
+            },
+            "ral": {
+              "1": 45145,
+              "2": 47550,
+              "2a": 49775,
+              "4": 54890,
+              "5": 49810,
+              "7": 56005
+            }
+          }
+        },
+        {
+          "num": 17,
+          "code": "Slim P&D 17",
+          "image": "images/alu/models/slim_17.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 17740,
+              "2": 20170,
+              "2a": 21530,
+              "4": 26940,
+              "5": 23115,
+              "7": 27770
+            },
+            "ral": {
+              "1": 19515,
+              "2": 21920,
+              "2a": 24435,
+              "4": 30290,
+              "5": 25215,
+              "7": 30910
+            }
+          }
+        },
+        {
+          "num": 18,
+          "code": "Slim P&D 18",
+          "image": "images/alu/models/slim_18.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 17740,
+              "2": 20170,
+              "2a": 21530,
+              "4": 26940,
+              "5": 23115,
+              "7": 27770
+            },
+            "ral": {
+              "1": 19515,
+              "2": 21920,
+              "2a": 24435,
+              "4": 30290,
+              "5": 25215,
+              "7": 30910
+            }
+          }
+        },
+        {
+          "num": 19,
+          "code": "Slim P&D 19",
+          "image": "images/alu/models/slim_19.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 23490,
+              "2": 25915,
+              "2a": 26130,
+              "4": 31315,
+              "5": 24375,
+              "7": 32285
+            },
+            "ral": {
+              "1": 20950,
+              "2": 28450,
+              "2a": 31535,
+              "4": 37185,
+              "5": 32720,
+              "7": 37940
+            }
+          }
+        },
+        {
+          "num": 20,
+          "code": "Slim P&D 20",
+          "image": "images/alu/models/slim_20.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 38780,
+              "2": 41135,
+              "2a": 41610,
+              "4": 42300,
+              "5": 47230,
+              "7": 43605
+            },
+            "ral": {
+              "1": 43370,
+              "2": 45775,
+              "2a": 49935,
+              "4": 55050,
+              "5": 49975,
+              "7": 56170
+            }
+          }
+        },
+        {
+          "num": 21,
+          "code": "Slim P&D 21",
+          "image": "images/alu/models/slim_21.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 15745,
+              "2": 19200,
+              "2a": 20305,
+              "4": 25025,
+              "5": 20910,
+              "7": 26570
+            },
+            "ral": {
+              "1": 18215,
+              "2": 20755,
+              "2a": 22135,
+              "4": 28070,
+              "5": 22080,
+              "7": 28640
+            }
+          }
+        }
+      ],
+      "executions": [
+        {
+          "id": "pd_1",
+          "name": "Одностворчатая",
+          "leaves": 1,
+          "shelves": 0,
+          "transom": 0,
+          "scheme": "images/alu/schemes/pd_01.webp"
+        },
+        {
+          "id": "pd_2",
+          "name": "Одностворчатая с 1 полкой",
+          "leaves": 1,
+          "shelves": 1,
+          "transom": 0,
+          "scheme": "images/alu/schemes/pd_02.webp"
+        },
+        {
+          "id": "pd_3",
+          "name": "Одностворчатая с 2 полками",
+          "leaves": 1,
+          "shelves": 2,
+          "transom": 0,
+          "scheme": "images/alu/schemes/pd_03.webp"
+        },
+        {
+          "id": "pd_4",
+          "name": "Одностворчатая с фрамугой",
+          "leaves": 1,
+          "shelves": 0,
+          "transom": 1,
+          "scheme": "images/alu/schemes/pd_04.webp"
+        },
+        {
+          "id": "pd_5",
+          "name": "Одностворчатая с 1 полкой и с фрамугой (тип 1)",
+          "leaves": 1,
+          "shelves": 1,
+          "transom": 1,
+          "scheme": "images/alu/schemes/pd_05.webp"
+        },
+        {
+          "id": "pd_6",
+          "name": "Одностворчатая с 1 полкой и с фрамугой (тип 2)",
+          "leaves": 1,
+          "shelves": 1,
+          "transom": 2,
+          "scheme": "images/alu/schemes/pd_06.webp"
+        },
+        {
+          "id": "pd_7",
+          "name": "Одностворчатая с 2 полками и с фрамугой (тип 1)",
+          "leaves": 1,
+          "shelves": 2,
+          "transom": 1,
+          "scheme": "images/alu/schemes/pd_07.webp"
+        },
+        {
+          "id": "pd_8",
+          "name": "Одностворчатая с 2 полками и с фрамугой (тип 2)",
+          "leaves": 1,
+          "shelves": 2,
+          "transom": 2,
+          "scheme": "images/alu/schemes/pd_08.webp"
+        },
+        {
+          "id": "pd_9",
+          "name": "Двухстворчатая",
+          "leaves": 2,
+          "shelves": 0,
+          "transom": 0,
+          "scheme": "images/alu/schemes/pd_09.webp"
+        },
+        {
+          "id": "pd_10",
+          "name": "Двухстворчатая с 2 полками",
+          "leaves": 2,
+          "shelves": 2,
+          "transom": 0,
+          "scheme": "images/alu/schemes/pd_10.webp"
+        },
+        {
+          "id": "pd_11",
+          "name": "Двухстворчатая с фрамугой",
+          "leaves": 2,
+          "shelves": 0,
+          "transom": 1,
+          "scheme": "images/alu/schemes/pd_11.webp"
+        },
+        {
+          "id": "pd_12",
+          "name": "Двухстворчатая с 2 полками и с фрамугой (тип 1)",
+          "leaves": 2,
+          "shelves": 2,
+          "transom": 1,
+          "scheme": "images/alu/schemes/pd_12.webp"
+        },
+        {
+          "id": "pd_13",
+          "name": "Двухстворчатая с 2 полками и с фрамугой (тип 2)",
+          "leaves": 2,
+          "shelves": 2,
+          "transom": 2,
+          "scheme": "images/alu/schemes/pd_13.webp"
+        },
+        {
+          "id": "pd_14",
+          "name": "Стационарная",
+          "leaves": 0,
+          "shelves": 0,
+          "transom": 0,
+          "static": true,
+          "scheme": "images/alu/schemes/pd_14.webp"
+        },
+        {
+          "id": "pd_15",
+          "name": "Арочная Одностворчатая дверь v.1",
+          "leaves": 1,
+          "shelves": 0,
+          "transom": 0,
+          "arch": true,
+          "scheme": "images/alu/schemes/pd_15.webp"
+        },
+        {
+          "id": "pd_16",
+          "name": "Арочная Одностворчатая дверь v.2",
+          "leaves": 1,
+          "shelves": 0,
+          "transom": 0,
+          "arch": true,
+          "scheme": "images/alu/schemes/pd_16.webp"
+        },
+        {
+          "id": "pd_17",
+          "name": "Арочная Двухстворчатая дверь",
+          "leaves": 2,
+          "shelves": 0,
+          "transom": 0,
+          "arch": true,
+          "scheme": "images/alu/schemes/pd_17.webp"
+        },
+        {
+          "id": "pd_18",
+          "name": "Арочная Стационарная",
+          "leaves": 0,
+          "shelves": 0,
+          "transom": 0,
+          "arch": true,
+          "static": true,
+          "scheme": "images/alu/schemes/pd_18.webp"
+        }
+      ],
+      "prices": {
+        "box_pm": 2000,
+        "pritvor_pm": 3000,
+        "arch_surcharge": 40000,
+        "arch_box_1": 52225,
+        "arch_box_2": 66505,
+        "hinge_albox_base": 850,
+        "hinge_albox_ral": 1380,
+        "hinge_aldeghi_base": 1400,
+        "hinge_aldeghi_ral": 1900,
+        "bolt_base": 550,
+        "bolt_ral": 695,
+        "mount_kit_1": 725,
+        "mount_kit_2": 855,
+        "mount_kit_3": 935,
+        "mag_mod_1": 2230,
+        "mag_mod_2": 3220,
+        "pocket_cut": 3640,
+        "lock_morelli": 1250,
+        "stopper": 2275,
+        "zakladnaya_pm": 1530,
+        "fastener_1": [
+          150,
+          215,
+          365,
+          430,
+          580,
+          645
+        ]
+      }
+    },
+    "slim_split": {
+      "id": "slim_split",
+      "title": "Slim (Split)",
+      "subtitle": "Раздвижные перегородки",
+      "models": [
+        {
+          "num": 1,
+          "code": "Slim 1",
+          "image": "images/alu/models/slim_1.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 14505,
+              "2": 18020,
+              "2a": 18920,
+              "3": 18810,
+              "3a": 22745,
+              "3b": 25420,
+              "4": 25670,
+              "5": 19170,
+              "6": 25080,
+              "6a": 28130,
+              "7": 26465
+            },
+            "ral": {
+              "1": 16810,
+              "2": 19000,
+              "2a": 21040,
+              "3": 20880,
+              "3a": 24110,
+              "3b": 26945,
+              "4": 27055,
+              "5": 21280,
+              "6": 26585,
+              "6a": 29370,
+              "7": 27605
+            }
+          }
+        },
+        {
+          "num": 2,
+          "code": "Slim 2",
+          "image": "images/alu/models/slim_2.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 16210,
+              "2": 19760,
+              "2a": 21095,
+              "4": 26975,
+              "5": 21735,
+              "7": 27815
+            },
+            "ral": {
+              "1": 18575,
+              "2": 21290,
+              "2a": 22805,
+              "4": 29180,
+              "5": 22940,
+              "7": 29765
+            }
+          }
+        },
+        {
+          "num": 3,
+          "code": "Slim 3",
+          "image": "images/alu/models/slim_3.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 16855,
+              "2": 20540,
+              "2a": 21730,
+              "4": 27585,
+              "5": 22375,
+              "7": 28430
+            },
+            "ral": {
+              "1": 19490,
+              "2": 22215,
+              "2a": 23690,
+              "4": 30030,
+              "5": 23625,
+              "7": 30645
+            }
+          }
+        },
+        {
+          "num": 4,
+          "code": "Slim 4",
+          "image": "images/alu/models/slim_4.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 18800,
+              "2": 21150,
+              "2a": 22995,
+              "4": 28790,
+              "5": 25040,
+              "7": 29680
+            },
+            "ral": {
+              "1": 21335,
+              "2": 24050,
+              "2a": 25450,
+              "4": 31745,
+              "5": 26425,
+              "7": 32385
+            }
+          }
+        },
+        {
+          "num": 5,
+          "code": "Slim 5",
+          "image": "images/alu/models/slim_5.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 16855,
+              "2": 18905,
+              "2a": 21730,
+              "4": 27585,
+              "5": 22375,
+              "7": 28430
+            },
+            "ral": {
+              "1": 19490,
+              "2": 22215,
+              "2a": 23690,
+              "4": 30030,
+              "5": 23735,
+              "7": 30645
+            }
+          }
+        },
+        {
+          "num": 6,
+          "code": "Slim 6",
+          "image": "images/alu/models/slim_6.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 15610,
+              "2": 18105,
+              "2a": 20635,
+              "3": 20910,
+              "3a": 24070,
+              "3b": 26440,
+              "4": 26545,
+              "5": 21140,
+              "6": 26315,
+              "6a": 29430,
+              "7": 27365
+            },
+            "ral": {
+              "1": 17730,
+              "2": 20435,
+              "2a": 22080,
+              "3": 22375,
+              "3a": 25515,
+              "3b": 28025,
+              "4": 28470,
+              "5": 22625,
+              "6": 27895,
+              "6a": 30915,
+              "7": 29045
+            }
+          }
+        },
+        {
+          "num": 7,
+          "code": "Slim 7",
+          "image": "images/alu/models/slim_7.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 16855,
+              "2": 18905,
+              "2a": 21095,
+              "3": 21955,
+              "3a": 24525,
+              "3b": 26760,
+              "4": 26975,
+              "5": 22270,
+              "6": 26695,
+              "6a": 29810,
+              "7": 27815
+            },
+            "ral": {
+              "1": 18455,
+              "2": 21160,
+              "2a": 22805,
+              "3": 23280,
+              "3a": 25995,
+              "3b": 28370,
+              "4": 29180,
+              "5": 23625,
+              "6": 28295,
+              "6a": 31600,
+              "7": 29765
+            }
+          }
+        },
+        {
+          "num": 8,
+          "code": "Slim 8",
+          "image": "images/alu/models/slim_8.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 14765,
+              "2": 18180,
+              "2a": 20185,
+              "3": 19945,
+              "3a": 23615,
+              "3b": 25905,
+              "4": 26105,
+              "5": 20220,
+              "6": 25925,
+              "6a": 29045,
+              "7": 26910
+            },
+            "ral": {
+              "1": 17010,
+              "2": 19710,
+              "2a": 21350,
+              "3": 21615,
+              "3a": 25035,
+              "3b": 27460,
+              "4": 27760,
+              "5": 22030,
+              "6": 27485,
+              "6a": 30660,
+              "7": 28325
+            }
+          }
+        },
+        {
+          "num": 9,
+          "code": "Slim 9",
+          "image": "images/alu/models/slim_9.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 15610,
+              "2": 18105,
+              "2a": 20635,
+              "3": 20910,
+              "3a": 24070,
+              "3b": 26440,
+              "4": 26545,
+              "5": 22205,
+              "6": 26315,
+              "6a": 29430,
+              "7": 27365
+            },
+            "ral": {
+              "1": 17730,
+              "2": 20435,
+              "2a": 22080,
+              "3": 22375,
+              "3a": 25515,
+              "3b": 28025,
+              "4": 28470,
+              "5": 22625,
+              "6": 27895,
+              "6a": 30915,
+              "7": 29045
+            }
+          }
+        },
+        {
+          "num": 10,
+          "code": "Slim 10",
+          "image": "images/alu/models/slim_10.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 18155,
+              "2": 21205,
+              "2a": 23105,
+              "4": 28890,
+              "5": 24385,
+              "7": 29780
+            },
+            "ral": {
+              "1": 20760,
+              "2": 23335,
+              "2a": 25875,
+              "4": 32165,
+              "5": 26505,
+              "7": 32815
+            }
+          }
+        },
+        {
+          "num": 11,
+          "code": "Slim 11",
+          "image": "images/alu/models/slim_11.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 34120,
+              "2": 36720,
+              "2a": 38265,
+              "4": 39880,
+              "5": 42150,
+              "7": 41110
+            },
+            "ral": {
+              "1": 38105,
+              "2": 40675,
+              "2a": 44525,
+              "4": 50260,
+              "5": 46780,
+              "7": 51285
+            }
+          }
+        },
+        {
+          "num": 12,
+          "code": "Slim 12",
+          "image": "images/alu/models/slim_12.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 32970,
+              "2": 35575,
+              "2a": 36315,
+              "4": 39170,
+              "5": 40835,
+              "7": 40380
+            },
+            "ral": {
+              "1": 36805,
+              "2": 39375,
+              "2a": 43225,
+              "4": 49000,
+              "5": 45285,
+              "7": 49995
+            }
+          }
+        },
+        {
+          "num": 13,
+          "code": "Slim 13",
+          "image": "images/alu/models/slim_13.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 28840,
+              "2": 31885,
+              "2a": 32635,
+              "4": 36245,
+              "5": 36665,
+              "7": 37365
+            },
+            "ral": {
+              "1": 35185,
+              "2": 37765,
+              "2a": 40200,
+              "4": 46060,
+              "5": 40795,
+              "7": 47005
+            }
+          }
+        },
+        {
+          "num": 14,
+          "code": "Slim 14",
+          "image": "images/alu/models/slim_14.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 18855,
+              "2": 21490,
+              "2a": 22680,
+              "4": 28495,
+              "5": 24595,
+              "7": 29375
+            },
+            "ral": {
+              "1": 20760,
+              "2": 23335,
+              "2a": 25845,
+              "4": 32120,
+              "5": 26840,
+              "7": 32780
+            }
+          }
+        },
+        {
+          "num": 15,
+          "code": "Slim 15",
+          "image": "images/alu/models/slim_15.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 41495,
+              "2": 44550,
+              "2a": 45465,
+              "4": 47875,
+              "5": 51225,
+              "7": 49350
+            },
+            "ral": {
+              "1": 50545,
+              "2": 53110,
+              "2a": 57810,
+              "4": 63145,
+              "5": 57850,
+              "7": 64430
+            }
+          }
+        },
+        {
+          "num": 16,
+          "code": "Slim 16",
+          "image": "images/alu/models/slim_16.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 38445,
+              "2": 41495,
+              "2a": 41850,
+              "4": 43285,
+              "5": 47720,
+              "7": 44620
+            },
+            "ral": {
+              "1": 48300,
+              "2": 50880,
+              "2a": 53260,
+              "4": 58735,
+              "5": 53295,
+              "7": 59935
+            }
+          }
+        },
+        {
+          "num": 17,
+          "code": "Slim 17",
+          "image": "images/alu/models/slim_17.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 18985,
+              "2": 21580,
+              "2a": 21945,
+              "4": 28830,
+              "5": 24735,
+              "7": 29715
+            },
+            "ral": {
+              "1": 20875,
+              "2": 23455,
+              "2a": 26150,
+              "4": 32420,
+              "5": 26980,
+              "7": 33070
+            }
+          }
+        },
+        {
+          "num": 18,
+          "code": "Slim 18",
+          "image": "images/alu/models/slim_18.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 18985,
+              "2": 21580,
+              "2a": 21945,
+              "4": 28830,
+              "5": 24735,
+              "7": 29715
+            },
+            "ral": {
+              "1": 20875,
+              "2": 23455,
+              "2a": 26150,
+              "4": 32420,
+              "5": 26980,
+              "7": 33070
+            }
+          }
+        },
+        {
+          "num": 19,
+          "code": "Slim 19",
+          "image": "images/alu/models/slim_19.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 25130,
+              "2": 27730,
+              "2a": 27960,
+              "4": 33515,
+              "5": 26085,
+              "7": 34550
+            },
+            "ral": {
+              "1": 27875,
+              "2": 30445,
+              "2a": 33745,
+              "4": 39795,
+              "5": 33340,
+              "7": 40600
+            }
+          }
+        },
+        {
+          "num": 20,
+          "code": "Slim 20",
+          "image": "images/alu/models/slim_20.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 41495,
+              "2": 44015,
+              "2a": 44520,
+              "4": 45265,
+              "5": 50540,
+              "7": 46660
+            },
+            "ral": {
+              "1": 46405,
+              "2": 48985,
+              "2a": 53430,
+              "4": 58905,
+              "5": 50930,
+              "7": 60105
+            }
+          }
+        },
+        {
+          "num": 21,
+          "code": "Slim 21",
+          "image": "images/alu/models/slim_21.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 16855,
+              "2": 20540,
+              "2a": 21730,
+              "4": 27585,
+              "5": 22375,
+              "7": 28430
+            },
+            "ral": {
+              "1": 19490,
+              "2": 22215,
+              "2a": 23690,
+              "4": 30030,
+              "5": 23625,
+              "7": 30645
+            }
+          }
+        }
+      ],
+      "mounts": [
+        {
+          "id": "wall",
+          "name": "На стену"
+        },
+        {
+          "id": "wall_ceil",
+          "name": "На стену под потолок"
+        },
+        {
+          "id": "ceil_open",
+          "name": "К потолку (в проём)"
+        },
+        {
+          "id": "pocket",
+          "name": "Под потолок (в пенал)"
+        }
+      ],
+      "executions": [
+        {
+          "id": "sp_1",
+          "name": "1 подвижная створка",
+          "leaves": 1,
+          "moving": 1,
+          "fixed": 0,
+          "tracks": 1,
+          "overlap": 30,
+          "syncOk": false,
+          "tele": 0
+        },
+        {
+          "id": "sp_2",
+          "name": "2 подвижные створки (раздвижка в стороны)",
+          "leaves": 2,
+          "moving": 2,
+          "fixed": 0,
+          "tracks": 1,
+          "overlap": 30,
+          "syncOk": true,
+          "tele": 0
+        },
+        {
+          "id": "sp_3",
+          "name": "2 створки (Тип 1: 1 подвижная + 1 стационарная)",
+          "leaves": 2,
+          "moving": 1,
+          "fixed": 1,
+          "tracks": 1,
+          "overlap": 26,
+          "syncOk": false,
+          "tele": 0
+        },
+        {
+          "id": "sp_4",
+          "name": "2 створки (Тип 2: 2 подвижные на 2 треках)",
+          "leaves": 2,
+          "moving": 2,
+          "fixed": 0,
+          "tracks": 2,
+          "overlap": 26,
+          "syncOk": false,
+          "tele": 0
+        },
+        {
+          "id": "sp_5",
+          "name": "3 створки (Тип 1: 1 подвижная + 2 стационарные)",
+          "leaves": 3,
+          "moving": 1,
+          "fixed": 2,
+          "tracks": 1,
+          "overlap": 52,
+          "syncOk": false,
+          "tele": 0
+        },
+        {
+          "id": "sp_6",
+          "name": "3 створки (Тип 2: телескоп 2 подв. + 1 стац.)",
+          "leaves": 3,
+          "moving": 2,
+          "fixed": 1,
+          "tracks": 2,
+          "overlap": 52,
+          "syncOk": false,
+          "tele": 2
+        },
+        {
+          "id": "sp_7",
+          "name": "4 створки (Тип 1: 2 подв. + 2 стац.)",
+          "leaves": 4,
+          "moving": 2,
+          "fixed": 2,
+          "tracks": 1,
+          "overlap": 52,
+          "syncOk": true,
+          "tele": 0
+        },
+        {
+          "id": "sp_8",
+          "name": "4 створки (Тип 2: телескоп 3 подв. + 1 стац.)",
+          "leaves": 4,
+          "moving": 3,
+          "fixed": 1,
+          "tracks": 3,
+          "overlap": 78,
+          "syncOk": false,
+          "tele": 3
+        },
+        {
+          "id": "sp_9",
+          "name": "Стационарные створки (глухая перегородка)",
+          "leaves": 2,
+          "moving": 0,
+          "fixed": 2,
+          "tracks": 1,
+          "overlap": 0,
+          "syncOk": false,
+          "tele": 0,
+          "customLeaves": true
+        }
+      ],
+      "prices": {
+        "rail_base": {
+          "2000": 1375,
+          "3000": 2060,
+          "4000": 2750
+        },
+        "rail_ral": {
+          "2000": 2750,
+          "3000": 4120,
+          "4000": 5495
+        },
+        "cornice_base": {
+          "2000": 1085,
+          "3000": 1625,
+          "4000": 2165
+        },
+        "cornice_ral": {
+          "2000": 2180,
+          "3000": 3270,
+          "4000": 4355
+        },
+        "endcap_base": 840,
+        "endcap_ral": 1095,
+        "roller": 1810,
+        "fixed_kit": 2560,
+        "bracket": 305,
+        "handle_split": 805,
+        "guide": 205,
+        "guide_tele": 1715,
+        "sync_2": 9865,
+        "tele_2": 5035,
+        "tele_3": 8250,
+        "closer_80": 18440,
+        "zakladnaya": {
+          "1": 1530,
+          "2": 2755,
+          "3": 3880,
+          "4": 4950
+        },
+        "fasteners": {
+          "1": [
+            150,
+            215,
+            365,
+            430,
+            580,
+            645
+          ],
+          "2": [
+            230,
+            430,
+            645,
+            900,
+            1075,
+            1370
+          ],
+          "3": [
+            410,
+            690,
+            1045,
+            1340,
+            1690,
+            2000
+          ],
+          "4": [
+            475,
+            870,
+            1335,
+            1740,
+            2165,
+            2615
+          ]
+        }
+      }
+    },
+    "slim_book": {
+      "id": "slim_book",
+      "title": "Slim P&D Book",
+      "subtitle": "Складная перегородка «Книжка»",
+      "models": [
+        {
+          "num": 1,
+          "code": "Slim P&D Book 1",
+          "image": "images/alu/models/slim_1.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 14755,
+              "2": 17820,
+              "2a": 20645,
+              "3": 20430,
+              "3a": 24280,
+              "3b": 27110,
+              "4": 27385,
+              "5": 20695,
+              "6": 26745,
+              "6a": 30005,
+              "7": 28225
+            },
+            "ral": {
+              "1": 17060,
+              "2": 19885,
+              "2a": 22025,
+              "3": 22155,
+              "3a": 26205,
+              "3b": 28270,
+              "4": 28320,
+              "5": 22275,
+              "6": 28890,
+              "6a": 32405,
+              "7": 28895
+            }
+          }
+        },
+        {
+          "num": 2,
+          "code": "Slim P&D Book 2",
+          "image": "images/alu/models/slim_2.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 16970,
+              "2": 20685,
+              "2a": 22085,
+              "4": 28240,
+              "5": 22750,
+              "7": 29115
+            },
+            "ral": {
+              "1": 19445,
+              "2": 22285,
+              "2a": 23870,
+              "4": 30540,
+              "5": 24015,
+              "7": 31160
+            }
+          }
+        },
+        {
+          "num": 3,
+          "code": "Slim P&D Book 3",
+          "image": "images/alu/models/slim_3.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 17640,
+              "2": 21505,
+              "2a": 22745,
+              "4": 28875,
+              "5": 23420,
+              "7": 29755
+            },
+            "ral": {
+              "1": 20400,
+              "2": 23245,
+              "2a": 24795,
+              "4": 31440,
+              "5": 24730,
+              "7": 32075
+            }
+          }
+        },
+        {
+          "num": 4,
+          "code": "Slim P&D Book 4",
+          "image": "images/alu/models/slim_4.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 19680,
+              "2": 22135,
+              "2a": 24070,
+              "4": 30135,
+              "5": 26210,
+              "7": 31065
+            },
+            "ral": {
+              "1": 22330,
+              "2": 25170,
+              "2a": 26640,
+              "4": 33225,
+              "5": 27660,
+              "7": 33895
+            }
+          }
+        },
+        {
+          "num": 5,
+          "code": "Slim P&D Book 5",
+          "image": "images/alu/models/slim_5.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 17640,
+              "2": 19785,
+              "2a": 22745,
+              "4": 28875,
+              "5": 23420,
+              "7": 29755
+            },
+            "ral": {
+              "1": 20400,
+              "2": 23245,
+              "2a": 24795,
+              "4": 31440,
+              "5": 24840,
+              "7": 32075
+            }
+          }
+        },
+        {
+          "num": 6,
+          "code": "Slim P&D Book 6",
+          "image": "images/alu/models/slim_6.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 16345,
+              "2": 18950,
+              "2a": 21605,
+              "3": 21505,
+              "3a": 25190,
+              "3b": 27675,
+              "4": 27780,
+              "5": 21790,
+              "6": 27540,
+              "6a": 30805,
+              "7": 28640
+            },
+            "ral": {
+              "1": 18555,
+              "2": 21385,
+              "2a": 23110,
+              "3": 23700,
+              "3a": 27210,
+              "3b": 29485,
+              "4": 29795,
+              "5": 23680,
+              "6": 29745,
+              "6a": 33270,
+              "7": 30405
+            }
+          }
+        },
+        {
+          "num": 7,
+          "code": "Slim P&D Book 7",
+          "image": "images/alu/models/slim_7.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 17640,
+              "2": 19785,
+              "2a": 22085,
+              "3": 22760,
+              "3a": 25670,
+              "3b": 28010,
+              "4": 28240,
+              "5": 23420,
+              "6": 27940,
+              "6a": 31205,
+              "7": 29115
+            },
+            "ral": {
+              "1": 19310,
+              "2": 22145,
+              "2a": 23870,
+              "3": 24735,
+              "3a": 27725,
+              "3b": 30145,
+              "4": 30540,
+              "5": 24730,
+              "6": 30180,
+              "6a": 33700,
+              "7": 31160
+            }
+          }
+        },
+        {
+          "num": 8,
+          "code": "Slim P&D Book 8",
+          "image": "images/alu/models/slim_8.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 15455,
+              "2": 19030,
+              "2a": 21125,
+              "3": 21045,
+              "3a": 24725,
+              "3b": 27115,
+              "4": 27330,
+              "5": 21165,
+              "6": 27140,
+              "6a": 30405,
+              "7": 28170
+            },
+            "ral": {
+              "1": 17805,
+              "2": 20630,
+              "2a": 22350,
+              "3": 23080,
+              "3a": 26705,
+              "3b": 28680,
+              "4": 29060,
+              "5": 23065,
+              "6": 29310,
+              "6a": 32835,
+              "7": 29650
+            }
+          }
+        },
+        {
+          "num": 9,
+          "code": "Slim P&D Book 9",
+          "image": "images/alu/models/slim_9.webp",
+          "heavy": false,
+          "allowFluted": true,
+          "prices": {
+            "base": {
+              "1": 16345,
+              "2": 18950,
+              "2a": 21605,
+              "3": 21505,
+              "3a": 25190,
+              "3b": 27675,
+              "4": 27780,
+              "5": 21790,
+              "6": 27540,
+              "6a": 30805,
+              "7": 28640
+            },
+            "ral": {
+              "1": 18565,
+              "2": 21385,
+              "2a": 23110,
+              "3": 23700,
+              "3a": 27210,
+              "3b": 29485,
+              "4": 29795,
+              "5": 23680,
+              "6": 29745,
+              "6a": 33270,
+              "7": 30405
+            }
+          }
+        },
+        {
+          "num": 10,
+          "code": "Slim P&D Book 10",
+          "image": "images/alu/models/slim_10.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 19005,
+              "2": 22200,
+              "2a": 24180,
+              "4": 30245,
+              "5": 25530,
+              "7": 31175
+            },
+            "ral": {
+              "1": 21735,
+              "2": 24425,
+              "2a": 27085,
+              "4": 33660,
+              "5": 27745,
+              "7": 34350
+            }
+          }
+        },
+        {
+          "num": 11,
+          "code": "Slim P&D Book 11",
+          "image": "images/alu/models/slim_11.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 35720,
+              "2": 37870,
+              "2a": 39475,
+              "4": 42840,
+              "5": 43545,
+              "7": 43190
+            },
+            "ral": {
+              "1": 39885,
+              "2": 42575,
+              "2a": 46605,
+              "4": 52615,
+              "5": 48960,
+              "7": 53680
+            }
+          }
+        },
+        {
+          "num": 12,
+          "code": "Slim P&D Book 12",
+          "image": "images/alu/models/slim_12.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 34510,
+              "2": 36665,
+              "2a": 37440,
+              "4": 41765,
+              "5": 42170,
+              "7": 42265
+            },
+            "ral": {
+              "1": 38530,
+              "2": 41215,
+              "2a": 45250,
+              "4": 51290,
+              "5": 47400,
+              "7": 52330
+            }
+          }
+        },
+        {
+          "num": 13,
+          "code": "Slim P&D Book 13",
+          "image": "images/alu/models/slim_13.webp",
+          "heavy": true,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 30180,
+              "2": 33370,
+              "2a": 34465,
+              "4": 39455,
+              "5": 37810,
+              "7": 39795
+            },
+            "ral": {
+              "1": 36830,
+              "2": 39520,
+              "2a": 42075,
+              "4": 48215,
+              "5": 42700,
+              "7": 49195
+            }
+          }
+        },
+        {
+          "num": 14,
+          "code": "Slim P&D Book 14",
+          "image": "images/alu/models/slim_14.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 19740,
+              "2": 22495,
+              "2a": 23745,
+              "4": 29830,
+              "5": 25740,
+              "7": 30745
+            },
+            "ral": {
+              "1": 21735,
+              "2": 24425,
+              "2a": 27055,
+              "4": 33625,
+              "5": 28100,
+              "7": 34305
+            }
+          }
+        },
+        {
+          "num": 21,
+          "code": "Slim P&D Book 21",
+          "image": "images/alu/models/slim_21.webp",
+          "heavy": false,
+          "allowFluted": false,
+          "prices": {
+            "base": {
+              "1": 17640,
+              "2": 21505,
+              "2a": 22745,
+              "4": 28875,
+              "5": 23420,
+              "7": 29755
+            },
+            "ral": {
+              "1": 20400,
+              "2": 23245,
+              "2a": 24795,
+              "4": 31440,
+              "5": 24730,
+              "7": 32075
+            }
+          }
+        }
+      ],
+      "executions": [
+        {
+          "id": "book_2",
+          "name": "Перегородка из 2 створок",
+          "leaves": 2,
+          "minW": 766,
+          "maxW": 1766,
+          "scheme": "images/alu/schemes/book_1.webp"
+        },
+        {
+          "id": "book_4",
+          "name": "Перегородка из 4 створок",
+          "leaves": 4,
+          "minW": 1480,
+          "maxW": 3680,
+          "scheme": "images/alu/schemes/book_2.webp"
+        }
+      ],
+      "handles": [
+        {
+          "id": "bk_split",
+          "name": "Ручка SPLIT (2 шт.)",
+          "base": 860,
+          "ral": 860
+        },
+        {
+          "id": "bk_slimpd",
+          "name": "Ручка Slim P&D (2 шт.)",
+          "base": 870,
+          "ral": 1135
+        },
+        {
+          "id": "bk_halo",
+          "name": "Ручка HALO (2 шт.)",
+          "base": 2550,
+          "ral": 2550
+        },
+        {
+          "id": "bk_p400",
+          "name": "Ручка профильная 400 (2 шт.)",
+          "base": 2500,
+          "ral": 2500
+        },
+        {
+          "id": "bk_p600",
+          "name": "Ручка профильная 600 (2 шт.)",
+          "base": 3250,
+          "ral": 3250
+        },
+        {
+          "id": "bk_p800",
+          "name": "Ручка профильная 800 (2 шт.)",
+          "base": 3790,
+          "ral": 3790
+        },
+        {
+          "id": "bk_p1000",
+          "name": "Ручка профильная 1000 (2 шт.)",
+          "base": 4335,
+          "ral": 4335
+        },
+        {
+          "id": "bk_p1200",
+          "name": "Ручка профильная 1200 (2 шт.)",
+          "base": 5090,
+          "ral": 5090
+        }
+      ],
+      "prices": {
+        "guide_ap1_pm": 2950,
+        "roller": 970,
+        "pritvor_base_pm": 1225,
+        "pritvor_ral_pm": 1840,
+        "mount_kit_1": 735,
+        "hinge_aldeghi_base": 1400,
+        "hinge_aldeghi_ral": 1900
+      }
+    },
+    "interiolin": {
+      "id": "interiolin",
+      "title": "InterioLin",
+      "subtitle": "Раздвижные перегородки (стекло 8 мм)",
+      "modelImage": "images/alu/models/interiolin_1.webp",
+      "pricesM2": {
+        "base": {
+          "1": 23010,
+          "2": 25670,
+          "3": 33535,
+          "4": 35825,
+          "5": 22860,
+          "6": 25175,
+          "7": 31685,
+          "8": 29165,
+          "9": 35885
+        },
+        "ral": {
+          "1": 26610,
+          "2": 29515,
+          "3": 38570,
+          "4": 41200,
+          "5": 26295,
+          "6": 28955,
+          "7": 36435,
+          "8": 33540,
+          "9": 41270
+        }
+      },
+      "executions": [
+        {
+          "id": "il_1",
+          "name": "1 подвижная створка (v.1 — в проём)",
+          "leaves": 1,
+          "moving": 1,
+          "fixed": 0,
+          "minW": 600,
+          "maxW": 1100,
+          "synchro": "none",
+          "scheme": "images/alu/schemes/il_01.webp"
+        },
+        {
+          "id": "il_2",
+          "name": "1 подвижная створка (v.2 — вдоль стены)",
+          "leaves": 1,
+          "moving": 1,
+          "fixed": 0,
+          "minW": 600,
+          "maxW": 1100,
+          "synchro": "none",
+          "scheme": "images/alu/schemes/il_02.webp"
+        },
+        {
+          "id": "il_3",
+          "name": "2 створки Synchro (2 подвижные синхронные)",
+          "leaves": 2,
+          "moving": 2,
+          "fixed": 0,
+          "minW": 1184,
+          "maxW": 2200,
+          "synchro": "synchro",
+          "scheme": "images/alu/schemes/il_03.webp"
+        },
+        {
+          "id": "il_4",
+          "name": "Synchro 2 (2 каскадно-синхронные)",
+          "leaves": 2,
+          "moving": 2,
+          "fixed": 0,
+          "minW": 1184,
+          "maxW": 2200,
+          "synchro": "pro3",
+          "scheme": "images/alu/schemes/il_04.webp"
+        },
+        {
+          "id": "il_5",
+          "name": "2 створки (1 подвижная + 1 стационарная)",
+          "leaves": 2,
+          "moving": 1,
+          "fixed": 1,
+          "minW": 1184,
+          "maxW": 2200,
+          "synchro": "none",
+          "scheme": "images/alu/schemes/il_05.webp"
+        },
+        {
+          "id": "il_6",
+          "name": "2 подвижные створки (независимые)",
+          "leaves": 2,
+          "moving": 2,
+          "fixed": 0,
+          "minW": 1184,
+          "maxW": 2200,
+          "synchro": "none",
+          "scheme": "images/alu/schemes/il_06.webp"
+        },
+        {
+          "id": "il_7",
+          "name": "3 створки (1 подвижная + 2 стационарные)",
+          "leaves": 3,
+          "moving": 1,
+          "fixed": 2,
+          "minW": 1768,
+          "maxW": 3000,
+          "synchro": "none",
+          "scheme": "images/alu/schemes/il_07.webp"
+        },
+        {
+          "id": "il_8",
+          "name": "Synchro Pro 3 (3 каскадные синхронные)",
+          "leaves": 3,
+          "moving": 3,
+          "fixed": 0,
+          "minW": 1768,
+          "maxW": 3000,
+          "synchro": "pro3",
+          "scheme": "images/alu/schemes/il_08.webp"
+        },
+        {
+          "id": "il_9",
+          "name": "Synchro 3 (3 каскадно-синхронные)",
+          "leaves": 3,
+          "moving": 3,
+          "fixed": 0,
+          "minW": 1768,
+          "maxW": 3000,
+          "synchro": "pro3",
+          "scheme": "images/alu/schemes/il_09.webp"
+        },
+        {
+          "id": "il_10",
+          "name": "Synchro Pro 4 (4 каскадные синхронные)",
+          "leaves": 4,
+          "moving": 4,
+          "fixed": 0,
+          "minW": 2352,
+          "maxW": 4000,
+          "synchro": "pro4",
+          "scheme": "images/alu/schemes/il_10.webp"
+        },
+        {
+          "id": "il_11",
+          "name": "4 створки Synchro (2 подв. синхр. + 2 стац.)",
+          "leaves": 4,
+          "moving": 2,
+          "fixed": 2,
+          "minW": 2352,
+          "maxW": 4000,
+          "synchro": "synchro",
+          "scheme": "images/alu/schemes/il_11.webp"
+        },
+        {
+          "id": "il_12",
+          "name": "Synchro 4 (4 каскадно-синхронные)",
+          "leaves": 4,
+          "moving": 4,
+          "fixed": 0,
+          "minW": 2352,
+          "maxW": 4000,
+          "synchro": "pro4",
+          "scheme": "images/alu/schemes/il_12.webp"
+        },
+        {
+          "id": "il_13",
+          "name": "Synchro Pro 5 (5 каскадно-синхронных)",
+          "leaves": 5,
+          "moving": 5,
+          "fixed": 0,
+          "minW": 2950,
+          "maxW": 5000,
+          "synchro": "pro4",
+          "scheme": ""
+        },
+        {
+          "id": "il_14",
+          "name": "Double Synchro Pro 3 (6 каскадно-синхронных)",
+          "leaves": 6,
+          "moving": 6,
+          "fixed": 0,
+          "minW": 3500,
+          "maxW": 6000,
+          "synchro": "pro3_x2",
+          "scheme": ""
+        },
+        {
+          "id": "il_15",
+          "name": "Перегородка из неподвижных створок",
+          "leaves": 2,
+          "moving": 0,
+          "fixed": 2,
+          "minW": 600,
+          "maxW": 5000,
+          "synchro": "none",
+          "customLeaves": true,
+          "scheme": ""
+        }
+      ],
+      "handles": [
+        {
+          "id": "il_h_skoba",
+          "name": "Комплект ручек скоба (2 шт.)",
+          "base": 850,
+          "ral": 1795
+        },
+        {
+          "id": "il_h_trap",
+          "name": "Комплект ручек трапеция (2 шт.)",
+          "base": 850,
+          "ral": 1795
+        },
+        {
+          "id": "il_h_110",
+          "name": "Комплект ручек круг 110 (2 шт.)",
+          "base": 1825,
+          "ral": 2875
+        },
+        {
+          "id": "il_h_135",
+          "name": "Комплект ручек 135 (2 шт.)",
+          "base": 2005,
+          "ral": 3145
+        },
+        {
+          "id": "il_h_fix",
+          "name": "Комплект ручек с фиксацией",
+          "base": 3055,
+          "ral": 4675
+        }
+      ],
+      "prices": {
+        "rail_47_pm": 1817,
+        "cornice_side_47_pm": 400,
+        "cornice_bot_34_pm": 305,
+        "cornice_bot_168_pm": 205,
+        "cap_vert_base": 1440,
+        "cap_vert_ral": 2800,
+        "cap_groove_base": 2055,
+        "cap_groove_ral": 3480,
+        "hw_standart_47": 7470,
+        "hw_fixed": 2910,
+        "hw_synchro": 7375,
+        "hw_synchro_pro3": 6455,
+        "hw_synchro_pro4": 8180,
+        "zakladnaya_pm": 2755
+      }
+    },
+    "interiolin_evo": {
+      "id": "interiolin_evo",
+      "title": "InterioLin Evo",
+      "subtitle": "Моторизованные перегородки (стекло 8 мм)",
+      "modelImage": "images/alu/models/interiolin_1.webp",
+      "pricesM2": {
+        "base": {
+          "1": 23010,
+          "2": 25670,
+          "3": 33535,
+          "4": 35825,
+          "5": 22860,
+          "6": 25175,
+          "7": 31685,
+          "8": 29165,
+          "9": 35885
+        },
+        "ral": {
+          "1": 26610,
+          "2": 29515,
+          "3": 38570,
+          "4": 41200,
+          "5": 26295,
+          "6": 28955,
+          "7": 36435,
+          "8": 33540,
+          "9": 41270
+        }
+      },
+      "executions": [
+        {
+          "id": "evo_1",
+          "name": "1 створка v.1 (в проём)",
+          "leaves": 1,
+          "moving": 1,
+          "fixed": 0,
+          "tracks": 1,
+          "minW": 800,
+          "maxW": 1200,
+          "scheme": "images/alu/schemes/evo_01.webp"
+        },
+        {
+          "id": "evo_2",
+          "name": "1 створка v.2 (вдоль стены)",
+          "leaves": 1,
+          "moving": 1,
+          "fixed": 0,
+          "tracks": 1,
+          "minW": 800,
+          "maxW": 1200,
+          "scheme": "images/alu/schemes/evo_02.webp"
+        },
+        {
+          "id": "evo_3",
+          "name": "2 створки Synchro (раздвижка в стороны)",
+          "leaves": 2,
+          "moving": 2,
+          "fixed": 0,
+          "tracks": 1,
+          "minW": 1500,
+          "maxW": 2500,
+          "scheme": "images/alu/schemes/evo_03.webp"
+        },
+        {
+          "id": "evo_4",
+          "name": "2 створки (1 подвижная + 1 стационарная)",
+          "leaves": 2,
+          "moving": 1,
+          "fixed": 1,
+          "tracks": 2,
+          "minW": 1500,
+          "maxW": 2500,
+          "scheme": "images/alu/schemes/evo_04.webp"
+        },
+        {
+          "id": "evo_5",
+          "name": "2 подвижные створки",
+          "leaves": 2,
+          "moving": 2,
+          "fixed": 0,
+          "tracks": 2,
+          "minW": 1500,
+          "maxW": 2500,
+          "scheme": "images/alu/schemes/evo_05.webp"
+        },
+        {
+          "id": "evo_6",
+          "name": "3 створки (1 подвижная + 2 стационарные)",
+          "leaves": 3,
+          "moving": 1,
+          "fixed": 2,
+          "tracks": 2,
+          "minW": 2200,
+          "maxW": 3500,
+          "scheme": "images/alu/schemes/evo_06.webp"
+        },
+        {
+          "id": "evo_7",
+          "name": "Synchro Pro 3 (3 каскадные)",
+          "leaves": 3,
+          "moving": 3,
+          "fixed": 0,
+          "tracks": 3,
+          "minW": 2200,
+          "maxW": 3500,
+          "scheme": "images/alu/schemes/evo_07.webp"
+        },
+        {
+          "id": "evo_8",
+          "name": "Synchro Pro 4 (4 каскадные)",
+          "leaves": 4,
+          "moving": 4,
+          "fixed": 0,
+          "tracks": 3,
+          "minW": 2800,
+          "maxW": 4500,
+          "scheme": "images/alu/schemes/evo_08.webp"
+        },
+        {
+          "id": "evo_9",
+          "name": "4 створки Synchro (2 подв. + 2 стац.)",
+          "leaves": 4,
+          "moving": 2,
+          "fixed": 2,
+          "tracks": 2,
+          "minW": 2800,
+          "maxW": 4500,
+          "scheme": "images/alu/schemes/evo_09.webp"
+        }
+      ],
+      "handles": [
+        {
+          "id": "evo_h_110",
+          "name": "Комплект ручек круг 110 (2 шт.)",
+          "base": 1825,
+          "ral": 2875
+        },
+        {
+          "id": "evo_h_135",
+          "name": "Комплект ручек 135 (2 шт.)",
+          "base": 2005,
+          "ral": 3145
+        },
+        {
+          "id": "evo_h_skoba",
+          "name": "Комплект ручек скоба (2 шт.)",
+          "base": 850,
+          "ral": 1795
+        },
+        {
+          "id": "evo_h_trap",
+          "name": "Комплект ручек трапеция (2 шт.)",
+          "base": 850,
+          "ral": 1795
+        }
+      ],
+      "prices": {
+        "track_single": {
+          "2500": 61200,
+          "3500": 65790,
+          "5000": 91800
+        },
+        "track_double": {
+          "2500": 64260,
+          "3500": 77520,
+          "5000": 87210
+        },
+        "track_triple": {
+          "2500": 149940,
+          "3500": 165750,
+          "5000": 165750
+        },
+        "touch_panel": 30600,
+        "sensor_1": 13260,
+        "sensor_2": 26520,
+        "cornice_side_62_base": {
+          "2000": 655,
+          "2500": 820,
+          "3000": 980,
+          "3500": 1145,
+          "5000": 1635
+        },
+        "cornice_side_62_ral": {
+          "2000": 1225,
+          "2500": 1530,
+          "3000": 1840,
+          "3500": 2145,
+          "5000": 3060
+        },
+        "cornice_bot_34_base": {
+          "2000": 605,
+          "2500": 755,
+          "3000": 930,
+          "3500": 1060,
+          "5000": 1505
+        },
+        "cornice_bot_34_ral": {
+          "2000": 1980,
+          "2500": 2475,
+          "3000": 3030,
+          "3500": 3465,
+          "5000": 4950
+        },
+        "cap_vert_base": 1165,
+        "cap_vert_ral": 2710,
+        "cap_groove_base": 1235,
+        "cap_groove_ral": 2805,
+        "hw_fixed_base": 2910,
+        "hw_fixed_ral": 4580,
+        "zakladnaya": {
+          "1": 1530,
+          "2": 2755,
+          "3": 3880
+        }
+      }
+    }
+  }
+}
