@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.30';
+  const APP_VERSION = 'v3.31';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -7,6 +7,14 @@
   let FILM_RECIPES = {};
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.31',
+      date: '09.12.2026',
+      items: [
+        'Исправлено закрашивание боковых полей вокруг двери при переносе плёнок (например на INFLAIN7 и других квадратных фото со светло-серым/молочным фоном).',
+        'Улучшена автообрезка полей двери по цвету углов (detectDoorBoundsFromImage) и добавлена защита внешнего фона по контуру (flood-fill), чтобы плёнка накладывалась строго на полотно и наличники, не затрагивая фон.'
+      ]
+    },
     {
       ver: 'v3.30',
       date: '09.12.2026',
@@ -2882,49 +2890,80 @@
       probe.width = pw;
       probe.height = ph;
       const pctx = probe.getContext('2d', { willReadFrequently: true });
-      pctx.fillStyle = '#ffffff';
-      pctx.fillRect(0, 0, pw, ph);
+      pctx.clearRect(0, 0, pw, ph);
       pctx.drawImage(imgEl, 0, 0, pw, ph);
       const data = pctx.getImageData(0, 0, pw, ph).data;
 
+      // Определяем цвет фона по 4 углам (поддерживает прозрачный PNG, чисто-белый, светло-серый студийный и тёмный фон)
+      const cornerCoords = [[0, 0], [pw - 1, 0], [0, ph - 1], [pw - 1, ph - 1]];
+      let bgR = 255, bgG = 255, bgB = 255, bgMode = 'light', bgSamples = 0;
+      let sumR = 0, sumG = 0, sumB = 0, transpCnt = 0;
+      for (const [cx, cy] of cornerCoords) {
+        const idx = (cy * pw + cx) * 4;
+        if (data[idx + 3] < 24) { transpCnt++; continue; }
+        sumR += data[idx]; sumG += data[idx + 1]; sumB += data[idx + 2];
+        bgSamples++;
+      }
+      if (transpCnt >= 3) {
+        bgMode = 'transparent';
+      } else if (bgSamples > 0) {
+        bgR = Math.round(sumR / bgSamples);
+        bgG = Math.round(sumG / bgSamples);
+        bgB = Math.round(sumB / bgSamples);
+        const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+        const bgSat = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
+        if (bgLum <= 40 && bgSat <= 18) bgMode = 'dark';
+        else if (bgLum >= 225 && bgSat <= 16) bgMode = 'light';
+        else bgMode = 'none';
+      }
+
       const DARK_THR = 32;
       const LIGHT_THR = 252;
+      const BG_TOL = bgMode === 'dark' ? 16 : 11;
+
+      const isBgPixel = (i) => {
+        const a = data[i + 3];
+        if (a < 24) return true;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) return true;
+        if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) return true;
+        if (bgMode === 'light' || bgMode === 'dark') {
+          if (Math.abs(r - bgR) <= BG_TOL && Math.abs(g - bgG) <= BG_TOL && Math.abs(b - bgB) <= BG_TOL) {
+            return true;
+          }
+        }
+        return false;
+      };
 
       const rowIsBorder = (y) => {
-        let dark = 0, light = 0;
+        let bg = 0;
         const rowOff = y * pw * 4;
         for (let x = 0; x < pw; x++) {
-          const i = rowOff + x * 4;
-          const r = data[i], g = data[i + 1], b = data[i + 2];
-          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
-          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
+          if (isBgPixel(rowOff + x * 4)) bg++;
         }
-        return (dark / pw > 0.82) || (light / pw > 0.96);
+        return (bg / pw) > 0.94;
       };
 
       const colIsBorder = (x) => {
-        let dark = 0, light = 0;
+        let bg = 0;
         for (let y = 0; y < ph; y++) {
-          const i = (y * pw + x) * 4;
-          const r = data[i], g = data[i + 1], b = data[i + 2];
-          if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) dark++;
-          else if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) light++;
+          if (isBgPixel((y * pw + x) * 4)) bg++;
         }
-        return (dark / ph > 0.82) || (light / ph > 0.96);
+        return (bg / ph) > 0.94;
       };
 
       let top = 0;
-      while (top < Math.floor(ph / 3) && rowIsBorder(top)) top++;
+      while (top < Math.floor(ph * 0.35) && rowIsBorder(top)) top++;
       let bottom = ph - 1;
-      while (bottom > Math.floor((ph * 2) / 3) && rowIsBorder(bottom)) bottom--;
+      while (bottom > Math.floor(ph * 0.65) && rowIsBorder(bottom)) bottom--;
       let left = 0;
-      while (left < Math.floor(pw / 3) && colIsBorder(left)) left++;
+      while (left < Math.floor(pw * 0.42) && colIsBorder(left)) left++;
       let right = pw - 1;
-      while (right > Math.floor((pw * 2) / 3) && colIsBorder(right)) right--;
+      while (right > Math.floor(pw * 0.58) && colIsBorder(right)) right--;
 
       const contentW = right - left + 1;
       const contentH = bottom - top + 1;
-      if (contentW < pw * 0.30 || contentH < ph * 0.45) return full;
+      if (contentW < pw * 0.22 || contentH < ph * 0.45) return full;
       if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) return full;
 
       const sx = Math.max(0, Math.floor(left / scale));
@@ -3765,11 +3804,72 @@
     const tex = texImg.data;
     const msk = mskImg.data;
 
+    // Защита внешнего фона (белый/светло-серый/прозрачный фон по краям фото) через быстрый flood-fill от границ
+    const totalPx = cw * ch;
+    const outerBg = new Uint8Array(totalPx);
+    {
+      const cPts = [0, cw - 1, (ch - 1) * cw, totalPx - 1];
+      let cSumR = 0, cSumG = 0, cSumB = 0, cCnt = 0;
+      for (const p of cPts) {
+        const off = p * 4;
+        if (dst[off + 3] < 24) continue;
+        const r = dst[off], g = dst[off + 1], b = dst[off + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        if (lum >= 225 && sat <= 16) {
+          cSumR += r; cSumG += g; cSumB += b; cCnt++;
+        }
+      }
+      if (cCnt > 0) {
+        const bgR = Math.round(cSumR / cCnt);
+        const bgG = Math.round(cSumG / cCnt);
+        const bgB = Math.round(cSumB / cCnt);
+        const isEdgeBg = (p) => {
+          const off = p * 4;
+          if (dst[off + 3] < 24) return true;
+          const r = dst[off], g = dst[off + 1], b = dst[off + 2];
+          if (r >= 250 && g >= 250 && b >= 250) return true;
+          return Math.abs(r - bgR) <= 14 && Math.abs(g - bgG) <= 14 && Math.abs(b - bgB) <= 14 &&
+            (Math.max(r, g, b) - Math.min(r, g, b)) <= 18;
+        };
+        const queue = new Int32Array(totalPx);
+        let qHead = 0, qTail = 0;
+        const tryPush = (p) => {
+          if (outerBg[p] || !isEdgeBg(p)) return;
+          outerBg[p] = 1;
+          queue[qTail++] = p;
+        };
+        for (let x = 0; x < cw; x++) {
+          tryPush(x);
+          tryPush((ch - 1) * cw + x);
+        }
+        for (let y = 1; y < ch - 1; y++) {
+          tryPush(y * cw);
+          tryPush(y * cw + (cw - 1));
+        }
+        while (qHead < qTail) {
+          const p = queue[qHead++];
+          const x = p % cw;
+          const y = (p - x) / cw;
+          if (x > 0) tryPush(p - 1);
+          if (x + 1 < cw) tryPush(p + 1);
+          if (y > 0) tryPush(p - cw);
+          if (y + 1 < ch) tryPush(p + cw);
+        }
+        // Не применяем flood-fill, если он случайно захватил > 65% кадра (значит сама дверь чисто-белая без рамки)
+        if (qTail > totalPx * 0.65) {
+          outerBg.fill(0);
+        }
+      }
+    }
+
     // Измеряем опорную яркость ровной поверхности целевой двери (75-й перцентиль в зоне плёнки)
     const hist = new Uint32Array(256);
     let sampleCnt = 0;
-    for (let i = 0; i < dst.length; i += 4) {
-      if (msk[i + 3] < 128) continue;
+    for (let p = 0; p < totalPx; p++) {
+      if (outerBg[p]) continue;
+      const i = p * 4;
+      if (msk[i + 3] < 128 || dst[i + 3] < 24) continue;
       const lum = Math.min(255, Math.round(0.299 * dst[i] + 0.587 * dst[i + 1] + 0.114 * dst[i + 2]));
       if (lum > 250 || lum < 25) continue; // пропускаем чистый белый фон/чёрную рамку
       hist[lum]++;
@@ -3792,9 +3892,11 @@
     const relief = Math.max(0.2, Math.min(2.2, Number(recipe.reliefStrength) || 1));
     const needHsl = Math.abs(satDelta) > 0.005 || Math.abs(hueShift) > 0.001;
 
-    for (let i = 0; i < dst.length; i += 4) {
+    for (let p = 0; p < totalPx; p++) {
+      if (outerBg[p]) continue;
+      const i = p * 4;
       const alphaMask = msk[i + 3];
-      if (alphaMask === 0) continue;
+      if (alphaMask === 0 || dst[i + 3] < 24) continue;
 
       const tr = dst[i], tg = dst[i + 1], tb = dst[i + 2];
       // Не закрашиваем чисто-белый фон снаружи двери (если остались 1-2px уголки)
