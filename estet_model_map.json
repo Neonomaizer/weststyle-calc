@@ -1,0 +1,302 @@
+{
+  "updatedAt": "2026-12-11T17:49:36.724Z",
+  "matchedCount": 37,
+  "models": {
+    "Levitate_lvt1": {
+      "collection": "Levitate",
+      "modelCode": "LVT1",
+      "estetId": "3322b41e55",
+      "estetTitle": "Межкомнатная дверь LVT1",
+      "estetCollection": "levitation-doors",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/levitation-doors/lvt1/"
+    },
+    "Levitate_lvt3": {
+      "collection": "Levitate",
+      "modelCode": "LVT3",
+      "estetId": "24751b18dc",
+      "estetTitle": "Межкомнатная дверь LVT3",
+      "estetCollection": "levitation-doors",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/levitation-doors/lvt3/"
+    },
+    "Levitate_lvt5": {
+      "collection": "Levitate",
+      "modelCode": "LVT5",
+      "estetId": "022f0a8a07",
+      "estetTitle": "Межкомнатная дверь LVT5",
+      "estetCollection": "levitation-doors",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/levitation-doors/lvt5/"
+    },
+    "K'Belvedere_kb1": {
+      "collection": "K'Belvedere",
+      "modelCode": "KB1",
+      "estetId": "551d225756",
+      "estetTitle": "Межкомнатная дверь KB1",
+      "estetCollection": "kostabel",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/kostabel/kb1/"
+    },
+    "K'Belvedere_kb2": {
+      "collection": "K'Belvedere",
+      "modelCode": "KB2",
+      "estetId": "374ba938a2",
+      "estetTitle": "Межкомнатная дверь KB2",
+      "estetCollection": "kostabel",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/kostabel/kb2/"
+    },
+    "K'Belvedere_kb3": {
+      "collection": "K'Belvedere",
+      "modelCode": "KB3",
+      "estetId": "5312ddb094",
+      "estetTitle": "Межкомнатная дверь KB3",
+      "estetCollection": "kostabel",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/kostabel/kb3/"
+    },
+    "K'Belvedere_kb4": {
+      "collection": "K'Belvedere",
+      "modelCode": "KB4",
+      "estetId": "63336d0a28",
+      "estetTitle": "Межкомнатная дверь KB4",
+      "estetCollection": "kostabel",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/kostabel/kb4/"
+    },
+    "Sensation_se1": {
+      "collection": "Sensation",
+      "modelCode": "SE 1",
+      "estetId": "72c079c1eb",
+      "estetTitle": "Межкомнатная дверь S1",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s1/"
+    },
+    "Sensation_se1fl": {
+      "collection": "Sensation",
+      "modelCode": "SE 1FL",
+      "estetId": "552565a97b",
+      "estetTitle": "Межкомнатная дверь S1FL",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s1fl/"
+    },
+    "Sensation_se2": {
+      "collection": "Sensation",
+      "modelCode": "SE 2",
+      "estetId": "a427bd4000",
+      "estetTitle": "Межкомнатная дверь S2",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s2/"
+    },
+    "Sensation_se3": {
+      "collection": "Sensation",
+      "modelCode": "SE 3",
+      "estetId": "4143b4e1b2",
+      "estetTitle": "Межкомнатная дверь S3",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s3/"
+    },
+    "Sensation_se3fl": {
+      "collection": "Sensation",
+      "modelCode": "SE 3FL",
+      "estetId": "76c498020b",
+      "estetTitle": "Межкомнатная дверь S3FL",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s3fl/"
+    },
+    "Sensation_se4": {
+      "collection": "Sensation",
+      "modelCode": "SE 4",
+      "estetId": "981f4bb763",
+      "estetTitle": "Межкомнатная дверь S4",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s4/"
+    },
+    "Sensation_se4fl": {
+      "collection": "Sensation",
+      "modelCode": "SE 4FL",
+      "estetId": "12578ee1e6",
+      "estetTitle": "Межкомнатная дверь S4FL",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s4fl/"
+    },
+    "Sensation_se5": {
+      "collection": "Sensation",
+      "modelCode": "SE 5",
+      "estetId": "0a99c30499",
+      "estetTitle": "Межкомнатная дверь S5",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s5/"
+    },
+    "Sensation_se8": {
+      "collection": "Sensation",
+      "modelCode": "SE 8",
+      "estetId": "973c250241",
+      "estetTitle": "Межкомнатная дверь S8",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s8/"
+    },
+    "Sensation_se14": {
+      "collection": "Sensation",
+      "modelCode": "SE 14",
+      "estetId": "3d1f9c30d4",
+      "estetTitle": "Межкомнатная дверь S14",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s14/"
+    },
+    "Sensation_se15": {
+      "collection": "Sensation",
+      "modelCode": "SE 15",
+      "estetId": "3ed6ccae29",
+      "estetTitle": "Межкомнатная дверь S15",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s15/"
+    },
+    "Sensation_se16": {
+      "collection": "Sensation",
+      "modelCode": "SE 16",
+      "estetId": "c23101dea7",
+      "estetTitle": "Межкомнатная дверь S16",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s16/"
+    },
+    "Sensation_se17": {
+      "collection": "Sensation",
+      "modelCode": "SE 17",
+      "estetId": "ccfd35125e",
+      "estetTitle": "Межкомнатная дверь S17",
+      "estetCollection": "sonata",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/sonata/s17/"
+    },
+    "Industrial_in1": {
+      "collection": "Industrial",
+      "modelCode": "IN1",
+      "estetId": "368bd8e801",
+      "estetTitle": "Межкомнатная дверь U1",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u1/"
+    },
+    "Industrial_in2": {
+      "collection": "Industrial",
+      "modelCode": "IN2",
+      "estetId": "eb1d44b49f",
+      "estetTitle": "Межкомнатная дверь U2",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u2/"
+    },
+    "Industrial_ins4": {
+      "collection": "Industrial",
+      "modelCode": "INS4",
+      "estetId": "7bbe5655d6",
+      "estetTitle": "Межкомнатная дверь US4",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/us4/"
+    },
+    "Industrial_in9": {
+      "collection": "Industrial",
+      "modelCode": "IN9",
+      "estetId": "2d164e6059",
+      "estetTitle": "Межкомнатная дверь U9",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u9/"
+    },
+    "Industrial_in10": {
+      "collection": "Industrial",
+      "modelCode": "IN10",
+      "estetId": "a0511ae83b",
+      "estetTitle": "Межкомнатная дверь U10",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u10/"
+    },
+    "Industrial_in13": {
+      "collection": "Industrial",
+      "modelCode": "IN13",
+      "estetId": "2ae35735a0",
+      "estetTitle": "Межкомнатная дверь UArt14",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/uart14/"
+    },
+    "Industrial_in20": {
+      "collection": "Industrial",
+      "modelCode": "IN20",
+      "estetId": "4c36983c86",
+      "estetTitle": "Межкомнатная дверь U20",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u20/"
+    },
+    "Industrial_in26": {
+      "collection": "Industrial",
+      "modelCode": "IN26",
+      "estetId": "b951a876f2",
+      "estetTitle": "Межкомнатная дверь U26",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u26/"
+    },
+    "Industrial_in27": {
+      "collection": "Industrial",
+      "modelCode": "IN27",
+      "estetId": "adf7f5e2e1",
+      "estetTitle": "Межкомнатная дверь U27",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u27/"
+    },
+    "Industrial_in36": {
+      "collection": "Industrial",
+      "modelCode": "IN36",
+      "estetId": "8645e0c198",
+      "estetTitle": "Межкомнатная дверь U36",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u36/"
+    },
+    "Industrial_in37": {
+      "collection": "Industrial",
+      "modelCode": "IN37",
+      "estetId": "4c0ffa026e",
+      "estetTitle": "Межкомнатная дверь U37",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u37/"
+    },
+    "Industrial_in38": {
+      "collection": "Industrial",
+      "modelCode": "IN38",
+      "estetId": "6541e825a6",
+      "estetTitle": "Межкомнатная дверь U38",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u38/"
+    },
+    "Industrial_in39": {
+      "collection": "Industrial",
+      "modelCode": "IN39",
+      "estetId": "15a8acff71",
+      "estetTitle": "Межкомнатная дверь U39",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u39/"
+    },
+    "Industrial_in40": {
+      "collection": "Industrial",
+      "modelCode": "IN40",
+      "estetId": "adacf80b21",
+      "estetTitle": "Межкомнатная дверь U40",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/u40/"
+    },
+    "Industrial_inm1": {
+      "collection": "Industrial",
+      "modelCode": "INM 1",
+      "estetId": "f94eb0be0a",
+      "estetTitle": "Межкомнатная дверь US8",
+      "estetCollection": "urban",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/urban/us8/"
+    },
+    "Vanguard_v24": {
+      "collection": "Vanguard",
+      "modelCode": "V 24",
+      "estetId": "6b7621da79",
+      "estetTitle": "Межкомнатная дверь V24",
+      "estetCollection": "verso",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/verso/v24/"
+    },
+    "Vanguard_v28": {
+      "collection": "Vanguard",
+      "modelCode": "V 28",
+      "estetId": "77d5943d22",
+      "estetTitle": "Межкомнатная дверь V11",
+      "estetCollection": "verso",
+      "estetUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/verso/v11/"
+    }
+  }
+}
