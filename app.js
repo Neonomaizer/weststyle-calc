@@ -1,5 +1,10 @@
 (function () {
-  const APP_VERSION = 'v3.41';
+  try {
+    if (document.documentElement) {
+      document.documentElement.style.backgroundColor = '#0b0f15';
+    }
+  } catch (_) {}
+  const APP_VERSION = 'v3.42';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -63,6 +68,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.42',
+      date: '12.12.2026',
+      items: [
+        'Вступительная заставка (прелоадер) переведена в глубокую тёмную палитру (#0b0f15 — без белой вспышки при открытии сайта).',
+        'Улучшена анимация логотипа «СТРОЙМАГНАТ»: плавная прорисовка контура двери, мягкое 3D-приоткрытие створки с тёплым свечением проёма и деликатный блик по названию.',
+        'Устранены любые рывки и подпрыгивания: старт анимации синхронизирован с загрузкой шрифта и двойным кадром отрисовки, убраны резкие пружинные отскоки, а закрытие выполнено через плавное растворение.'
+      ]
+    },
     {
       ver: 'v3.41',
       date: '12.12.2026',
@@ -11186,14 +11200,30 @@
 
   const SM_PRELOADER_STATE = {
     startTime: Date.now(),
-    minDisplayMs: 900,
-    maxWaitMs: 6000,
+    minDisplayMs: 1350,
+    maxWaitMs: 6500,
     isClosing: false,
+    startedAnim: false,
     safetyTimer: null
   };
 
+  function startSmPreloaderAnimation(el) {
+    if (!el || SM_PRELOADER_STATE.startedAnim) return;
+    SM_PRELOADER_STATE.startedAnim = true;
+    SM_PRELOADER_STATE.startTime = Date.now();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        el.classList.add('is-ready');
+      });
+    });
+  }
+
   function ensureSmPreloaderMounted() {
     try {
+      if (document.documentElement) {
+        document.documentElement.style.backgroundColor = '#0b0f15';
+      }
+
       if (!document.getElementById('smPreloaderFontLink')) {
         const lnk = document.createElement('link');
         lnk.id = 'smPreloaderFontLink';
@@ -11206,116 +11236,280 @@
         const st = document.createElement('style');
         st.id = 'smPreloaderStyle';
         st.textContent = `
+          html, body {
+            background-color: #0b0f15;
+          }
+          body.sm-preloading {
+            overflow: hidden !important;
+          }
           .sm-preloader {
             position: fixed;
             inset: 0;
             z-index: 99999;
-            background: #ffffff;
+            background: radial-gradient(ellipse 85% 65% at 50% 45%, #161e2b 0%, #0b0f15 62%, #070a0f 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 24px;
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            will-change: opacity, transform;
+            transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1), transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+            -webkit-font-smoothing: antialiased;
+            backface-visibility: hidden;
           }
-          .sm-preloader.is-hidden { display: none; }
-          .sm-logo-lockup { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 20px); }
-          .sm-door-stage { width: clamp(32px, 6vw, 44px); height: clamp(54px, 10vw, 72px); flex-shrink: 0; perspective: 600px; }
-          .sm-door-svg { width: 100%; height: 100%; overflow: visible; display: block; }
-          .sm-brand-text { display: flex; flex-direction: column; user-select: none; }
-          .sm-brand-title-wrap { position: relative; overflow: hidden; line-height: 1; }
+          .sm-preloader::before {
+            content: '';
+            position: absolute;
+            width: min(520px, 88vw);
+            height: min(320px, 55vh);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(224, 82, 75, 0.13) 0%, rgba(59, 130, 246, 0.05) 45%, rgba(11, 15, 21, 0) 72%);
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.92);
+            transition: opacity 0.9s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .sm-preloader.is-ready::before {
+            opacity: 1;
+            transform: scale(1);
+          }
+          .sm-preloader.is-hidden {
+            display: none !important;
+          }
+          .sm-logo-lockup {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: clamp(14px, 2.6vw, 22px);
+            z-index: 1;
+          }
+          .sm-door-stage {
+            width: clamp(34px, 6vw, 46px);
+            height: clamp(56px, 10vw, 74px);
+            flex-shrink: 0;
+            perspective: 700px;
+            position: relative;
+          }
+          .sm-door-glow {
+            position: absolute;
+            inset: 6% 12% 6% 24%;
+            border-radius: 2px;
+            background: linear-gradient(180deg, rgba(251, 191, 36, 0.24) 0%, rgba(224, 82, 75, 0.16) 100%);
+            filter: blur(5px);
+            opacity: 0;
+            pointer-events: none;
+          }
+          .sm-door-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            display: block;
+            filter: drop-shadow(0 6px 18px rgba(220, 76, 69, 0.22));
+          }
+          .sm-brand-text {
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            min-width: 0;
+          }
+          .sm-brand-title-wrap {
+            position: relative;
+            overflow: hidden;
+            line-height: 1.04;
+            padding-bottom: 2px;
+            opacity: 0;
+            transform: translate3d(-12px, 0, 0);
+            will-change: transform, opacity;
+          }
           .sm-brand-title {
-            font-family: 'Montserrat', sans-serif;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             font-weight: 800;
-            font-size: clamp(24px, 5.2vw, 46px);
-            line-height: 0.96;
-            letter-spacing: 0.02em;
-            color: #1d130e;
+            font-size: clamp(23px, 5vw, 44px);
+            line-height: 1.02;
+            letter-spacing: 0.03em;
+            color: #f8fafc;
             text-transform: uppercase;
             white-space: nowrap;
             position: relative;
             display: inline-block;
+            text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+          }
+          .sm-brand-title::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.34) 50%, transparent 80%);
+            transform: translate3d(-120%, 0, 0);
+            pointer-events: none;
           }
           .sm-brand-subtitle {
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 500;
-            font-size: clamp(9.5px, 1.9vw, 15.5px);
-            color: #b82620;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-weight: 600;
+            font-size: clamp(9.5px, 1.85vw, 15px);
+            color: #ef645d;
             text-transform: uppercase;
-            letter-spacing: 0.145em;
-            margin-top: clamp(4px, 0.8vw, 7px);
+            letter-spacing: 0.14em;
+            margin-top: clamp(5px, 0.8vw, 8px);
             display: flex;
             justify-content: space-between;
             width: 100%;
             white-space: nowrap;
+            opacity: 0;
+            transform: translate3d(-8px, 0, 0);
+            will-change: transform, opacity;
           }
-          .sm-brand-subtitle .sm-cap { font-size: 1.18em; font-weight: 600; }
-          .sm-door-left-l {
-            stroke-dasharray: 160;
-            stroke-dashoffset: 160;
-            fill-opacity: 0;
-            stroke: #c7342e;
-            stroke-width: 1.4;
-            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards, smFillSolid 0.35s ease 0.55s forwards;
+          .sm-brand-subtitle .sm-cap {
+            font-size: 1.14em;
+            font-weight: 700;
+            color: #f87171;
           }
+          .sm-door-left-l,
           .sm-door-right-l {
-            stroke-dasharray: 160;
-            stroke-dashoffset: 160;
+            stroke-dasharray: 165;
+            stroke-dashoffset: 165;
             fill-opacity: 0;
-            stroke: #c7342e;
-            stroke-width: 1.4;
-            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.18s forwards, smFillSolid 0.35s ease 0.65s forwards;
+            stroke: #ef5b54;
+            stroke-width: 1.35;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+          .sm-door-leaf {
+            transform-box: fill-box;
+            transform-origin: right center;
+            transform: perspective(600px) rotateY(0deg);
+            will-change: transform;
           }
           .sm-door-handle {
             opacity: 0;
-            transform: scaleY(0);
+            transform-box: fill-box;
             transform-origin: center;
-            animation: smHandlePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s forwards;
+            transform: scaleY(0.35);
+            will-change: transform, opacity;
           }
-          .sm-brand-title-wrap {
-            opacity: 0;
-            transform: translateX(-14px);
-            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+
+          /* Анимации запускаются только после .is-ready (после стабилизации шрифта и 2-го кадра) */
+          .sm-preloader.is-ready .sm-door-left-l {
+            animation:
+              smDrawStroke 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards,
+              smFillSolid 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
           }
-          .sm-brand-subtitle {
-            opacity: 0;
-            transform: translateX(-10px);
-            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+          .sm-preloader.is-ready .sm-door-right-l {
+            animation:
+              smDrawStroke 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards,
+              smFillSolid 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
           }
+          .sm-preloader.is-ready .sm-door-handle {
+            animation: smHandleSmooth 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.64s forwards;
+          }
+          .sm-preloader.is-ready .sm-door-leaf {
+            animation: smDoorSwingOpen 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.76s forwards;
+          }
+          .sm-preloader.is-ready .sm-door-glow {
+            animation: smGlowReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.76s forwards;
+          }
+          .sm-preloader.is-ready .sm-brand-title-wrap {
+            animation: smSlideInSmooth 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+          }
+          .sm-preloader.is-ready .sm-brand-title::after {
+            animation: smTitleShimmer 1.05s cubic-bezier(0.25, 1, 0.5, 1) 0.78s forwards;
+          }
+          .sm-preloader.is-ready .sm-brand-subtitle {
+            animation: smSlideInSmooth 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
+          }
+
           .sm-progress-track {
-            width: clamp(180px, 40vw, 280px);
+            position: relative;
+            z-index: 1;
+            width: clamp(190px, 42vw, 290px);
             height: 2px;
-            background: rgba(184, 38, 32, 0.12);
+            background: rgba(148, 163, 184, 0.16);
             border-radius: 99px;
-            margin-top: 28px;
+            margin-top: 30px;
             overflow: hidden;
             opacity: 0;
-            animation: smSubReveal 0.4s ease 0.55s forwards;
+            transform: translate3d(0, 4px, 0);
+            will-change: transform, opacity;
+          }
+          .sm-preloader.is-ready .sm-progress-track {
+            animation: smSubReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
           }
           .sm-progress-bar {
             width: 100%;
             height: 100%;
-            background: linear-gradient(90deg, #dc4c45, #b0211b);
+            background: linear-gradient(90deg, #ef5b54 0%, #f87171 50%, #c7342e 100%);
+            box-shadow: 0 0 10px rgba(239, 91, 84, 0.45);
             transform-origin: left center;
             transform: scaleX(0);
-            animation: smProgressFill 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards;
+            will-change: transform;
           }
+          .sm-preloader.is-ready .sm-progress-bar {
+            animation: smProgressFill 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
+          }
+          .sm-preloader.is-finishing .sm-progress-bar {
+            animation: none !important;
+            transform: scaleX(1) !important;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+
+          /* Плавное бесшовное растворение без рывков и скачков */
           .sm-preloader.is-exiting {
-            animation: smOverlaySlideUp 0.6s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+            opacity: 0 !important;
+            transform: translate3d(0, 0, 0) scale(1.015) !important;
             pointer-events: none;
           }
-          @keyframes smDrawStroke { to { stroke-dashoffset: 0; } }
-          @keyframes smFillSolid { to { fill-opacity: 1; stroke-opacity: 0; } }
-          @keyframes smHandlePop { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
-          @keyframes smSlideInRight { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
-          @keyframes smSubReveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes smProgressFill { 0% { transform: scaleX(0); } 65% { transform: scaleX(0.78); } 100% { transform: scaleX(1); } }
-          @keyframes smOverlaySlideUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }
+
+          @keyframes smDrawStroke {
+            to { stroke-dashoffset: 0; }
+          }
+          @keyframes smFillSolid {
+            to { fill-opacity: 1; stroke-opacity: 0; }
+          }
+          @keyframes smHandleSmooth {
+            from { opacity: 0; transform: scaleY(0.35); }
+            to { opacity: 1; transform: scaleY(1); }
+          }
+          @keyframes smDoorSwingOpen {
+            from { transform: perspective(600px) rotateY(0deg); }
+            to { transform: perspective(600px) rotateY(-15deg); }
+          }
+          @keyframes smGlowReveal {
+            from { opacity: 0; }
+            to { opacity: 0.95; }
+          }
+          @keyframes smSlideInSmooth {
+            from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+          }
+          @keyframes smTitleShimmer {
+            from { transform: translate3d(-120%, 0, 0); }
+            to { transform: translate3d(130%, 0, 0); }
+          }
+          @keyframes smSubReveal {
+            from { opacity: 0; transform: translate3d(0, 4px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+          }
+          @keyframes smProgressFill {
+            0% { transform: scaleX(0); }
+            70% { transform: scaleX(0.84); }
+            100% { transform: scaleX(1); }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .sm-preloader,
+            .sm-preloader * {
+              animation-duration: 0.01ms !important;
+              animation-delay: 0ms !important;
+              transition-duration: 0.15s !important;
+            }
+          }
           @media print { #sm-preloader { display: none !important; } }
         `;
         document.head?.appendChild(st);
       }
 
       if (!document.getElementById('sm-preloader') && document.body) {
+        document.body.classList.add('sm-preloading');
         const el = document.createElement('div');
         el.id = 'sm-preloader';
         el.className = 'sm-preloader';
@@ -11324,11 +11518,12 @@
         el.innerHTML = `
           <div class="sm-logo-lockup">
             <div class="sm-door-stage">
+              <div class="sm-door-glow" aria-hidden="true"></div>
               <svg class="sm-door-svg" viewBox="0 0 38 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <defs>
                   <linearGradient id="smDoorGrad" x1="0" y1="0" x2="0" y2="62" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#dc4c45"/>
-                    <stop offset="100%" stop-color="#b0211b"/>
+                    <stop offset="0%" stop-color="#f0645d"/>
+                    <stop offset="100%" stop-color="#c4322b"/>
                   </linearGradient>
                 </defs>
                 <g class="sm-door-frame-static">
@@ -11336,7 +11531,7 @@
                 </g>
                 <g class="sm-door-leaf">
                   <path class="sm-door-right-l" d="M11 0 H38 V51 H30.5 V7.5 H11 Z" fill="url(#smDoorGrad)"/>
-                  <rect class="sm-door-handle" x="25.2" y="30.5" width="3.2" height="8.5" rx="0.6" fill="url(#smDoorGrad)"/>
+                  <rect class="sm-door-handle" x="25.2" y="30.5" width="3.2" height="8.5" rx="0.7" fill="url(#smDoorGrad)"/>
                 </g>
               </svg>
             </div>
@@ -11352,6 +11547,12 @@
           <div class="sm-progress-track" aria-hidden="true"><div class="sm-progress-bar"></div></div>
         `;
         document.body.insertBefore(el, document.body.firstChild);
+
+        // Ждём готовности шрифтов (не дольше 180 мс), чтобы не было скачка ширины букв при подмене шрифта
+        const fontWait = (document.fonts && document.fonts.ready)
+          ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 180))])
+          : Promise.resolve();
+        fontWait.then(() => startSmPreloaderAnimation(el));
       }
 
       if (!SM_PRELOADER_STATE.safetyTimer) {
@@ -11372,10 +11573,14 @@
     const elapsed = Date.now() - SM_PRELOADER_STATE.startTime;
     const delay = Math.max(0, SM_PRELOADER_STATE.minDisplayMs - elapsed);
     setTimeout(() => {
-      preloader.classList.add('is-exiting');
-      setTimeout(() => {
-        preloader.classList.add('is-hidden');
-      }, 650);
+      preloader.classList.add('is-finishing');
+      requestAnimationFrame(() => {
+        preloader.classList.add('is-exiting');
+        document.body?.classList.remove('sm-preloading');
+        setTimeout(() => {
+          preloader.classList.add('is-hidden');
+        }, 600);
+      });
     }, delay);
   }
 
