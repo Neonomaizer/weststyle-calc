@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.38';
+  const APP_VERSION = 'v3.39';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -32,7 +32,7 @@
   }
 
   function getPhotoSourceGroup(imgPath, recOrMask) {
-    if (recOrMask && (recOrMask.srcGroup === 'photos' || recOrMask.srcGroup === 'images')) {
+    if (recOrMask && (recOrMask.srcGroup === 'photos' || recOrMask.srcGroup === 'images' || recOrMask.srcGroup === 'estet')) {
       return recOrMask.srcGroup;
     }
     const p = String(imgPath || '');
@@ -63,6 +63,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.39',
+      date: '12.12.2026',
+      items: [
+        'Исправлено распознавание реальных фото редких стёкол с ESTET (Dragon Glass, Etereo Glass, Рифлёное прозрачное/графит/бронза, Кафедральное, Дихроник, Aurum Glass): цвет плёнки из имени файла больше не перебивает тип стекла.',
+        'Включён живой перенос реального стекла с фото ESTET внутрь маски на любую выбранную плёнку (например SE 2 Dragon Glass / Etereo Glass / Рифлёное в плёнке Дуб эссе берёт реальное стекло с фото вместо схематичной сетки; если на выбранной плёнке есть реальное фото — показывается оригинал без маски).',
+        'Добавлен учёт источника estet (srcGroup = estet) для точного совмещения рамок между рендерами ESTET и WestStyle + отключено двойное наложение искусственных полос поверх реального рифлёного стекла.'
+      ]
+    },
     {
       ver: 'v3.38',
       date: '10.12.2026',
@@ -996,7 +1005,20 @@
 
     let colorKind = null;
     const hasFacet = /фацет/.test(cleaned);
-    if (/графитов[а-я]*\s*зеркал|зеркал[а-я]*\s*(?:сатин\s*)?графит/.test(cleaned)) {
+    const hasFluted = /рифл[её]н|рефл[её]н|флут|fluted|мору|moru/.test(cleaned);
+    const hasCathedral = /кафедральн/.test(cleaned);
+    const hasEstriado = /estriado/.test(cleaned);
+
+    // 1. Особые декоративные стёкла определяем ПЕРВЫМИ (чтобы «Белый__Триплекс_Dragon_Glass» не путалось с «белый триплекс»!)
+    if (/dragon|драгон/.test(cleaned)) {
+      colorKind = 'dragon_glass';
+    } else if (/etereo|этерео/.test(cleaned)) {
+      colorKind = 'etereo_glass';
+    } else if (/aurum|аурум/.test(cleaned)) {
+      colorKind = 'aurum_glass';
+    } else if (/дихрои|дихрони/.test(cleaned)) {
+      colorKind = 'dichroic';
+    } else if (/графитов[а-я]*\s*зеркал|зеркал[а-я]*\s*(?:сатин\s*)?графит/.test(cleaned)) {
       colorKind = 'mirror_graphite';
     } else if (/бронзов[а-я]*\s*зеркал|зеркал[а-я]*\s*(?:сатин\s*)?бронз/.test(cleaned)) {
       colorKind = 'mirror_bronze';
@@ -1004,9 +1026,9 @@
       colorKind = 'mirror_silver';
     } else if (/графит[а-я]*\s*триплекс/.test(cleaned) && !/сатин/.test(cleaned)) {
       colorKind = 'graphite_gloss';
-    } else if (/графит[а-я]*\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|стекл[а-я]*)\s*графит/.test(cleaned)) {
+    } else if (/графит[а-я]*\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|стекл[а-я]*|рифл[её]н[а-я]*|кафедральн[а-я]*|estriado)\s*графит/.test(cleaned)) {
       colorKind = 'graphite_satin';
-    } else if (/бронз[а-я]*\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|стекл[а-я]*)\s*бронз/.test(cleaned)) {
+    } else if (/бронз[а-я]*\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|стекл[а-я]*|рифл[её]н[а-я]*|кафедральн[а-я]*|estriado)\s*бронз/.test(cleaned)) {
       colorKind = 'bronze_satin';
     } else if (/ч[её]рн[а-я]*\s*(?:триплекс|стекл|лакобел|lacobel|сатин)|(?:триплекс|стекл[а-я]*|lacobel)\s*ч[её]рн/.test(cleaned)) {
       colorKind = 'black_gloss';
@@ -1014,7 +1036,7 @@
       colorKind = 'milky_white';
     } else if (/бел(?:ое|ый|ая)\s*(?:сатин|триплекс|стекл|матов)|(?:сатин[а-я]*|триплекс)\s*бел/.test(cleaned)) {
       colorKind = 'white_satin';
-    } else if (/прозрач|etereo|этерео|dragon|драгон/.test(cleaned)) {
+    } else if (/прозрач|осветл/.test(cleaned) || hasFluted || hasCathedral || hasEstriado) {
       colorKind = 'clear_glass';
     }
 
@@ -1023,7 +1045,7 @@
       pattern = 'st_1';
     }
 
-    return { colorKind, pattern, facet: hasFacet };
+    return { colorKind, pattern, facet: hasFacet, fluted: hasFluted, cathedral: hasCathedral, estriado: hasEstriado };
   }
 
   function registerPhotoEntry(entry) {
@@ -1047,16 +1069,28 @@
     const fullMeta = `${entry.folder || ''} ${entry.file || ''} ${pathBase} ${entry.variant || ''} ${entry.edge || ''} ${entry.color || ''}`;
     const glazingTags = entry.glazingTags || parseGlazingTokens(fullMeta);
     const edgeTags = entry.edgeTags || parseEdgeTokens(fullMeta);
-    const photoGlass = parsePhotoGlazingMeta(`${entry.file || ''} ${pathBase} ${entry.variant || ''}`);
+
+    // Если в photos_index.json есть чистое поле variant (как у всех фото с ESTET), парсим стекло сначала из него,
+    // чтобы цвет плёнки из имени файла (например «SE2__Белый__Триплекс_Dragon_Glass») не путался с цветом стекла!
+    const varTxt = String(entry.variant || '').trim();
+    const cleanFileForGlass = String(entry.file || pathBase || '')
+      .replace(/^[^_]+__[^_]+__/i, ' ');
+    const varGlass = varTxt ? parsePhotoGlazingMeta(varTxt) : null;
+    const fileGlass = parsePhotoGlazingMeta(`${cleanFileForGlass} ${varTxt}`);
+    const photoGlass = (varGlass && (varGlass.colorKind || varGlass.fluted || varGlass.cathedral || varGlass.facet))
+      ? { ...fileGlass, ...varGlass, pattern: varGlass.pattern || fileGlass.pattern }
+      : fileGlass;
 
     const rawEntryPath = String(entry.path || '');
-    const srcGroup = entry.srcGroup || (rawEntryPath.startsWith('photos/') ? 'photos' : 'images');
+    const isEstetPhoto = entry.source === 'estet' || /__estet_/i.test(rawEntryPath);
+    const srcGroup = isEstetPhoto ? 'estet' : (entry.srcGroup || (rawEntryPath.startsWith('photos/') ? 'photos' : 'images'));
     const resolvedPath = remapLegacyImgPath(rawEntryPath);
     PHOTO_SRC_GROUP_MAP.set(resolvedPath, srcGroup);
 
     const rec = {
       path: resolvedPath,
       srcGroup,
+      source: isEstetPhoto ? 'estet' : (entry.source || ''),
       collection: colNorm,
       colCompact: compactModelCode(colNorm),
       modelCompact: modCompact,
@@ -1487,6 +1521,10 @@
 
     const hasFacet = /фацет/.test(low);
     const hasFluted = /рифл[её]н|рефл[её]н|флут|fluted|мору|moru/.test(low);
+    const hasCathedral = /кафедральн/.test(low);
+    const hasEstriado = /estriado/.test(low);
+    const hasDichroic = /дихрои|дихрони/.test(low);
+    const hasAurum = /aurum|аурум/.test(low);
     const hasMirror = isDgz || /зеркал|сияние/.test(low);
     const hasBronze = /бронз/.test(low);
     const hasGraphite = /графит/.test(low);
@@ -1580,6 +1618,12 @@
     } else if (hasDragon) {
       kind = 'dragon_glass';
       label = 'Dragon Glass';
+    } else if (hasAurum) {
+      kind = 'aurum_glass';
+      label = 'Aurum Glass';
+    } else if (hasDichroic) {
+      kind = 'dichroic';
+      label = 'Дихроник';
     } else if (hasClear) {
       kind = 'clear_glass';
       label = hasFacet ? 'Фацет прозрачный' : 'Прозрачное';
@@ -1601,8 +1645,10 @@
       kind,
       facet: hasFacet,
       fluted: hasFluted,
+      cathedral: hasCathedral,
+      estriado: hasEstriado,
       label,
-      cacheKey: `${kind}${hasFacet ? '_facet' : ''}${hasFluted ? '_fluted' : ''}`
+      cacheKey: `${kind}${hasFacet ? '_facet' : ''}${hasFluted ? '_fluted' : ''}${hasCathedral ? '_cath' : ''}${hasEstriado ? '_estr' : ''}`
     };
   }
 
@@ -1628,13 +1674,37 @@
     return pat;
   }
 
+  function isSpecialTexturedGlass(glassStyle) {
+    if (!glassStyle) return false;
+    return Boolean(
+      glassStyle.kind === 'dragon_glass' ||
+      glassStyle.kind === 'etereo_glass' ||
+      glassStyle.kind === 'aurum_glass' ||
+      glassStyle.kind === 'dichroic' ||
+      glassStyle.fluted ||
+      glassStyle.cathedral ||
+      glassStyle.estriado
+    );
+  }
+
   function photoMatchesGlassColor(rec, glassStyle) {
     if (!rec || !glassStyle) return false;
     const pg = rec.photoGlass || parsePhotoGlazingMeta(rec.rawMeta || '');
+    const pFluted = Boolean(pg.fluted || /рифл[её]н|рефл[её]н|флут|fluted|мору|moru/i.test(rec.rawMeta || ''));
+    const pCathedral = Boolean(pg.cathedral || /кафедральн/i.test(rec.rawMeta || ''));
+    const pEstriado = Boolean(pg.estriado || /estriado/i.test(rec.rawMeta || ''));
+    if (Boolean(glassStyle.fluted) !== pFluted) return false;
+    if (Boolean(glassStyle.cathedral) !== pCathedral) return false;
+    if (Boolean(glassStyle.estriado) !== pEstriado) return false;
     if (glassStyle.facet && !pg.facet) return false;
-    if (glassStyle.fluted && !/рифл[её]н|рефл[её]н|флут|fluted|мору|moru/i.test(rec.rawMeta || '')) return false;
     if (!pg.colorKind) return false;
     if (pg.colorKind === glassStyle.kind) return true;
+    // Для рифлёного / кафедрального допускаем совпадение графит сатинат <-> графит триплекс
+    if ((glassStyle.fluted || glassStyle.cathedral) &&
+        ((glassStyle.kind === 'graphite_satin' && pg.colorKind === 'graphite_gloss') ||
+         (glassStyle.kind === 'graphite_gloss' && pg.colorKind === 'graphite_satin'))) {
+      return true;
+    }
     if (glassStyle.kind === 'milky_white' && pg.colorKind === 'white_satin') return false;
     if (glassStyle.kind === 'graphite_gloss' && pg.colorKind === 'graphite_satin') return false;
     return false;
@@ -1651,8 +1721,7 @@
 
   const CLEAN_SOLID_GLASS_KINDS = new Set([
     'lacobel_white', 'lacobel_alaska', 'lacobel_black', 'lacobel_brown', 'lacobel_milk', 'lacobel_chamois',
-    'matelac_alaska', 'matelac_black', 'mirror_silver', 'mirror_graphite', 'mirror_satin_graphite', 'mirror_satin_bronze',
-    'etereo_glass', 'dragon_glass'
+    'matelac_alaska', 'matelac_black', 'mirror_silver', 'mirror_graphite', 'mirror_satin_graphite', 'mirror_satin_bronze'
   ]);
 
   function hasCleanGeometricEngraving(modelCode, wantPattern) {
@@ -1661,13 +1730,63 @@
     return /^(?:mns|monserrat)\s*[24]\b/.test(mc) || /^(?:se|sensation)\s*2\b/.test(mc);
   }
 
+  function findGlobalSpecialGlassDonor(glassStyle) {
+    // Если у текущей модели нет своего фото Dragon/Etereo/Кафедрального/Рифлёного/Дихроника,
+    // ищем реальное фото этого стекла на другой модели с готовой маской (напр. SE 2)
+    if (!isSpecialTexturedGlass(glassStyle) || !PHOTO_INDEX.length) return null;
+    for (const rec of PHOTO_INDEX) {
+      if (!photoMatchesGlassColor(rec, glassStyle)) continue;
+      // Находим маску для модели этого донора, чтобы точно вырезать только чистое стекло без рамы
+      let donorMask = null;
+      for (const mk of Object.values(GLASS_MASKS || {})) {
+        if (!mk || !Array.isArray(mk.shapes) || !mk.shapes.length) continue;
+        if (mk.factory && mk.factory !== 'weststyle') continue;
+        const mComp = compactModelCode(mk.modelCode || '');
+        if (mComp && mComp === rec.modelCompact) {
+          donorMask = mk;
+          break;
+        }
+      }
+      if (donorMask) {
+        return { rec, path: rec.path, mode: 'direct', foreignMaskRec: donorMask };
+      }
+    }
+    return null;
+  }
+
   function findBestGlassDonor(pool, glassStyle, wantPattern, maskRec, modelCode = '') {
-    if (!Array.isArray(pool) || !pool.length || !glassStyle) return null;
-    // Etereo Glass и Dragon Glass имеют собственную особую текстуру (не берём обычный сатинат-донор, чтобы не потерять фактуру)
-    if (glassStyle.kind === 'etereo_glass' || glassStyle.kind === 'dragon_glass') {
+    if (!glassStyle) return null;
+    const isSpecial = isSpecialTexturedGlass(glassStyle);
+    const maskSrcGrp = getPhotoSourceGroup(maskRec?.imagePath, maskRec);
+
+    // 1. Для особых текстурных стёкол (Dragon Glass, Etereo Glass, Рифлёное, Кафедральное, Дихроник, Aurum)
+    //    ВСЕГДА сначала ищем РЕАЛЬНОЕ фото этого стекла в папке модели (приоритет выше процедурного рендера!)
+    if (isSpecial) {
+      let bestSpec = null;
+      let bestSpecSc = -1;
+      for (const rec of (Array.isArray(pool) ? pool : [])) {
+        if (!photoMatchesGlassColor(rec, glassStyle)) continue;
+        const patOk = photoMatchesGlassPattern(rec, wantPattern);
+        const sameGrp = (getPhotoSourceGroup(rec.path, rec) === maskSrcGrp);
+        let sc = (patOk ? 1200 : 900) + (sameGrp ? 60 : 0);
+        if (rec.source === 'estet') sc += 40; // чистые студийные HD-рендеры с ESTET
+        if (sc > bestSpecSc) {
+          bestSpecSc = sc;
+          bestSpec = rec;
+        }
+      }
+      if (bestSpec) {
+        return { rec: bestSpec, path: bestSpec.path, mode: 'direct' };
+      }
+      // Если в папке этой модели ещё нет реального фото редкого стекла — берём реальное стекло с другой размеченной модели
+      const globalDonor = findGlobalSpecialGlassDonor(glassStyle);
+      if (globalDonor) return globalDonor;
       return null;
     }
-    // Для Monserrat 2/4 и Sensation 2 (ст.0 и ст.1) рендерим чистую векторную гравировку без риска переноса ручки со старого фото
+
+    if (!Array.isArray(pool) || !pool.length) return null;
+
+    // Для Monserrat 2/4 и Sensation 2 (обычные сатинаты ст.0 и ст.1) рендерим чистую векторную гравировку без риска переноса ручки
     const mcLow = String(modelCode || '').toLowerCase().trim();
     const isCleanGeoModel = /^(?:mns|monserrat)\s*[24]\b/.test(mcLow) || /^(?:se|sensation)\s*2\b/.test(mcLow);
     if (isCleanGeoModel && (!wantPattern || wantPattern === 'st_0' || wantPattern === 'st_1')) {
@@ -1677,7 +1796,7 @@
     if (CLEAN_SOLID_GLASS_KINDS.has(glassStyle.kind) && (!wantPattern || wantPattern === 'st_0')) {
       return null;
     }
-    const maskIsImages = getPhotoSourceGroup(maskRec?.imagePath, maskRec) === 'images';
+
     let bestDonor = null;
     let bestScore = -1;
     let bestMode = null;
@@ -1688,7 +1807,7 @@
 
       const colorOk = photoMatchesGlassColor(rec, glassStyle);
       const patOk = photoMatchesGlassPattern(rec, wantPattern);
-      const sameSrcFolder = ((getPhotoSourceGroup(rec.path, rec) === 'images') === maskIsImages);
+      const sameSrcFolder = (getPhotoSourceGroup(rec.path, rec) === maskSrcGrp);
       const isWhiteBase = (pg.colorKind === 'white_satin' || pg.colorKind === 'milky_white');
 
       // 1. Идеальный донор: совпадает и рисунок (ст.0/1/2/3...), и цвет стекла -> вырезаем 1-в-1 без перекраски!
@@ -1703,7 +1822,7 @@
         continue;
       }
 
-      // 2. Донор рисунка (фрезеровки ст.1/2/3...): рисунок совпадает, но цвет другой (например Белое ст.2 -> перекрашиваем в Графит/Бронзу сохраняя фрезеровку!)
+      // 2. Донор рисунка (фрезеровки ст.1/2/3...): рисунок совпадает, но цвет другой -> перекрашиваем с сохранением фрезеровки
       if (wantPattern && wantPattern !== 'st_0' && patOk) {
         let sc = 700 + (isWhiteBase ? 80 : 20) + (sameSrcFolder ? 50 : 0);
         if (sc > bestScore) {
@@ -3865,10 +3984,10 @@
     if (!maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return null;
     const { sx, sy, cw, ch, nw, nh } = targetBbox;
     const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
-    const origIsPhotos = getPhotoSourceGroup(origSrc) === 'photos';
-    const maskIsPhotos = getPhotoSourceGroup(maskRec.imagePath, maskRec) === 'photos';
+    const origSrcGrp = getPhotoSourceGroup(origSrc);
+    const maskSrcGrp = getPhotoSourceGroup(maskRec.imagePath, maskRec);
     const sameCameraSet = samePath || (
-      origIsPhotos === maskIsPhotos &&
+      origSrcGrp === maskSrcGrp &&
       nw === (maskRec.imageWidth || 0) &&
       nh === (maskRec.imageHeight || 0)
     );
@@ -4291,10 +4410,10 @@
       // 2. Определяем эталонный bbox маски + при наличии загружаем реальное фото-донор стекла
       const maskRec = previewInfo.maskRec;
       const samePath = normToken(origSrc) === normToken(maskRec.imagePath || '');
-      const origIsPhotos = getPhotoSourceGroup(origSrc) === 'photos';
-      const maskIsPhotos = getPhotoSourceGroup(maskRec.imagePath, maskRec) === 'photos';
+      const origSrcGrp = getPhotoSourceGroup(origSrc);
+      const maskSrcGrp = getPhotoSourceGroup(maskRec.imagePath, maskRec);
       const sameCameraSet = samePath || (
-        origIsPhotos === maskIsPhotos &&
+        origSrcGrp === maskSrcGrp &&
         nw === (maskRec.imageWidth || 0) &&
         nh === (maskRec.imageHeight || 0)
       );
@@ -4410,20 +4529,37 @@
         const dImg = donorAsset.img;
         const dBbox = donorAsset.bbox;
         const dPath = previewInfo.donor.path;
-        const donorSameCam = ((getPhotoSourceGroup(dPath, previewInfo.donor?.rec) === 'photos') === maskIsPhotos) &&
-          dBbox.nw === (maskRec.imageWidth || 0) &&
-          dBbox.nh === (maskRec.imageHeight || 0);
+        const dMask = previewInfo.donor.foreignMaskRec || maskRec;
+        let dRefBbox = refBbox;
+        let dNormPtsList = rawAdds.map(item => item.normPts);
+
+        if (previewInfo.donor.foreignMaskRec) {
+          const fShapes = (dMask.shapes || []).filter(s => s.op !== 'subtract');
+          dNormPtsList = fShapes.map(sh => getShapePolyPointsNormalized(sh, dMask.imageWidth, dMask.imageHeight)).filter(p => p.length >= 3);
+          if (dMask.imagePath) {
+            const loadedFRef = await loadImageForBounds(dMask.imagePath);
+            if (renderSeq !== PREVIEW_RENDER_SEQ) return;
+            if (loadedFRef) dRefBbox = loadedFRef;
+          }
+        }
+
+        const donorSrcGrp = getPhotoSourceGroup(dPath, previewInfo.donor?.rec);
+        const dMaskSrcGrp = getPhotoSourceGroup(dMask.imagePath, dMask);
+        const donorSameCam = !previewInfo.donor.foreignMaskRec &&
+          donorSrcGrp === dMaskSrcGrp &&
+          dBbox.nw === (dMask.imageWidth || 0) &&
+          dBbox.nh === (dMask.imageHeight || 0);
 
         let dMinX = dBbox.nw, dMinY = dBbox.nh, dMaxX = 0, dMaxY = 0;
-        for (const item of rawAdds) {
-          for (const pt of item.normPts) {
+        for (const pts of dNormPtsList) {
+          for (const pt of pts) {
             let px, py;
             if (donorSameCam) {
               px = pt[0] * dBbox.nw;
               py = pt[1] * dBbox.nh;
             } else {
-              const ux = (pt[0] - refBbox.rx) / (refBbox.rw || 1);
-              const uy = (pt[1] - refBbox.ry) / (refBbox.rh || 1);
+              const ux = (pt[0] - dRefBbox.rx) / (dRefBbox.rw || 1);
+              const uy = (pt[1] - dRefBbox.ry) / (dRefBbox.rh || 1);
               px = dBbox.sx + ux * dBbox.cw;
               py = dBbox.sy + uy * dBbox.ch;
             }
@@ -4431,6 +4567,20 @@
             if (py < dMinY) dMinY = py;
             if (px > dMaxX) dMaxX = px;
             if (py > dMaxY) dMaxY = py;
+          }
+        }
+        // При переносе стекла с фото другой камеры (например ESTET -> WestStyle) слегка отступаем внутрь стекла (3% по X, 2% по Y),
+        // чтобы гарантированно не захватить край деревянной стоевой или кончик ручки донора!
+        if (!donorSameCam) {
+          const spanX = dMaxX - dMinX;
+          const spanY = dMaxY - dMinY;
+          if (spanX > 36) {
+            dMinX += spanX * 0.032;
+            dMaxX -= spanX * 0.032;
+          }
+          if (spanY > 48) {
+            dMinY += spanY * 0.022;
+            dMaxY -= spanY * 0.022;
           }
         }
         const dW = Math.round(dMaxX - dMinX);
@@ -4487,8 +4637,8 @@
         gctx.restore();
       }
 
-      // Рифлёное стекло (вертикальные преломляющие рёбра Флутс/Мору)
-      if (previewInfo.glassStyle.fluted) {
+      // Рифлёное стекло (вертикальные преломляющие рёбра Флутс/Мору — только если не вырезано с реального рифлёного фото)
+      if (previewInfo.glassStyle.fluted && !(paintedFromDonor && previewInfo.donor?.rec?.photoGlass?.fluted)) {
         const ribW = Math.max(4, Math.round(pw / 42));
         gctx.save();
         for (let rx = gx; rx < gx + gw; rx += ribW) {
