@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.42';
+  const APP_VERSION = 'v3.43';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -68,6 +68,13 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.43',
+      date: '12.12.2026',
+      items: [
+        'Во всех выпадающих списках («Остекление», «Цвет алюминиевого профиля», «Вид исполнения», «Исполнение / Остекление», «Цвет покрытия» в WestStyle и Дверь Line) теперь всегда отображается индикация позиций с готовой визуализацией: [фото], [маска], [перенос] или [авто-подбор] + мягкая зелёная подсветка строк списка (без ярких точек).'
+      ]
+    },
     {
       ver: 'v3.42',
       date: '12.12.2026',
@@ -6244,6 +6251,37 @@
     return false;
   }
 
+  function getVariantVisualTag(col, model, variantObj) {
+    if (!col || !model) return '';
+    if (state.factory === 'doorline') {
+      if (getDoorlinePhotoPoolForModel(col, model).length > 0) return ' [фото]';
+      if (hasGlassMask(model)) return ' [маска]';
+      if (modelHasAnyFilmRecipe(model)) return ' [перенос]';
+      return '';
+    }
+    if (!modelHasGlazing(model)) {
+      if (getPhotoPoolForModel(col, model).length > 0) return ' [фото]';
+      if (modelHasAnyFilmRecipe(model)) return ' [перенос]';
+      return '';
+    }
+    if (variantObj && resolveVariantCustomImage(model, variantObj)) return ' [фото]';
+    const vName = variantObj?.full_name || '';
+    const pool = getPhotoPoolForModel(col, model);
+    const low = normToken(vName);
+    const isDgz = /(?:^|[^a-zа-я0-9])дгз(?:$|[^a-zа-я0-9])/.test(low);
+    if (/глух|без\s*стекл/.test(low) && !isDgz && !/зеркал/.test(low)) {
+      const hasBlind = pool.some(r => (r.glazingTags || []).includes('blind') || !(r.glazingTags || []).some(t => t.startsWith('glass_')));
+      return hasBlind ? ' [фото]' : '';
+    }
+    const gStyle = parseGlassMaterialStyle(vName);
+    if (!gStyle) return hasGlassMask(model) ? ' [маска]' : '';
+    const wPat = parseVariantGlassPattern(vName);
+    if (pool.some(r => photoMatchesGlassColor(r, gStyle) && photoMatchesGlassPattern(r, wPat))) return ' [фото]';
+    if (hasGlassMask(model)) return ' [маска]';
+    if (findGlobalSpecialGlassDonor(gStyle)) return ' [авто-подбор]';
+    return '';
+  }
+
   function syncVisualOutlineIndicators() {
     if (state.factory === 'weststyle_alu') return;
     const col = getCurrentCollection();
@@ -10015,9 +10053,12 @@
       model.variants.forEach((v, idx) => {
         const opt = document.createElement('option');
         opt.value = idx;
-        const vOk = variantHasVisualCondition(col, model, v, null);
-        if (vOk) opt.style.color = '#86efac';
-        opt.textContent = v.full_name;
+        const vTag = getVariantVisualTag(col, model, v);
+        if (vTag) {
+          opt.style.color = '#86efac';
+          opt.style.backgroundColor = '#0f241d';
+        }
+        opt.textContent = v.full_name + vTag;
         varSel.appendChild(opt);
       });
       varSel.value = String(state.variantIdx);
@@ -10099,9 +10140,18 @@
         opt.dataset.tier = f.tier;
         opt.dataset.filmName = f.name;
         const prefix = tiersUsed.size > 1 ? `[${tierLabels[f.tier] || f.tier}] ` : '';
-        const fVisOk = coatingHasVisualCondition(col, model, { color: f.name, series: f.tier });
-        if (fVisOk) opt.style.color = '#86efac';
-        const photoMark = (isDevModeActive() && DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
+        let photoMark = '';
+        if (DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) {
+          photoMark = ' [фото]';
+        } else if (getFilmRecipeForModelAndColor(model, f.name, f.tier)) {
+          photoMark = ' [перенос]';
+        } else if (getGlobalFilmSwatchForColor(f.name, f.tier)) {
+          photoMark = ' [авто-подбор]';
+        }
+        if (photoMark) {
+          opt.style.color = '#86efac';
+          opt.style.backgroundColor = '#0f241d';
+        }
         opt.textContent = prefix + f.name + photoMark;
         colorSel.appendChild(opt);
       });
@@ -10193,17 +10243,18 @@
       opt.value = c.id;
       opt.disabled = !check.allowed;
       let photoMark = '';
-      if (isDevModeActive()) {
+      if (check.allowed) {
         if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) {
-          photoMark = ' [● фото]';
+          photoMark = ' [фото]';
         } else if (getFilmRecipeForModelAndColor(model, c.color, c.series || '')) {
-          photoMark = ' [✦ перенос]';
-        } else if (getGlobalFilmSwatchForColor(c.color, c.series || '')) {
-          photoMark = ' [✧ авто-плёнка]';
+          photoMark = ' [перенос]';
+        } else if (getGlobalFilmSwatchForColor(c.color, c.series || '') || (compactModelCode(model?.code || '') === 'in40' && /макиато|macchiato/i.test(c.color || ''))) {
+          photoMark = ' [авто-подбор]';
         }
       }
-      if (check.allowed && coatingHasVisualCondition(col, model, c)) {
+      if (photoMark) {
         opt.style.color = '#86efac';
+        opt.style.backgroundColor = '#0f241d';
       }
       opt.textContent = (c.series ? `[${c.series}] ` : '') + c.color + photoMark + (check.allowed ? '' : ' (недоступно)');
       colorSel.appendChild(opt);
@@ -14345,6 +14396,22 @@
       const glassVisOk = Boolean(exactMatchInfo.exact || exactMatchInfo.anyProfile || curMaskRec);
       glassSelEl.classList.toggle('has-visual-ok', glassVisOk);
       glassSelEl.classList.remove('alu-has-real-photo', 'alu-has-mask-render');
+      const isILNow = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
+      const dbNow = DATABASES.weststyle_alu;
+      const curModNow = (aluGetCurrentSystem()?.models || []).find(m => m.num === aluState.modelNum);
+      const glListNow = isILNow
+        ? (dbNow?.glasses?.interiolin || [])
+        : (dbNow?.glasses?.slim || []).filter(g => !curModNow || curModNow.allowFluted || !g.isFlutedOrCathedral);
+      Array.from(glassSelEl.options).forEach(opt => {
+        const gObj = glListNow.find(x => x.id === opt.value);
+        if (!gObj) return;
+        const mInfo = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, curExecTitle, aluState.profileColor, gObj.name);
+        const okOpt = Boolean(mInfo.exact || mInfo.anyProfile || curMaskRec);
+        const tag = mInfo.exact ? ' [фото]' : (mInfo.anyProfile ? ' [авто-подбор]' : (curMaskRec ? ' [маска]' : ''));
+        opt.style.color = okOpt ? '#86efac' : '';
+        opt.style.backgroundColor = okOpt ? '#0f241d' : '';
+        opt.textContent = `[${gObj.groupLabel}] ${gObj.name} (до ${gObj.maxHeight} мм)${tag}`;
+      });
     }
 
     if (mImg) {
@@ -14524,13 +14591,17 @@
     // Execution dropdown for systems that have executions
     let execSelectHtml = '';
     if (aluState.system === 'slim_door') {
-      const sdVisOk = aluGetRawHdPool('slim_door', aluState.modelNum).length > 0 || Boolean(getAluGlassMask('slim_door', aluState.modelNum, 'none'));
+      const sdHasHd = aluGetRawHdPool('slim_door', aluState.modelNum).length > 0;
+      const sdHasMk = Boolean(getAluGlassMask('slim_door', aluState.modelNum, ''));
+      const sdVisOk = sdHasHd || sdHasMk;
+      const sdTag = sdHasHd ? ' [фото]' : (sdHasMk ? ' [маска]' : '');
+      const sdOptStyle = sdVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
       execSelectHtml = `
         <div class="alu-field">
           <label>Исполнение двери</label>
           <select id="aluSdLeafCount" class="select-control ${sdVisOk ? 'has-visual-ok' : ''}">
-            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''} ${sdVisOk ? 'style="color:#86efac;"' : ''}>Одностворчатая</option>
-            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''} ${sdVisOk ? 'style="color:#86efac;"' : ''}>Двухстворчатая</option>
+            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''} ${sdOptStyle}>Одностворчатая${sdTag}</option>
+            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''} ${sdOptStyle}>Двухстворчатая${sdTag}</option>
           </select>
         </div>`;
     } else if (Array.isArray(sys.executions)) {
@@ -14550,8 +14621,9 @@
               const hasHd = aluExecHasRealPhotos(aluState.system, aluState.modelNum, ex.name);
               const hasMk = Boolean(getAluGlassMask(aluState.system, aluState.modelNum, ex.id));
               const exVisOk = hasHd || hasMk;
-              const optStyle = exVisOk ? 'style="color:#86efac;"' : '';
-              return `<option value="${ex.id}" ${ex.id === curExecVal ? 'selected' : ''} ${optStyle}>${ex.name}${(isDevModeActive() && hasMk) ? ' [✓ маска]' : ''}</option>`;
+              const optStyle = exVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+              const tag = hasHd ? ' [фото]' : (hasMk ? ' [маска]' : '');
+              return `<option value="${ex.id}" ${ex.id === curExecVal ? 'selected' : ''} ${optStyle}>${ex.name}${tag}</option>`;
             }).join('')}
           </select>
         </div>`;
@@ -14879,17 +14951,15 @@
                 const m = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, g.name);
                 if (m.exact) realGlassCnt++;
                 const gVisOk = Boolean(m.exact || m.anyProfile || curMaskNow);
-                const optStyle = gVisOk ? 'style="color:#86efac;"' : '';
-                const devSuffix = isDevModeActive()
-                  ? (m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : '')))
-                  : '';
-                return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${devSuffix}</option>`;
+                const optStyle = gVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+                const tagSuffix = m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : ''));
+                return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${tagSuffix}</option>`;
               }).join('');
               const profOptsHtml = profColors.map(c => {
                 const hasP = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, c.id);
-                const st = hasP ? 'style="color:#86efac;"' : '';
-                const devSuffix = (isDevModeActive() && hasP) ? ' [фото]' : '';
-                return `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''} ${st}>${c.name}${devSuffix}</option>`;
+                const st = hasP ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+                const tagSuffix = hasP ? ' [фото]' : '';
+                return `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''} ${st}>${c.name}${tagSuffix}</option>`;
               }).join('');
               const curProfHasPhoto = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor);
               const curGlassObjNow = glasses.find(g => g.id === selGId) || glasses[0];
