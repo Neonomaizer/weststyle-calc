@@ -1,5 +1,5 @@
 (function () {
-  const APP_VERSION = 'v3.39';
+  const APP_VERSION = 'v3.40';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -63,6 +63,13 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.40',
+      date: '12.12.2026',
+      items: [
+        'Исправлено открытие фото на полный экран (Lightbox) в разделе «WestStyle Алюминий»: убрано повторное кодирование URL (encodeURI), из-за которого пути с кириллицей и пробелами превращались в %25D0... и не открывались в полноэкранном просмотре.'
+      ]
+    },
     {
       ver: 'v3.39',
       date: '12.12.2026',
@@ -11729,7 +11736,22 @@
     const modal = document.getElementById('lightboxModal');
     const lbImg = document.getElementById('lightboxImg');
     const lbCap = document.getElementById('lightboxCaption');
-    if (lbImg) { lbImg.src = encodeURI(src); lbImg.style.filter = 'none'; }
+    if (lbImg) {
+      const safeSrc = (/^(?:blob:|data:|https?:)/i.test(src) || /%[0-9A-Fa-f]{2}/.test(src))
+        ? src
+        : encodeURI(src);
+      lbImg.onerror = () => {
+        lbImg.onerror = null;
+        const sys = DATABASES.weststyle_alu?.systems?.[aluState.system];
+        const mObj = (sys?.models || []).find(m => Number(m.num) === Number(aluState.modelNum));
+        if (mObj?.image) {
+          const fb = remapLegacyImgPath(mObj.image);
+          lbImg.src = /%[0-9A-Fa-f]{2}/.test(fb) ? fb : encodeURI(fb);
+        }
+      };
+      lbImg.src = safeSrc;
+      lbImg.style.filter = 'none';
+    }
     if (lbCap) lbCap.textContent = caption || '';
     if (modal) { modal.classList.remove('hidden'); modal.style.display = 'flex'; }
   }
@@ -14567,8 +14589,9 @@
         return;
       }
       const im = e.target.closest('img');
-      if (im && im.getAttribute('src')) {
-        aluOpenLightboxImage(im.getAttribute('src'), im.dataset.lbCap || im.alt || sys.title);
+      const resolvedSrc = im?.currentSrc || im?.src || im?.getAttribute('src') || '';
+      if (im && resolvedSrc) {
+        aluOpenLightboxImage(resolvedSrc, im.dataset.lbCap || im.alt || sys.title);
       }
     };
 
