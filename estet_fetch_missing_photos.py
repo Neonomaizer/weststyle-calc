@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Шаг 3 (межкомнатные двери WestStyle): Точечная докачка недостающих реальных фото плёнок
-и редких стёкол с estetdveri.ru по подтверждённой карте estet_model_map.json.
+Шаг 3 (v3 — межкомнатные двери WestStyle):
+Точечная докачка недостающих реальных фото плёнок и стёкол с estetdveri.ru
+по подтверждённой карте estet_model_map.json.
 
-Что делает скрипт:
-  1. Читает estet_model_map.json (из Шага 2), estet_missing_matrix.json (из Шага 1) и photos_index.json.
-  2. Автоматически объединяет суффиксы стёкол (например «SE 2 Etereo Glass» -> «SE 2»), чтобы
-     каждая карточка ESTET скачивалась ровно 1 раз и складывалась в папку базовой модели.
-  3. Поддерживает все форматы карточек Bitrix на estetdveri.ru:
-     • offersImages + configurator (как на WestStyle)
-     • JCCatalogElement / OFFERS + SKU_PROPS
-     • HTML-блоки SKU / галереи
-  4. Отбирает ТОЛЬКО нужные реальные фото:
-     • недостающие плёнки из estet_missing_matrix.json (по точным правилам app.js)
-     • редкие стёкла (Кафедральное, Etereo Glass, Dragon Glass, Дихроик/Дихроник, Рифлёное, Фацет)
-  5. Удаляет дубликаты по пиксельному MD5 (сравнивая и с уже лежащими в папке фото),
-     конвертирует в оптимизированный WebP (до 1280 px) и кладёт в:
-       img/WestStyle/<Коллекция>/<Модель>/<файл>.webp
-  6. Делает бэкап photos_index.json в %TEMP% и дописывает новые записи в photos_index.json.
+Что исправлено в v3:
+  1. Точное совпадение папок с существующей базой: использует clean_ws_model_folder
+     (например «SE 2» -> img/WestStyle/Sensation/SE2/, а НЕ SE_2/), плюс проверяет
+     реальную папку модели из photos_index.json — новые фото ложатся рядом с твоими.
+  2. Чистые имена файлов БЕЗ «__estet_xxxxxx»:
+       SE2__Сенди__Сатинат_Бронза__Стекло_1.webp
+       SE2__Макиато__Сатинат_Графит__Без_рисунка.webp
+  3. Исправлена потеря названия стекла: ESTET хранит цвет/тип стекла («Сатинат Белое»,
+     «Сатинат Бронза», «Сатинат Графит», «Чёрный триплекс», «Зеркало», «Etereo Glass»...)
+     и рисунок («Без рисунка», «Стекло 0», «Стекло 1») в РАЗНЫХ свойствах — v3 объединяет
+     оба свойства и больше никогда не затирает название стекла рисунком!
+  4. Автоматическая очистка старых файлов *__estet_*.webp (от прошлого запуска v2),
+     удаление их записей из photos_index.json и удаление пустых папок-дублей вроде SE_2/.
+     Твои родные фото НЕ трогаются никогда.
 
 Запуск:
-  # 1. Быстрая проверка на первых 5 моделях без скачивания (покажет, сколько реальных фото нашлось):
+  # 1. Проверить план и новые чистые имена (без скачивания и без удаления):
   python estet_fetch_missing_photos.py --dry-run --limit 5
 
-  # 2. Проверить весь список без скачивания:
-  python estet_fetch_missing_photos.py --dry-run
+  # 2. Только очистить старые *__estet_*.webp и пустые дубли-папки (если хочешь сначала прибраться):
+  python estet_fetch_missing_photos.py --clean-only
 
-  # 3. Скачать все найденные реальные фото в WebP и обновить photos_index.json:
+  # 3. Очистить старые *__estet_*.webp + скачать всё чисто в родные папки и обновить photos_index.json:
   python estet_fetch_missing_photos.py
 """
 
@@ -41,6 +41,7 @@ import re
 import shutil
 import sys
 import tempfile
+import threading
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -80,6 +81,19 @@ GLASS_SUFFIX_RE = re.compile(
 RARE_GLASS_RE = re.compile(
     r"кафедральн|etereo|этерео|dragon|драгон|дихрои|дихрони|aurum|аурум|"
     r"estriado|stopsol|рифл[её]н|рефл[её]н|фацет|кризет|уф",
+    re.I,
+)
+
+GLASS_PATTERN_VAL_RE = re.compile(
+    r"^(?:без\s*рисунк[а-я]*|(?:[a-zа-я]{1,6}\s*\d*\s+)?(?:ст\.?|стекл[оа]?)\s*(?:№\s*)?\d+|"
+    r"рисун[а-я]*\s*\d*|гравиров[а-я]*|уф[\s-]*печат[а-я]*|молто?\s*\d+|molto?\s*\d+)$",
+    re.I,
+)
+
+GLASS_COLOR_VAL_RE = re.compile(
+    r"сатин|триплекс|зеркал|сияни|бронз|графит|прозрач|лакобел|lacobel|мателак|matelac|"
+    r"белоснеж|бел(?:ое|ый|ая)|ч[её]рн|etereo|этерео|dragon|драгон|aurum|аурум|"
+    r"кафедральн|рифл[её]н|estriado|stopsol|дихрои|дихрони|кризет|фацет|осветл|матов",
     re.I,
 )
 
@@ -157,6 +171,59 @@ def norm_token(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+HOMOGLYPHS = str.maketrans("авекмнорстух", "abekmhopctyx")
+
+
+def compact_model_code(s):
+    return re.sub(r"[^a-zа-я0-9]", "", norm_token(s).translate(HOMOGLYPHS))
+
+
+# --- Точная схема именования папок (1-в-1 как в organize_repo_media.py!) ---
+def sanitize_folder(name, collapse_spaces=False):
+    s = str(name or "").strip()
+    s = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", s)
+    s = re.sub(r"\s+", "" if collapse_spaces else "_", s)
+    s = s.strip("._- ")
+    return s or "Other"
+
+
+def clean_ws_collection_folder(col_name):
+    s = str(col_name or "").strip()
+    s = re.sub(r"[«»\"'()]+", "", s)
+    s = re.sub(r"\s+", "_", s).strip("._- ")
+    return sanitize_folder(s, collapse_spaces=False)
+
+
+def clean_ws_model_folder(model_code):
+    # "SE 2" -> "SE2", "SE 1FL" -> "SE1FL", "Monte 9 FL" -> "Monte9FL", "IN 40" -> "IN40"
+    s = str(model_code or "").strip()
+    s = GLASS_SUFFIX_RE.sub("", s).strip()
+    s = re.sub(r"[\s_-]+(фл|fl)$", "FL", s, flags=re.I)
+    return sanitize_folder(s, collapse_spaces=True)
+
+
+def sanitize_segment(name):
+    s = str(name or "").strip()
+    s = re.sub(r"[¹²³⁴⁵⁶⁷⁸⁹⁰]+", "", s)
+    s = re.sub(r"\([^)]*\)", "", s).strip()
+    s = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", s)
+    s = re.sub(r"\s+", "_", s)
+    s = re.sub(r"_+", "_", s).strip("._- ")
+    if len(s) > 64:
+        h = hashlib.md5(s.encode("utf-8", errors="ignore")).hexdigest()[:6]
+        s = s[:56].rstrip("._-") + "_" + h
+    return s or "item"
+
+
+def clean_glass_pattern_label(raw_pat):
+    """Убирает префикс чужой модели ESTET из названия рисунка: 'S2 Стекло 1' -> 'Стекло 1'."""
+    s = clean_text(raw_pat)
+    if not s:
+        return ""
+    s = re.sub(r"^[A-Za-zА-Яа-я]{1,5}\s*\d+[A-Za-zА-Яа-я]*\s+(?=(?:ст\.?|стекл[оа]?|рисун|уф|фацет))", "", s, flags=re.I).strip()
+    return s
+
+
 def detect_series_tag(text):
     low = norm_token(fix_common_typos(text))
     if not low:
@@ -199,9 +266,6 @@ def match_estet_film_to_missing(estet_film_raw, estet_series_raw, missing_item):
         return False
 
     want_series = detect_series_tag(ws_series)
-    # На ESTET серии плёнок брендированы как «Boonlayer Wood / Soft touch / Ultratex / Loft» —
-    # это маркетинговые названия тех же плёнок WestStyle (Coverflex / Emlayer / Вудекс / Soft touch),
-    # поэтому конфликт серии проверяем только если ESTET не использует бренд Boonlayer
     es_is_boonlayer = "boonlayer" in es_raw
     rec_series = "" if es_is_boonlayer else detect_series_tag(ef_raw + " " + es_raw)
     if want_series and rec_series and want_series != rec_series:
@@ -219,12 +283,8 @@ def match_estet_film_to_missing(estet_film_raw, estet_series_raw, missing_item):
 
     if ef_clean == ct_clean:
         return True
-
-    # Для однословных цветов ("серый", "белый", "бежевый") — ТОЛЬКО точное совпадение!
     if " " not in ct_clean:
         return False
-
-    # Для составных названий ("иссинская глина", "цветущий миндаль", "дуб эссе")
     if len(ef_clean) >= 5 and (ef_clean in ct_clean or ct_clean in ef_clean):
         if " " not in ef_clean and len(ef_clean) < 7:
             return False
@@ -232,60 +292,25 @@ def match_estet_film_to_missing(estet_film_raw, estet_series_raw, missing_item):
     return False
 
 
-def sanitize_segment(name):
-    s = str(name or "").strip()
-    s = re.sub(r"[¹²³⁴⁵⁶⁷⁸⁹⁰]+", "", s)
-    s = re.sub(r"\([^)]*\)", "", s).strip()
-    s = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", s)
-    s = re.sub(r"\s+", "_", s)
-    s = re.sub(r"_+", "_", s).strip("._- ")
-    if len(s) > 72:
-        h = hashlib.md5(s.encode("utf-8", errors="ignore")).hexdigest()[:6]
-        s = s[:64].rstrip("._-") + "_" + h
-    return s or "item"
-
-
-def extract_js_json_object(html_txt, var_name):
-    m = re.search(rf"\b(?:const|let|var)\s+{re.escape(var_name)}\s*=\s*(\{{)", html_txt)
-    if not m:
-        return None
-    dec = json.JSONDecoder()
-    try:
-        obj, _ = dec.raw_decode(html_txt, m.start(1))
-        return obj if isinstance(obj, dict) else None
-    except Exception:
-        return None
-
-
-def extract_bitrix_jc_object(html_txt):
-    """Извлекает JSON-аргумент из new JCCatalogElement({...}) или BX.Catalog.Element."""
-    for pat in (
-        r"new\s+JCCatalogElement\s*\(\s*(\{)",
-        r"new\s+JCCatalogSection\s*\(\s*(\{)",
-        r"window\.arOffers\s*=\s*(\{)",
-    ):
-        m = re.search(pat, html_txt)
-        if not m:
-            continue
-        dec = json.JSONDecoder()
-        try:
-            obj, _ = dec.raw_decode(html_txt, m.start(1))
-            if isinstance(obj, dict) and (obj.get("OFFERS") or obj.get("SKU_PROPS")):
-                return obj
-        except Exception:
-            # В Bitrix иногда используют одинарные кавычки — мягкий fallback
-            pass
-    return None
-
-
-def classify_prop_role(prop_name):
+def classify_prop_role(prop_name, sample_values=None):
+    """Различает цвет/тип стекла (glass) и рисунок/гравировку стекла (glass_pattern)."""
     low = prop_name.lower().replace("ё", "е")
-    if any(k in low for k in ("стекл", "остекл", "вставк", "зеркал")):
+    if any(k in low for k in ("рисун", "гравиров", "орнамент", "узор", "декор стекл", "вариант стекл", "вид рисун")):
+        return "glass_pattern"
+    if any(k in low for k in ("стекл", "остекл", "вставк", "зеркал", "триплекс", "витраж", "тониров")):
+        # Проверяем, не список ли рисунков («Без рисунка», «S2 Стекло 1») под названием «Вариант стекла»
+        if sample_values:
+            pat_hits = sum(1 for v in sample_values if GLASS_PATTERN_VAL_RE.match(v.strip()))
+            col_hits = sum(1 for v in sample_values if GLASS_COLOR_VAL_RE.search(v))
+            if pat_hits >= max(1, len(sample_values) // 2) and col_hits == 0:
+                return "glass_pattern"
         return "glass"
     if any(k in low for k in ("кромк", "торц", "молдинг")):
         return "edge"
-    if any(k in low for k in ("открыван", "исполнен", "систем", "створк", "cтворк")):
+    if any(k in low for k in ("открыван", "систем", "створк", "cтворк")):
         return "opening"
+    if any(k in low for k in ("портал", "наличник", "короб")):
+        return "portal"
     if any(k in low for k in ("профил", "алюмин")):
         return "profileColor"
     if any(k in low for k in ("высот", "ширин", "размер", "толщин")):
@@ -294,8 +319,16 @@ def classify_prop_role(prop_name):
         return "series"
     if any(k in low for k in ("цвет", "пленк", "отделк", "декор")):
         return "film"
-    return "other"
 
+    # Авто-определение по значениям, если заголовок свойства на ESTET нестандартный (напр. «Исполнение»)
+    if sample_values:
+        pat_hits = sum(1 for v in sample_values if GLASS_PATTERN_VAL_RE.match(v.strip()))
+        col_hits = sum(1 for v in sample_values if GLASS_COLOR_VAL_RE.search(v))
+        if col_hits >= max(2, len(sample_values) // 2):
+            return "glass"
+        if pat_hits >= max(1, len(sample_values) // 2):
+            return "glass_pattern"
+    return "other"
 
 
 def _split_js_top_level(s, sep=","):
@@ -484,10 +517,6 @@ class _NuxtJSEval:
 
 
 def extract_nuxt_detail_specs(html_txt):
-    """
-    Чисто-Python декодер Nuxt 2 `window.__NUXT__=(function(a,b,...){...return {...}}(v1,v2,...))`
-    для карточек estetdveri.ru. Извлекает DetailSpecifications (offers + props) без Node.js.
-    """
     m = re.search(r"window\.__NUXT__\s*=\s*\(\s*function\s*\(([^)]*)\)\s*\{", html_txt)
     if not m:
         return None
@@ -590,24 +619,43 @@ def extract_nuxt_detail_specs(html_txt):
     return _NuxtJSEval(ret_expr[ds_m.end() - 1:], env).parse_obj()
 
 
+def combine_glass_and_pattern(glass_parts, pattern_parts):
+    """Аккуратно объединяет цвет/тип стекла и рисунок в единую понятную строку без дублей."""
+    g_clean = []
+    for g in glass_parts:
+        val = clean_text(g)
+        if val and val.lower() not in [x.lower() for x in g_clean]:
+            g_clean.append(val)
+
+    p_clean = []
+    for p in pattern_parts:
+        val = clean_glass_pattern_label(p)
+        if val and val.lower() not in [x.lower() for x in p_clean]:
+            # Не дублируем, если это уже есть в g_clean
+            if not any(val.lower() in x.lower() for x in g_clean):
+                p_clean.append(val)
+
+    glass_str = " ".join(g_clean).strip()
+    pat_str = " ".join(p_clean).strip()
+    full_str = " ".join(x for x in (glass_str, pat_str) if x).strip()
+    return glass_str, pat_str, full_str
+
+
 def parse_estet_product_variants(page_html, page_url):
-    """
-    Извлекает все визуальные комбинации (плёнка + серия + стекло + кромка + URL картинки)
-    с карточки товара на estetdveri.ru.
-    """
     parsed = urlparse(page_url)
     base_origin = f"{parsed.scheme}://{parsed.netloc}"
     variants = []
     seen_urls = set()
 
-    def add_var(img_url, film="", series="", glass="", edge="", raw_label=""):
+    def add_var(img_url, film="", series="", glass_color="", glass_pattern="", edge="", raw_label=""):
         if not img_url:
             return
         full_u = urljoin(base_origin, str(img_url).replace("\\/", "/").strip())
         low_u = full_u.lower()
         if any(b in low_u for b in ("logo", "icon", "placeholder", "no_photo", ".svg")):
             return
-        sig = (full_u, film.lower(), glass.lower())
+        full_glass = " ".join(x for x in (clean_text(glass_color), clean_text(glass_pattern)) if x).strip()
+        sig = (full_u, film.lower(), full_glass.lower())
         if sig in seen_urls:
             return
         seen_urls.add(sig)
@@ -615,12 +663,13 @@ def parse_estet_product_variants(page_html, page_url):
             "imageUrl": full_u,
             "film": clean_text(film),
             "series": clean_text(series),
-            "glass": clean_text(glass),
+            "glassColor": clean_text(glass_color),
+            "glassPattern": clean_text(glass_pattern),
+            "glass": full_glass,
             "edge": clean_text(edge),
             "rawLabel": clean_text(raw_label),
         })
 
-    # --- Способ 0: Nuxt 2 window.__NUXT__ -> DetailSpecifications (основной формат estetdveri.ru!) ---
     ds = extract_nuxt_detail_specs(page_html)
     if isinstance(ds, dict) and isinstance(ds.get("offers"), list) and ds["offers"]:
         props_cfg = ds.get("props") or {}
@@ -629,8 +678,8 @@ def parse_estet_product_variants(page_html, page_url):
             if not isinstance(pdata, dict):
                 continue
             pname = clean_text(pdata.get("title") or pdata.get("NAME") or "")
-            role = classify_prop_role(pname)
             imap = {}
+            sample_vals = []
             for it in (pdata.get("items") or []):
                 if not isinstance(it, dict):
                     continue
@@ -639,6 +688,10 @@ def parse_estet_product_variants(page_html, page_url):
                 dc = clean_text(it.get("description") or "")
                 if k:
                     imap[k] = (nm, dc)
+                    val_disp = (f"{nm} {dc}".strip() if (nm and dc and dc.lower() not in nm.lower() and len(dc) < 40) else (nm or dc))
+                    if val_disp:
+                        sample_vals.append(val_disp)
+            role = classify_prop_role(pname, sample_vals)
             prop_meta[str(pid)] = (role, pname, imap)
 
         nuxt_raw = []
@@ -652,7 +705,10 @@ def parse_estet_product_variants(page_html, page_url):
             if not pic:
                 continue
 
-            rec = {"film": "", "series": "", "glass": "", "edge": "", "opening": ""}
+            rec = {"film": "", "series": "", "edge": "", "opening": ""}
+            glass_parts = []
+            pattern_parts = []
+
             raw_props = off.get("props") or []
             pairs = []
             if isinstance(raw_props, list):
@@ -665,142 +721,41 @@ def parse_estet_product_variants(page_html, page_url):
             for pid, val_key in pairs:
                 role, _, imap = prop_meta.get(str(pid), ("other", "", {}))
                 nm, dc = imap.get(str(val_key), (str(val_key), ""))
+                disp = (f"{nm} {dc}".strip() if (nm and dc and dc.lower() not in nm.lower() and len(dc) < 40) else (nm or dc))
+
                 if role == "film":
                     rec["film"] = dc or nm
                     if dc and nm and nm.lower() != dc.lower():
                         rec["series"] = nm
                 elif role == "glass":
-                    if nm and dc and dc.lower() not in nm.lower() and len(dc) < 40:
-                        rec["glass"] = f"{nm} {dc}".strip()
-                    else:
-                        rec["glass"] = nm or dc
+                    if disp:
+                        if GLASS_PATTERN_VAL_RE.match(disp.strip()) and not GLASS_COLOR_VAL_RE.search(disp):
+                            pattern_parts.append(disp)
+                        else:
+                            glass_parts.append(disp)
+                elif role == "glass_pattern":
+                    if disp:
+                        if GLASS_COLOR_VAL_RE.search(disp) and not GLASS_PATTERN_VAL_RE.match(disp.strip()):
+                            glass_parts.append(disp)
+                        else:
+                            pattern_parts.append(disp)
                 elif role in ("edge", "opening"):
                     rec[role] = nm or dc
                 elif role == "series":
                     rec["series"] = nm or dc
 
+            g_col, g_pat, _ = combine_glass_and_pattern(glass_parts, pattern_parts)
+            rec["glassColor"] = g_col
+            rec["glassPattern"] = g_pat
             nuxt_raw.append((pic, rec, off.get("id")))
 
-        # Для межкомнатных дверей отсекаем двустворчатые (bivalve), если есть одностворчатые фото
         has_single = any("двуствор" not in (r["opening"] or "").lower() for _, r, _ in nuxt_raw)
         for pic, rec, oid in nuxt_raw:
             if has_single and "двуствор" in (rec["opening"] or "").lower():
                 continue
-            add_var(pic, rec["film"], rec["series"], rec["glass"], rec["edge"], f"nuxt:{oid}")
+            add_var(pic, rec["film"], rec["series"], rec["glassColor"], rec["glassPattern"], rec["edge"], f"nuxt:{oid}")
         if variants:
             return variants, "nuxt_ssr"
-
-    # --- Способ 1: offersImages + configurator (фирменный конфигуратор WestStyle / ESTET) ---
-    offers = extract_js_json_object(page_html, "offersImages")
-    config = extract_js_json_object(page_html, "configurator")
-    if offers and config:
-        prop_meta = {}
-        for pid, pdata in config.items():
-            if not isinstance(pdata, dict):
-                continue
-            pname = clean_text(pdata.get("NAME", ""))
-            role = classify_prop_role(pname)
-            items_map = {}
-            raw_items = pdata.get("ITEMS", {})
-            if isinstance(raw_items, dict):
-                for vid, vdata in raw_items.items():
-                    if isinstance(vdata, dict):
-                        items_map[str(vid)] = clean_text(vdata.get("NAME", str(vid)))
-            prop_meta[str(pid)] = (role, pname, items_map)
-
-        for oid, odata in offers.items():
-            if not isinstance(odata, dict):
-                continue
-            pic = odata.get("DETAIL_PICTURE") or odata.get("PREVIEW_PICTURE") or ""
-            if not pic:
-                continue
-            rec = {"film": "", "series": "", "glass": "", "edge": ""}
-            raw_props = odata.get("PROPERTIES") or {}
-            if isinstance(raw_props, dict):
-                for pid, vid in raw_props.items():
-                    role, _, imap = prop_meta.get(str(pid), ("other", "", {}))
-                    val = imap.get(str(vid), str(vid))
-                    if role in rec and val:
-                        rec[role] = val
-            add_var(pic, rec["film"], rec["series"], rec["glass"], rec["edge"], f"offer:{oid}")
-        if variants:
-            return variants, "offersImages+configurator"
-
-    # --- Способ 2: Стандартный Bitrix JCCatalogElement (OFFERS + SKU_PROPS) ---
-    jc = extract_bitrix_jc_object(page_html)
-    if jc and isinstance(jc.get("OFFERS"), list):
-        # Строим справочник значений SKU_PROPS
-        sku_vals = {}
-        sku_roles = {}
-        raw_sku_props = jc.get("SKU_PROPS") or []
-        if isinstance(raw_sku_props, dict):
-            raw_sku_props = list(raw_sku_props.values())
-        for sp in raw_sku_props:
-            if not isinstance(sp, dict):
-                continue
-            pid = str(sp.get("ID") or sp.get("CODE") or "")
-            prop_key = f"PROP_{pid}" if pid.isdigit() else pid
-            pname = clean_text(sp.get("NAME", ""))
-            sku_roles[prop_key] = classify_prop_role(pname)
-            vmap = {}
-            vals = sp.get("VALUES") or {}
-            if isinstance(vals, dict):
-                for vid, vobj in vals.items():
-                    if isinstance(vobj, dict):
-                        vmap[str(vid)] = clean_text(vobj.get("NAME", str(vid)))
-            sku_vals[prop_key] = vmap
-
-        for off in jc["OFFERS"]:
-            if not isinstance(off, dict):
-                continue
-            pic = ""
-            for k in ("DETAIL_PICTURE", "PREVIEW_PICTURE"):
-                pv = off.get(k)
-                if isinstance(pv, dict) and pv.get("SRC"):
-                    pic = pv["SRC"]
-                    break
-                elif isinstance(pv, str) and pv:
-                    pic = pv
-                    break
-            if not pic and isinstance(off.get("SLIDER"), list) and off["SLIDER"]:
-                s0 = off["SLIDER"][0]
-                pic = s0.get("SRC", "") if isinstance(s0, dict) else str(s0)
-            if not pic:
-                continue
-
-            rec = {"film": "", "series": "", "glass": "", "edge": ""}
-            tree = off.get("TREE") or {}
-            if isinstance(tree, dict):
-                for pk, vid in tree.items():
-                    role = sku_roles.get(pk, "other")
-                    val = sku_vals.get(pk, {}).get(str(vid), "")
-                    if role in rec and val:
-                        rec[role] = val
-            # Также пробуем извлечь из NAME оффера
-            oname = clean_text(off.get("NAME", ""))
-            add_var(pic, rec["film"], rec["series"], rec["glass"], rec["edge"], oname)
-        if variants:
-            return variants, "JCCatalogElement"
-
-    # --- Способ 3: Универсальный поиск JSON-массивов офферов / data-атрибутов в HTML ---
-    # Ищем объекты вида {"...": ".../upload/iblock/..."} рядом с названиями цвета/стекла
-    for m in re.finditer(
-        r'data-(?:img|image|src|picture)=["\']([^"\']+/upload/(?:iblock|resize_cache)/[^"\']+\.(?:webp|png|jpe?g))["\'][^>]{0,400}',
-        page_html,
-        re.I,
-    ):
-        tag = m.group(0)
-        img_u = m.group(1)
-        title_m = re.search(r'(?:title|data-name|data-color|alt)=["\']([^"\']+)["\']', tag, re.I)
-        lbl = clean_text(title_m.group(1)) if title_m else ""
-        if lbl:
-            if RARE_GLASS_RE.search(lbl) or "стекл" in lbl.lower() or "зеркал" in lbl.lower():
-                add_var(img_u, "", "", lbl, "", lbl)
-            else:
-                add_var(img_u, lbl, "", "", "", lbl)
-
-    if variants:
-        return variants, "html-data-attrs"
 
     return [], "none"
 
@@ -831,34 +786,150 @@ def collect_existing_model_md5s(repo_root, model_dir_rel):
     return md5s
 
 
-def save_bytes_as_webp(raw_bytes, dst_abs, existing_md5s):
-    with Image.open(io.BytesIO(raw_bytes)) as im:
-        im.load()
-        w, h = im.size
-        has_alpha = False
-        if "A" in im.getbands():
-            mn, _ = im.getchannel("A").getextrema()
-            has_alpha = mn < 250
-        out = im.convert("RGBA" if has_alpha else "RGB")
-        if max(w, h) > MAX_DIM:
-            sc = MAX_DIM / float(max(w, h))
-            out = out.resize((max(1, int(round(w * sc))), max(1, int(round(h * sc)))), Image.LANCZOS)
-        pmd5 = compute_pixel_md5(out)
-        if pmd5 in existing_md5s:
-            return None, pmd5, 0
-        os.makedirs(os.path.dirname(dst_abs), exist_ok=True)
-        out.save(dst_abs, format="WEBP", quality=WEBP_QUALITY, method=4)
-        existing_md5s.add(pmd5)
-        return dst_abs, pmd5, os.path.getsize(dst_abs)
+def cleanup_previous_estet_files(repo_root, dry_run=False):
+    """
+    Удаляет старые файлы *__estet_*.webp (от прошлого запуска v2), их записи из photos_index.json
+    и опустевшие папки-дубли вроде SE_2/. Родные фото НЕ трогает!
+    """
+    ws_root = os.path.join(repo_root, "img", "WestStyle")
+    pidx_path = os.path.join(repo_root, "photos_index.json")
+
+    old_files = []
+    if os.path.isdir(ws_root):
+        for dp, _, fns in os.walk(ws_root):
+            for fn in sorted(fns):
+                if "__estet_" in fn.lower() and fn.lower().endswith(".webp"):
+                    old_files.append(os.path.join(dp, fn))
+
+    removed_idx = 0
+    if os.path.isfile(pidx_path):
+        try:
+            idx = json.load(open(pidx_path, encoding="utf-8"))
+            if isinstance(idx, list):
+                kept = []
+                for x in idx:
+                    p = norm_rel(x.get("path", "")).lower() if isinstance(x, dict) else ""
+                    if "__estet_" in p:
+                        removed_idx += 1
+                    else:
+                        kept.append(x)
+                if not dry_run and removed_idx > 0:
+                    with open(pidx_path, "w", encoding="utf-8", newline="\n") as f:
+                        json.dump(kept, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+    if not old_files and removed_idx == 0:
+        return 0, 0, 0
+
+    if dry_run:
+        print(f"[Очистка v2 — просмотр] Будет удалено старых *__estet_*.webp: {len(old_files)}, записей из photos_index.json: {removed_idx}")
+        return len(old_files), removed_idx, 0
+
+    rm_files = 0
+    touched_dirs = set()
+    for fp in old_files:
+        try:
+            os.remove(fp)
+            rm_files += 1
+            touched_dirs.add(os.path.dirname(fp))
+        except Exception:
+            pass
+
+    rm_dirs = 0
+    for d in sorted(touched_dirs, key=len, reverse=True):
+        try:
+            if os.path.isdir(d) and not os.listdir(d):
+                os.rmdir(d)
+                rm_dirs += 1
+        except Exception:
+            pass
+
+    print(f"[Очистка v2] Удалено старых *__estet_*.webp: {rm_files}, пустых дубль-папок: {rm_dirs}, записей в photos_index.json: {removed_idx}")
+    return rm_files, removed_idx, rm_dirs
+
+
+def build_existing_model_folder_lookup(repo_root, cur_index):
+    """
+    Находит уже существующие родные папки моделей в img/WestStyle/<Коллекция>/<Модель>
+    (как по photos_index.json, так и по реальным папкам на диске), чтобы новые фото
+    ложились ровно в ту же папку, где уже лежат твои двери!
+    """
+    lookup = {}  # (col_compact, mod_compact) -> rel_dir
+
+    # 1. Из реального дерева img/WestStyle/<Col>/<Mod>
+    ws_root = os.path.join(repo_root, "img", "WestStyle")
+    if os.path.isdir(ws_root):
+        for col_d in sorted(os.listdir(ws_root)):
+            col_abs = os.path.join(ws_root, col_d)
+            if not os.path.isdir(col_abs) or col_d.startswith("_"):
+                continue
+            ck = compact_model_code(col_d)
+            for mod_d in sorted(os.listdir(col_abs)):
+                mod_abs = os.path.join(col_abs, mod_d)
+                if not os.path.isdir(mod_abs) or mod_d.startswith("_"):
+                    continue
+                mk = compact_model_code(mod_d)
+                rel = f"img/WestStyle/{col_d}/{mod_d}"
+                # Предпочитаем папку без подчёркивания (SE2 вместо SE_2)
+                key = (ck, mk)
+                if key not in lookup or ("_" in os.path.basename(lookup[key]) and "_" not in mod_d):
+                    lookup[key] = rel
+
+    # 2. Из существующего photos_index.json (не-estet записи)
+    for x in cur_index or []:
+        if not isinstance(x, dict):
+            continue
+        p = norm_rel(x.get("path", ""))
+        if not p.startswith("img/WestStyle/") or "__estet_" in p.lower():
+            continue
+        parts = p.split("/")
+        if len(parts) < 4:
+            continue
+        rel = "/".join(parts[:4])
+        if not os.path.isdir(os.path.join(repo_root, rel)):
+            continue
+        ck = compact_model_code(x.get("collection") or parts[2])
+        mk = compact_model_code(x.get("model") or parts[3])
+        if ck and mk and (ck, mk) not in lookup:
+            lookup[(ck, mk)] = rel
+
+    return lookup
+
+
+def resolve_model_rel_dir(collection, model_code, folder_lookup):
+    ck = compact_model_code(collection)
+    mk = compact_model_code(GLASS_SUFFIX_RE.sub("", model_code).strip() or model_code)
+    if (ck, mk) in folder_lookup:
+        return folder_lookup[(ck, mk)]
+    c_dir = clean_ws_collection_folder(collection)
+    m_dir = clean_ws_model_folder(model_code)
+    return f"img/WestStyle/{c_dir}/{m_dir}"
+
+
+def pick_unique_filename(abs_dir, base_stem, reserved_names):
+    cand = f"{base_stem}.webp"
+    if cand.lower() not in reserved_names and not os.path.exists(os.path.join(abs_dir, cand)):
+        reserved_names.add(cand.lower())
+        return cand
+    i = 2
+    while True:
+        cand = f"{base_stem}_{i}.webp"
+        if cand.lower() not in reserved_names and not os.path.exists(os.path.join(abs_dir, cand)):
+            reserved_names.add(cand.lower())
+            return cand
+        i += 1
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Шаг 3: Точечная докачка реальных фото плёнок и редких стёкол с ESTET")
+    parser = argparse.ArgumentParser(description="Шаг 3 (v3): Точечная докачка реальных фото плёнок и стёкол с ESTET")
     parser.add_argument("--root", default="", help=f"Корень репозитория (по умолчанию текущая папка или {DEFAULT_REPO_ROOT})")
-    parser.add_argument("--map", default="estet_model_map.json", help="Путь к файлу карты моделей (по умолчанию estet_model_map.json)")
-    parser.add_argument("--dry-run", action="store_true", help="Только просканировать карточки и показать, сколько фото найдётся (без скачивания)")
-    parser.add_argument("--limit", type=int, default=0, help="Ограничить количество моделей (для быстрого теста, например --limit 5)")
-    parser.add_argument("--no-rare-glass", action="store_true", help="Не докачивать дополнительные редкие стёкла (только недостающие плёнки)")
+    parser.add_argument("--map", default="estet_model_map.json", help="Путь к карте моделей (по умолчанию estet_model_map.json)")
+    parser.add_argument("--dry-run", action="store_true", help="Только показать план и новые чистые имена без скачивания")
+    parser.add_argument("--clean-only", action="store_true", help="Только удалить старые *__estet_*.webp и пустые папки-дубли")
+    parser.add_argument("--no-cleanup", action="store_true", help="Не удалять старые *__estet_*.webp перед загрузкой")
+    parser.add_argument("--limit", type=int, default=0, help="Ограничить количество моделей (для быстрого теста)")
+    parser.add_argument("--no-rare-glass", action="store_true", help="Не докачивать дополнительные редкие стёкла")
     args = parser.parse_args()
 
     if args.root:
@@ -870,23 +941,43 @@ def main():
     else:
         repo_root = os.getcwd()
 
+    pidx_path = os.path.join(repo_root, "photos_index.json")
+
+    if args.clean_only:
+        cleanup_previous_estet_files(repo_root, dry_run=args.dry_run)
+        return
+
     map_path = args.map if os.path.isabs(args.map) else os.path.join(repo_root, args.map)
     matrix_path = os.path.join(repo_root, "estet_missing_matrix.json")
-    pidx_path = os.path.join(repo_root, "photos_index.json")
 
     if not os.path.isfile(map_path):
         print(f"[!] Не найден файл карты моделей: {map_path}")
-        print("    Сохрани estet_model_map.json из estet_match_review.html в корень репозитория.")
         sys.exit(1)
     if not os.path.isfile(matrix_path):
         print(f"[!] Не найден {matrix_path}. Сначала запусти estet_audit_gaps.py.")
         sys.exit(1)
 
+    print("=== ШАГ 3 (v3): ДОКАЧКА РЕАЛЬНЫХ ФОТО WESTSTYLE С ESTET ===")
+    print(f"Репозиторий: {repo_root}")
+    print(f"Режим:       {'DRY-RUN (только просмотр)' if args.dry_run else 'APPLY (очистка старых + скачивание WebP + photos_index.json)'}")
+
+    # Бэкап photos_index.json до любых изменений
+    if not args.dry_run and os.path.isfile(pidx_path):
+        bdir = os.path.join(tempfile.gettempdir(), f"weststyle_estet_backup_{time.strftime('%Y%m%d_%H%M%S')}")
+        os.makedirs(bdir, exist_ok=True)
+        shutil.copy2(pidx_path, os.path.join(bdir, "photos_index.json"))
+        print(f"Бэкап photos_index.json сохранён в: {bdir}")
+
+    if not args.no_cleanup:
+        cleanup_previous_estet_files(repo_root, dry_run=args.dry_run)
+
+    cur_index = json.load(open(pidx_path, encoding="utf-8")) if os.path.isfile(pidx_path) else []
+    folder_lookup = build_existing_model_folder_lookup(repo_root, cur_index)
+
     model_map = json.load(open(map_path, encoding="utf-8"))
     matrix = json.load(open(matrix_path, encoding="utf-8"))
     missing_by_id = {m["modelId"]: m for m in (matrix.get("models") or [])}
 
-    # Объединяем суффиксы стёкол (SE 2 Etereo Glass -> SE 2) и дедуплицируем задачи по (базовая модель, estetUrl)
     tasks_by_key = {}
     for mid, rec in (model_map.get("models") or {}).items():
         col = rec.get("collection") or ""
@@ -901,6 +992,7 @@ def main():
             tasks_by_key[tkey] = {
                 "collection": col,
                 "modelCode": base_code,
+                "relDir": resolve_model_rel_dir(col, base_code, folder_lookup),
                 "estetUrl": e_url,
                 "estetTitle": rec.get("estetTitle") or "",
                 "needFilms": [],
@@ -918,111 +1010,86 @@ def main():
     if args.limit > 0:
         tasks = tasks[: args.limit]
 
-    print("=== ШАГ 3: ДОКАЧКА РЕАЛЬНЫХ ФОТО WESTSTYLE С ESTET ===")
-    print(f"Репозиторий:          {repo_root}")
-    print(f"Режим:                {'DRY-RUN (только разведка)' if args.dry_run else 'APPLY (скачивание WebP + photos_index.json)'}")
-    print(f"Уникальных моделей:   {len(tasks)} (после склейки суффиксов стёкол)")
-
-    # Сканируем карточки ESTET (6 потоков)
+    print(f"Уникальных моделей к проверке: {len(tasks)}")
     print("\nЧитаю карточки товаров на estetdveri.ru (6 потоков)...")
+
     download_plan = []
     parsers_used = defaultdict(int)
-    zero_var_urls = []
 
     def scan_task(t):
         s = make_session()
         html_txt, final_u = fetch_html(s, t["estetUrl"])
         if not html_txt:
-            return t, [], "http_error", ""
+            return t, [], "http_error"
         vlist, method = parse_estet_product_variants(html_txt, final_u)
-        diag = ""
-        if not vlist:
-            # Краткая диагностика имён JS-переменных на странице (если вдруг структура новая)
-            js_vars = sorted(set(re.findall(r"\b(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]{3,30})\s*=\s*[\{\[]", html_txt)))
-            diag = ", ".join(js_vars[:12])
-        return t, vlist, method, diag
+        return t, vlist, method
 
     done_scan = 0
     with ThreadPoolExecutor(max_workers=6) as pool:
         futs = [pool.submit(scan_task, t) for t in tasks]
         for fut in as_completed(futs):
-            t, vlist, method, diag = fut.result()
+            t, vlist, method = fut.result()
             parsers_used[method] += 1
             done_scan += 1
-            if not vlist:
-                zero_var_urls.append((t["modelCode"], t["estetUrl"], method, diag))
-            else:
-                # 1. Ищем недостающие плёнки
-                matched_urls_for_model = set()
-                for v in vlist:
-                    matched_ws = None
-                    for nf in t["needFilms"]:
-                        if match_estet_film_to_missing(v["film"], v["series"], nf):
-                            matched_ws = nf
-                            break
-                    is_rare_glass = (not args.no_rare_glass) and bool(RARE_GLASS_RE.search(v["glass"]))
-                    if not matched_ws and not is_rare_glass:
-                        continue
-                    if v["imageUrl"] in matched_urls_for_model:
-                        continue
-                    matched_urls_for_model.add(v["imageUrl"])
-                    download_plan.append({
-                        "collection": t["collection"],
-                        "modelCode": t["modelCode"],
-                        "wsColor": matched_ws["color"] if matched_ws else v["film"],
-                        "wsSeries": matched_ws["series"] if matched_ws else v["series"],
-                        "glass": v["glass"],
-                        "edge": v["edge"],
-                        "imageUrl": v["imageUrl"],
-                        "reason": "missing_film" if matched_ws else "rare_glass",
-                    })
+            matched_urls = set()
+            for v in vlist:
+                matched_ws = None
+                for nf in t["needFilms"]:
+                    if match_estet_film_to_missing(v["film"], v["series"], nf):
+                        matched_ws = nf
+                        break
+                is_rare_glass = (not args.no_rare_glass) and bool(RARE_GLASS_RE.search(v["glass"]))
+                if not matched_ws and not is_rare_glass:
+                    continue
+                if v["imageUrl"] in matched_urls:
+                    continue
+                matched_urls.add(v["imageUrl"])
+                download_plan.append({
+                    "collection": t["collection"],
+                    "modelCode": t["modelCode"],
+                    "relDir": t["relDir"],
+                    "wsColor": matched_ws["color"] if matched_ws else v["film"],
+                    "wsSeries": matched_ws["series"] if matched_ws else v["series"],
+                    "glassColor": v["glassColor"],
+                    "glassPattern": v["glassPattern"],
+                    "glass": v["glass"],
+                    "edge": v["edge"],
+                    "imageUrl": v["imageUrl"],
+                    "reason": "missing_film" if matched_ws else "rare_glass",
+                })
             if done_scan % 15 == 0 or done_scan == len(tasks):
                 print(f"  Проверено карточек: {done_scan}/{len(tasks)} • Найдено нужных фото: {len(download_plan)}")
 
-    by_reason = defaultdict(int)
-    for it in download_plan:
-        by_reason[it["reason"]] += 1
+    def build_clean_stem(it):
+        m_seg = clean_ws_model_folder(it["modelCode"])
+        c_seg = sanitize_segment(it["wsColor"] or "color")
+        parts = [m_seg, c_seg]
+        if it["glassColor"]:
+            parts.append(sanitize_segment(it["glassColor"]))
+        if it["glassPattern"]:
+            parts.append(sanitize_segment(it["glassPattern"]))
+        return "__".join(parts)
 
-    print("\n--- РЕЗУЛЬТАТ РАЗВЕДКИ ---")
-    print(f"  Методы разбора страниц: {dict(parsers_used)}")
-    print(f"  Найдено недостающих реальных фото плёнок: {by_reason['missing_film']}")
-    print(f"  Найдено реальных фото редких стёкол:      {by_reason['rare_glass']}")
-    print(f"  ВСЕГО к скачиванию:                       {len(download_plan)}")
+    print(f"\n--- РЕЗУЛЬТАТ РАЗВЕДКИ ---")
+    print(f"  Методы разбора:  {dict(parsers_used)}")
+    print(f"  Всего к загрузке: {len(download_plan)}")
+    print("\nПримеры НОВЫХ папок и чистых имён (со стеклом и БЕЗ слова estet):")
+    for it in download_plan[:15]:
+        print(f"  • {it['relDir']}/{build_clean_stem(it)}.webp")
 
-    if zero_var_urls:
-        print(f"\n  [!] Карточек без найденных вариантов: {len(zero_var_urls)}")
-        for mc, u, meth, diag in zero_var_urls[:5]:
-            print(f"      - {mc} ({meth}): {u}")
-            if diag:
-                print(f"        JS-переменные на странице: {diag}")
-
-    if download_plan:
-        print("\nПримеры найденных фото:")
-        for it in download_plan[:12]:
-            print(f"  • [{it['reason']}] {it['collection']} {it['modelCode']} | плёнка: {it['wsColor']} | стекло: {it['glass']}")
-
-    if args.dry_run:
-        print("\n[DRY-RUN] Файлы не скачивались. Для запуска докачки выполни:")
-        print("  python estet_fetch_missing_photos.py")
+    if args.dry_run or not download_plan:
+        if args.dry_run:
+            print("\n[DRY-RUN] Изменений на диске не вносилось. Для запуска выполни: python estet_fetch_missing_photos.py")
         return
 
-    if not download_plan:
-        print("\n[!] Нечего скачивать. Если выше указаны JS-переменные — скинь вывод консоли, адаптирую парсер под разметку ESTET.")
-        return
+    # Индексируем существующие родные фото в целевых папках (защита от дублей)
+    unique_dirs = sorted({it["relDir"] for it in download_plan})
+    print(f"\nИндексирую существующие фото в {len(unique_dirs)} родных папках моделей (защита от дублей)...")
+    existing_md5_map = {rd: collect_existing_model_md5s(repo_root, rd) for rd in unique_dirs}
+    reserved_names_map = defaultdict(set)
+    dir_locks = {rd: threading.Lock() for rd in unique_dirs}
 
-    # Группируем по папке модели, чтобы проверять дубликаты по пиксельному MD5
-    by_model_dir = defaultdict(list)
-    for it in download_plan:
-        c_dir = sanitize_segment(it["collection"])
-        m_dir = sanitize_segment(it["modelCode"])
-        rel_dir = f"img/WestStyle/{c_dir}/{m_dir}"
-        it["relDir"] = rel_dir
-        by_model_dir[rel_dir].append(it)
-
-    print(f"\nИндексирую существующие фото в {len(by_model_dir)} папках моделей (защита от дублей)...")
-    existing_md5_map = {rd: collect_existing_model_md5s(repo_root, rd) for rd in by_model_dir}
-
-    print(f"Скачиваю и конвертирую в WebP ({len(download_plan)} файлов, 8 потоков)...")
+    print(f"Скачиваю и конвертирую в WebP ({len(download_plan)} шт., 8 потоков)...")
     saved_entries = []
     skipped_dups = 0
     failed_dl = 0
@@ -1033,23 +1100,38 @@ def main():
         raw = fetch_bytes(s, it["imageUrl"])
         if not raw:
             return None, "http_fail", 0
-        url_hash = hashlib.md5(it["imageUrl"].encode("utf-8")).hexdigest()[:6]
-        m_seg = sanitize_segment(it["modelCode"])
-        c_seg = sanitize_segment(it["wsColor"] or "color")
-        g_seg = sanitize_segment(it["glass"]) if it["glass"] else ""
-        fname = f"{m_seg}__{c_seg}" + (f"__{g_seg}" if g_seg else "") + f"__estet_{url_hash}.webp"
-        rel_path = f"{it['relDir']}/{fname}"
-        abs_path = os.path.join(repo_root, rel_path)
+        rd = it["relDir"]
+        abs_dir = os.path.join(repo_root, rd)
+        stem = build_clean_stem(it)
         try:
-            saved_p, _, sz = save_bytes_as_webp(raw, abs_path, existing_md5_map[it["relDir"]])
-            if not saved_p:
-                return None, "dup", 0
+            with Image.open(io.BytesIO(raw)) as im:
+                im.load()
+                w, h = im.size
+                has_alpha = "A" in im.getbands() and im.getchannel("A").getextrema()[0] < 250
+                out = im.convert("RGBA" if has_alpha else "RGB")
+                if max(w, h) > MAX_DIM:
+                    sc = MAX_DIM / float(max(w, h))
+                    out = out.resize((max(1, int(round(w * sc))), max(1, int(round(h * sc)))), Image.LANCZOS)
+                pmd5 = compute_pixel_md5(out)
+
+            with dir_locks[rd]:
+                if pmd5 in existing_md5_map[rd]:
+                    return None, "dup", 0
+                os.makedirs(abs_dir, exist_ok=True)
+                fname = pick_unique_filename(abs_dir, stem, reserved_names_map[rd])
+                abs_path = os.path.join(abs_dir, fname)
+                out.save(abs_path, format="WEBP", quality=WEBP_QUALITY, method=4)
+                existing_md5_map[rd].add(pmd5)
+                sz = os.path.getsize(abs_path)
+
+            rel_path = f"{rd}/{fname}"
             return {
                 "path": norm_rel(rel_path),
                 "srcGroup": "images",
+                "source": "estet",
                 "collection": it["collection"],
                 "model": it["modelCode"],
-                "folder": os.path.basename(it["relDir"]),
+                "folder": os.path.basename(rd),
                 "file": fname,
                 "color": re.sub(r"[¹²³⁴⁵⁶⁷⁸⁹⁰]+", "", it["wsColor"] or "").strip(),
                 "variant": it["glass"] or "",
@@ -1074,34 +1156,25 @@ def main():
             if done_dl % 40 == 0 or done_dl == len(download_plan):
                 print(f"  Прогресс: {done_dl}/{len(download_plan)} • сохранено: {len(saved_entries)} • дублей: {skipped_dups}")
 
-    # Бэкап и обновление photos_index.json
-    if saved_entries:
-        bdir = os.path.join(tempfile.gettempdir(), f"weststyle_estet_backup_{time.strftime('%Y%m%d_%H%M%S')}")
-        os.makedirs(bdir, exist_ok=True)
-        if os.path.isfile(pidx_path):
-            shutil.copy2(pidx_path, os.path.join(bdir, "photos_index.json"))
-            cur_index = json.load(open(pidx_path, encoding="utf-8"))
-        else:
-            cur_index = []
-        print(f"\nБэкап photos_index.json сохранён в: {bdir}")
+    # Перечитываем актуальный photos_index.json (уже очищенный от *__estet_*) и добавляем новые чистые записи
+    cur_index = json.load(open(pidx_path, encoding="utf-8")) if os.path.isfile(pidx_path) else []
+    existing_paths = {norm_rel(x.get("path", "")).lower() for x in cur_index if isinstance(x, dict)}
+    added = 0
+    for e in saved_entries:
+        if e["path"].lower() not in existing_paths:
+            cur_index.append(e)
+            existing_paths.add(e["path"].lower())
+            added += 1
 
-        existing_paths = {norm_rel(x.get("path", "")).lower() for x in cur_index if isinstance(x, dict)}
-        added = 0
-        for e in saved_entries:
-            if e["path"].lower() not in existing_paths:
-                cur_index.append(e)
-                existing_paths.add(e["path"].lower())
-                added += 1
+    with open(pidx_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(cur_index, f, ensure_ascii=False, indent=2)
 
-        with open(pidx_path, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(cur_index, f, ensure_ascii=False, indent=2)
-        print(f"Обновлён photos_index.json: добавлено {added} реальных фото (всего в индексе: {len(cur_index)})")
-
-    print("\n=== ИТОГ ШАГА 3 ===")
-    print(f"  Новых реальных .webp сохранено: {len(saved_entries)} ({total_bytes / (1024*1024):.1f} МБ)")
-    print(f"  Пропущено дубликатов (MD5):     {skipped_dups}")
-    print(f"  Ошибок загрузки:                {failed_dl}")
-    print("  Обнови сайт через Ctrl + F5 — новые реальные фото подхватятся автоматически!")
+    print("\n=== ИТОГ (v3) ===")
+    print(f"  Новых .webp добавлено в родные папки: {len(saved_entries)} ({total_bytes / (1024*1024):.1f} МБ)")
+    print(f"  Пропущено дубликатов (MD5):           {skipped_dups}")
+    print(f"  Ошибок загрузки:                      {failed_dl}")
+    print(f"  Обновлён photos_index.json (+{added}, всего {len(cur_index)} записей)")
+    print("  Обнови сайт через Ctrl + F5!")
 
 
 if __name__ == "__main__":
