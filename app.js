@@ -5703,7 +5703,7 @@
     sw.className = 'factory-switcher';
     sw.innerHTML = `
       <button type="button" class="factory-btn active" data-factory="weststyle">WestStyle</button>
-      <button type="button" class="factory-btn" data-factory="weststyle_alu">WestStyle Алюминий</button>
+      <button type="button" class="factory-btn" data-factory="weststyle_alu">WestStyle Алюминий_BETA</button>
       <button type="button" class="factory-btn" data-factory="doorline">Дверь Line</button>
     `;
 
