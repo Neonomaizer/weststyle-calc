@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.45';
+  const APP_VERSION = 'v3.46';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -68,6 +68,14 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.46',
+      date: '19.12.2026',
+      items: [
+        'Убрана выдуманная формула расчёта Грунта (enamel * 0.85 / type3 * 0.90) из app.js: вкладка «Грунт» теперь активна строго для моделей с реальной ценой грунта в прайсе РОЗ от 16.11.2026 — Industrial IN9 (9 390 ₽), Moderno Гладкое в Грунте 42 мм (7 915 ₽), Inferrable Doors IFL In9 (14 875 ₽) и IFL In9 NB (16 810 ₽).',
+        'Добавлено автопереключение вкладки покрытия при переходе на модели без грунта и обратно (на «Гладкое в Грунте» автоматически включается «Грунт»), а также поддержка фиксированной наценки +680 ₽ за нестандартную ширину 410–850 мм для Inferrable Doors.'
+      ]
+    },
     {
       ver: 'v3.45',
       date: '19.12.2026',
@@ -550,7 +558,7 @@
             search_text: 'industrial in40 инфинити 40',
             image: 'images/image138.png',
             notes: ['Молдинг 6 мм (Т-образный), расстояние между молдингами 60 мм. Базовая толщина 42 мм.'],
-            variants: [{ label: 'Базовое исполнение', full_name: 'IN40', prices: { type1: 12790, type2: 13230, type3: 14750, enamel: 18105, grunt: 15390 } }]
+            variants: [{ label: 'Базовое исполнение', full_name: 'IN40', prices: { type1: 12790, type2: 13230, type3: 14750, enamel: 18105 } }]
           }
         ]
       }
@@ -5425,8 +5433,9 @@
 
     const colLow = (col?.name || '').toLowerCase();
     const mCodeLow = (model?.code || '').toLowerCase();
-    const isHiddenOrInd = colLow === 'industrial' || colLow.includes('inferrable') || mCodeLow === 'in9' || mCodeLow.startsWith('ifl');
-    const baseThick = Number(col?.default_thickness) || (isHiddenOrInd ? 42 : 38);
+    const isGladkoeGrunt = normKey(model?.code || '') === 'гладкоевгрунте';
+    const isHiddenOrInd = colLow === 'industrial' || colLow.includes('inferrable') || mCodeLow === 'in9' || mCodeLow.startsWith('ifl') || isGladkoeGrunt;
+    const baseThick = isGladkoeGrunt ? 42 : (Number(col?.default_thickness) || (isHiddenOrInd ? 42 : 38));
     const ts = col?.thick_surcharges || {};
     const stdThicks = Array.isArray(col?.std_sizes?.thicknesses) ? col.std_sizes.thicknesses.map(Number) : [];
 
@@ -5578,6 +5587,60 @@
     }
   }
 
+  function variantHasGruntPrice(variant) {
+    return typeof variant?.prices?.grunt === 'number' && variant.prices.grunt > 0;
+  }
+
+  function modelSupportsGrunt(model) {
+    if (!model || !Array.isArray(model.variants)) return false;
+    return model.variants.some(variantHasGruntPrice);
+  }
+
+  function isModelGruntOnly(model, variant) {
+    const v = variant || getSelectedVariantObj(model);
+    if (!variantHasGruntPrice(v)) return false;
+    const pr = v?.prices || {};
+    return !['type1', 'type2', 'type3', 'enamel'].some(k => typeof pr[k] === 'number' && pr[k] > 0);
+  }
+
+  function syncWestStyleCoatingTabsForCurrentModel() {
+    if (state.factory !== 'weststyle') return;
+    const model = getCurrentModel();
+    const variant = getSelectedVariantObj(model);
+    const pr = variant?.prices || {};
+    const hasGrunt = variantHasGruntPrice(variant);
+    const gruntOnly = isModelGruntOnly(model, variant);
+
+    if (gruntOnly && state.coatingType !== 'grunt') {
+      state.coatingType = 'grunt';
+    } else if (state.coatingType === 'grunt' && !hasGrunt) {
+      const firstAvail = ['type1', 'type2', 'type3', 'enamel'].find(k => typeof pr[k] === 'number' && pr[k] > 0) || 'type1';
+      state.coatingType = firstAvail;
+    }
+
+    document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(btn => {
+      const tKey = btn.dataset.type;
+      if (!tKey) return;
+      let isDisabled = false;
+      let tip = '';
+      if (tKey === 'grunt') {
+        isDisabled = !hasGrunt;
+        tip = isDisabled
+          ? 'Покрытие «Грунт» отсутствует в прайсе WestStyle для этой модели'
+          : 'Полотно с грунтованием по прайсу 16.11.2026';
+      } else if (gruntOnly) {
+        isDisabled = true;
+        tip = 'Данная модель изготавливается только в покрытии «Грунт»';
+      }
+      btn.disabled = isDisabled;
+      btn.classList.toggle('tab-disabled', isDisabled);
+      btn.style.opacity = isDisabled ? '0.38' : '';
+      btn.style.cursor = isDisabled ? 'not-allowed' : '';
+      btn.title = tip;
+      highlightActiveTab(btn, tKey === state.coatingType);
+    });
+  }
+
   function ensureGruntCatalogEntries() {
     if (!DB) return;
     DB.coatings = DB.coatings || [];
@@ -5592,16 +5655,27 @@
       });
     }
 
+    // Строго по прайсу РОЗ от 16.11.2026 — никакой выдуманной скидки от Эмали/Типа 3!
+    const REAL_GRUNT_PRICES = {
+      in9: 9390,
+      iflin9: 14875,
+      iflin9nb: 16810,
+      'гладкоевгрунте': 7915
+    };
+
     (DB.collections || []).forEach(col => {
       (col.models || []).forEach(m => {
         const codeNorm = normKey(m.code);
-        const isIn9 = codeNorm === 'in9' || codeNorm === 'iflin9' || codeNorm === 'iflin9nb';
+        const realPrice = REAL_GRUNT_PRICES[codeNorm];
         (m.variants || []).forEach(v => {
           v.prices = v.prices || {};
-          if (typeof v.prices.grunt !== 'number') {
-            if (isIn9) v.prices.grunt = 9390;
-            else if (typeof v.prices.enamel === 'number') v.prices.grunt = Math.round(v.prices.enamel * 0.85);
-            else if (typeof v.prices.type3 === 'number') v.prices.grunt = Math.round(v.prices.type3 * 0.9);
+          if (typeof realPrice === 'number') {
+            if (typeof v.prices.grunt !== 'number') {
+              v.prices.grunt = realPrice;
+            }
+            if (codeNorm === 'гладкоевгрунте' && v.prices.type1 === realPrice && !v.prices.type2 && !v.prices.enamel) {
+              delete v.prices.type1;
+            }
           }
         });
       });
@@ -6375,7 +6449,7 @@
           if (pe.length) list = [...pe, ...list];
         }
         const tabOk = list.some(c => {
-          const allowed = tKey === 'grunt' ? true : isCoatingAllowedForModel(c, col, model).allowed;
+          const allowed = tKey === 'grunt' ? modelSupportsGrunt(model) : isCoatingAllowedForModel(c, col, model).allowed;
           return allowed && coatingHasVisualCondition(col, model, c);
         });
         tab.classList.toggle('has-visual-ok', tabOk);
@@ -9081,11 +9155,27 @@
 
   function setCoatingType(newType) {
     if (!newType) return;
+    if (state.factory === 'weststyle') {
+      const model = getCurrentModel();
+      const variant = getSelectedVariantObj(model);
+      if (newType === 'grunt' && !variantHasGruntPrice(variant)) {
+        syncWestStyleCoatingTabsForCurrentModel();
+        return;
+      }
+      if (isModelGruntOnly(model, variant) && newType !== 'grunt') {
+        syncWestStyleCoatingTabsForCurrentModel();
+        return;
+      }
+    }
     state.coatingType = newType;
     state.previewFocus = 'film';
-    document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(b => {
-      highlightActiveTab(b, b.dataset.type === newType);
-    });
+    if (state.factory === 'weststyle') {
+      syncWestStyleCoatingTabsForCurrentModel();
+    } else {
+      document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(b => {
+        highlightActiveTab(b, b.dataset.type === newType);
+      });
+    }
     renderColorsForType();
     updateDoorPreviewImage();
     recalculate();
@@ -9246,7 +9336,7 @@
     const mCode = String(model?.code || '').toLowerCase().trim();
     const mTitle = (mCode + ' ' + String(model?.full_title || '')).toLowerCase();
 
-    const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт');
+    const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mCode.includes('гладкое в грунте') || mTitle.includes('скрыт');
     const isIndustrial = colName === 'industrial' || (mCode.startsWith('in') && !isHiddenModel);
     const isReverseModel = Boolean(state.reverseMode) || mTitle.includes('реверс') || mTitle.includes('reverse');
     const supportsHidden = isHiddenModel || isIndustrial || isReverseSupported(col, model);
@@ -9511,7 +9601,7 @@
     };
 
     let targetId = '';
-    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт')) {
+    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mCode.includes('гладкое в грунте') || mTitle.includes('скрыт')) {
       targetId = pickOpt([
         s => s.includes('комплект') && s.includes('короб in') && s.includes(heightTag),
         s => s.includes('комплект') && s.includes('короб in'),
@@ -10123,6 +10213,7 @@
 
     if (state.factory !== 'doorline') {
       syncWsMoldingSelect(col);
+      syncWestStyleCoatingTabsForCurrentModel();
     }
     renderColorsForType();
     refreshMainMaskBadges();
@@ -10251,8 +10342,11 @@
     let firstAllowedId = null;
 
     filtered.forEach(c => {
+      const hasGruntForVar = variantHasGruntPrice(getSelectedVariantObj(model));
       const check = state.coatingType === 'grunt'
-        ? { allowed: true, reason: 'Полотно с грунтованием под эмаль / покраску' }
+        ? (hasGruntForVar
+            ? { allowed: true, reason: 'Полотно с грунтованием по прайсу 16.11.2026' }
+            : { allowed: false, reason: 'Покрытие «Грунт» отсутствует в прайсе WestStyle для этой модели' })
         : isCoatingAllowedForModel(c, col, model);
       const opt = document.createElement('option');
       opt.value = c.id;
@@ -10309,7 +10403,22 @@
     }
 
     if (state.coatingType === 'grunt') {
-      box.textContent = 'Исполнение «Грунт» — полотно с грунтованием под покраску / эмаль (в т.ч. для скрытых коробов и IN9)';
+      const hasGrunt = variantHasGruntPrice(getSelectedVariantObj(model));
+      if (!hasGrunt) {
+        box.textContent = 'Покрытие «Грунт» отсутствует в прайсе WestStyle для этой модели';
+        box.className = 'restriction-note warn';
+        return;
+      }
+      const cNorm = normKey(model?.code || '');
+      if (cNorm === 'in9') {
+        box.textContent = 'Грунт 42 мм с алюминиевой кромкой (цена прайса РОЗ 16.11.2026, макс. высота 2300 мм; свыше 2300 мм — IFL In9)';
+      } else if (cNorm === 'гладкоевгрунте') {
+        box.textContent = 'Гладкое в Грунте — 42 мм с ABS-кромкой (цена прайса РОЗ 16.11.2026, подходит для скрытых коробов)';
+      } else if (cNorm === 'iflin9' || cNorm === 'iflin9nb') {
+        box.textContent = 'Полотно с грунтованием 58 мм для скрытого короба (цена прайса РОЗ 16.11.2026, высота до 3000 мм)';
+      } else {
+        box.textContent = 'Исполнение «Грунт» — полотно с грунтованием под покраску / эмаль по прайсу 16.11.2026';
+      }
       box.className = 'restriction-note';
       return;
     }
@@ -10323,7 +10432,7 @@
 
   function getBaseLeafPrice(variant) {
     const p = variant?.prices || {};
-    if (state.coatingType === 'grunt') return p.grunt ?? p.enamel ?? p.type3 ?? p.type2 ?? p.type1 ?? 0;
+    if (state.coatingType === 'grunt') return typeof p.grunt === 'number' ? p.grunt : 0;
     if (state.coatingType === 'enamel') return p.enamel ?? p.type3 ?? p.type2 ?? p.type1 ?? 0;
     if (state.coatingType === 'type1') return p.type1 ?? p.type2 ?? p.type3 ?? p.enamel ?? 0;
     if (state.coatingType === 'type2') return p.type2 ?? p.type1 ?? p.type3 ?? p.enamel ?? 0;
@@ -10387,12 +10496,24 @@
     let wSurcharge = 0, wDesc = 'стандарт';
     if (!stdW.includes(effW)) {
       let matchedPct = 0;
+      let matchedFixed = 0;
       for (const r of (col.width_rules || [])) {
-        if (r.kind === 'range' && effW >= r.min && effW <= r.max) matchedPct = Math.max(matchedPct, r.pct);
+        if (r.kind === 'range' && effW >= r.min && effW <= r.max) {
+          if (typeof r.fixed_rub === 'number' && r.fixed_rub > 0) {
+            matchedFixed = Math.max(matchedFixed, r.fixed_rub);
+          } else if (typeof r.pct === 'number' && r.pct > 0) {
+            matchedPct = Math.max(matchedPct, r.pct);
+          }
+        }
       }
-      if (matchedPct === 0) matchedPct = 10;
-      wSurcharge = baseLeaf * (matchedPct / 100);
-      wDesc = `нестандарт ${effW} мм (+${matchedPct}%)`;
+      if (matchedFixed > 0) {
+        wSurcharge = matchedFixed;
+        wDesc = `нестандарт ${effW} мм (+${fmtRub(matchedFixed)})`;
+      } else {
+        if (matchedPct === 0) matchedPct = 10;
+        wSurcharge = baseLeaf * (matchedPct / 100);
+        wDesc = `нестандарт ${effW} мм (+${matchedPct}%)`;
+      }
     } else if (effW === 900) {
       const r900 = (col.width_rules || []).find(r => r.kind === 'exact_900');
       wSurcharge = r900 ? r900.fixed_rub : 285;
@@ -10538,7 +10659,8 @@
 
     const tSel = document.getElementById('thicknessSelect');
     const tMode = tSel?.value || 'base';
-    const thicknessText = tMode === 'base' ? `по умолчанию (${col.default_thickness || 38} мм)` : (tSel?.selectedOptions?.[0]?.textContent || tMode);
+    const baseModelThick = normKey(model?.code || '') === 'гладкоевгрунте' ? 42 : (col.default_thickness || 38);
+    const thicknessText = tMode === 'base' ? `по умолчанию (${baseModelThick} мм)` : (tSel?.selectedOptions?.[0]?.textContent || tMode);
 
     let thickAdd = 0;
     if (tMode === '42' && col.default_thickness !== 42) {
@@ -11070,7 +11192,7 @@
         searchBox.classList.add('hidden');
       }
       const typeBtn = e.target.closest('[data-type]');
-      if (typeBtn && typeBtn.dataset.type) { setCoatingType(typeBtn.dataset.type); return; }
+      if (typeBtn && typeBtn.dataset.type && !typeBtn.disabled) { setCoatingType(typeBtn.dataset.type); return; }
       if (e.target.closest('#btnModeLeaf')) { setCalcMode('leaf'); return; }
       if (e.target.closest('#btnModeSet')) { setCalcMode('set'); }
     });
