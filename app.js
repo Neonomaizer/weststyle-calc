@@ -1,5 +1,10 @@
 (function () {
-  const APP_VERSION = 'v3.39';
+  try {
+    if (document.documentElement) {
+      document.documentElement.style.backgroundColor = '#0b0f15';
+    }
+  } catch (_) {}
+  const APP_VERSION = 'v3.46';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -63,6 +68,60 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.46',
+      date: '19.12.2026',
+      items: [
+        'Убрана выдуманная формула расчёта Грунта (enamel * 0.85 / type3 * 0.90) из app.js: вкладка «Грунт» теперь активна строго для моделей с реальной ценой грунта в прайсе РОЗ от 16.11.2026 — Industrial IN9 (9 390 ₽), Moderno Гладкое в Грунте 42 мм (7 915 ₽), Inferrable Doors IFL In9 (14 875 ₽) и IFL In9 NB (16 810 ₽).',
+        'Добавлено автопереключение вкладки покрытия при переходе на модели без грунта и обратно (на «Гладкое в Грунте» автоматически включается «Грунт»), а также поддержка фиксированной наценки +680 ₽ за нестандартную ширину 410–850 мм для Inferrable Doors.'
+      ]
+    },
+    {
+      ver: 'v3.45',
+      date: '19.12.2026',
+      items: [
+        'База цен WestStyle переведена строго на вкладки РОЗ прайса от 16.11.2026 («Межкомнатные РОЗ», «Оформление РОЗ», «Фальш Фрамуга РОЗ», «Умный порог РОЗ», кратность 5 ₽ вверх по формуле Excel): обновлены все 700 вариантов полотен (100% кратно 5 ₽), 137 позиций погонажа, 104 скрытых короба (Invisible Box / EVO / Secret 42 Reverse), IN9 Грунт (9 390 ₽) и ставки ФФ/КФФ «Гладкая».'
+      ]
+    },
+    {
+      ver: 'v3.44',
+      date: '19.12.2026',
+      items: [
+        'Полное обновление прайса WestStyle до редакции от 16.11.2026 (ред. 11.11.2026): обновлены все 700 вариантов полотен (+5%), 137 позиций погонажа (+5%…+73% на колонны/плинтусные блоки/стыковочные планки), IN9 Грунт (9 388 ₽), все 103 скрытых короба + добавлен Secret 42 Reverse Шампань до 3000 мм (14 431 ₽), а также ставки ФФ «Гладкая» и КФФ «Гладкая».',
+        'Исправлен критический баг наценки +10% за нестандартную высоту 1900 мм: убран жёсткий фоллбек [1800, 1850, 1900, 1950, 2000] и условие effH > 2000 в calcSizeSurcharge() — теперь высота 1900/1950 мм корректно считает +10% во всех 17 коллекциях (вкл. Sensation), учтено исключение Fenton (F28–F30F без наценки на 1900 мм), а также добавлены явные предупреждения в подсказке размеров (и для противоречий Excel по Industrial и Monte).'
+      ]
+    },
+    {
+      ver: 'v3.43',
+      date: '12.12.2026',
+      items: [
+        'Во всех выпадающих списках («Остекление», «Цвет алюминиевого профиля», «Вид исполнения», «Исполнение / Остекление», «Цвет покрытия» в WestStyle и Дверь Line) теперь всегда отображается индикация позиций с готовой визуализацией: [фото], [маска], [перенос] или [авто-подбор] + мягкая зелёная подсветка строк списка (без ярких точек).'
+      ]
+    },
+    {
+      ver: 'v3.42',
+      date: '12.12.2026',
+      items: [
+        'Вступительная заставка (прелоадер) переведена в глубокую тёмную палитру (#0b0f15 — без белой вспышки при открытии сайта).',
+        'Улучшена анимация логотипа «СТРОЙМАГНАТ»: плавная прорисовка контура двери, мягкое 3D-приоткрытие створки с тёплым свечением проёма и деликатный блик по названию.',
+        'Устранены любые рывки и подпрыгивания: старт анимации синхронизирован с загрузкой шрифта и двойным кадром отрисовки, убраны резкие пружинные отскоки, а закрытие выполнено через плавное растворение.'
+      ]
+    },
+    {
+      ver: 'v3.41',
+      date: '12.12.2026',
+      items: [
+        'Сделана аккуратная, менее яркая зелёная обводка (.has-visual-ok) и убрана точка (•) с кнопок моделей и выпадающих списков.',
+        'Зелёная обводка добавлена везде (коллекции, модели, исполнения/стёкла, подварианты стёкол, типы и цвета покрытий, системы и параметры алюминия) и включается строго при выполнении условий: есть фото, есть стекло, есть маска стекла, есть плёнка с другой модели или есть авто-подбор.'
+      ]
+    },
+    {
+      ver: 'v3.40',
+      date: '12.12.2026',
+      items: [
+        'Исправлено открытие фото на полный экран (Lightbox) в разделе «WestStyle Алюминий»: убрано повторное кодирование URL (encodeURI), из-за которого пути с кириллицей и пробелами превращались в %25D0... и не открывались в полноэкранном просмотре.'
+      ]
+    },
     {
       ver: 'v3.39',
       date: '12.12.2026',
@@ -463,11 +522,11 @@
     'industrial', 'arcana', 'moderno', 'prime', 'venezia', 'monte', 'eliss', 'novva', 'demiss', 'amare', 'enigma'
   ]);
 
-  const WESTSTYLE_HIDDEN_BOXES = [{"id": "ws_hid_891_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_891_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_892_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_892_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_893_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_893_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_894_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_894_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_895_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_895_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_896_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_896_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_897_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_897_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_898_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10916, "type2": 10916, "type3": 10916, "enamel": 10916, "enamel_alt": 10916, "enamel_ton": 10916, "grunt": 10916}}, {"id": "ws_hid_898_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10916, "type2": 10916, "type3": 10916, "enamel": 10916, "enamel_alt": 10916, "enamel_ton": 10916, "grunt": 10916}}, {"id": "ws_hid_899_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11731, "type2": 11731, "type3": 11731, "enamel": 11731, "enamel_alt": 11731, "enamel_ton": 11731, "grunt": 11731}}, {"id": "ws_hid_899_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11731, "type2": 11731, "type3": 11731, "enamel": 11731, "enamel_alt": 11731, "enamel_ton": 11731, "grunt": 11731}}, {"id": "ws_hid_900_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12542, "type2": 12542, "type3": 12542, "enamel": 12542, "enamel_alt": 12542, "enamel_ton": 12542, "grunt": 12542}}, {"id": "ws_hid_900_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12542, "type2": 12542, "type3": 12542, "enamel": 12542, "enamel_alt": 12542, "enamel_ton": 12542, "grunt": 12542}}, {"id": "ws_hid_901_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_901_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_902_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_902_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_903_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_903_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_904_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_904_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_905_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_905_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_906_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_906_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_907_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_907_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_908_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_908_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_909_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_909_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_910_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_910_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_911_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_911_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_912_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_912_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_913_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_913_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_914_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_914_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_915_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_915_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_916_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_916_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8743, "type2": 8743, "type3": 8743, "enamel": 8743, "enamel_alt": 8743, "enamel_ton": 8743, "grunt": 8743}}, {"id": "ws_hid_917_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_917_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9442, "type2": 9442, "type3": 9442, "enamel": 9442, "enamel_alt": 9442, "enamel_ton": 9442, "grunt": 9442}}, {"id": "ws_hid_918_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_918_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10666, "type2": 10666, "type3": 10666, "enamel": 10666, "enamel_alt": 10666, "enamel_ton": 10666, "grunt": 10666}}, {"id": "ws_hid_919_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_919_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11480, "type2": 11480, "type3": 11480, "enamel": 11480, "enamel_alt": 11480, "enamel_ton": 11480, "grunt": 11480}}, {"id": "ws_hid_920_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_920_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12292, "type2": 12292, "type3": 12292, "enamel": 12292, "enamel_alt": 12292, "enamel_ton": 12292, "grunt": 12292}}, {"id": "ws_hid_921_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_921_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 8993, "type2": 8993, "type3": 8993, "enamel": 8993, "enamel_alt": 8993, "enamel_ton": 8993, "grunt": 8993}}, {"id": "ws_hid_922_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_922_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9692, "type2": 9692, "type3": 9692, "enamel": 9692, "enamel_alt": 9692, "enamel_ton": 9692, "grunt": 9692}}, {"id": "ws_hid_923_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10917, "type2": 10917, "type3": 10917, "enamel": 10917, "enamel_alt": 10917, "enamel_ton": 10917, "grunt": 10917}}, {"id": "ws_hid_923_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10917, "type2": 10917, "type3": 10917, "enamel": 10917, "enamel_alt": 10917, "enamel_ton": 10917, "grunt": 10917}}, {"id": "ws_hid_924_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11732, "type2": 11732, "type3": 11732, "enamel": 11732, "enamel_alt": 11732, "enamel_ton": 11732, "grunt": 11732}}, {"id": "ws_hid_924_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11732, "type2": 11732, "type3": 11732, "enamel": 11732, "enamel_alt": 11732, "enamel_ton": 11732, "grunt": 11732}}, {"id": "ws_hid_925_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12543, "type2": 12543, "type3": 12543, "enamel": 12543, "enamel_alt": 12543, "enamel_ton": 12543, "grunt": 12543}}, {"id": "ws_hid_925_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12543, "type2": 12543, "type3": 12543, "enamel": 12543, "enamel_alt": 12543, "enamel_ton": 12543, "grunt": 12543}}, {"id": "ws_hid_926_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_926_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11016, "type2": 11016, "type3": 11016, "enamel": 11016, "enamel_alt": 11016, "enamel_ton": 11016, "grunt": 11016}}, {"id": "ws_hid_927_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_927_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11714, "type2": 11714, "type3": 11714, "enamel": 11714, "enamel_alt": 11714, "enamel_ton": 11714, "grunt": 11714}}, {"id": "ws_hid_928_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_928_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12938, "type2": 12938, "type3": 12938, "enamel": 12938, "enamel_alt": 12938, "enamel_ton": 12938, "grunt": 12938}}, {"id": "ws_hid_929_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_929_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13753, "type2": 13753, "type3": 13753, "enamel": 13753, "enamel_alt": 13753, "enamel_ton": 13753, "grunt": 13753}}, {"id": "ws_hid_930_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_930_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14564, "type2": 14564, "type3": 14564, "enamel": 14564, "enamel_alt": 14564, "enamel_ton": 14564, "grunt": 14564}}, {"id": "ws_hid_931_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_931_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_932_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_932_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_933_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_933_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_934_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_934_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_935_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_935_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_936_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_936_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9482, "type2": 9482, "type3": 9482, "enamel": 9482, "enamel_alt": 9482, "enamel_ton": 9482, "grunt": 9482}}, {"id": "ws_hid_937_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_937_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10181, "type2": 10181, "type3": 10181, "enamel": 10181, "enamel_alt": 10181, "enamel_ton": 10181, "grunt": 10181}}, {"id": "ws_hid_938_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_938_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11404, "type2": 11404, "type3": 11404, "enamel": 11404, "enamel_alt": 11404, "enamel_ton": 11404, "grunt": 11404}}, {"id": "ws_hid_939_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_939_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12219, "type2": 12219, "type3": 12219, "enamel": 12219, "enamel_alt": 12219, "enamel_ton": 12219, "grunt": 12219}}, {"id": "ws_hid_940_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_hid_940_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13030, "type2": 13030, "type3": 13030, "enamel": 13030, "enamel_alt": 13030, "enamel_ton": 13030, "grunt": 13030}}, {"id": "ws_sec42_1039", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10072, "type2": 10072, "type3": 10072, "enamel": 10072, "enamel_alt": 10072, "enamel_ton": 10072, "grunt": 10072}}, {"id": "ws_sec42_1040", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10806, "type2": 10806, "type3": 10806, "enamel": 10806, "enamel_alt": 10806, "enamel_ton": 10806, "grunt": 10806}}, {"id": "ws_sec42_1041", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12091, "type2": 12091, "type3": 12091, "enamel": 12091, "enamel_alt": 12091, "enamel_ton": 12091, "grunt": 12091}}];
+  const WESTSTYLE_HIDDEN_BOXES = [{"id": "ws_hid_891_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9180, "type2": 9180, "type3": 9180, "enamel": 9180, "enamel_alt": 9180, "enamel_ton": 9180, "grunt": 9180}}, {"id": "ws_hid_891_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9180, "type2": 9180, "type3": 9180, "enamel": 9180, "enamel_alt": 9180, "enamel_ton": 9180, "grunt": 9180}}, {"id": "ws_hid_892_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9915, "type2": 9915, "type3": 9915, "enamel": 9915, "enamel_alt": 9915, "enamel_ton": 9915, "grunt": 9915}}, {"id": "ws_hid_892_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9915, "type2": 9915, "type3": 9915, "enamel": 9915, "enamel_alt": 9915, "enamel_ton": 9915, "grunt": 9915}}, {"id": "ws_hid_893_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11200, "type2": 11200, "type3": 11200, "enamel": 11200, "enamel_alt": 11200, "enamel_ton": 11200, "grunt": 11200}}, {"id": "ws_hid_893_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11200, "type2": 11200, "type3": 11200, "enamel": 11200, "enamel_alt": 11200, "enamel_ton": 11200, "grunt": 11200}}, {"id": "ws_hid_894_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12055, "type2": 12055, "type3": 12055, "enamel": 12055, "enamel_alt": 12055, "enamel_ton": 12055, "grunt": 12055}}, {"id": "ws_hid_894_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12055, "type2": 12055, "type3": 12055, "enamel": 12055, "enamel_alt": 12055, "enamel_ton": 12055, "grunt": 12055}}, {"id": "ws_hid_895_std", "category": "box", "name": "Короб \"Invisible Box\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12910, "type2": 12910, "type3": 12910, "enamel": 12910, "enamel_alt": 12910, "enamel_ton": 12910, "grunt": 12910}}, {"id": "ws_hid_895_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12910, "type2": 12910, "type3": 12910, "enamel": 12910, "enamel_alt": 12910, "enamel_ton": 12910, "grunt": 12910}}, {"id": "ws_hid_896_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9445, "type2": 9445, "type3": 9445, "enamel": 9445, "enamel_alt": 9445, "enamel_ton": 9445, "grunt": 9445}}, {"id": "ws_hid_896_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9445, "type2": 9445, "type3": 9445, "enamel": 9445, "enamel_alt": 9445, "enamel_ton": 9445, "grunt": 9445}}, {"id": "ws_hid_897_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10180, "type2": 10180, "type3": 10180, "enamel": 10180, "enamel_alt": 10180, "enamel_ton": 10180, "grunt": 10180}}, {"id": "ws_hid_897_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10180, "type2": 10180, "type3": 10180, "enamel": 10180, "enamel_alt": 10180, "enamel_ton": 10180, "grunt": 10180}}, {"id": "ws_hid_898_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11465, "type2": 11465, "type3": 11465, "enamel": 11465, "enamel_alt": 11465, "enamel_ton": 11465, "grunt": 11465}}, {"id": "ws_hid_898_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11465, "type2": 11465, "type3": 11465, "enamel": 11465, "enamel_alt": 11465, "enamel_ton": 11465, "grunt": 11465}}, {"id": "ws_hid_899_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12320, "type2": 12320, "type3": 12320, "enamel": 12320, "enamel_alt": 12320, "enamel_ton": 12320, "grunt": 12320}}, {"id": "ws_hid_899_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12320, "type2": 12320, "type3": 12320, "enamel": 12320, "enamel_alt": 12320, "enamel_ton": 12320, "grunt": 12320}}, {"id": "ws_hid_900_std", "category": "box", "name": "Короб \"Invisible Box\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13170, "type2": 13170, "type3": 13170, "enamel": 13170, "enamel_alt": 13170, "enamel_ton": 13170, "grunt": 13170}}, {"id": "ws_hid_900_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13170, "type2": 13170, "type3": 13170, "enamel": 13170, "enamel_alt": 13170, "enamel_ton": 13170, "grunt": 13170}}, {"id": "ws_hid_901_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_901_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_902_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_902_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_903_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_903_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_904_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12835, "type2": 12835, "type3": 12835, "enamel": 12835, "enamel_alt": 12835, "enamel_ton": 12835, "grunt": 12835}}, {"id": "ws_hid_904_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12835, "type2": 12835, "type3": 12835, "enamel": 12835, "enamel_alt": 12835, "enamel_ton": 12835, "grunt": 12835}}, {"id": "ws_hid_905_std", "category": "box", "name": "Короб \"Invisible Box\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_hid_905_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_hid_906_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11570, "type2": 11570, "type3": 11570, "enamel": 11570, "enamel_alt": 11570, "enamel_ton": 11570, "grunt": 11570}}, {"id": "ws_hid_906_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11570, "type2": 11570, "type3": 11570, "enamel": 11570, "enamel_alt": 11570, "enamel_ton": 11570, "grunt": 11570}}, {"id": "ws_hid_907_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12305, "type2": 12305, "type3": 12305, "enamel": 12305, "enamel_alt": 12305, "enamel_ton": 12305, "grunt": 12305}}, {"id": "ws_hid_907_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12305, "type2": 12305, "type3": 12305, "enamel": 12305, "enamel_alt": 12305, "enamel_ton": 12305, "grunt": 12305}}, {"id": "ws_hid_908_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13590, "type2": 13590, "type3": 13590, "enamel": 13590, "enamel_alt": 13590, "enamel_ton": 13590, "grunt": 13590}}, {"id": "ws_hid_908_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13590, "type2": 13590, "type3": 13590, "enamel": 13590, "enamel_alt": 13590, "enamel_ton": 13590, "grunt": 13590}}, {"id": "ws_hid_909_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14445, "type2": 14445, "type3": 14445, "enamel": 14445, "enamel_alt": 14445, "enamel_ton": 14445, "grunt": 14445}}, {"id": "ws_hid_909_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14445, "type2": 14445, "type3": 14445, "enamel": 14445, "enamel_alt": 14445, "enamel_ton": 14445, "grunt": 14445}}, {"id": "ws_hid_910_std", "category": "box", "name": "Короб \"Invisible Box\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 15295, "type2": 15295, "type3": 15295, "enamel": 15295, "enamel_alt": 15295, "enamel_ton": 15295, "grunt": 15295}}, {"id": "ws_hid_910_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 15295, "type2": 15295, "type3": 15295, "enamel": 15295, "enamel_alt": 15295, "enamel_ton": 15295, "grunt": 15295}}, {"id": "ws_hid_911_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_911_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_912_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_912_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_913_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_913_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_914_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12830, "type2": 12830, "type3": 12830, "enamel": 12830, "enamel_alt": 12830, "enamel_ton": 12830, "grunt": 12830}}, {"id": "ws_hid_914_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12830, "type2": 12830, "type3": 12830, "enamel": 12830, "enamel_alt": 12830, "enamel_ton": 12830, "grunt": 12830}}, {"id": "ws_hid_915_std", "category": "box", "name": "Короб \"Invisible Box\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_hid_915_rev", "category": "box", "name": "Короб \"Invisible Box Reverse\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_hid_916_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9185, "type2": 9185, "type3": 9185, "enamel": 9185, "enamel_alt": 9185, "enamel_ton": 9185, "grunt": 9185}}, {"id": "ws_hid_916_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9185, "type2": 9185, "type3": 9185, "enamel": 9185, "enamel_alt": 9185, "enamel_ton": 9185, "grunt": 9185}}, {"id": "ws_hid_917_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9915, "type2": 9915, "type3": 9915, "enamel": 9915, "enamel_alt": 9915, "enamel_ton": 9915, "grunt": 9915}}, {"id": "ws_hid_917_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9915, "type2": 9915, "type3": 9915, "enamel": 9915, "enamel_alt": 9915, "enamel_ton": 9915, "grunt": 9915}}, {"id": "ws_hid_918_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11200, "type2": 11200, "type3": 11200, "enamel": 11200, "enamel_alt": 11200, "enamel_ton": 11200, "grunt": 11200}}, {"id": "ws_hid_918_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11200, "type2": 11200, "type3": 11200, "enamel": 11200, "enamel_alt": 11200, "enamel_ton": 11200, "grunt": 11200}}, {"id": "ws_hid_919_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12055, "type2": 12055, "type3": 12055, "enamel": 12055, "enamel_alt": 12055, "enamel_ton": 12055, "grunt": 12055}}, {"id": "ws_hid_919_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12055, "type2": 12055, "type3": 12055, "enamel": 12055, "enamel_alt": 12055, "enamel_ton": 12055, "grunt": 12055}}, {"id": "ws_hid_920_std", "category": "box", "name": "Короб \"Invisible EVO\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12910, "type2": 12910, "type3": 12910, "enamel": 12910, "enamel_alt": 12910, "enamel_ton": 12910, "grunt": 12910}}, {"id": "ws_hid_920_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Хром матовый до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12910, "type2": 12910, "type3": 12910, "enamel": 12910, "enamel_alt": 12910, "enamel_ton": 12910, "grunt": 12910}}, {"id": "ws_hid_921_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9445, "type2": 9445, "type3": 9445, "enamel": 9445, "enamel_alt": 9445, "enamel_ton": 9445, "grunt": 9445}}, {"id": "ws_hid_921_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9445, "type2": 9445, "type3": 9445, "enamel": 9445, "enamel_alt": 9445, "enamel_ton": 9445, "grunt": 9445}}, {"id": "ws_hid_922_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10180, "type2": 10180, "type3": 10180, "enamel": 10180, "enamel_alt": 10180, "enamel_ton": 10180, "grunt": 10180}}, {"id": "ws_hid_922_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10180, "type2": 10180, "type3": 10180, "enamel": 10180, "enamel_alt": 10180, "enamel_ton": 10180, "grunt": 10180}}, {"id": "ws_hid_923_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11465, "type2": 11465, "type3": 11465, "enamel": 11465, "enamel_alt": 11465, "enamel_ton": 11465, "grunt": 11465}}, {"id": "ws_hid_923_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11465, "type2": 11465, "type3": 11465, "enamel": 11465, "enamel_alt": 11465, "enamel_ton": 11465, "grunt": 11465}}, {"id": "ws_hid_924_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12320, "type2": 12320, "type3": 12320, "enamel": 12320, "enamel_alt": 12320, "enamel_ton": 12320, "grunt": 12320}}, {"id": "ws_hid_924_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12320, "type2": 12320, "type3": 12320, "enamel": 12320, "enamel_alt": 12320, "enamel_ton": 12320, "grunt": 12320}}, {"id": "ws_hid_925_std", "category": "box", "name": "Короб \"Invisible EVO\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13170, "type2": 13170, "type3": 13170, "enamel": 13170, "enamel_alt": 13170, "enamel_ton": 13170, "grunt": 13170}}, {"id": "ws_hid_925_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Черный до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13170, "type2": 13170, "type3": 13170, "enamel": 13170, "enamel_alt": 13170, "enamel_ton": 13170, "grunt": 13170}}, {"id": "ws_hid_926_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11570, "type2": 11570, "type3": 11570, "enamel": 11570, "enamel_alt": 11570, "enamel_ton": 11570, "grunt": 11570}}, {"id": "ws_hid_926_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11570, "type2": 11570, "type3": 11570, "enamel": 11570, "enamel_alt": 11570, "enamel_ton": 11570, "grunt": 11570}}, {"id": "ws_hid_927_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12305, "type2": 12305, "type3": 12305, "enamel": 12305, "enamel_alt": 12305, "enamel_ton": 12305, "grunt": 12305}}, {"id": "ws_hid_927_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12305, "type2": 12305, "type3": 12305, "enamel": 12305, "enamel_alt": 12305, "enamel_ton": 12305, "grunt": 12305}}, {"id": "ws_hid_928_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13590, "type2": 13590, "type3": 13590, "enamel": 13590, "enamel_alt": 13590, "enamel_ton": 13590, "grunt": 13590}}, {"id": "ws_hid_928_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13590, "type2": 13590, "type3": 13590, "enamel": 13590, "enamel_alt": 13590, "enamel_ton": 13590, "grunt": 13590}}, {"id": "ws_hid_929_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14445, "type2": 14445, "type3": 14445, "enamel": 14445, "enamel_alt": 14445, "enamel_ton": 14445, "grunt": 14445}}, {"id": "ws_hid_929_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14445, "type2": 14445, "type3": 14445, "enamel": 14445, "enamel_alt": 14445, "enamel_ton": 14445, "grunt": 14445}}, {"id": "ws_hid_930_std", "category": "box", "name": "Короб \"Invisible EVO\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 15295, "type2": 15295, "type3": 15295, "enamel": 15295, "enamel_alt": 15295, "enamel_ton": 15295, "grunt": 15295}}, {"id": "ws_hid_930_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Покраска по RAL и NCS до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 15295, "type2": 15295, "type3": 15295, "enamel": 15295, "enamel_alt": 15295, "enamel_ton": 15295, "grunt": 15295}}, {"id": "ws_hid_931_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_931_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_932_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_932_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_933_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_933_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_934_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12830, "type2": 12830, "type3": 12830, "enamel": 12830, "enamel_alt": 12830, "enamel_ton": 12830, "grunt": 12830}}, {"id": "ws_hid_934_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12830, "type2": 12830, "type3": 12830, "enamel": 12830, "enamel_alt": 12830, "enamel_ton": 12830, "grunt": 12830}}, {"id": "ws_hid_935_std", "category": "box", "name": "Короб \"Invisible EVO\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_hid_935_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_hid_936_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_936_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 9960, "type2": 9960, "type3": 9960, "enamel": 9960, "enamel_alt": 9960, "enamel_ton": 9960, "grunt": 9960}}, {"id": "ws_hid_937_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_937_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10690, "type2": 10690, "type3": 10690, "enamel": 10690, "enamel_alt": 10690, "enamel_ton": 10690, "grunt": 10690}}, {"id": "ws_hid_938_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_938_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11975, "type2": 11975, "type3": 11975, "enamel": 11975, "enamel_alt": 11975, "enamel_ton": 11975, "grunt": 11975}}, {"id": "ws_hid_939_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12830, "type2": 12830, "type3": 12830, "enamel": 12830, "enamel_alt": 12830, "enamel_ton": 12830, "grunt": 12830}}, {"id": "ws_hid_939_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 2750 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12830, "type2": 12830, "type3": 12830, "enamel": 12830, "enamel_alt": 12830, "enamel_ton": 12830, "grunt": 12830}}, {"id": "ws_hid_940_std", "category": "box", "name": "Короб \"Invisible EVO\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_hid_940_rev", "category": "box", "name": "Короб \"Invisible EVO Reverse\" Матовое золото до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 13685, "type2": 13685, "type3": 13685, "enamel": 13685, "enamel_alt": 13685, "enamel_ton": 13685, "grunt": 13685}}, {"id": "ws_sec42_1039", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 10580, "type2": 10580, "type3": 10580, "enamel": 10580, "enamel_alt": 10580, "enamel_ton": 10580, "grunt": 10580}}, {"id": "ws_sec42_1040", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2350 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 11350, "type2": 11350, "type3": 11350, "enamel": 11350, "enamel_alt": 11350, "enamel_ton": 11350, "grunt": 11350}}, {"id": "ws_sec42_1041", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 2500 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 12700, "type2": 12700, "type3": 12700, "enamel": 12700, "enamel_alt": 12700, "enamel_ton": 12700, "grunt": 12700}}, {"id": "ws_sec42_1042", "category": "box", "name": "Короб \"Secret 42 Reverse\" Шампань до 3000 (комплект 2,5 шт., врезка+45°)", "prices": {"type1": 14435, "type2": 14435, "type3": 14435, "enamel": 14435, "enamel_alt": 14435, "enamel_ton": 14435, "grunt": 14435}}];
 
   const FALLBACK_DB = {
     meta: {
-      price_title: 'Прайс WestStyle (с 01.10.2026)',
+      price_title: 'Прайс WestStyle РОЗ (с 16.11.2026, ред. 11.11.2026)',
       default_markup_pct: 60,
       pin_code: '2304'
     },
@@ -499,15 +558,15 @@
             search_text: 'industrial in40 инфинити 40',
             image: 'images/image138.png',
             notes: ['Молдинг 6 мм (Т-образный), расстояние между молдингами 60 мм. Базовая толщина 42 мм.'],
-            variants: [{ label: 'Базовое исполнение', full_name: 'IN40', prices: { type1: 12180, type2: 12600, type3: 14045, enamel: 17240, grunt: 10350 } }]
+            variants: [{ label: 'Базовое исполнение', full_name: 'IN40', prices: { type1: 12790, type2: 13230, type3: 14750, enamel: 18105 } }]
           }
         ]
       }
     ],
     pogonazh: [
-      { id: 'pog_std_tel_70_2150', category: 'casing', name: 'Наличник телескопический 10*70*2150 мм (стандарт)', prices: { type1: 360, type2: 475, type3: 570, enamel: 980, enamel_alt: 1080, enamel_ton: 930 } },
-      { id: 'b1', category: 'box', name: 'Комплект короб Телескоп NS 2100 (2,5 шт. с врезкой)', prices: { type1: 2125, type2: 2250, type3: 2695, enamel: 3395, grunt: 2125 } },
-      { id: 'e1', category: 'extension', name: 'Добор телескопический 10*90*2070 мм', prices: { type1: 295, type2: 335, type3: 405, enamel: 1095, enamel_alt: 1205, enamel_ton: 1040, grunt: 295 } }
+      { id: 'pog_std_tel_80_2200', category: 'casing', name: 'Наличник телескопический 10*80*2200 мм (стандарт)', prices: { type1: 380, type2: 500, type3: 600, enamel: 1030, enamel_alt: 1130, enamel_ton: 980 } },
+      { id: 'b1', category: 'box', name: 'Комплект короб Телескоп NS 2100 (2,5 шт. с врезкой)', prices: { type1: 2230, type2: 2360, type3: 2830, enamel: 3560, grunt: 2230 } },
+      { id: 'e1', category: 'extension', name: 'Добор телескопический 10*90*2070 мм', prices: { type1: 310, type2: 350, type3: 425, enamel: 1150, enamel_alt: 1265, enamel_ton: 1095, grunt: 310 } }
     ],
     hardware: []
   };
@@ -2721,8 +2780,37 @@
         justify-content: center;
         background: #fef3c7;
       }
+      .has-visual-ok {
+        border-color: rgba(52, 211, 153, 0.28) !important;
+      }
+      .has-visual-ok:hover {
+        border-color: rgba(52, 211, 153, 0.50) !important;
+      }
+      .col-pill.has-visual-ok.active,
+      .model-chip.has-visual-ok.active,
+      .type-tab.has-visual-ok.active,
+      .glass-sub-chip.has-visual-ok.active,
+      .alu-model-chip.has-visual-ok.active {
+        background: #2563eb !important;
+        border-color: rgba(52, 211, 153, 0.58) !important;
+        color: #ffffff !important;
+        box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.24);
+      }
+      .alu-sys-tab.has-visual-ok.active {
+        background: rgba(37, 99, 235, 0.22) !important;
+        border-color: rgba(52, 211, 153, 0.58) !important;
+        color: #ffffff !important;
+        box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.24);
+      }
+      select.has-visual-ok {
+        border-color: rgba(52, 211, 153, 0.32) !important;
+        box-shadow: none !important;
+      }
+      select.has-visual-ok:focus {
+        border-color: rgba(52, 211, 153, 0.56) !important;
+      }
       .model-chip.has-mask {
-        border-color: rgba(52, 211, 153, 0.55) !important;
+        border-color: rgba(52, 211, 153, 0.42) !important;
       }
       .model-chip .mask-check {
         color: #34d399;
@@ -5345,8 +5433,9 @@
 
     const colLow = (col?.name || '').toLowerCase();
     const mCodeLow = (model?.code || '').toLowerCase();
-    const isHiddenOrInd = colLow === 'industrial' || colLow.includes('inferrable') || mCodeLow === 'in9' || mCodeLow.startsWith('ifl');
-    const baseThick = Number(col?.default_thickness) || (isHiddenOrInd ? 42 : 38);
+    const isGladkoeGrunt = normKey(model?.code || '') === 'гладкоевгрунте';
+    const isHiddenOrInd = colLow === 'industrial' || colLow.includes('inferrable') || mCodeLow === 'in9' || mCodeLow.startsWith('ifl') || isGladkoeGrunt;
+    const baseThick = isGladkoeGrunt ? 42 : (Number(col?.default_thickness) || (isHiddenOrInd ? 42 : 38));
     const ts = col?.thick_surcharges || {};
     const stdThicks = Array.isArray(col?.std_sizes?.thicknesses) ? col.std_sizes.thicknesses.map(Number) : [];
 
@@ -5498,6 +5587,60 @@
     }
   }
 
+  function variantHasGruntPrice(variant) {
+    return typeof variant?.prices?.grunt === 'number' && variant.prices.grunt > 0;
+  }
+
+  function modelSupportsGrunt(model) {
+    if (!model || !Array.isArray(model.variants)) return false;
+    return model.variants.some(variantHasGruntPrice);
+  }
+
+  function isModelGruntOnly(model, variant) {
+    const v = variant || getSelectedVariantObj(model);
+    if (!variantHasGruntPrice(v)) return false;
+    const pr = v?.prices || {};
+    return !['type1', 'type2', 'type3', 'enamel'].some(k => typeof pr[k] === 'number' && pr[k] > 0);
+  }
+
+  function syncWestStyleCoatingTabsForCurrentModel() {
+    if (state.factory !== 'weststyle') return;
+    const model = getCurrentModel();
+    const variant = getSelectedVariantObj(model);
+    const pr = variant?.prices || {};
+    const hasGrunt = variantHasGruntPrice(variant);
+    const gruntOnly = isModelGruntOnly(model, variant);
+
+    if (gruntOnly && state.coatingType !== 'grunt') {
+      state.coatingType = 'grunt';
+    } else if (state.coatingType === 'grunt' && !hasGrunt) {
+      const firstAvail = ['type1', 'type2', 'type3', 'enamel'].find(k => typeof pr[k] === 'number' && pr[k] > 0) || 'type1';
+      state.coatingType = firstAvail;
+    }
+
+    document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(btn => {
+      const tKey = btn.dataset.type;
+      if (!tKey) return;
+      let isDisabled = false;
+      let tip = '';
+      if (tKey === 'grunt') {
+        isDisabled = !hasGrunt;
+        tip = isDisabled
+          ? 'Покрытие «Грунт» отсутствует в прайсе WestStyle для этой модели'
+          : 'Полотно с грунтованием по прайсу 16.11.2026';
+      } else if (gruntOnly) {
+        isDisabled = true;
+        tip = 'Данная модель изготавливается только в покрытии «Грунт»';
+      }
+      btn.disabled = isDisabled;
+      btn.classList.toggle('tab-disabled', isDisabled);
+      btn.style.opacity = isDisabled ? '0.38' : '';
+      btn.style.cursor = isDisabled ? 'not-allowed' : '';
+      btn.title = tip;
+      highlightActiveTab(btn, tKey === state.coatingType);
+    });
+  }
+
   function ensureGruntCatalogEntries() {
     if (!DB) return;
     DB.coatings = DB.coatings || [];
@@ -5512,16 +5655,27 @@
       });
     }
 
+    // Строго по прайсу РОЗ от 16.11.2026 — никакой выдуманной скидки от Эмали/Типа 3!
+    const REAL_GRUNT_PRICES = {
+      in9: 9390,
+      iflin9: 14875,
+      iflin9nb: 16810,
+      'гладкоевгрунте': 7915
+    };
+
     (DB.collections || []).forEach(col => {
       (col.models || []).forEach(m => {
         const codeNorm = normKey(m.code);
-        const isIn9 = codeNorm === 'in9' || codeNorm === 'iflin9' || codeNorm === 'iflin9nb';
+        const realPrice = REAL_GRUNT_PRICES[codeNorm];
         (m.variants || []).forEach(v => {
           v.prices = v.prices || {};
-          if (typeof v.prices.grunt !== 'number') {
-            if (isIn9) v.prices.grunt = 8945;
-            else if (typeof v.prices.enamel === 'number') v.prices.grunt = Math.round(v.prices.enamel * 0.85);
-            else if (typeof v.prices.type3 === 'number') v.prices.grunt = Math.round(v.prices.type3 * 0.9);
+          if (typeof realPrice === 'number') {
+            if (typeof v.prices.grunt !== 'number') {
+              v.prices.grunt = realPrice;
+            }
+            if (codeNorm === 'гладкоевгрунте' && v.prices.type1 === realPrice && !v.prices.type2 && !v.prices.enamel) {
+              delete v.prices.type1;
+            }
           }
         });
       });
@@ -5538,15 +5692,15 @@
     const list = [
       {
         id: 'ff_smooth_std',
-        kind: 'standard',
-        name: 'Фальш-фрамуга Гладкая (универсальная, до 750×900 мм)',
-        prices: { type1: 4120, type2: 4620, type3: 5290, enamel: 6250, grunt: 4120 }
+        kind: 'standard_m2',
+        name: 'Фальш-фрамуга Гладкая (по площади за м², прайс 16.11.2026)',
+        prices: { type1: 4065, type2: 4285, type3: 4795, enamel: 5975, grunt: 4065 }
       },
       {
         id: 'ff_smooth_m2',
         kind: 'standard_m2',
         name: 'Фальш-фрамуга Гладкая нестандарт (за м²)',
-        prices: { type1: 6800, type2: 7550, type3: 8600, enamel: 10200, grunt: 6800 }
+        prices: { type1: 4065, type2: 4285, type3: 4795, enamel: 5975, grunt: 4065 }
       }
     ];
 
@@ -5563,8 +5717,8 @@
       list.push({
         id: 'ff_coplanar',
         kind: 'coplanar',
-        name: 'Компланарная фальш-фрамуга (только под компланарный короб)',
-        prices: { type1: 5050, type2: 5620, type3: 6420, enamel: 7590, grunt: 5050 }
+        name: 'Компланарная фальш-фрамуга (КФФ «Гладкая», за м²)',
+        prices: { type1: 5035, type2: 5930, type3: 6055, enamel: 7295, grunt: 5035 }
       });
     }
 
@@ -5594,7 +5748,7 @@
     else if (state.coatingType === 'type3') base = pr.type3 ?? pr.type2 ?? pr.type1 ?? pr.enamel ?? 0;
     else base = pr.type1 ?? 0;
 
-    if (item.kind === 'standard_m2') {
+    if (item.kind === 'standard_m2' || item.kind === 'coplanar') {
       const w = (Number(document.getElementById('widthInput')?.value) || 800) / 1000;
       const fh = (Number(document.getElementById('framugaHeightInput')?.value) || 400) / 1000;
       return Math.round(base * Math.max(0.25, w * fh));
@@ -6111,6 +6265,198 @@
     return list;
   }
 
+  function modelHasAnyFilmRecipe(model) {
+    if (!model || !FILM_RECIPES) return false;
+    const prefix = `film::${state.factory}::${model.id}::`;
+    return Object.keys(FILM_RECIPES).some(k => k.startsWith(prefix) && FILM_RECIPES[k] && !FILM_RECIPES[k].deleted && FILM_RECIPES[k].donorPath);
+  }
+
+  function coatingHasVisualCondition(col, model, coatingObj) {
+    if (!col || !model || !coatingObj) return false;
+    if (state.factory === 'doorline') {
+      const fName = coatingObj.color || coatingObj.name || '';
+      const fTier = coatingObj.series || coatingObj.tier || '';
+      if (!fName) return false;
+      if (DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, fName)) return true;
+      if (getFilmRecipeForModelAndColor(model, fName, fTier)) return true;
+      if (getGlobalFilmSwatchForColor(fName, fTier)) return true;
+      return false;
+    }
+    if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, coatingObj)) return true;
+    if (getFilmRecipeForModelAndColor(model, coatingObj.color || '', coatingObj.series || '')) return true;
+    if (getGlobalFilmSwatchForColor(coatingObj.color || '', coatingObj.series || '')) return true;
+    if (compactModelCode(model.code || '') === 'in40' && /макиато|macchiato/i.test(coatingObj.color || '')) return true;
+    return false;
+  }
+
+  function modelHasVisualCondition(col, model) {
+    if (!col || !model) return false;
+    if (state.factory === 'doorline') {
+      if (getDoorlinePhotoPoolForModel(col, model).length > 0) return true;
+      if (hasGlassMask(model)) return true;
+      if (modelHasAnyFilmRecipe(model)) return true;
+      const films = Array.isArray(model.films) ? model.films : [];
+      return films.some(f => Boolean(getGlobalFilmSwatchForColor(f.name, f.tier || '')));
+    }
+    if (getPhotoPoolForModel(col, model).length > 0) return true;
+    if (hasGlassMask(model)) return true;
+    if (modelHasAnyFilmRecipe(model)) return true;
+    if ((model.variants || []).some(v => Boolean(resolveVariantCustomImage(model, v)))) return true;
+    const allowedCoatings = getAllowedCoatingsForStudio(col, model, true);
+    if (allowedCoatings.some(c => Boolean(getGlobalFilmSwatchForColor(c.color, c.series || '')))) return true;
+    return false;
+  }
+
+  function collectionHasVisualCondition(col) {
+    if (!col || !Array.isArray(col.models)) return false;
+    return col.models.some(m => modelHasVisualCondition(col, m));
+  }
+
+  function variantHasVisualCondition(col, model, variantObj, subGlassOpt = null) {
+    if (!col || !model) return false;
+    if (state.factory === 'doorline') {
+      return modelHasVisualCondition(col, model);
+    }
+    if (!modelHasGlazing(model)) {
+      return modelHasVisualCondition(col, model);
+    }
+    if (hasGlassMask(model)) return true;
+    if (variantObj && resolveVariantCustomImage(model, variantObj)) return true;
+
+    const vName = subGlassOpt
+      ? `${model.code || ''} — ${subGlassOpt.label}`
+      : (variantObj?.full_name || '');
+    const pool = getPhotoPoolForModel(col, model);
+    const low = normToken(vName);
+    const isDgz = /(?:^|[^a-zа-я0-9])дгз(?:$|[^a-zа-я0-9])/.test(low);
+    if (/глух|без\s*стекл/.test(low) && !isDgz && !/зеркал/.test(low)) {
+      return pool.some(r => (r.glazingTags || []).includes('blind') || !(r.glazingTags || []).some(t => t.startsWith('glass_')));
+    }
+    const gStyle = parseGlassMaterialStyle(vName);
+    if (!gStyle) return false;
+    const wPat = parseVariantGlassPattern(vName);
+    if (pool.some(r => photoMatchesGlassColor(r, gStyle) && photoMatchesGlassPattern(r, wPat))) return true;
+    if (findGlobalSpecialGlassDonor(gStyle)) return true;
+    return false;
+  }
+
+  function getVariantVisualTag(col, model, variantObj) {
+    if (!col || !model) return '';
+    if (state.factory === 'doorline') {
+      if (getDoorlinePhotoPoolForModel(col, model).length > 0) return ' [фото]';
+      if (hasGlassMask(model)) return ' [маска]';
+      if (modelHasAnyFilmRecipe(model)) return ' [перенос]';
+      return '';
+    }
+    if (!modelHasGlazing(model)) {
+      if (getPhotoPoolForModel(col, model).length > 0) return ' [фото]';
+      if (modelHasAnyFilmRecipe(model)) return ' [перенос]';
+      return '';
+    }
+    if (variantObj && resolveVariantCustomImage(model, variantObj)) return ' [фото]';
+    const vName = variantObj?.full_name || '';
+    const pool = getPhotoPoolForModel(col, model);
+    const low = normToken(vName);
+    const isDgz = /(?:^|[^a-zа-я0-9])дгз(?:$|[^a-zа-я0-9])/.test(low);
+    if (/глух|без\s*стекл/.test(low) && !isDgz && !/зеркал/.test(low)) {
+      const hasBlind = pool.some(r => (r.glazingTags || []).includes('blind') || !(r.glazingTags || []).some(t => t.startsWith('glass_')));
+      return hasBlind ? ' [фото]' : '';
+    }
+    const gStyle = parseGlassMaterialStyle(vName);
+    if (!gStyle) return hasGlassMask(model) ? ' [маска]' : '';
+    const wPat = parseVariantGlassPattern(vName);
+    if (pool.some(r => photoMatchesGlassColor(r, gStyle) && photoMatchesGlassPattern(r, wPat))) return ' [фото]';
+    if (hasGlassMask(model)) return ' [маска]';
+    if (findGlobalSpecialGlassDonor(gStyle)) return ' [авто-подбор]';
+    return '';
+  }
+
+  function syncVisualOutlineIndicators() {
+    if (state.factory === 'weststyle_alu') return;
+    const col = getCurrentCollection();
+    const model = getCurrentModel();
+    if (!col || !model) return;
+
+    // 1. Коллекции (#collectionsBar .col-pill)
+    const colPills = document.querySelectorAll('#collectionsBar .col-pill');
+    (DB.collections || []).forEach((cItem, idx) => {
+      if (colPills[idx]) {
+        colPills[idx].classList.toggle('has-visual-ok', collectionHasVisualCondition(cItem));
+      }
+    });
+
+    // 2. Модели (#modelChips .model-chip)
+    const modChips = document.querySelectorAll('#modelChips .model-chip');
+    (col.models || []).forEach((mItem, idx) => {
+      if (modChips[idx]) {
+        modChips[idx].classList.toggle('has-visual-ok', modelHasVisualCondition(col, mItem));
+      }
+    });
+
+    // 3. Исполнение / Остекление (#variantSelect + .glass-sub-chip)
+    const varSel = document.getElementById('variantSelect');
+    if (varSel) {
+      const curVar = getSelectedVariantObj(model);
+      const curSub = getSelectedGlassSubOption(model);
+      varSel.classList.toggle('has-visual-ok', variantHasVisualCondition(col, model, curVar, curSub));
+    }
+    const subGrid = document.getElementById('glassSubOptionGrid');
+    if (subGrid) {
+      const curVar = getSelectedVariantObj(model);
+      const subs = (state.factory === 'weststyle' && curVar) ? extractGlassSubOptions(curVar.full_name || '') : [];
+      const subBtns = subGrid.querySelectorAll('.glass-sub-chip');
+      subs.forEach((sOpt, idx) => {
+        if (subBtns[idx]) {
+          subBtns[idx].classList.toggle('has-visual-ok', variantHasVisualCondition(col, model, curVar, sOpt));
+        }
+      });
+    }
+
+    // 4. Типы покрытия (#typeTabs .type-tab) и Цвет покрытия (#colorSelect)
+    const colorSel = document.getElementById('colorSelect');
+    if (colorSel) {
+      let curColorOk = false;
+      if (state.factory === 'doorline') {
+        const curFilm = (model.films || [])[Number(String(colorSel.value || '').replace('dl_film_', '')) || 0];
+        curColorOk = Boolean(curFilm && coatingHasVisualCondition(col, model, { color: curFilm.name, series: curFilm.tier }));
+      } else {
+        const curCoat = getSelectedCoatingObj();
+        curColorOk = Boolean(curCoat && coatingHasVisualCondition(col, model, curCoat));
+      }
+      colorSel.classList.toggle('has-visual-ok', curColorOk);
+    }
+
+    const typeTabs = document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]');
+    if (typeTabs.length && state.factory === 'weststyle') {
+      const isEnamelC = (c) => {
+        if (!c) return false;
+        if (c.price_key === 'enamel') return true;
+        const t = String(c.type || '').toLowerCase();
+        const s = String(c.series || '').toLowerCase();
+        const cn = String(c.color || '').toLowerCase();
+        return t.includes('эмаль') || s.includes('эмаль') || s.includes('ral') || cn.includes('эмаль') || /\bral\b/i.test(cn);
+      };
+      typeTabs.forEach(tab => {
+        const tKey = tab.dataset.type;
+        if (!tKey) return;
+        let list = (DB.coatings || []).filter(c => {
+          if (tKey === 'grunt') return c.price_key === 'grunt' || normKey(c.color).includes('грунт');
+          if (tKey === 'enamel') return isEnamelC(c);
+          return c.price_key === tKey && !isEnamelC(c) && c.price_key !== 'grunt';
+        });
+        if (tKey === 'enamel') {
+          const pe = extractRalNcsCoatingsForModel(col, model);
+          if (pe.length) list = [...pe, ...list];
+        }
+        const tabOk = list.some(c => {
+          const allowed = tKey === 'grunt' ? modelSupportsGrunt(model) : isCoatingAllowedForModel(c, col, model).allowed;
+          return allowed && coatingHasVisualCondition(col, model, c);
+        });
+        tab.classList.toggle('has-visual-ok', tabOk);
+      });
+    }
+  }
+
   function refreshMainMaskBadges() {
     const devOn = isDevModeActive();
     const col = getCurrentCollection();
@@ -6131,6 +6477,7 @@
       badge.classList.toggle('hidden', !done);
       if (done) badge.textContent = '✓ Маска стекла готова';
     }
+    syncVisualOutlineIndicators();
   }
 
   // Интерактивный редактор масок стёкол (Прямоугольник, Перо/Безье, Радиусное скругление, Лупа)
@@ -8808,11 +9155,27 @@
 
   function setCoatingType(newType) {
     if (!newType) return;
+    if (state.factory === 'weststyle') {
+      const model = getCurrentModel();
+      const variant = getSelectedVariantObj(model);
+      if (newType === 'grunt' && !variantHasGruntPrice(variant)) {
+        syncWestStyleCoatingTabsForCurrentModel();
+        return;
+      }
+      if (isModelGruntOnly(model, variant) && newType !== 'grunt') {
+        syncWestStyleCoatingTabsForCurrentModel();
+        return;
+      }
+    }
     state.coatingType = newType;
     state.previewFocus = 'film';
-    document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(b => {
-      highlightActiveTab(b, b.dataset.type === newType);
-    });
+    if (state.factory === 'weststyle') {
+      syncWestStyleCoatingTabsForCurrentModel();
+    } else {
+      document.querySelectorAll('#typeTabs .type-tab, .type-tab[data-type]').forEach(b => {
+        highlightActiveTab(b, b.dataset.type === newType);
+      });
+    }
     renderColorsForType();
     updateDoorPreviewImage();
     recalculate();
@@ -8973,7 +9336,7 @@
     const mCode = String(model?.code || '').toLowerCase().trim();
     const mTitle = (mCode + ' ' + String(model?.full_title || '')).toLowerCase();
 
-    const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт');
+    const isHiddenModel = colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mCode.includes('гладкое в грунте') || mTitle.includes('скрыт');
     const isIndustrial = colName === 'industrial' || (mCode.startsWith('in') && !isHiddenModel);
     const isReverseModel = Boolean(state.reverseMode) || mTitle.includes('реверс') || mTitle.includes('reverse');
     const supportsHidden = isHiddenModel || isIndustrial || isReverseSupported(col, model);
@@ -9238,7 +9601,7 @@
     };
 
     let targetId = '';
-    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mTitle.includes('скрыт')) {
+    if (colName.includes('inferrable') || mCode === 'in9' || mCode.startsWith('ifl') || mCode.includes('гладкое в грунте') || mTitle.includes('скрыт')) {
       targetId = pickOpt([
         s => s.includes('комплект') && s.includes('короб in') && s.includes(heightTag),
         s => s.includes('комплект') && s.includes('короб in'),
@@ -9795,7 +10158,12 @@
       model.variants.forEach((v, idx) => {
         const opt = document.createElement('option');
         opt.value = idx;
-        opt.textContent = v.full_name;
+        const vTag = getVariantVisualTag(col, model, v);
+        if (vTag) {
+          opt.style.color = '#86efac';
+          opt.style.backgroundColor = '#0f241d';
+        }
+        opt.textContent = v.full_name + vTag;
         varSel.appendChild(opt);
       });
       varSel.value = String(state.variantIdx);
@@ -9845,6 +10213,7 @@
 
     if (state.factory !== 'doorline') {
       syncWsMoldingSelect(col);
+      syncWestStyleCoatingTabsForCurrentModel();
     }
     renderColorsForType();
     refreshMainMaskBadges();
@@ -9877,7 +10246,18 @@
         opt.dataset.tier = f.tier;
         opt.dataset.filmName = f.name;
         const prefix = tiersUsed.size > 1 ? `[${tierLabels[f.tier] || f.tier}] ` : '';
-        const photoMark = (isDevModeActive() && DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) ? ' [● фото]' : '';
+        let photoMark = '';
+        if (DOORLINE_PHOTO_INDEX.length > 0 && hasDoorlinePhotoForFilm(col, model, f.name)) {
+          photoMark = ' [фото]';
+        } else if (getFilmRecipeForModelAndColor(model, f.name, f.tier)) {
+          photoMark = ' [перенос]';
+        } else if (getGlobalFilmSwatchForColor(f.name, f.tier)) {
+          photoMark = ' [авто-подбор]';
+        }
+        if (photoMark) {
+          opt.style.color = '#86efac';
+          opt.style.backgroundColor = '#0f241d';
+        }
         opt.textContent = prefix + f.name + photoMark;
         colorSel.appendChild(opt);
       });
@@ -9962,21 +10342,28 @@
     let firstAllowedId = null;
 
     filtered.forEach(c => {
+      const hasGruntForVar = variantHasGruntPrice(getSelectedVariantObj(model));
       const check = state.coatingType === 'grunt'
-        ? { allowed: true, reason: 'Полотно с грунтованием под эмаль / покраску' }
+        ? (hasGruntForVar
+            ? { allowed: true, reason: 'Полотно с грунтованием по прайсу 16.11.2026' }
+            : { allowed: false, reason: 'Покрытие «Грунт» отсутствует в прайсе WestStyle для этой модели' })
         : isCoatingAllowedForModel(c, col, model);
       const opt = document.createElement('option');
       opt.value = c.id;
       opt.disabled = !check.allowed;
       let photoMark = '';
-      if (isDevModeActive()) {
+      if (check.allowed) {
         if (PHOTO_INDEX.length > 0 && hasPhotoForColor(col, model, c)) {
-          photoMark = ' [● фото]';
+          photoMark = ' [фото]';
         } else if (getFilmRecipeForModelAndColor(model, c.color, c.series || '')) {
-          photoMark = ' [✦ перенос]';
-        } else if (getGlobalFilmSwatchForColor(c.color, c.series || '')) {
-          photoMark = ' [✧ авто-плёнка]';
+          photoMark = ' [перенос]';
+        } else if (getGlobalFilmSwatchForColor(c.color, c.series || '') || (compactModelCode(model?.code || '') === 'in40' && /макиато|macchiato/i.test(c.color || ''))) {
+          photoMark = ' [авто-подбор]';
         }
+      }
+      if (photoMark) {
+        opt.style.color = '#86efac';
+        opt.style.backgroundColor = '#0f241d';
       }
       opt.textContent = (c.series ? `[${c.series}] ` : '') + c.color + photoMark + (check.allowed ? '' : ' (недоступно)');
       colorSel.appendChild(opt);
@@ -9994,6 +10381,7 @@
     }
 
     updateCoatingRestrictionMessage();
+    syncVisualOutlineIndicators();
   }
 
   function updateCoatingRestrictionMessage() {
@@ -10015,7 +10403,22 @@
     }
 
     if (state.coatingType === 'grunt') {
-      box.textContent = 'Исполнение «Грунт» — полотно с грунтованием под покраску / эмаль (в т.ч. для скрытых коробов и IN9)';
+      const hasGrunt = variantHasGruntPrice(getSelectedVariantObj(model));
+      if (!hasGrunt) {
+        box.textContent = 'Покрытие «Грунт» отсутствует в прайсе WestStyle для этой модели';
+        box.className = 'restriction-note warn';
+        return;
+      }
+      const cNorm = normKey(model?.code || '');
+      if (cNorm === 'in9') {
+        box.textContent = 'Грунт 42 мм с алюминиевой кромкой (цена прайса РОЗ 16.11.2026, макс. высота 2300 мм; свыше 2300 мм — IFL In9)';
+      } else if (cNorm === 'гладкоевгрунте') {
+        box.textContent = 'Гладкое в Грунте — 42 мм с ABS-кромкой (цена прайса РОЗ 16.11.2026, подходит для скрытых коробов)';
+      } else if (cNorm === 'iflin9' || cNorm === 'iflin9nb') {
+        box.textContent = 'Полотно с грунтованием 58 мм для скрытого короба (цена прайса РОЗ 16.11.2026, высота до 3000 мм)';
+      } else {
+        box.textContent = 'Исполнение «Грунт» — полотно с грунтованием под покраску / эмаль по прайсу 16.11.2026';
+      }
       box.className = 'restriction-note';
       return;
     }
@@ -10029,7 +10432,7 @@
 
   function getBaseLeafPrice(variant) {
     const p = variant?.prices || {};
-    if (state.coatingType === 'grunt') return p.grunt ?? p.enamel ?? p.type3 ?? p.type2 ?? p.type1 ?? 0;
+    if (state.coatingType === 'grunt') return typeof p.grunt === 'number' ? p.grunt : 0;
     if (state.coatingType === 'enamel') return p.enamel ?? p.type3 ?? p.type2 ?? p.type1 ?? 0;
     if (state.coatingType === 'type1') return p.type1 ?? p.type2 ?? p.type3 ?? p.enamel ?? 0;
     if (state.coatingType === 'type2') return p.type2 ?? p.type1 ?? p.type3 ?? p.enamel ?? 0;
@@ -10055,7 +10458,7 @@
     });
 
     const hNums = [];
-    (col?.std_sizes?.heights || [1800, 1850, 1900, 1950, 2000]).forEach(x => hNums.push(Number(x)));
+    (col?.std_sizes?.heights || [2000]).forEach(x => hNums.push(Number(x)));
     (col?.height_rules || []).forEach(r => {
       if (typeof r.min === 'number') hNums.push(r.min);
       if (typeof r.max === 'number') hNums.push(r.max);
@@ -10072,21 +10475,45 @@
     };
   }
 
-  function calcSizeSurcharge(col, baseLeaf, w, h, bounds) {
+  function getEffectiveStdHeights(col, model) {
+    const baseStd = Array.isArray(col?.std_sizes?.heights) && col.std_sizes.heights.length
+      ? col.std_sizes.heights.map(Number)
+      : [2000];
+    if (model && col?.model_std_heights && typeof col.model_std_heights === 'object') {
+      const mc = compactModelCode(model.code || '');
+      const override = col.model_std_heights[mc];
+      if (Array.isArray(override) && override.length) return override.map(Number);
+    }
+    return baseStd;
+  }
+
+  function calcSizeSurcharge(col, baseLeaf, w, h, bounds, model) {
     const stdW = col.std_sizes?.widths || [400, 500, 600, 700, 800, 900];
-    const stdH = col.std_sizes?.heights || [1800, 1850, 1900, 1950, 2000];
+    const stdH = getEffectiveStdHeights(col, model);
     const effW = Math.min(Math.max(w, bounds.minW), bounds.maxW);
     const effH = Math.min(Math.max(h, bounds.minH), bounds.maxH);
 
     let wSurcharge = 0, wDesc = 'стандарт';
     if (!stdW.includes(effW)) {
       let matchedPct = 0;
+      let matchedFixed = 0;
       for (const r of (col.width_rules || [])) {
-        if (r.kind === 'range' && effW >= r.min && effW <= r.max) matchedPct = Math.max(matchedPct, r.pct);
+        if (r.kind === 'range' && effW >= r.min && effW <= r.max) {
+          if (typeof r.fixed_rub === 'number' && r.fixed_rub > 0) {
+            matchedFixed = Math.max(matchedFixed, r.fixed_rub);
+          } else if (typeof r.pct === 'number' && r.pct > 0) {
+            matchedPct = Math.max(matchedPct, r.pct);
+          }
+        }
       }
-      if (matchedPct === 0) matchedPct = 10;
-      wSurcharge = baseLeaf * (matchedPct / 100);
-      wDesc = `нестандарт ${effW} мм (+${matchedPct}%)`;
+      if (matchedFixed > 0) {
+        wSurcharge = matchedFixed;
+        wDesc = `нестандарт ${effW} мм (+${fmtRub(matchedFixed)})`;
+      } else {
+        if (matchedPct === 0) matchedPct = 10;
+        wSurcharge = baseLeaf * (matchedPct / 100);
+        wDesc = `нестандарт ${effW} мм (+${matchedPct}%)`;
+      }
     } else if (effW === 900) {
       const r900 = (col.width_rules || []).find(r => r.kind === 'exact_900');
       wSurcharge = r900 ? r900.fixed_rub : 285;
@@ -10096,9 +10523,12 @@
     let hPct = 0, hDesc = 'стандарт';
     if (!stdH.includes(effH)) {
       for (const r of (col.height_rules || [])) {
-        if (effH >= r.min && effH <= r.max) hPct = Math.max(hPct, r.pct);
+        if (typeof r.min === 'number' && typeof r.max === 'number' && r.min <= r.max) {
+          if (effH >= r.min && effH <= r.max) hPct = Math.max(hPct, Number(r.pct) || 0);
+        }
       }
-      if (hPct === 0 && effH > 2000) hPct = 10;
+      // Любая нестандартная высота (включая < 2000 мм, если её нет в stdH) получает минимум +10%
+      if (hPct === 0) hPct = 10;
       hDesc = `нестандарт ${effH} мм (+${hPct}%)`;
     }
 
@@ -10215,19 +10645,22 @@
       }
     }
 
-    const sizeRes = calcSizeSurcharge(col, baseLeaf, w, h, bounds);
+    const sizeRes = calcSizeSurcharge(col, baseLeaf, w, h, bounds, model);
     leafExtra += sizeRes.amount;
     if (sizeRes.amount > 0) leafSubLines.push({ name: sizeRes.label, val: sizeRes.amount });
 
     const sizeHint = document.getElementById('sizeRuleHint');
     if (sizeHint) {
-      sizeHint.textContent = `Допустимые размеры по прайсу для ${col.name}: ширина ${bounds.minW}–${bounds.maxW} мм, высота ${bounds.minH}–${bounds.maxH} мм. Наценки за Ш/В не суммируются.`;
+      const effStdH = getEffectiveStdHeights(col, model).join('/');
+      const extraNote = col.size_note ? ` ${col.size_note}` : '';
+      sizeHint.textContent = `Допустимые размеры для ${col.name}: ширина ${bounds.minW}–${bounds.maxW} мм, высота ${bounds.minH}–${bounds.maxH} мм (стандарт высоты без наценки: ${effStdH} мм).${extraNote} Наценки за Ш/В не суммируются.`;
     }
     updateOpeningSizeHint(sizeRes.effW, sizeRes.effH);
 
     const tSel = document.getElementById('thicknessSelect');
     const tMode = tSel?.value || 'base';
-    const thicknessText = tMode === 'base' ? `по умолчанию (${col.default_thickness || 38} мм)` : (tSel?.selectedOptions?.[0]?.textContent || tMode);
+    const baseModelThick = normKey(model?.code || '') === 'гладкоевгрунте' ? 42 : (col.default_thickness || 38);
+    const thicknessText = tMode === 'base' ? `по умолчанию (${baseModelThick} мм)` : (tSel?.selectedOptions?.[0]?.textContent || tMode);
 
     let thickAdd = 0;
     if (tMode === '42' && col.default_thickness !== 42) {
@@ -10759,7 +11192,7 @@
         searchBox.classList.add('hidden');
       }
       const typeBtn = e.target.closest('[data-type]');
-      if (typeBtn && typeBtn.dataset.type) { setCoatingType(typeBtn.dataset.type); return; }
+      if (typeBtn && typeBtn.dataset.type && !typeBtn.disabled) { setCoatingType(typeBtn.dataset.type); return; }
       if (e.target.closest('#btnModeLeaf')) { setCalcMode('leaf'); return; }
       if (e.target.closest('#btnModeSet')) { setCalcMode('set'); }
     });
@@ -10773,6 +11206,7 @@
       if (curM && Array.isArray(curM.variants) && curM.variants.some(v => hasFlMarker(v.full_name)) && curM.variants.some(v => !hasFlMarker(v.full_name))) {
         renderColorsForType();
       }
+      syncVisualOutlineIndicators();
       updateDoorPreviewImage();
       recalculate();
     });
@@ -10780,6 +11214,7 @@
     document.getElementById('colorSelect')?.addEventListener('change', e => {
       state.coatingId = e.target.value;
       state.previewFocus = 'film';
+      syncVisualOutlineIndicators();
       if (state.factory === 'doorline') {
         const opt = e.target.selectedOptions?.[0];
         if (opt?.dataset?.tier) state.coatingType = opt.dataset.tier;
@@ -10970,14 +11405,30 @@
 
   const SM_PRELOADER_STATE = {
     startTime: Date.now(),
-    minDisplayMs: 900,
-    maxWaitMs: 6000,
+    minDisplayMs: 1350,
+    maxWaitMs: 6500,
     isClosing: false,
+    startedAnim: false,
     safetyTimer: null
   };
 
+  function startSmPreloaderAnimation(el) {
+    if (!el || SM_PRELOADER_STATE.startedAnim) return;
+    SM_PRELOADER_STATE.startedAnim = true;
+    SM_PRELOADER_STATE.startTime = Date.now();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        el.classList.add('is-ready');
+      });
+    });
+  }
+
   function ensureSmPreloaderMounted() {
     try {
+      if (document.documentElement) {
+        document.documentElement.style.backgroundColor = '#0b0f15';
+      }
+
       if (!document.getElementById('smPreloaderFontLink')) {
         const lnk = document.createElement('link');
         lnk.id = 'smPreloaderFontLink';
@@ -10990,116 +11441,280 @@
         const st = document.createElement('style');
         st.id = 'smPreloaderStyle';
         st.textContent = `
+          html, body {
+            background-color: #0b0f15;
+          }
+          body.sm-preloading {
+            overflow: hidden !important;
+          }
           .sm-preloader {
             position: fixed;
             inset: 0;
             z-index: 99999;
-            background: #ffffff;
+            background: radial-gradient(ellipse 85% 65% at 50% 45%, #161e2b 0%, #0b0f15 62%, #070a0f 100%);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 24px;
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            will-change: opacity, transform;
+            transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1), transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+            -webkit-font-smoothing: antialiased;
+            backface-visibility: hidden;
           }
-          .sm-preloader.is-hidden { display: none; }
-          .sm-logo-lockup { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 20px); }
-          .sm-door-stage { width: clamp(32px, 6vw, 44px); height: clamp(54px, 10vw, 72px); flex-shrink: 0; perspective: 600px; }
-          .sm-door-svg { width: 100%; height: 100%; overflow: visible; display: block; }
-          .sm-brand-text { display: flex; flex-direction: column; user-select: none; }
-          .sm-brand-title-wrap { position: relative; overflow: hidden; line-height: 1; }
+          .sm-preloader::before {
+            content: '';
+            position: absolute;
+            width: min(520px, 88vw);
+            height: min(320px, 55vh);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(224, 82, 75, 0.13) 0%, rgba(59, 130, 246, 0.05) 45%, rgba(11, 15, 21, 0) 72%);
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.92);
+            transition: opacity 0.9s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .sm-preloader.is-ready::before {
+            opacity: 1;
+            transform: scale(1);
+          }
+          .sm-preloader.is-hidden {
+            display: none !important;
+          }
+          .sm-logo-lockup {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: clamp(14px, 2.6vw, 22px);
+            z-index: 1;
+          }
+          .sm-door-stage {
+            width: clamp(34px, 6vw, 46px);
+            height: clamp(56px, 10vw, 74px);
+            flex-shrink: 0;
+            perspective: 700px;
+            position: relative;
+          }
+          .sm-door-glow {
+            position: absolute;
+            inset: 6% 12% 6% 24%;
+            border-radius: 2px;
+            background: linear-gradient(180deg, rgba(251, 191, 36, 0.24) 0%, rgba(224, 82, 75, 0.16) 100%);
+            filter: blur(5px);
+            opacity: 0;
+            pointer-events: none;
+          }
+          .sm-door-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            display: block;
+            filter: drop-shadow(0 6px 18px rgba(220, 76, 69, 0.22));
+          }
+          .sm-brand-text {
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            min-width: 0;
+          }
+          .sm-brand-title-wrap {
+            position: relative;
+            overflow: hidden;
+            line-height: 1.04;
+            padding-bottom: 2px;
+            opacity: 0;
+            transform: translate3d(-12px, 0, 0);
+            will-change: transform, opacity;
+          }
           .sm-brand-title {
-            font-family: 'Montserrat', sans-serif;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             font-weight: 800;
-            font-size: clamp(24px, 5.2vw, 46px);
-            line-height: 0.96;
-            letter-spacing: 0.02em;
-            color: #1d130e;
+            font-size: clamp(23px, 5vw, 44px);
+            line-height: 1.02;
+            letter-spacing: 0.03em;
+            color: #f8fafc;
             text-transform: uppercase;
             white-space: nowrap;
             position: relative;
             display: inline-block;
+            text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+          }
+          .sm-brand-title::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.34) 50%, transparent 80%);
+            transform: translate3d(-120%, 0, 0);
+            pointer-events: none;
           }
           .sm-brand-subtitle {
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 500;
-            font-size: clamp(9.5px, 1.9vw, 15.5px);
-            color: #b82620;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-weight: 600;
+            font-size: clamp(9.5px, 1.85vw, 15px);
+            color: #ef645d;
             text-transform: uppercase;
-            letter-spacing: 0.145em;
-            margin-top: clamp(4px, 0.8vw, 7px);
+            letter-spacing: 0.14em;
+            margin-top: clamp(5px, 0.8vw, 8px);
             display: flex;
             justify-content: space-between;
             width: 100%;
             white-space: nowrap;
+            opacity: 0;
+            transform: translate3d(-8px, 0, 0);
+            will-change: transform, opacity;
           }
-          .sm-brand-subtitle .sm-cap { font-size: 1.18em; font-weight: 600; }
-          .sm-door-left-l {
-            stroke-dasharray: 160;
-            stroke-dashoffset: 160;
-            fill-opacity: 0;
-            stroke: #c7342e;
-            stroke-width: 1.4;
-            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards, smFillSolid 0.35s ease 0.55s forwards;
+          .sm-brand-subtitle .sm-cap {
+            font-size: 1.14em;
+            font-weight: 700;
+            color: #f87171;
           }
+          .sm-door-left-l,
           .sm-door-right-l {
-            stroke-dasharray: 160;
-            stroke-dashoffset: 160;
+            stroke-dasharray: 165;
+            stroke-dashoffset: 165;
             fill-opacity: 0;
-            stroke: #c7342e;
-            stroke-width: 1.4;
-            animation: smDrawStroke 0.65s cubic-bezier(0.65, 0, 0.35, 1) 0.18s forwards, smFillSolid 0.35s ease 0.65s forwards;
+            stroke: #ef5b54;
+            stroke-width: 1.35;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+          }
+          .sm-door-leaf {
+            transform-box: fill-box;
+            transform-origin: right center;
+            transform: perspective(600px) rotateY(0deg);
+            will-change: transform;
           }
           .sm-door-handle {
             opacity: 0;
-            transform: scaleY(0);
+            transform-box: fill-box;
             transform-origin: center;
-            animation: smHandlePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s forwards;
+            transform: scaleY(0.35);
+            will-change: transform, opacity;
           }
-          .sm-brand-title-wrap {
-            opacity: 0;
-            transform: translateX(-14px);
-            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+
+          /* Анимации запускаются только после .is-ready (после стабилизации шрифта и 2-го кадра) */
+          .sm-preloader.is-ready .sm-door-left-l {
+            animation:
+              smDrawStroke 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards,
+              smFillSolid 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
           }
-          .sm-brand-subtitle {
-            opacity: 0;
-            transform: translateX(-10px);
-            animation: smSlideInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+          .sm-preloader.is-ready .sm-door-right-l {
+            animation:
+              smDrawStroke 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards,
+              smFillSolid 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
           }
+          .sm-preloader.is-ready .sm-door-handle {
+            animation: smHandleSmooth 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.64s forwards;
+          }
+          .sm-preloader.is-ready .sm-door-leaf {
+            animation: smDoorSwingOpen 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.76s forwards;
+          }
+          .sm-preloader.is-ready .sm-door-glow {
+            animation: smGlowReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.76s forwards;
+          }
+          .sm-preloader.is-ready .sm-brand-title-wrap {
+            animation: smSlideInSmooth 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+          }
+          .sm-preloader.is-ready .sm-brand-title::after {
+            animation: smTitleShimmer 1.05s cubic-bezier(0.25, 1, 0.5, 1) 0.78s forwards;
+          }
+          .sm-preloader.is-ready .sm-brand-subtitle {
+            animation: smSlideInSmooth 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
+          }
+
           .sm-progress-track {
-            width: clamp(180px, 40vw, 280px);
+            position: relative;
+            z-index: 1;
+            width: clamp(190px, 42vw, 290px);
             height: 2px;
-            background: rgba(184, 38, 32, 0.12);
+            background: rgba(148, 163, 184, 0.16);
             border-radius: 99px;
-            margin-top: 28px;
+            margin-top: 30px;
             overflow: hidden;
             opacity: 0;
-            animation: smSubReveal 0.4s ease 0.55s forwards;
+            transform: translate3d(0, 4px, 0);
+            will-change: transform, opacity;
+          }
+          .sm-preloader.is-ready .sm-progress-track {
+            animation: smSubReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
           }
           .sm-progress-bar {
             width: 100%;
             height: 100%;
-            background: linear-gradient(90deg, #dc4c45, #b0211b);
+            background: linear-gradient(90deg, #ef5b54 0%, #f87171 50%, #c7342e 100%);
+            box-shadow: 0 0 10px rgba(239, 91, 84, 0.45);
             transform-origin: left center;
             transform: scaleX(0);
-            animation: smProgressFill 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards;
+            will-change: transform;
           }
+          .sm-preloader.is-ready .sm-progress-bar {
+            animation: smProgressFill 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
+          }
+          .sm-preloader.is-finishing .sm-progress-bar {
+            animation: none !important;
+            transform: scaleX(1) !important;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+
+          /* Плавное бесшовное растворение без рывков и скачков */
           .sm-preloader.is-exiting {
-            animation: smOverlaySlideUp 0.6s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+            opacity: 0 !important;
+            transform: translate3d(0, 0, 0) scale(1.015) !important;
             pointer-events: none;
           }
-          @keyframes smDrawStroke { to { stroke-dashoffset: 0; } }
-          @keyframes smFillSolid { to { fill-opacity: 1; stroke-opacity: 0; } }
-          @keyframes smHandlePop { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
-          @keyframes smSlideInRight { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
-          @keyframes smSubReveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes smProgressFill { 0% { transform: scaleX(0); } 65% { transform: scaleX(0.78); } 100% { transform: scaleX(1); } }
-          @keyframes smOverlaySlideUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }
+
+          @keyframes smDrawStroke {
+            to { stroke-dashoffset: 0; }
+          }
+          @keyframes smFillSolid {
+            to { fill-opacity: 1; stroke-opacity: 0; }
+          }
+          @keyframes smHandleSmooth {
+            from { opacity: 0; transform: scaleY(0.35); }
+            to { opacity: 1; transform: scaleY(1); }
+          }
+          @keyframes smDoorSwingOpen {
+            from { transform: perspective(600px) rotateY(0deg); }
+            to { transform: perspective(600px) rotateY(-15deg); }
+          }
+          @keyframes smGlowReveal {
+            from { opacity: 0; }
+            to { opacity: 0.95; }
+          }
+          @keyframes smSlideInSmooth {
+            from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+          }
+          @keyframes smTitleShimmer {
+            from { transform: translate3d(-120%, 0, 0); }
+            to { transform: translate3d(130%, 0, 0); }
+          }
+          @keyframes smSubReveal {
+            from { opacity: 0; transform: translate3d(0, 4px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+          }
+          @keyframes smProgressFill {
+            0% { transform: scaleX(0); }
+            70% { transform: scaleX(0.84); }
+            100% { transform: scaleX(1); }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .sm-preloader,
+            .sm-preloader * {
+              animation-duration: 0.01ms !important;
+              animation-delay: 0ms !important;
+              transition-duration: 0.15s !important;
+            }
+          }
           @media print { #sm-preloader { display: none !important; } }
         `;
         document.head?.appendChild(st);
       }
 
       if (!document.getElementById('sm-preloader') && document.body) {
+        document.body.classList.add('sm-preloading');
         const el = document.createElement('div');
         el.id = 'sm-preloader';
         el.className = 'sm-preloader';
@@ -11108,11 +11723,12 @@
         el.innerHTML = `
           <div class="sm-logo-lockup">
             <div class="sm-door-stage">
+              <div class="sm-door-glow" aria-hidden="true"></div>
               <svg class="sm-door-svg" viewBox="0 0 38 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <defs>
                   <linearGradient id="smDoorGrad" x1="0" y1="0" x2="0" y2="62" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#dc4c45"/>
-                    <stop offset="100%" stop-color="#b0211b"/>
+                    <stop offset="0%" stop-color="#f0645d"/>
+                    <stop offset="100%" stop-color="#c4322b"/>
                   </linearGradient>
                 </defs>
                 <g class="sm-door-frame-static">
@@ -11120,7 +11736,7 @@
                 </g>
                 <g class="sm-door-leaf">
                   <path class="sm-door-right-l" d="M11 0 H38 V51 H30.5 V7.5 H11 Z" fill="url(#smDoorGrad)"/>
-                  <rect class="sm-door-handle" x="25.2" y="30.5" width="3.2" height="8.5" rx="0.6" fill="url(#smDoorGrad)"/>
+                  <rect class="sm-door-handle" x="25.2" y="30.5" width="3.2" height="8.5" rx="0.7" fill="url(#smDoorGrad)"/>
                 </g>
               </svg>
             </div>
@@ -11136,6 +11752,12 @@
           <div class="sm-progress-track" aria-hidden="true"><div class="sm-progress-bar"></div></div>
         `;
         document.body.insertBefore(el, document.body.firstChild);
+
+        // Ждём готовности шрифтов (не дольше 180 мс), чтобы не было скачка ширины букв при подмене шрифта
+        const fontWait = (document.fonts && document.fonts.ready)
+          ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 180))])
+          : Promise.resolve();
+        fontWait.then(() => startSmPreloaderAnimation(el));
       }
 
       if (!SM_PRELOADER_STATE.safetyTimer) {
@@ -11156,10 +11778,14 @@
     const elapsed = Date.now() - SM_PRELOADER_STATE.startTime;
     const delay = Math.max(0, SM_PRELOADER_STATE.minDisplayMs - elapsed);
     setTimeout(() => {
-      preloader.classList.add('is-exiting');
-      setTimeout(() => {
-        preloader.classList.add('is-hidden');
-      }, 650);
+      preloader.classList.add('is-finishing');
+      requestAnimationFrame(() => {
+        preloader.classList.add('is-exiting');
+        document.body?.classList.remove('sm-preloading');
+        setTimeout(() => {
+          preloader.classList.add('is-hidden');
+        }, 600);
+      });
     }, delay);
   }
 
@@ -11452,37 +12078,15 @@
         border-color: rgba(56, 189, 248, 0.45);
         background: rgba(14, 165, 233, 0.12);
       }
-      .alu-model-chip.has-hd-photo {
-        border-color: rgba(52, 211, 153, 0.6);
-        color: #a7f3d0;
-      }
-      .alu-model-chip.has-hd-photo.active {
-        background: #059669;
-        border-color: #34d399;
-        color: #ffffff;
-      }
-      .alu-model-chip .alu-photo-dot {
-        display: inline-block;
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #34d399;
-        margin-right: 4px;
-        vertical-align: middle;
-      }
       .alu-model-chip .alu-mask-ok {
-        color: #38bdf8;
+        color: #34d399;
         margin-left: 3px;
         font-weight: 900;
         font-size: 11px;
       }
       select.alu-has-real-photo {
-        border-color: #10b981 !important;
-        box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.28);
-      }
-      select.alu-has-mask-render {
-        border-color: #38bdf8 !important;
-        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+        border-color: rgba(52, 211, 153, 0.32) !important;
+        box-shadow: none !important;
       }
       .alu-field label {
         display: flex;
@@ -11729,7 +12333,22 @@
     const modal = document.getElementById('lightboxModal');
     const lbImg = document.getElementById('lightboxImg');
     const lbCap = document.getElementById('lightboxCaption');
-    if (lbImg) { lbImg.src = encodeURI(src); lbImg.style.filter = 'none'; }
+    if (lbImg) {
+      const safeSrc = (/^(?:blob:|data:|https?:)/i.test(src) || /%[0-9A-Fa-f]{2}/.test(src))
+        ? src
+        : encodeURI(src);
+      lbImg.onerror = () => {
+        lbImg.onerror = null;
+        const sys = DATABASES.weststyle_alu?.systems?.[aluState.system];
+        const mObj = (sys?.models || []).find(m => Number(m.num) === Number(aluState.modelNum));
+        if (mObj?.image) {
+          const fb = remapLegacyImgPath(mObj.image);
+          lbImg.src = /%[0-9A-Fa-f]{2}/.test(fb) ? fb : encodeURI(fb);
+        }
+      };
+      lbImg.src = safeSrc;
+      lbImg.style.filter = 'none';
+    }
     if (lbCap) lbCap.textContent = caption || '';
     if (modal) { modal.classList.remove('hidden'); modal.style.display = 'flex'; }
   }
@@ -13928,8 +14547,25 @@
     const glassSelEl = document.getElementById('aluGlassSelect');
 
     if (glassSelEl) {
-      glassSelEl.classList.toggle('alu-has-real-photo', Boolean(exactMatchInfo.exact));
-      glassSelEl.classList.toggle('alu-has-mask-render', Boolean(!exactMatchInfo.exact && curMaskRec));
+      const glassVisOk = Boolean(exactMatchInfo.exact || exactMatchInfo.anyProfile || curMaskRec);
+      glassSelEl.classList.toggle('has-visual-ok', glassVisOk);
+      glassSelEl.classList.remove('alu-has-real-photo', 'alu-has-mask-render');
+      const isILNow = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
+      const dbNow = DATABASES.weststyle_alu;
+      const curModNow = (aluGetCurrentSystem()?.models || []).find(m => m.num === aluState.modelNum);
+      const glListNow = isILNow
+        ? (dbNow?.glasses?.interiolin || [])
+        : (dbNow?.glasses?.slim || []).filter(g => !curModNow || curModNow.allowFluted || !g.isFlutedOrCathedral);
+      Array.from(glassSelEl.options).forEach(opt => {
+        const gObj = glListNow.find(x => x.id === opt.value);
+        if (!gObj) return;
+        const mInfo = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, curExecTitle, aluState.profileColor, gObj.name);
+        const okOpt = Boolean(mInfo.exact || mInfo.anyProfile || curMaskRec);
+        const tag = mInfo.exact ? ' [фото]' : (mInfo.anyProfile ? ' [авто-подбор]' : (curMaskRec ? ' [маска]' : ''));
+        opt.style.color = okOpt ? '#86efac' : '';
+        opt.style.backgroundColor = okOpt ? '#0f241d' : '';
+        opt.textContent = `[${gObj.groupLabel}] ${gObj.name} (до ${gObj.maxHeight} мм)${tag}`;
+      });
     }
 
     if (mImg) {
@@ -14076,9 +14712,17 @@
     }
     const curProf = profColors.find(c => c.id === aluState.profileColor) || profColors[0];
 
+    const aluSystemHasVisualOk = (sysK) => {
+      const poolK = ALU_HD_INDEX?.systems?.[sysK] || (sysK === 'interiolin_evo' ? ALU_HD_INDEX?.systems?.interiolin : null) || {};
+      const hasAnyHd = Object.values(poolK).some(e => Array.isArray(e?.images) && e.images.length > 0);
+      if (hasAnyHd) return true;
+      return Object.keys(GLASS_MASKS || {}).some(mk => mk.startsWith(`weststyle_alu::${sysK}::`) && maskHasValidAddShape(GLASS_MASKS[mk]));
+    };
+
     const sysTabsHtml = sysKeys.map(k => {
       const s = db.systems[k];
-      return `<button type="button" class="alu-sys-tab ${aluState.system === k ? 'active' : ''}" data-alusys="${k}">
+      const sysVisOk = aluSystemHasVisualOk(k);
+      return `<button type="button" class="alu-sys-tab ${aluState.system === k ? 'active' : ''} ${sysVisOk ? 'has-visual-ok' : ''}" data-alusys="${k}">
         <strong>${s.title}</strong><span>${s.subtitle}</span>
       </button>`;
     }).join('');
@@ -14090,7 +14734,9 @@
           ${sys.models.map(m => {
             const mHasHd = aluGetRawHdPool(aluState.system, m.num).length > 0;
             const mHasMask = Boolean(getAluGlassMask(aluState.system, m.num, aluGetCurrentExecId(aluState.system)));
-            return `<button type="button" class="alu-model-chip ${m.num === aluState.modelNum ? 'active' : ''} ${mHasHd ? 'has-hd-photo' : ''}" data-alumod="${m.num}" title="${mHasHd ? 'Есть реальные HD-фото в архиве' : 'Конструктор'}">${mHasHd ? '<span class="alu-photo-dot"></span>' : ''}${m.code}${mHasMask ? '<span class="alu-mask-ok" title="Маска стекла готова">✓</span>' : ''}</button>`;
+            const mVisOk = mHasHd || mHasMask;
+            const showDevCheck = isDevModeActive() && mHasMask;
+            return `<button type="button" class="alu-model-chip ${m.num === aluState.modelNum ? 'active' : ''} ${mVisOk ? 'has-visual-ok' : ''}" data-alumod="${m.num}">${m.code}${showDevCheck ? '<span class="alu-mask-ok" title="Маска стекла готова">✓</span>' : ''}</button>`;
           }).join('')}
         </div>
       </div>
@@ -14099,12 +14745,17 @@
     // Execution dropdown for systems that have executions
     let execSelectHtml = '';
     if (aluState.system === 'slim_door') {
+      const sdHasHd = aluGetRawHdPool('slim_door', aluState.modelNum).length > 0;
+      const sdHasMk = Boolean(getAluGlassMask('slim_door', aluState.modelNum, ''));
+      const sdVisOk = sdHasHd || sdHasMk;
+      const sdTag = sdHasHd ? ' [фото]' : (sdHasMk ? ' [маска]' : '');
+      const sdOptStyle = sdVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
       execSelectHtml = `
         <div class="alu-field">
           <label>Исполнение двери</label>
-          <select id="aluSdLeafCount" class="select-control">
-            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''}>Одностворчатая</option>
-            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''}>Двухстворчатая</option>
+          <select id="aluSdLeafCount" class="select-control ${sdVisOk ? 'has-visual-ok' : ''}">
+            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''} ${sdOptStyle}>Одностворчатая${sdTag}</option>
+            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''} ${sdOptStyle}>Двухстворчатая${sdTag}</option>
           </select>
         </div>`;
     } else if (Array.isArray(sys.executions)) {
@@ -14112,18 +14763,21 @@
         : (aluState.system === 'slim_split' ? aluState.spExecId
           : (aluState.system === 'slim_book' ? aluState.bkExecId
             : (aluState.system === 'interiolin' ? aluState.ilExecId : aluState.evoExecId)));
-      const execPhotoCount = sys.executions.filter(ex => aluExecHasRealPhotos(aluState.system, aluState.modelNum, ex.name)).length;
       const curExecObjW = sys.executions.find(e => e.id === curExecVal) || sys.executions[0];
       const curExecHasHd = Boolean(curExecObjW && aluExecHasRealPhotos(aluState.system, aluState.modelNum, curExecObjW.name));
+      const curExecHasMask = Boolean(curExecObjW && getAluGlassMask(aluState.system, aluState.modelNum, curExecObjW.id));
+      const curExecVisOk = curExecHasHd || curExecHasMask;
       execSelectHtml = `
         <div class="alu-field">
-          <label>Вид исполнения ${execPhotoCount > 0 ? `<span class="alu-photo-count-pill">🟢 с фото: ${execPhotoCount} из ${sys.executions.length}</span>` : ''}</label>
-          <select id="aluExecSelect" class="select-control ${curExecHasHd ? 'alu-has-real-photo' : ''}">
+          <label>Вид исполнения</label>
+          <select id="aluExecSelect" class="select-control ${curExecVisOk ? 'has-visual-ok' : ''}">
             ${sys.executions.map(ex => {
               const hasHd = aluExecHasRealPhotos(aluState.system, aluState.modelNum, ex.name);
               const hasMk = Boolean(getAluGlassMask(aluState.system, aluState.modelNum, ex.id));
-              const optStyle = hasHd ? 'style="color:#34d399;background-color:#0d281e;font-weight:700;"' : '';
-              return `<option value="${ex.id}" ${ex.id === curExecVal ? 'selected' : ''} ${optStyle}>${hasHd ? '🟢 ' : ''}${ex.name}${hasMk ? ' [✓ маска]' : ''}</option>`;
+              const exVisOk = hasHd || hasMk;
+              const optStyle = exVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+              const tag = hasHd ? ' [фото]' : (hasMk ? ' [маска]' : '');
+              return `<option value="${ex.id}" ${ex.id === curExecVal ? 'selected' : ''} ${optStyle}>${ex.name}${tag}</option>`;
             }).join('')}
           </select>
         </div>`;
@@ -14450,44 +15104,34 @@
               const glassOptsHtml = glasses.map(g => {
                 const m = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, g.name);
                 if (m.exact) realGlassCnt++;
-                let optStyle = '';
-                let prefix = '';
-                let suffix = '';
-                if (m.exact) {
-                  optStyle = 'style="color:#34d399;background-color:#0d281e;font-weight:700;"';
-                  prefix = '🟢 ';
-                  suffix = ' • [фото]';
-                } else if (m.anyProfile) {
-                  optStyle = 'style="color:#6ee7b7;background-color:#0d201a;"';
-                  prefix = '◐ ';
-                  suffix = ' • [фото др. профиль]';
-                } else if (curMaskNow) {
-                  optStyle = 'style="color:#93c5fd;"';
-                  prefix = '🪟 ';
-                }
-                return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>${prefix}[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${suffix}</option>`;
+                const gVisOk = Boolean(m.exact || m.anyProfile || curMaskNow);
+                const optStyle = gVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+                const tagSuffix = m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : ''));
+                return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${tagSuffix}</option>`;
               }).join('');
               const profOptsHtml = profColors.map(c => {
                 const hasP = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, c.id);
-                const st = hasP ? 'style="color:#34d399;background-color:#0d281e;font-weight:700;"' : '';
-                return `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''} ${st}>${hasP ? '🟢 ' : ''}${c.name}${hasP ? ' • [фото]' : ''}</option>`;
+                const st = hasP ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+                const tagSuffix = hasP ? ' [фото]' : '';
+                return `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''} ${st}>${c.name}${tagSuffix}</option>`;
               }).join('');
               const curProfHasPhoto = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor);
+              const curGlassObjNow = glasses.find(g => g.id === selGId) || glasses[0];
+              const curGlassM = curGlassObjNow ? aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, curGlassObjNow.name) : { exact: false, anyProfile: false };
+              const curGlassVisOk = Boolean(curGlassM.exact || curGlassM.anyProfile || curMaskNow);
               return `
             <div class="alu-field">
               <label>
                 <span>Остекление</span>
-                ${realGlassCnt > 0 ? `<span class="alu-photo-count-pill">🟢 реальных фото: ${realGlassCnt} из ${glasses.length}</span>` : ''}
-                ${curMaskNow ? `<span class="alu-mask-pill">🪟 наложение по маске</span>` : ''}
               </label>
-              <select id="aluGlassSelect" class="select-control">
+              <select id="aluGlassSelect" class="select-control ${curGlassVisOk ? 'has-visual-ok' : ''}">
                 ${glassOptsHtml}
               </select>
             </div>
             <div class="alu-grid-2">
               <div class="alu-field">
                 <label>Цвет алюминиевого профиля</label>
-                <select id="aluProfileColor" class="select-control ${curProfHasPhoto ? 'alu-has-real-photo' : ''}">
+                <select id="aluProfileColor" class="select-control ${curProfHasPhoto ? 'has-visual-ok' : ''}">
                   ${profOptsHtml}
                 </select>
               </div>`;
@@ -14567,8 +15211,9 @@
         return;
       }
       const im = e.target.closest('img');
-      if (im && im.getAttribute('src')) {
-        aluOpenLightboxImage(im.getAttribute('src'), im.dataset.lbCap || im.alt || sys.title);
+      const resolvedSrc = im?.currentSrc || im?.src || im?.getAttribute('src') || '';
+      if (im && resolvedSrc) {
+        aluOpenLightboxImage(resolvedSrc, im.dataset.lbCap || im.alt || sys.title);
       }
     };
 
