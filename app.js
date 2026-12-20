@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.46';
+  const APP_VERSION = 'v3.47';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -68,6 +68,14 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.47',
+      date: '20.12.2026',
+      items: [
+        'В студии «Перенос плёнок» добавлена правая панель со списком готовности всех моделей в формате «Код — %» (например, INFLAIN3 — 67%) с поиском, сортировкой/фильтром и переходом к модели по клику.',
+        'Процент считается строго по реальным фото и индивидуально сохранённым рецептам конкретной двери (film::...), без учёта автоналожений (swatch::... / авто-образцов).'
+      ]
+    },
     {
       ver: 'v3.46',
       date: '19.12.2026',
@@ -3136,7 +3144,7 @@
         background: #0d1117;
         border: 1px solid #30363d;
         border-radius: 16px;
-        max-width: 1240px;
+        max-width: 1560px;
         width: 100%;
         max-height: 95vh;
         display: flex;
@@ -3146,7 +3154,7 @@
       }
       .film-studio-body {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 295px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 290px 265px;
         flex: 1 1 auto;
         min-height: 0;
         overflow: hidden;
@@ -3246,20 +3254,148 @@
         background: rgba(37, 99, 235, 0.32);
         color: #ffffff;
       }
-      @media (max-width: 1020px) {
+      .film-readiness-pane {
+        background: #12171f;
+        border-left: 1px solid #30363d;
+        padding: 10px 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .fs-ready-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .fs-ready-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 800;
+        color: #e2e8f0;
+      }
+      .fs-ready-summary {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 600;
+      }
+      .fs-ready-search {
+        width: 100%;
+        padding: 6px 9px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #e6edf3;
+        font-size: 12px;
+        outline: none;
+      }
+      .fs-ready-search:focus {
+        border-color: #3b82f6;
+      }
+      .fs-ready-sort {
+        padding: 5px 8px !important;
+        font-size: 11.5px !important;
+        border-radius: 8px !important;
+      }
+      .fs-ready-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding-right: 2px;
+      }
+      .fs-ready-item {
+        width: 100%;
+        text-align: left;
+        padding: 7px 9px;
+        border-radius: 8px;
+        border: 1px solid #262c36;
+        background: #0d1117;
+        color: #cbd5e1;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+      .fs-ready-item:hover {
+        border-color: #3b82f6;
+        background: #161f2d;
+      }
+      .fs-ready-item.active {
+        border-color: #60a5fa;
+        background: rgba(37, 99, 235, 0.22);
+        color: #ffffff;
+      }
+      .fs-ready-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .fs-ready-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fs-ready-pct {
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .fs-ready-pct.pct-full { color: #34d399; }
+      .fs-ready-pct.pct-mid  { color: #60a5fa; }
+      .fs-ready-pct.pct-low  { color: #fbbf24; }
+      .fs-ready-pct.pct-zero { color: #64748b; }
+      .fs-ready-sub {
+        font-size: 10.5px;
+        color: #8b949e;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fs-ready-bar {
+        height: 4px;
+        border-radius: 999px;
+        background: #1f2937;
+        overflow: hidden;
+        margin-top: 1px;
+      }
+      .fs-ready-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+      }
+      .fs-ready-bar-fill.pct-full { background: #10b981; }
+      .fs-ready-bar-fill.pct-mid  { background: #3b82f6; }
+      .fs-ready-bar-fill.pct-low  { background: #f59e0b; }
+      .fs-ready-bar-fill.pct-zero { background: #334155; }
+      @media (max-width: 1180px) {
         .film-studio-body {
           grid-template-columns: 1fr 1fr;
           overflow-y: auto;
         }
         .film-studio-side {
-          grid-column: 1 / -1;
           border-top: 1px solid #30363d;
+        }
+        .film-readiness-pane {
+          border-top: 1px solid #30363d;
+          max-height: 420px;
         }
       }
       @media (max-width: 780px) {
         .mask-ed-main { flex-direction: column; overflow-y: auto; }
         .mask-ed-side { width: 100%; border-left: none; border-top: 1px solid #30363d; }
         .film-studio-body { grid-template-columns: 1fr; overflow-y: auto; }
+        .film-readiness-pane { border-left: none; max-height: 360px; }
         .film-pane { border-right: none; border-bottom: 1px solid #262c36; min-height: 420px; }
       }
       @media print {
@@ -6218,6 +6354,9 @@
           renderColorsForType();
           updateDoorPreviewImage();
         }
+        if (document.getElementById('filmStudioModal')?.classList.contains('open')) {
+          rebuildFilmReadinessCache();
+        }
       }
     } catch (_) {}
   }
@@ -7857,6 +7996,10 @@
     dragOriginBox: null,
     draftExclRect: null,
     renderTimer: null,
+    readinessList: [],
+    readinessSearch: '',
+    readinessSort: 'order',
+    readinessJobId: 0,
     recipe: {
       targetPath: '',
       donorPath: '',
@@ -7920,6 +8063,195 @@
 
     const exCnt = document.getElementById('fsExclCount');
     if (exCnt) exCnt.textContent = String((r.excludeRects || []).length);
+  }
+
+  function escapeFsHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getFsModelExtraLabel(col, model) {
+    const colName = col?.name || '';
+    const ft = String(model?.full_title || '').trim();
+    const paren = ft.match(/\(([^)]+)\)/);
+    if (paren && paren[1]) return `${colName} • ${paren[1].trim()}`;
+    return colName;
+  }
+
+  function computeModelFilmReadiness(col, model, idx) {
+    if (!col || !model) {
+      return { idx, colName: '', code: '', extraName: '', fullTitle: '', modelId: '', total: 0, done: 0, realCnt: 0, savedOnlyCnt: 0, pct: 0 };
+    }
+    let total = 0;
+    let done = 0;
+    let realCnt = 0;
+    let savedOnlyCnt = 0;
+
+    if (state.factory === 'doorline') {
+      const films = Array.isArray(model.films) ? model.films : [];
+      total = films.length;
+      for (const f of films) {
+        const hasReal = hasDoorlinePhotoForFilm(col, model, f.name);
+        // Учитываем только индивидуально сохранённый рецепт двери (film::...), НЕ автоналожение (swatch::...)
+        const savedRec = getFilmRecipeForModelAndColor(model, f.name, f.tier || '');
+        const hasSaved = Boolean(savedRec && savedRec.scope !== 'swatch');
+        if (hasReal) realCnt++;
+        else if (hasSaved) savedOnlyCnt++;
+        if (hasReal || hasSaved) done++;
+      }
+    } else {
+      const seen = new Set();
+      const pool = getPhotoPoolForModel(col, model);
+      (DB.coatings || []).forEach(c => {
+        if (!c || !c.color || c.price_key === 'grunt') return;
+        const check = isCoatingAllowedForModel(c, col, model);
+        if (!check.allowed) return;
+        const cKey = (c.series && isGenericSingleColorName(c.color))
+          ? `${cleanFilmKey(c.series)}::${cleanFilmKey(c.color)}`
+          : cleanFilmKey(c.color);
+        if (!cKey || seen.has(cKey)) return;
+        seen.add(cKey);
+        total++;
+
+        const hasReal = pool.length > 0 && pool.some(rec =>
+          !isExcludedDoorPhoto(col, model, rec, false) &&
+          matchPhotoToCoating(rec, c.color || '', c.series || '').matched
+        );
+        // Строго без автоналожения (swatch::... и авто-подбор IN40 Макиато не учитываются)
+        const savedRec = getFilmRecipeForModelAndColor(model, c.color, c.series || '');
+        const hasSaved = Boolean(savedRec && savedRec.scope !== 'swatch');
+        if (hasReal) realCnt++;
+        else if (hasSaved) savedOnlyCnt++;
+        if (hasReal || hasSaved) done++;
+      });
+    }
+
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    return {
+      idx,
+      colName: col.name || '',
+      code: model.code || '',
+      extraName: getFsModelExtraLabel(col, model),
+      fullTitle: String(model.full_title || ''),
+      modelId: model.id || '',
+      total,
+      done,
+      realCnt,
+      savedOnlyCnt,
+      pct
+    };
+  }
+
+  function getFsPctClass(pct) {
+    if (pct >= 100) return 'pct-full';
+    if (pct >= 50) return 'pct-mid';
+    if (pct > 0) return 'pct-low';
+    return 'pct-zero';
+  }
+
+  function renderFilmReadinessList(scrollToActive = false) {
+    const listEl = document.getElementById('fsReadinessList');
+    const sumEl = document.getElementById('fsReadySummary');
+    if (!listEl) return;
+
+    const valid = (filmSt.readinessList || []).filter(Boolean);
+    const totalModels = filmSt.allModels.length;
+
+    if (sumEl) {
+      let fullCnt = 0;
+      let sumDone = 0;
+      let sumTotal = 0;
+      valid.forEach(it => {
+        if (it.total > 0 && it.pct === 100) fullCnt++;
+        sumDone += it.done;
+        sumTotal += it.total;
+      });
+      const avgPct = sumTotal > 0 ? Math.round((sumDone / sumTotal) * 100) : 0;
+      const calcTag = valid.length < totalModels ? ` • ${valid.length}/${totalModels}` : '';
+      sumEl.textContent = `100%: ${fullCnt}/${totalModels} • общ. ${avgPct}%${calcTag}`;
+    }
+
+    const q = String(filmSt.readinessSearch || '').trim().toLowerCase();
+    const mode = filmSt.readinessSort || 'order';
+
+    let rows = valid.filter(it => {
+      if (mode === 'incomplete' && it.pct >= 100) return false;
+      if (mode === 'complete' && it.pct < 100) return false;
+      if (!q) return true;
+      return (`${it.code} ${it.colName} ${it.extraName} ${it.fullTitle}`).toLowerCase().includes(q);
+    });
+
+    if (mode === 'asc' || mode === 'incomplete') {
+      rows.sort((a, b) => a.pct - b.pct || a.idx - b.idx);
+    } else if (mode === 'desc') {
+      rows.sort((a, b) => b.pct - a.pct || a.idx - b.idx);
+    } else {
+      rows.sort((a, b) => a.idx - b.idx);
+    }
+
+    if (!rows.length) {
+      listEl.innerHTML = `<div style="font-size:11.5px;color:#8b949e;padding:10px 6px;text-align:center;">${valid.length < totalModels ? 'Считаю готовность моделей...' : 'Ничего не найдено'}</div>`;
+      return;
+    }
+
+    const html = rows.map(it => {
+      const cls = getFsPctClass(it.pct);
+      const activeCls = it.idx === filmSt.modelIdx ? ' active' : '';
+      const savedPart = it.savedOnlyCnt > 0 ? ` + сохр. ${it.savedOnlyCnt}` : '';
+      const tip = `${it.colName} — ${it.code}: ${it.pct}% (${it.done} из ${it.total}; реальные фото: ${it.realCnt}, сохранённые наложения: ${it.savedOnlyCnt})`;
+      return `
+        <button type="button" class="fs-ready-item${activeCls}" data-midx="${it.idx}" title="${escapeFsHtml(tip)}">
+          <div class="fs-ready-top">
+            <span class="fs-ready-name">${escapeFsHtml(it.code)}</span>
+            <span class="fs-ready-pct ${cls}">— ${it.pct}%</span>
+          </div>
+          <div class="fs-ready-sub">${escapeFsHtml(it.extraName)} • фото ${it.realCnt}${savedPart} / ${it.total}</div>
+          <div class="fs-ready-bar"><div class="fs-ready-bar-fill ${cls}" style="width:${it.pct}%"></div></div>
+        </button>`;
+    }).join('');
+    listEl.innerHTML = html;
+
+    if (scrollToActive) {
+      const activeBtn = listEl.querySelector('.fs-ready-item.active');
+      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  function refreshSingleModelReadiness(idx) {
+    const item = filmSt.allModels[idx];
+    if (!item) return;
+    filmSt.readinessList[idx] = computeModelFilmReadiness(item.col, item.model, idx);
+    renderFilmReadinessList(false);
+  }
+
+  function rebuildFilmReadinessCache() {
+    const jobId = ++filmSt.readinessJobId;
+    const total = filmSt.allModels.length;
+    filmSt.readinessList = new Array(total);
+    renderFilmReadinessList(false);
+
+    let cursor = 0;
+    const chunkSize = 25;
+    const step = () => {
+      if (jobId !== filmSt.readinessJobId) return;
+      const modal = document.getElementById('filmStudioModal');
+      if (!modal || !modal.classList.contains('open')) return;
+      const end = Math.min(total, cursor + chunkSize);
+      for (let i = cursor; i < end; i++) {
+        const it = filmSt.allModels[i];
+        if (it) filmSt.readinessList[i] = computeModelFilmReadiness(it.col, it.model, i);
+      }
+      cursor = end;
+      renderFilmReadinessList(cursor >= total);
+      if (cursor < total) setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
   }
 
   function updateFilmStudioProgress() {
@@ -8208,6 +8540,7 @@
     const missCountEl = document.getElementById('fsMissingCount');
 
     if (modSel) modSel.value = String(filmSt.modelIdx);
+    renderFilmReadinessList(true);
 
     // 1. Болванки целевой двери (самые светлые сверху)
     filmSt.blankList = getBestBlankCandidatesForModel(curItem.col, curItem.model);
@@ -8414,6 +8747,25 @@
               <button type="button" id="btnFsDownloadJson" class="mask-tool-btn" style="border-color:#475569;color:#e2e8f0;">⬇ JSON</button>
             </div>
           </div>
+
+          <!-- СПИСОК ГОТОВНОСТИ МОДЕЛЕЙ -->
+          <aside class="film-readiness-pane">
+            <div class="fs-ready-head">
+              <div class="fs-ready-title-row">
+                <span>Готовность моделей</span>
+              </div>
+              <div id="fsReadySummary" class="fs-ready-summary">Расчёт...</div>
+              <input type="search" id="fsReadySearch" class="fs-ready-search" placeholder="Поиск (INFLAIN3, SE2...)" autocomplete="off" />
+              <select id="fsReadySort" class="select-control fs-ready-sort" title="Сортировка и фильтр">
+                <option value="order">По порядку</option>
+                <option value="asc">Меньше % сначала ↑</option>
+                <option value="desc">Больше % сначала ↓</option>
+                <option value="incomplete">Только не 100%</option>
+                <option value="complete">Только 100%</option>
+              </select>
+            </div>
+            <div id="fsReadinessList" class="fs-ready-list"></div>
+          </aside>
         </div>
       </div>
     `;
@@ -8438,6 +8790,22 @@
     document.getElementById('fsShowAllFilmsChk')?.addEventListener('change', (e) => {
       filmSt.showAllFilms = Boolean(e.target.checked);
       loadFilmStudioModel(filmSt.modelIdx);
+    });
+    document.getElementById('fsReadySearch')?.addEventListener('input', (e) => {
+      filmSt.readinessSearch = e.target.value || '';
+      renderFilmReadinessList(false);
+    });
+    document.getElementById('fsReadySort')?.addEventListener('change', (e) => {
+      filmSt.readinessSort = e.target.value || 'order';
+      renderFilmReadinessList(false);
+    });
+    document.getElementById('fsReadinessList')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.fs-ready-item');
+      if (!btn) return;
+      const mIdx = Number(btn.dataset.midx);
+      if (Number.isInteger(mIdx) && mIdx >= 0 && mIdx < filmSt.allModels.length) {
+        loadFilmStudioModel(mIdx);
+      }
     });
 
     document.getElementById('btnFsNextDonor')?.addEventListener('click', () => {
@@ -8542,6 +8910,9 @@
       RENDERED_PREVIEW_CACHE.clear();
       saveFilmRecipesLocal();
       updateFilmStudioProgress();
+      if (!asGlobalSwatch) {
+        refreshSingleModelReadiness(filmSt.modelIdx);
+      }
 
       // Обновляем метку в селекте плёнок
       const fSel = document.getElementById('fsFilmSelect');
@@ -8585,6 +8956,7 @@
       RENDERED_PREVIEW_CACHE.clear();
       await pushMaskToCloud(kMod, delObj);
       updateFilmStudioProgress();
+      refreshSingleModelReadiness(filmSt.modelIdx);
       const fb = document.getElementById('fsFeedback');
       if (fb) { fb.style.color = '#fca5a5'; fb.textContent = 'Рецепт для этой двери удалён.'; }
       await loadFilmStudioModel(filmSt.modelIdx);
@@ -8709,6 +9081,7 @@
     document.getElementById('filmStudioModal')?.classList.add('open');
 
     updateFilmStudioProgress();
+    rebuildFilmReadinessCache();
     await loadFilmStudioModel(startIdx);
   }
 
