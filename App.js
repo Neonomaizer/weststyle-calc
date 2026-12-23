@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.50';
+  const APP_VERSION = 'v3.51';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.51',
+      date: '23.12.2026',
+      items: [
+        'Редактор масок «WestStyle Алюминий»: добавлен выбор базового фото для разметки («Базовое фото для маски») среди всех кадров папки модели (ESTET / WestStyle) — при рендере стекла по маске теперь строго используется то же базовое фото с 0 px сдвигом.',
+        'Исправлен список моделей в редакторе масок (getAluMaskEditorItems): Slim Door 1–21 всегда жёстко привязаны к sd_1 (и отдельно sd_2 при наличии фото), а также добавлены все модели Slim P&D, Slim Split и Slim Book с HD-фото для удобного обхода кнопкой «След. без маски →».',
+        'В режиме разработчика кнопка «🖼 Подобрать фото из папки» теперь доступна даже при активной заглушке «НЕТ ФОТО», если в папке модели есть файлы — можно привязать любой кадр к нужному исполнению.'
+      ]
+    },
     {
       ver: 'v3.50',
       date: '23.12.2026',
@@ -7252,7 +7261,7 @@
     }
   }
 
-  function loadDoorIntoMaskEditor(idx) {
+  function loadDoorIntoMaskEditor(idx, overridePhotoPath = '') {
     if (!maskEd.items.length) return;
     maskEd.idx = Math.max(0, Math.min(maskEd.items.length - 1, idx));
     const cur = maskEd.items[maskEd.idx];
@@ -7267,16 +7276,55 @@
     hideMaskLoupe();
 
     const existing = getGlassMaskForModel(cur.model);
-    maskEd.shapes = existing && Array.isArray(existing.shapes)
-      ? JSON.parse(JSON.stringify(existing.shapes))
-      : [];
+    if (!overridePhotoPath) {
+      maskEd.shapes = existing && Array.isArray(existing.shapes)
+        ? JSON.parse(JSON.stringify(existing.shapes))
+        : [];
+    }
+
+    const basePhotoWrap = document.getElementById('maskEdBasePhotoWrap');
+    const basePhotoSel = document.getElementById('maskEdBasePhotoSelect');
 
     let chosenPath = '';
     if (state.factory === 'weststyle_alu') {
       const aluBest = aluPickBestBasePhotoForMask(cur.model);
       const existingAluOk = Boolean(existing && existing.imagePath && (Number(existing.imageWidth) || 0) >= 240);
-      chosenPath = (existingAluOk && existing.imagePath) || aluBest?.path || cur.model?.aluFallbackImg || '';
+      chosenPath = overridePhotoPath || (existingAluOk && existing.imagePath) || aluBest?.path || cur.model?.aluFallbackImg || '';
+
+      if (basePhotoWrap && basePhotoSel) {
+        const rawPool = aluGetRawHdPool(cur.model?.aluSys, cur.model?.aluModelNum);
+        const execPool = cur.model?.aluExecName
+          ? rawPool.filter(r => aluPhotoMatchesOpening(r, cur.model.aluExecName, cur.model.aluSys))
+          : rawPool;
+        const candList = execPool.length ? execPool : rawPool;
+        if (candList.length > 0) {
+          basePhotoSel.innerHTML = '';
+          const seenP = new Set();
+          candList.forEach((rec, rIdx) => {
+            if (!rec?.path || seenP.has(rec.path)) return;
+            seenP.add(rec.path);
+            const opt = document.createElement('option');
+            opt.value = rec.path;
+            const srcTag = /ESTET_/i.test(rec.path) ? 'ESTET' : (/WEST_/i.test(rec.path) ? 'WEST' : (rec.source || 'HD'));
+            const lblParts = [srcTag, rec.profileColor, rec.glass || (rec.path.split('/').pop() || '')].filter(Boolean);
+            opt.textContent = `${rIdx + 1}. ${lblParts.join(' • ')}`;
+            basePhotoSel.appendChild(opt);
+          });
+          if (chosenPath && !seenP.has(chosenPath)) {
+            const optC = document.createElement('option');
+            optC.value = chosenPath;
+            optC.textContent = `Текущее: ${chosenPath.split('/').pop() || chosenPath}`;
+            basePhotoSel.insertBefore(optC, basePhotoSel.firstChild);
+          }
+          if (chosenPath) basePhotoSel.value = chosenPath;
+          basePhotoWrap.classList.remove('hidden');
+        } else {
+          basePhotoSel.innerHTML = '';
+          basePhotoWrap.classList.add('hidden');
+        }
+      }
     } else {
+      if (basePhotoWrap) basePhotoWrap.classList.add('hidden');
       const pool = state.factory === 'doorline'
         ? getDoorlinePhotoPoolForModel(cur.col, cur.model)
         : getPhotoPoolForModel(cur.col, cur.model);
@@ -7481,6 +7529,10 @@
                 <label class="field-label" style="margin-bottom:4px;display:block;">Дверь со стеклом</label>
                 <select id="maskEdModelSelect" class="select-control"></select>
               </div>
+              <div id="maskEdBasePhotoWrap" class="hidden">
+                <label class="field-label" style="margin-bottom:4px;display:block;">Базовое фото для маски (0 px сдвиг)</label>
+                <select id="maskEdBasePhotoSelect" class="select-control"></select>
+              </div>
 
               <div id="maskEdStatusPill" class="mask-status-pill"></div>
 
@@ -7588,6 +7640,10 @@
 
       document.getElementById('maskEdModelSelect')?.addEventListener('change', (e) => {
         loadDoorIntoMaskEditor(Number(e.target.value) || 0);
+      });
+      document.getElementById('maskEdBasePhotoSelect')?.addEventListener('change', (e) => {
+        const pickedPath = e.target.value || '';
+        if (pickedPath) loadDoorIntoMaskEditor(maskEd.idx, pickedPath);
       });
 
       const setTool = (t) => {
@@ -14084,7 +14140,9 @@
       const hasHd = execName
         ? aluExecHasRealPhotos(sysKey, modelNum, execName)
         : aluGetRawHdPool(sysKey, modelNum).length > 0;
-      const baseCode = execName ? (sysKey === 'interiolin' || sysKey === 'interiolin_evo' ? execName : `Slim ${modelNum} — ${execName}`) : `Slim ${modelNum}`;
+      const baseCode = execName
+        ? ((sysKey === 'interiolin' || sysKey === 'interiolin_evo') ? execName : `Slim ${modelNum} — ${execName}`)
+        : `Slim ${modelNum}`;
       list.push({
         cIdx: 0,
         col: { name: sysTitle },
@@ -14101,10 +14159,22 @@
       });
     };
 
-    // 1. Все исполнения InterioLin (и общие для InterioLin Evo)
+    // 1. Все модели Slim Door 1–21 (Одностворчатая sd_1 всегда; Двухстворчатая sd_2 если есть фото или открыта сейчас)
+    const sdSys = db.systems.slim_door;
+    if (sdSys && Array.isArray(sdSys.models)) {
+      sdSys.models.forEach(m => {
+        addItem('slim_door', 'Slim Door', m.num, 'sd_1', 'Одностворчатая', m.image);
+        const hasTwoHd = aluExecHasRealPhotos('slim_door', m.num, 'Двухстворчатая');
+        const isCurTwo = aluState.system === 'slim_door' && aluState.modelNum === m.num && aluState.sdLeafCount === 2;
+        if (hasTwoHd || isCurTwo || getAluGlassMask('slim_door', m.num, 'sd_2')) {
+          addItem('slim_door', 'Slim Door', m.num, 'sd_2', 'Двухстворчатая', m.image);
+        }
+      });
+    }
+
+    // 2. Все исполнения InterioLin / InterioLin Evo (сначала те, у которых есть HD-фото)
     const ilSys = db.systems.interiolin;
     if (ilSys && Array.isArray(ilSys.executions)) {
-      // Сначала те, у которых уже есть HD-фото
       const sortedExecs = [...ilSys.executions].sort((a, b) => {
         const ha = aluExecHasRealPhotos('interiolin', 1, a.name) ? 1 : 0;
         const hb = aluExecHasRealPhotos('interiolin', 1, b.name) ? 1 : 0;
@@ -14115,21 +14185,23 @@
       });
     }
 
-    // 2. Все модели Slim Door 1–21
-    const sdSys = db.systems.slim_door;
-    if (sdSys && Array.isArray(sdSys.models)) {
-      sdSys.models.forEach(m => {
-        addItem('slim_door', 'Slim Door', m.num, '', '', m.image);
-      });
-    }
-
-    // 3. Текущая выбранная позиция из Slim P&D / Split / Book (если пользователь открыл её)
-    if (['slim_pd', 'slim_split', 'slim_book'].includes(aluState.system)) {
-      const curSys = db.systems[aluState.system];
-      const curEx = aluGetCurrentExecObj(aluState.system);
-      const curM = curSys?.models?.find(m => m.num === aluState.modelNum) || curSys?.models?.[0];
-      if (curSys && curM) {
-        addItem(aluState.system, curSys.title, curM.num, curEx?.id || '', curEx?.name || '', curM.image);
+    // 3. Все модели и исполнения Slim P&D / Slim Split / Slim Book, у которых есть HD-фото или готовая маска (плюс текущая выбранная)
+    for (const sKey of ['slim_pd', 'slim_split', 'slim_book']) {
+      const sObj = db.systems[sKey];
+      if (!sObj || !Array.isArray(sObj.models)) continue;
+      const execs = Array.isArray(sObj.executions) ? sObj.executions : [];
+      for (const m of sObj.models) {
+        const mPool = aluGetRawHdPool(sKey, m.num);
+        const isCurModel = aluState.system === sKey && aluState.modelNum === m.num;
+        if (!mPool.length && !isCurModel) continue;
+        for (const ex of execs) {
+          const isCur = isCurModel && aluGetCurrentExecId(sKey) === ex.id;
+          const hasHd = mPool.length > 0 && aluExecHasRealPhotos(sKey, m.num, ex.name);
+          const hasMk = Boolean(getAluGlassMask(sKey, m.num, ex.id));
+          if (isCur || hasHd || hasMk) {
+            addItem(sKey, sObj.title, m.num, ex.id, ex.name, m.image);
+          }
+        }
       }
     }
 
@@ -16171,13 +16243,20 @@
         const curProfSpec = resolveAluProfileSpec();
         const execPhotos = hdPhotos.filter(p => aluPhotoMatchesOpening(p, curExecTitle, aluState.system));
 
-        const maskBaseRec = curMaskRec
-          ? (aluPickBestBasePhotoForMask({
-              aluSys: aluState.system,
-              aluModelNum: aluState.modelNum,
-              aluExecName: curExecTitle
-            }, aluState.profileColor) || (curMaskRec.imagePath ? { path: curMaskRec.imagePath, glass: '' } : null))
-          : null;
+        const maskBaseRec = (() => {
+          if (!curMaskRec) return null;
+          if (curMaskRec.imagePath) {
+            const normMp = String(curMaskRec.imagePath).replace(/\\/g, '/');
+            const exactInPool = hdPhotos.find(p => String(p.path || '').replace(/\\/g, '/') === normMp);
+            if (exactInPool) return exactInPool;
+            return { path: curMaskRec.imagePath, glass: '', profileColor: '' };
+          }
+          return aluPickBestBasePhotoForMask({
+            aluSys: aluState.system,
+            aluModelNum: aluState.modelNum,
+            aluExecName: curExecTitle
+          }, aluState.profileColor);
+        })();
 
         const useExactReal = Boolean(!aluState.hdManualPick && exactMatchInfo.exact);
         const useRealGlassAnyProf = Boolean(!aluState.hdManualPick && !exactMatchInfo.exact && exactMatchInfo.anyProfile);
@@ -16311,9 +16390,9 @@
           }
         }
         if (maskBarEl) {
-          const untaggedCnt = execPhotos.filter(p => !p.glass || normToken(p.glass) === 'none' || /GLASS_NONE/i.test(p.path || '')).length;
-          maskBarEl.classList.toggle('hidden', execPhotos.length === 0 && !curMaskRec);
-          const bindBtnHtml = execPhotos.length > 0
+          const untaggedCnt = hdPhotos.filter(p => !p.glass || normToken(p.glass) === 'none' || /GLASS_NONE/i.test(p.path || '')).length;
+          maskBarEl.classList.toggle('hidden', hdPhotos.length === 0 && !curMaskRec);
+          const bindBtnHtml = hdPhotos.length > 0
             ? `<button type="button" id="btnAluOpenBindModal" class="alu-bind-btn${(!exactMatchInfo.exact && untaggedCnt > 0) ? ' has-untagged' : ''}">🖼 ${exactMatchInfo.isBound ? 'Изменить фото' : 'Подобрать фото из папки'}${untaggedCnt > 0 ? ` (${untaggedCnt})` : ''}</button>`
             : '';
           const maskBtnHtml = (execPhotos.length > 0 || curMaskRec)
@@ -16790,7 +16869,7 @@
                 const tagSuffix = m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : ''));
                 return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${tagSuffix}</option>`;
               }).join('');
-              const hasAnyHdForProfile = aluExecHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow);
+              const hasAnyHdForProfile = aluExecHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow) || Boolean(curMaskNow);
               const profOptsHtml = profColors.map(c => {
                 const hasP = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, c.id);
                 const canVis = hasP || hasAnyHdForProfile;
