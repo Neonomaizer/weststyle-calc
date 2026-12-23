@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.51';
+  const APP_VERSION = 'v3.52';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.52',
+      date: '23.12.2026',
+      items: [
+        'Раздел «WestStyle Алюминий» (Этап 4 — визуальная фурнитура): добавлена витрина ручек с реальными фото и цветными свотчами, визуальные карточки коробов/петель (ALDEGHI / ALBOX), замковых карманов (Исп. 1–3), завёртки WC, накладки цилиндра, магнитного стопора и схем крепления треков (Slim Split).',
+        'Добавлена отрисовка оригинальных ручек из реальных фото с перекраской металла в выбранный цвет и зеркалированием под сторону открывания (Левое / Правое) в конструкторе и по галочке «Показать выбранную ручку на фото» поверх HD-фото.',
+        'Раздел «WestStyle Алюминий» (Этап 5 — чертёж и анимация): добавлена вкладка «📐 Схема и анимация» с инженерным чертежом узлов (фасад + вид сверху, все размеры проёма/короба/трека/створок/полок/фрамуги/петель в мм, расчёт светового прохода) и плавной интерактивной анимацией открывания для всех 6 систем (распашная, раздвижная, синхронная, телескоп, книжка, моторизованная Evo с датчиками).'
+      ]
+    },
     {
       ver: 'v3.51',
       date: '23.12.2026',
@@ -12343,9 +12352,12 @@
     profileColor: 'black',
     ralCode: '',
     ralHex: '#7c8594',
-    previewMode: 'photo', // 'photo' (HD-фото сайта по умолчанию) | 'studio' (HD-конструктор)
+    previewMode: 'photo', // 'photo' | 'studio' | 'scheme'
     hdPhotoIdx: 0,
     hdManualPick: false,
+    showHandleOnPhoto: false,
+    schemeAnimPct: 0,
+    schemeAnimPlaying: false,
     // Slim Door
     sdLeafCount: 1, // 1 | 2
     sdEqualLeaves: true,
@@ -12377,6 +12389,7 @@
     pdActiveH: 2050,
     pdEqualLeaves: true,
     pdPassiveW: 600,
+    pdOpeningDir: 'Правое',
     pdHingeType: 'aldeghi', // aldeghi | albox
     pdHandleId: 'h_slim_pd',
     pdHandleColorIdx: 0,
@@ -12890,6 +12903,314 @@
         border-top: 1px solid #30363d;
         flex-wrap: wrap;
       }
+      /* === Этап 4: Визуальный выбор фурнитуры, ручек, петель, замков и треков === */
+      .alu-dir-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .alu-dir-btn {
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #cbd5e1;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-dir-btn:hover { border-color: #3b82f6; color: #fff; }
+      .alu-dir-btn.active {
+        background: rgba(37, 99, 235, 0.24);
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+      }
+      .alu-photo-handle-bar {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: rgba(15, 23, 42, 0.72);
+        color: #cbd5e1;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: border-color 0.14s ease, color 0.14s ease;
+      }
+      .alu-photo-handle-bar:hover { border-color: #60a5fa; color: #ffffff; }
+      .alu-photo-handle-bar.checked {
+        border-color: rgba(56, 189, 248, 0.55);
+        background: rgba(37, 99, 235, 0.18);
+        color: #e0f2fe;
+      }
+      .alu-photo-handle-bar.hidden { display: none !important; }
+      .alu-hw-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .alu-hw-card {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 9px;
+        border-radius: 10px;
+        border: 1.5px solid #262c36;
+        background: #0d1117;
+        color: #cbd5e1;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-hw-card:hover { border-color: #3b82f6; background: #131b26; color: #fff; }
+      .alu-hw-card.active {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.20);
+        color: #ffffff;
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+      }
+      .alu-hw-thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: 7px;
+        background: #f1f5f9;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        object-fit: contain;
+        flex-shrink: 0;
+        padding: 2px;
+        box-sizing: border-box;
+      }
+      .alu-hw-svg-thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: 7px;
+        background: #111827;
+        border: 1px solid #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .alu-hw-card-txt {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .alu-hw-card-title {
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .alu-hw-card-sub {
+        font-size: 10.5px;
+        color: #94a3b8;
+        line-height: 1.2;
+      }
+      .alu-handle-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 7px;
+        margin-top: 6px;
+        max-height: 230px;
+        overflow-y: auto;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(9, 13, 18, 0.55);
+        border: 1px solid #21262d;
+      }
+      .alu-handle-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 5px;
+        border-radius: 8px;
+        border: 1.5px solid #262c36;
+        background: #0d1117;
+        color: #cbd5e1;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.14s ease;
+      }
+      .alu-handle-card:hover { border-color: #3b82f6; background: #141d2b; color: #fff; }
+      .alu-handle-card.active {
+        border-color: #38bdf8;
+        background: rgba(37, 99, 235, 0.24);
+        color: #ffffff;
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+      }
+      .alu-handle-card-img {
+        width: 100%;
+        height: 46px;
+        border-radius: 5px;
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 3px;
+        box-sizing: border-box;
+      }
+      .alu-handle-card-img img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .alu-handle-card-img.dark-bg {
+        background: #111827;
+        border: 1px solid #263142;
+      }
+      .alu-handle-card-name {
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.15;
+        word-break: break-word;
+      }
+      .alu-swatch-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .alu-swatch-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 999px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #cbd5e1;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-swatch-btn:hover { border-color: #60a5fa; color: #fff; }
+      .alu-swatch-btn.active {
+        border-color: #38bdf8;
+        background: rgba(37, 99, 235, 0.22);
+        color: #ffffff;
+      }
+      .alu-swatch-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        flex-shrink: 0;
+      }
+      .alu-acc-pill {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 8px;
+        border-radius: 9px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #cbd5e1;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-acc-pill:hover { border-color: #3b82f6; color: #fff; }
+      .alu-acc-pill.checked {
+        border-color: #3b82f6;
+        background: rgba(37, 99, 235, 0.18);
+        color: #ffffff;
+      }
+      .alu-acc-thumb {
+        width: 26px;
+        height: 26px;
+        border-radius: 5px;
+        background: #f8fafc;
+        object-fit: contain;
+        padding: 1px;
+        flex-shrink: 0;
+      }
+      /* === Этап 5: Инженерный чертёж и анимация открывания === */
+      .alu-scheme-panel {
+        width: 100%;
+        max-width: 310px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: center;
+      }
+      .alu-scheme-panel.hidden { display: none !important; }
+      #aluSchemeCanvas {
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #0c1320;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+        cursor: zoom-in;
+        display: block;
+      }
+      .alu-anim-bar {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid #263040;
+        background: #0d1117;
+        box-sizing: border-box;
+      }
+      .alu-anim-top {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .alu-anim-play-btn {
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1px solid #3b82f6;
+        background: #2563eb;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .alu-anim-play-btn:hover { background: #1d4ed8; }
+      .alu-anim-slider {
+        flex: 1 1 auto;
+        accent-color: #38bdf8;
+        cursor: pointer;
+        min-width: 60px;
+      }
+      .alu-anim-pct {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #7dd3fc;
+        min-width: 34px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .alu-anim-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 11px;
+        color: #94a3b8;
+        flex-wrap: wrap;
+      }
+      .alu-anim-meta strong { color: #34d399; }
       .alu-scheme-img {
         max-height: 150px;
         max-width: 190px;
@@ -13039,6 +13360,7 @@
   }
 
   function setAluWorkspaceVisible(visible) {
+    if (!visible && typeof aluStopSchemeAnimation === 'function') aluStopSchemeAnimation();
     ensureAluStyles();
     const sw = document.getElementById('factorySwitcher');
     if (!sw || !sw.parentNode) return;
@@ -13151,6 +13473,7 @@
     let boxPriceRetail = 0;
     let casingPriceRetail = 0;
     let setsQty = 1;
+    let geom = { kind: aluState.system };
 
     const addLine = (name, factoryVal, qtyNote = '') => {
       const fv = Math.round(Number(factoryVal) || 0);
@@ -13305,6 +13628,34 @@
         }
       }
 
+      const isEvoBox = aluState.sdBoxType === 'invisible_evo';
+      const totalLeafW = aluState.sdLeafCount === 2 ? (w + (aluState.sdEqualLeaves ? w : pw)) : w;
+      const autoHng = aluLookupHinges(isEvoBox ? 'albox' : 'aldeghi', w, h, mod.heavy);
+      const hngCnt = aluState.sdHingesOverride > 0 ? aluState.sdHingesOverride : autoHng;
+      const openMinW = aluState.sdBoxType === 'none' ? totalLeafW + 60 : (isEvoBox ? (aluState.sdLeafCount === 2 ? totalLeafW + 105 : totalLeafW + 110) : (aluState.sdLeafCount === 2 ? totalLeafW + 85 : totalLeafW + 80));
+      const openMaxW = aluState.sdBoxType === 'none' ? totalLeafW + 90 : (openMinW + 40);
+      const openMinH = aluState.sdBoxType === 'none' ? h + 40 : (isEvoBox ? h + 60 : h + 50);
+      const openMaxH = openMinH + 20;
+      geom = {
+        kind: 'slim_door',
+        modelNum: mod.num,
+        leafCount: aluState.sdLeafCount,
+        w,
+        passiveW: aluState.sdLeafCount === 2 ? (aluState.sdEqualLeaves ? w : pw) : 0,
+        h,
+        totalLeafW,
+        boxType: aluState.sdBoxType,
+        boxLabel: aluState.sdBoxType === 'invisible_evo' ? 'Короб Invisible Evo' : (aluState.sdBoxType === 'hdf_simple' ? 'Короб HDF Simple' : 'Без короба'),
+        openMinW, openMaxW, openMinH, openMaxH,
+        hingeType: isEvoBox ? 'ALBOX' : 'ALDEGHI',
+        hingesPerLeaf: hngCnt,
+        openingDir: aluState.sdOpeningDir || 'Правое',
+        clearPassageW: Math.max(300, totalLeafW - (aluState.sdLeafCount === 2 ? 75 : 42)),
+        clearPassageH: h - 15,
+        hasPocket: aluState.sdPocketExec !== 'none',
+        pocketExec: aluState.sdPocketExec
+      };
+
       title = `${mod.code} (${aluState.sdLeafCount === 2 ? '2 створки' : '1 створка'})`;
     } else if (aluState.system === 'slim_pd') {
       const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
@@ -13400,6 +13751,33 @@
         if (optObj.onlyModel1 && mod.num !== 1) warnings.push(`Опция «${optObj.name}» допустима только для модели 1.`);
         else addLine(optObj.name, Math.round(optObj.price * totalAreaM2), `${totalAreaM2.toFixed(2)} м²`);
       }
+      const pdLeafH = exec.static ? boxH : (exec.transom ? Math.min(boxH - 300, Math.max(1900, Number(aluState.pdActiveH) || 2100)) : (boxH - 39));
+      const pdActW = exec.static ? boxW : (exec.shelves ? Math.max(600, Math.min(1000, Number(aluState.pdActiveW) || 800)) : (exec.leaves === 2 ? Math.round((boxW - 60) / 2) : (boxW - 57)));
+      const pdPasW = (!exec.static && exec.leaves === 2) ? (aluState.pdEqualLeaves ? pdActW : Math.max(200, Math.min(1000, Number(aluState.pdPassiveW) || 600))) : 0;
+      const pdShW = (!exec.static && exec.shelves) ? Math.max(0, boxW - pdActW - pdPasW - 36) : 0;
+      const pdTrH = (!exec.static && exec.transom) ? Math.max(200, boxH - pdLeafH - 39) : 0;
+      const pdHngPer = exec.static ? 0 : aluLookupHinges(aluState.pdHingeType === 'albox' ? 'albox' : 'aldeghi', pdActW, pdLeafH, mod.heavy);
+      geom = {
+        kind: 'slim_pd',
+        modelNum: mod.num,
+        execName: exec.name,
+        openW, openH, boxW, boxH,
+        leafH: pdLeafH,
+        activeW: pdActW,
+        passiveW: pdPasW,
+        leaves: exec.leaves || 0,
+        shelves: exec.shelves || 0,
+        shelvesW: pdShW,
+        transom: exec.transom || 0,
+        transomH: pdTrH,
+        isArch: Boolean(exec.arch),
+        isStatic: Boolean(exec.static),
+        hingeType: aluState.pdHingeType === 'albox' ? 'ALBOX' : 'ALDEGHI',
+        hingesPerLeaf: pdHngPer,
+        openingDir: aluState.pdOpeningDir || 'Правое',
+        clearPassageW: exec.static ? 0 : Math.max(300, (pdActW + pdPasW) - (exec.leaves === 2 ? 75 : 42)),
+        clearPassageH: exec.static ? 0 : (pdLeafH - 15)
+      };
       title = `${mod.code} — ${exec.name}`;
     } else if (aluState.system === 'slim_split') {
       const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
@@ -13472,6 +13850,26 @@
         if (optObj.onlyModel1 && mod.num !== 1) warnings.push(`Опция «${optObj.name}» допустима только для модели 1.`);
         else addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
       }
+      const spMountObj = sys.mounts.find(m => m.id === aluState.spMountId) || sys.mounts[0];
+      const spClearW = moving > 0 ? Math.max(300, Math.min(openW, moving * Math.max(200, leafW - 55))) : 0;
+      geom = {
+        kind: 'slim_split',
+        modelNum: mod.num,
+        execId: exec.id,
+        execName: exec.name,
+        openW, openH, leafW, leafH, leaves, moving, fixed,
+        tracks: exec.tracks || 1,
+        overlap: exec.overlap || 0,
+        mountId: aluState.spMountId,
+        mountName: spMountObj?.name || '',
+        railLen: Number(railLen) || 2000,
+        railCnt,
+        tele: exec.tele || 0,
+        synchro: Boolean(aluState.spSynchro && exec.syncOk),
+        closer: Boolean(aluState.spCloser),
+        clearPassageW: spClearW,
+        clearPassageH: leafH - 12
+      };
       title = `${mod.code} — ${exec.name}`;
     } else if (aluState.system === 'slim_book') {
       const mod = sys.models.find(m => m.num === aluState.modelNum) || sys.models[0];
@@ -13508,6 +13906,17 @@
       const hObj = sys.handles.find(x => x.id === aluState.bkHandleId) || sys.handles[0];
       addLine(hObj.name, (isRal ? hObj.ral : hObj.base) * exec.leaves, `${exec.leaves} компл.`);
       addLine('Монтажный комплект 1', sys.prices.mount_kit_1);
+      geom = {
+        kind: 'slim_book',
+        modelNum: mod.num,
+        execName: exec.name,
+        openW, openH, leafH, hingeLeafW, hangLeafW,
+        leaves: exec.leaves || 2,
+        hingesTotal: hinges,
+        rollers,
+        clearPassageW: Math.max(300, openW - (exec.leaves === 4 ? 320 : 190)),
+        clearPassageH: leafH - 10
+      };
       title = `${mod.code} — ${exec.name}`;
     } else if (aluState.system === 'interiolin') {
       modelImg = sys.modelImage || '';
@@ -13555,6 +13964,18 @@
       }
       const optObj = db.options.partition.find(o => o.id === aluState.ilOptionId);
       if (optObj && optObj.price > 0) addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      const ilClearW = moving > 0 ? Math.max(300, Math.min(openW, moving * Math.max(200, leafW - 50))) : 0;
+      geom = {
+        kind: 'interiolin',
+        execId: exec.id,
+        execName: exec.name,
+        openW, openH, leafW, leafH, leaves, moving, fixed, overlap,
+        synchroMode: exec.synchro || '',
+        tracks: Math.max(1, Math.min(4, exec.tracks || (moving > 1 ? moving : (fixed > 0 ? 2 : 1)))),
+        railM,
+        clearPassageW: ilClearW,
+        clearPassageH: leafH - 12
+      };
       title = `InterioLin — ${exec.name}`;
     } else if (aluState.system === 'interiolin_evo') {
       modelImg = sys.modelImage || '';
@@ -13603,6 +14024,22 @@
       }
       const optObj = db.options.partition.find(o => o.id === aluState.evoOptionId);
       if (optObj && optObj.price > 0) addLine(optObj.name, Math.round(optObj.price * totalArea), `${totalArea.toFixed(2)} м²`);
+      const evoClearW = exec.moving > 0 ? Math.max(300, Math.min(openW, exec.moving * Math.max(200, leafW - 50))) : 0;
+      geom = {
+        kind: 'interiolin_evo',
+        execId: exec.id,
+        execName: exec.name,
+        openW, openH, leafW, leafH,
+        leaves: exec.leaves,
+        moving: exec.moving,
+        fixed: exec.fixed,
+        overlap,
+        tracks: exec.tracks || 1,
+        trackLen: Number(trLen) || 2500,
+        sensor: aluState.evoSensor || 'none',
+        clearPassageW: evoClearW,
+        clearPassageH: leafH - 12
+      };
       title = `InterioLin Evo — ${exec.name}`;
     }
 
@@ -13637,7 +14074,7 @@
     };
 
     return {
-      sys, title, modelImg, schemeImg, glassObj, handleImg, profLabel,
+      sys, title, modelImg, schemeImg, glassObj, handleImg, profLabel, geom,
       lines, warnings, infoLines, factoryUnit, retailUnit, retailOrder, factoryOrder, setsQty
     };
   }
@@ -15691,6 +16128,910 @@
     ctx.restore();
   }
 
+
+  // =========================================================================
+  // ЭТАП 4: РЕАЛЬНЫЕ РУЧКИ НА ПОЛОТНЕ (вырезка фона + перекраска металла) И ВИЗУАЛЬНЫЕ УЗЛЫ
+  // =========================================================================
+  const ALU_HANDLE_CUTOUT_CACHE = new Map();
+
+  function aluGetSwatchCssFromColorName(colorName, profSpec) {
+    const low = normToken(colorName || '');
+    if (/ral|ncs|в цвет/.test(low)) {
+      if (profSpec?.rgb) return `rgb(${profSpec.rgb.join(',')})`;
+      return 'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)';
+    }
+    if (/бел/.test(low)) return '#f1f5f9';
+    if (/золот/.test(low)) return 'linear-gradient(135deg, #f4e0a6 0%, #cca75c 60%, #806634 100%)';
+    if (/шампан/.test(low)) return 'linear-gradient(135deg, #e8dac0 0%, #c0ae90 60%, #786a54 100%)';
+    if (/бронз/.test(low)) return 'linear-gradient(135deg, #b08660 0%, #7c583a 60%, #442e1c 100%)';
+    if (/хром|серебр/.test(low)) return 'linear-gradient(135deg, #f0f5fa 0%, #c4ccd6 55%, #7c8490 100%)';
+    if (/медн/.test(low)) return 'linear-gradient(135deg, #e09a76 0%, #b06a48 60%, #663622 100%)';
+    if (/графит/.test(low)) return '#475569';
+    return '#1e2024';
+  }
+
+  function aluFindInteriolinHandlePhoto(handleName) {
+    const db = DATABASES.weststyle_alu;
+    const list = db?.handles?.interiolin || [];
+    const low = normToken(handleName || '');
+    if (!low) return '';
+    if (low.includes('110')) return list.find(x => normToken(x.name).includes('110'))?.image || '';
+    if (low.includes('135')) return list.find(x => normToken(x.name).includes('135'))?.image || '';
+    if (low.includes('скоб')) return list.find(x => normToken(x.name).includes('скоб'))?.image || '';
+    if (low.includes('трапец')) return list.find(x => normToken(x.name).includes('трапец'))?.image || '';
+    if (low.includes('фикс')) return db?.hardwareImages?.handle_fix || '';
+    return '';
+  }
+
+  function aluGetHandleVectorIconSvg(handleObj, colorCss) {
+    const name = normToken(handleObj?.name || '');
+    const c = colorCss && !colorCss.includes('gradient') ? colorCss : '#cbd5e1';
+    if (handleObj?.kind === 'profile' || /профильн/.test(name)) {
+      const mLen = name.match(/\b(400|600|800|1000|1200)\b/);
+      const lenLbl = mLen ? mLen[1] : '600';
+      return `<svg viewBox="0 0 64 40" width="54" height="36"><rect x="28" y="4" width="6" height="32" rx="2" fill="${c}" stroke="#475569" stroke-width="1"/><text x="48" y="24" font-size="9" font-weight="700" fill="#94a3b8" text-anchor="middle">${lenLbl}</text></svg>`;
+    }
+    if (/halo/i.test(name)) {
+      return `<svg viewBox="0 0 64 40" width="54" height="36"><circle cx="32" cy="20" r="13" fill="none" stroke="${c}" stroke-width="4"/><circle cx="32" cy="20" r="5" fill="#0f172a"/></svg>`;
+    }
+    if (/split/i.test(name)) {
+      return `<svg viewBox="0 0 64 40" width="54" height="36"><rect x="24" y="5" width="16" height="30" rx="3" fill="${c}" stroke="#475569" stroke-width="1"/><rect x="28" y="10" width="8" height="20" rx="1.5" fill="#0f172a"/></svg>`;
+    }
+    return `<svg viewBox="0 0 64 40" width="54" height="36"><rect x="27" y="5" width="10" height="30" rx="2" fill="${c}" stroke="#475569" stroke-width="1"/><line x1="32" y1="8" x2="32" y2="32" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/></svg>`;
+  }
+
+  function aluGetMountDiagramSvg(mountId) {
+    if (mountId === 'wall') {
+      return `<svg viewBox="0 0 40 40" width="36" height="36"><rect x="4" y="4" width="8" height="32" fill="#334155"/><rect x="12" y="8" width="14" height="6" rx="1" fill="#38bdf8"/><rect x="16" y="14" width="6" height="22" fill="#94a3b8"/><path d="M26 22 H35 M32 19 L35 22 L32 25" stroke="#34d399" stroke-width="1.8" fill="none"/></svg>`;
+    }
+    if (mountId === 'ceil_open') {
+      return `<svg viewBox="0 0 40 40" width="36" height="36"><rect x="4" y="3" width="32" height="6" fill="#334155"/><rect x="12" y="9" width="16" height="5" rx="1" fill="#38bdf8"/><rect x="17" y="14" width="6" height="22" fill="#94a3b8"/><path d="M8 23 H14 M26 23 H32" stroke="#34d399" stroke-width="1.6"/></svg>`;
+    }
+    return `<svg viewBox="0 0 40 40" width="36" height="36"><rect x="4" y="3" width="32" height="6" fill="#334155"/><rect x="4" y="9" width="7" height="27" fill="#334155"/><rect x="13" y="9" width="14" height="5" rx="1" fill="#38bdf8"/><rect x="17" y="14" width="6" height="22" fill="#94a3b8"/></svg>`;
+  }
+
+  async function loadRecoloredHandleCutout(imgPath, colorSpec) {
+    if (!imgPath) return null;
+    const cRgb = colorSpec?.rgb || [30, 32, 36];
+    const cacheKey = `hcut|${imgPath}|${cRgb.join(',')}|${colorSpec?.metallic ? 1 : 0}`;
+    if (ALU_HANDLE_CUTOUT_CACHE.has(cacheKey)) {
+      return ALU_HANDLE_CUTOUT_CACHE.get(cacheKey);
+    }
+
+    const asset = await loadImageAsset(imgPath);
+    if (!asset?.img) return null;
+    const im = asset.img;
+    const nw = im.naturalWidth || 0;
+    const nh = im.naturalHeight || 0;
+    if (nw < 16 || nh < 16) return null;
+
+    const maxS = 220;
+    const sc = Math.min(1, maxS / Math.max(nw, nh));
+    const pw = Math.max(16, Math.round(nw * sc));
+    const ph = Math.max(16, Math.round(nh * sc));
+
+    const can = document.createElement('canvas');
+    can.width = pw;
+    can.height = ph;
+    const ctx = can.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(im, 0, 0, pw, ph);
+
+    const imgData = ctx.getImageData(0, 0, pw, ph);
+    const d = imgData.data;
+
+    // 1. Flood-fill от краёв для аккуратного снятия белого / светло-серого студийного фона
+    const corners = [0, pw - 1, (ph - 1) * pw, pw * ph - 1];
+    let bgR = 255, bgG = 255, bgB = 255, bgCnt = 0;
+    let sumR = 0, sumG = 0, sumB = 0, transpCnt = 0;
+    for (const p of corners) {
+      const off = p * 4;
+      if (d[off + 3] < 24) { transpCnt++; continue; }
+      sumR += d[off]; sumG += d[off + 1]; sumB += d[off + 2]; bgCnt++;
+    }
+    if (bgCnt > 0 && transpCnt < 3) {
+      bgR = Math.round(sumR / bgCnt);
+      bgG = Math.round(sumG / bgCnt);
+      bgB = Math.round(sumB / bgCnt);
+      const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+      if (bgLum >= 190) {
+        const total = pw * ph;
+        const vis = new Uint8Array(total);
+        const q = new Int32Array(total);
+        let qh = 0, qt = 0;
+        const isBg = (idx) => {
+          const off = idx * 4;
+          if (d[off + 3] < 20) return true;
+          const r = d[off], g = d[off + 1], b = d[off + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          return lum >= 220 && sat <= 24 && Math.abs(r - bgR) <= 44 && Math.abs(g - bgG) <= 44 && Math.abs(b - bgB) <= 44;
+        };
+        const push = (idx) => {
+          if (vis[idx] || !isBg(idx)) return;
+          vis[idx] = 1;
+          q[qt++] = idx;
+        };
+        for (let x = 0; x < pw; x++) { push(x); push((ph - 1) * pw + x); }
+        for (let y = 1; y < ph - 1; y++) { push(y * pw); push(y * pw + pw - 1); }
+        while (qh < qt) {
+          const cur = q[qh++];
+          const x = cur % pw;
+          const y = (cur - x) / pw;
+          if (x > 0) push(cur - 1);
+          if (x + 1 < pw) push(cur + 1);
+          if (y > 0) push(cur - pw);
+          if (y + 1 < ph) push(cur + pw);
+        }
+        for (let p = 0; p < total; p++) {
+          if (vis[p]) d[p * 4 + 3] = 0;
+        }
+      }
+    }
+
+    // 2. Измеряем min/max яркости и обрезаем bounding box самого металла ручки
+    let minX = pw, minY = ph, maxX = -1, maxY = -1;
+    let minL = 255, maxL = 0;
+    for (let y = 0; y < ph; y++) {
+      for (let x = 0; x < pw; x++) {
+        const off = (y * pw + x) * 4;
+        if (d[off + 3] < 24) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        const lum = 0.299 * d[off] + 0.587 * d[off + 1] + 0.114 * d[off + 2];
+        if (lum < minL) minL = lum;
+        if (lum > maxL) maxL = lum;
+      }
+    }
+    if (maxX <= minX || maxY <= minY) return null;
+
+    // 3. Перекрашиваем металл ручки в выбранный цвет с сохранением 3D-светотени и бликов
+    const lo = colorSpec?.lo || cRgb;
+    const mid = cRgb;
+    const hi = colorSpec?.hi || cRgb;
+    const spanL = Math.max(30, maxL - minL);
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const off = (y * pw + x) * 4;
+        if (d[off + 3] < 24) continue;
+        const lum = 0.299 * d[off] + 0.587 * d[off + 1] + 0.114 * d[off + 2];
+        const t = Math.max(0, Math.min(1, (lum - minL) / spanL));
+        let nr, ng, nb;
+        if (t < 0.5) {
+          const u = t * 2;
+          nr = lo[0] + (mid[0] - lo[0]) * u;
+          ng = lo[1] + (mid[1] - lo[1]) * u;
+          nb = lo[2] + (mid[2] - lo[2]) * u;
+        } else {
+          const u = (t - 0.5) * 2;
+          nr = mid[0] + (hi[0] - mid[0]) * u;
+          ng = mid[1] + (hi[1] - mid[1]) * u;
+          nb = mid[2] + (hi[2] - mid[2]) * u;
+        }
+        d[off] = Math.max(0, Math.min(255, Math.round(nr)));
+        d[off + 1] = Math.max(0, Math.min(255, Math.round(ng)));
+        d[off + 2] = Math.max(0, Math.min(255, Math.round(nb)));
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    const cw = Math.max(4, maxX - minX + 1);
+    const ch = Math.max(4, maxY - minY + 1);
+    const out = document.createElement('canvas');
+    out.width = cw;
+    out.height = ch;
+    out.getContext('2d').drawImage(can, minX, minY, cw, ch, 0, 0, cw, ch);
+
+    if (ALU_HANDLE_CUTOUT_CACHE.size > 60) {
+      const fk = ALU_HANDLE_CUTOUT_CACHE.keys().next().value;
+      if (fk) ALU_HANDLE_CUTOUT_CACHE.delete(fk);
+    }
+    ALU_HANDLE_CUTOUT_CACHE.set(cacheKey, out);
+    return out;
+  }
+
+  function aluGetDoorFrameRectForHandleOverlay(canvas, maskRec) {
+    const pw = canvas.width;
+    const ph = canvas.height;
+    if (maskRec && Array.isArray(maskRec.shapes) && maskRec.shapes.length) {
+      const gm = buildAluGlassMaskCanvas(maskRec, pw, ph, maskRec.imageWidth || pw, maskRec.imageHeight || ph);
+      if (gm && (gm.maxX - gm.minX) > 20 && (gm.maxY - gm.minY) > 40) {
+        const gw = gm.maxX - gm.minX;
+        const gh = gm.maxY - gm.minY;
+        const padX = Math.max(6, Math.round(gw * 0.08));
+        const padY = Math.max(8, Math.round(gh * 0.04));
+        return {
+          x: Math.max(0, gm.minX - padX),
+          y: Math.max(0, gm.minY - padY),
+          w: Math.min(pw, gw + padX * 2),
+          h: Math.min(ph, gh + padY * 2)
+        };
+      }
+    }
+    // Фоллбек: автодетекция тёмного контура двери на HD-фото
+    const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, pw, ph).data;
+    const colCnt = new Uint16Array(pw);
+    const rowCnt = new Uint16Array(ph);
+    for (let y = 0; y < ph; y += 2) {
+      const ro = y * pw * 4;
+      for (let x = 0; x < pw; x += 2) {
+        const i = ro + x * 4;
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+        if (lum < 110 && sat < 35) { colCnt[x]++; rowCnt[y]++; }
+      }
+    }
+    let minX = pw, maxX = 0, minY = ph, maxY = 0;
+    for (let x = 0; x < pw; x += 2) {
+      if (colCnt[x] >= ph * 0.16) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
+    }
+    for (let y = 0; y < ph; y += 2) {
+      if (rowCnt[y] >= pw * 0.08) { if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    }
+    if (maxX - minX > pw * 0.15 && maxY - minY > ph * 0.35) {
+      return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+    }
+    return { x: Math.round(pw * 0.22), y: Math.round(ph * 0.05), w: Math.round(pw * 0.56), h: Math.round(ph * 0.90) };
+  }
+
+  async function aluOverlaySelectedHandleOnImageEl(imgEl, baseUrlOrPath, maskRec, handleSpec, profSpec, seq) {
+    if (!imgEl || !baseUrlOrPath || !handleSpec || handleSpec.none) return;
+    const side = handleSpec.openingDir === 'Левое' ? 'right' : 'left';
+    const [baseAsset, hCut, wcCut, cylCut] = await Promise.all([
+      loadImageAsset(baseUrlOrPath),
+      handleSpec.image ? loadRecoloredHandleCutout(handleSpec.image, handleSpec.colorSpec) : Promise.resolve(null),
+      (handleSpec.wc && handleSpec.wcImage) ? loadRecoloredHandleCutout(handleSpec.wcImage, handleSpec.colorSpec) : Promise.resolve(null),
+      (handleSpec.cyl && handleSpec.cylImage) ? loadRecoloredHandleCutout(handleSpec.cylImage, handleSpec.colorSpec) : Promise.resolve(null)
+    ]);
+    if (seq !== ALU_RENDER_SEQ || !baseAsset?.img) return;
+
+    const im = baseAsset.img;
+    const nw = im.naturalWidth || 600;
+    const nh = im.naturalHeight || 900;
+    const maxH = 920;
+    const sc = nh > maxH ? (maxH / nh) : 1;
+    const pw = Math.max(1, Math.round(nw * sc));
+    const ph = Math.max(1, Math.round(nh * sc));
+
+    const out = document.createElement('canvas');
+    out.width = pw;
+    out.height = ph;
+    const octx = out.getContext('2d');
+    octx.drawImage(im, 0, 0, pw, ph);
+
+    const rect = aluGetDoorFrameRectForHandleOverlay(out, maskRec);
+    aluDrawHandleOnLeaf(octx, rect.x, rect.y, rect.w, rect.h, side, {
+      ...handleSpec,
+      cutout: hCut,
+      wcCutout: wcCut,
+      cylCutout: cylCut
+    }, profSpec);
+
+    const url = await new Promise((resolve) => {
+      if (typeof out.toBlob === 'function') {
+        out.toBlob((b) => resolve(b ? URL.createObjectURL(b) : out.toDataURL('image/jpeg', 0.92)), 'image/jpeg', 0.92);
+      } else {
+        resolve(out.toDataURL('image/jpeg', 0.92));
+      }
+    });
+    if (seq === ALU_RENDER_SEQ) {
+      imgEl.src = url;
+      imgEl.style.display = 'block';
+    }
+  }
+
+  // =========================================================================
+  // ЭТАП 5: ИНЖЕНЕРНЫЙ ЧЕРТЁЖ УЗЛОВ (ФАСАД + ПЛАН СВЕРХУ) И АНИМАЦИЯ СИСТЕМ
+  // =========================================================================
+  let ALU_SCHEME_RAF = 0;
+
+  function aluStopSchemeAnimation() {
+    if (ALU_SCHEME_RAF) {
+      cancelAnimationFrame(ALU_SCHEME_RAF);
+      ALU_SCHEME_RAF = 0;
+    }
+    aluState.schemeAnimPlaying = false;
+  }
+
+  function aluDrawDimLine(ctx, x1, y1, x2, y2, label, color = '#7dd3fc', offsetText = -6) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const tick = 5;
+    const drawTick = (px, py) => {
+      ctx.beginPath();
+      ctx.moveTo(px - Math.cos(ang + 0.6) * tick, py - Math.sin(ang + 0.6) * tick);
+      ctx.lineTo(px + Math.cos(ang + 0.6) * tick, py + Math.sin(ang + 0.6) * tick);
+      ctx.stroke();
+    };
+    drawTick(x1, y1);
+    drawTick(x2, y2);
+
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const isVert = Math.abs(x2 - x1) < Math.abs(y2 - y1);
+    ctx.translate(mx, my);
+    if (isVert) ctx.rotate(-Math.PI / 2);
+    const tw = ctx.measureText(label).width + 8;
+    ctx.fillStyle = 'rgba(12, 19, 32, 0.92)';
+    ctx.fillRect(-tw / 2, offsetText - 7, tw, 14);
+    ctx.fillStyle = color;
+    ctx.fillText(label, 0, offsetText);
+    ctx.restore();
+  }
+
+  function renderAluSchematicAndAnimation(res) {
+    const can = document.getElementById('aluSchemeCanvas');
+    if (!can || !res || !res.geom) return;
+    const g = res.geom;
+    const profSpec = resolveAluProfileSpec();
+    const gSpec = parseAluGlassRenderSpec(res.glassObj);
+    const t = Math.max(0, Math.min(1, (Number(aluState.schemeAnimPct) || 0) / 100));
+
+    const W = can.width;
+    const H = can.height;
+    const ctx = can.getContext('2d');
+
+    ctx.fillStyle = '#0c1320';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = 0; gx < W; gx += 20) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (let gy = 0; gy < H; gy += 20) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    ctx.stroke();
+
+    const planH = 248;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(14, planH);
+    ctx.lineTo(W - 14, planH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('ВИД СВЕРХУ • КИНЕМАТИКА ОТКРЫВАНИЯ', 16, 20);
+    ctx.fillText('ФАСАД • РАЗМЕРЫ УЗЛОВ (мм)', 16, planH + 20);
+
+    const profHex = `rgb(${profSpec.rgb.join(',')})`;
+    const profHi = `rgb(${profSpec.hi.join(',')})`;
+    const glassFill = `rgba(${gSpec.rgb.join(',')}, 0.24)`;
+
+    // --- БЛОК А: ВИД СВЕРХУ (ПЛАН ОТКРЫВАНИЯ) ---
+    const wallY = 74;
+    const wallThick = 18;
+    const openPxW = (g.kind === 'slim_door' && g.leafCount === 1) || (g.kind === 'slim_pd' && g.leaves <= 1 && !g.shelves)
+      ? 210
+      : 320;
+    const ox0 = Math.round((W - openPxW) / 2);
+    const ox1 = ox0 + openPxW;
+
+    const drawWall = (wx, ww) => {
+      ctx.save();
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(wx, wallY, ww, wallThick);
+      ctx.strokeRect(wx, wallY, ww, wallThick);
+      ctx.beginPath();
+      ctx.rect(wx, wallY, ww, wallThick);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1;
+      for (let sx = wx - wallThick; sx < wx + ww + wallThick; sx += 9) {
+        ctx.beginPath();
+        ctx.moveTo(sx, wallY + wallThick);
+        ctx.lineTo(sx + wallThick, wallY);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    drawWall(18, ox0 - 18);
+    drawWall(ox1, W - 18 - ox1);
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ox0, wallY + wallThick / 2);
+    ctx.lineTo(ox1, wallY + wallThick / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const drawPlanLeaf = (px, py, len, angRad, thick = 7, isFixed = false) => {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angRad);
+      ctx.fillStyle = isFixed ? '#475569' : profHex;
+      ctx.strokeStyle = isFixed ? '#94a3b8' : profHi;
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(0, -thick / 2, len, thick);
+      ctx.strokeRect(0, -thick / 2, len, thick);
+      ctx.restore();
+    };
+
+    const drawSwingArc = (cx, cy, rad, aStart, aEnd) => {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, aStart, aEnd, aEnd < aStart);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    let curClearMm = 0;
+    const isLeftOpen = (g.openingDir || 'Правое') === 'Левое';
+
+    if (g.kind === 'slim_door' || g.kind === 'slim_pd') {
+      const boxY = wallY + wallThick / 2;
+      ctx.fillStyle = profHex;
+      ctx.fillRect(ox0, wallY, 6, wallThick);
+      ctx.fillRect(ox1 - 6, wallY, 6, wallThick);
+
+      const innerX0 = ox0 + 6;
+      const innerW = openPxW - 12;
+      const ang = t * (Math.PI / 2);
+
+      if (g.kind === 'slim_pd' && g.isStatic) {
+        drawPlanLeaf(innerX0, boxY, innerW, 0, 8, true);
+        curClearMm = 0;
+      } else if (g.kind === 'slim_door') {
+        if (g.leafCount === 1) {
+          const pivX = isLeftOpen ? innerX0 : (innerX0 + innerW);
+          const baseAng = isLeftOpen ? 0 : Math.PI;
+          const curAng = isLeftOpen ? ang : (Math.PI - ang);
+          drawSwingArc(pivX, boxY, innerW, baseAng, Math.PI / 2);
+          drawPlanLeaf(pivX, boxY, innerW, curAng, 8, false);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath(); ctx.arc(pivX, boxY, 3.5, 0, Math.PI * 2); ctx.fill();
+          curClearMm = Math.round(g.clearPassageW * Math.sin(ang));
+        } else {
+          const ratio1 = g.w / Math.max(400, g.totalLeafW);
+          const l1 = Math.round(innerW * ratio1) - 2;
+          const l2 = innerW - l1 - 4;
+          const pL = innerX0;
+          const pR = innerX0 + innerW;
+          drawSwingArc(pL, boxY, l1, 0, Math.PI / 2);
+          drawSwingArc(pR, boxY, l2, Math.PI, Math.PI / 2);
+          drawPlanLeaf(pL, boxY, l1, ang, 8, false);
+          drawPlanLeaf(pR, boxY, l2, Math.PI - ang, 8, false);
+          curClearMm = Math.round(g.clearPassageW * Math.sin(ang));
+        }
+      } else {
+        const totalMm = Math.max(600, g.boxW);
+        const pxPerMm = innerW / totalMm;
+        const shTotPx = Math.round((g.shelvesW || 0) * pxPerMm);
+        const shLeftPx = g.shelves === 2 ? Math.round(shTotPx / 2) : 0;
+        const shRightPx = g.shelves === 2 ? (shTotPx - shLeftPx) : (g.shelves === 1 ? shTotPx : 0);
+        if (shLeftPx > 0) drawPlanLeaf(innerX0, boxY, shLeftPx, 0, 8, true);
+        if (shRightPx > 0) drawPlanLeaf(innerX0 + innerW - shRightPx, boxY, shRightPx, 0, 8, true);
+
+        const doorX0 = innerX0 + shLeftPx;
+        const doorW = Math.max(30, innerW - shLeftPx - shRightPx);
+        if (g.leaves === 2) {
+          const l1 = Math.round(doorW / 2) - 2;
+          const l2 = doorW - l1 - 4;
+          drawSwingArc(doorX0, boxY, l1, 0, Math.PI / 2);
+          drawSwingArc(doorX0 + doorW, boxY, l2, Math.PI, Math.PI / 2);
+          drawPlanLeaf(doorX0, boxY, l1, ang, 8, false);
+          drawPlanLeaf(doorX0 + doorW, boxY, l2, Math.PI - ang, 8, false);
+        } else {
+          const pivX = isLeftOpen ? doorX0 : (doorX0 + doorW);
+          const baseAng = isLeftOpen ? 0 : Math.PI;
+          const curAng = isLeftOpen ? ang : (Math.PI - ang);
+          drawSwingArc(pivX, boxY, doorW, baseAng, Math.PI / 2);
+          drawPlanLeaf(pivX, boxY, doorW, curAng, 8, false);
+        }
+        curClearMm = Math.round(g.clearPassageW * Math.sin(ang));
+      }
+    } else if (g.kind === 'slim_book') {
+      const trackY = wallY + wallThick / 2;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(ox0, trackY); ctx.lineTo(ox1, trackY); ctx.stroke();
+
+      const drawBookPair = (pivX, pairW, dirSign) => {
+        const halfW = pairW / 2;
+        const foldAng = t * (Math.PI * 0.44);
+        const midX = pivX + dirSign * Math.cos(foldAng) * halfW;
+        const midY = trackY + Math.sin(foldAng) * halfW;
+        const endX = pivX + dirSign * Math.cos(foldAng) * pairW;
+        const endY = trackY;
+
+        ctx.save();
+        ctx.strokeStyle = profHi;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pivX, trackY);
+        ctx.lineTo(midX, midY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(pivX, trackY, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(midX, midY, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(endX, endY, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+
+      if (g.leaves === 4) {
+        drawBookPair(ox0 + 4, openPxW / 2 - 6, 1);
+        drawBookPair(ox1 - 4, openPxW / 2 - 6, -1);
+      } else {
+        drawBookPair(ox0 + 4, openPxW - 8, 1);
+      }
+      curClearMm = Math.round(g.clearPassageW * t);
+    } else {
+      const trCnt = Math.max(1, Math.min(4, g.tracks || 1));
+      const railSpanExtra = (g.leaves === 1 || (g.fixed === 0 && g.moving === 2)) ? 80 : 12;
+      const trX0 = Math.max(22, ox0 - railSpanExtra);
+      const trX1 = Math.min(W - 22, ox1 + railSpanExtra);
+      const trackBaseY = wallY + wallThick + 10;
+      const trackGap = 13;
+
+      for (let ti = 0; ti < trCnt; ti++) {
+        const ty = trackBaseY + ti * trackGap;
+        ctx.strokeStyle = g.kind === 'interiolin_evo' ? '#38bdf8' : '#64748b';
+        ctx.lineWidth = g.kind === 'interiolin_evo' ? 2.5 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(trX0, ty);
+        ctx.lineTo(trX1, ty);
+        ctx.stroke();
+      }
+
+      const cnt = Math.max(1, Math.min(6, g.leaves || 1));
+      const leafPx = openPxW / cnt;
+      const maxSlide = leafPx * 0.92;
+
+      for (let i = 0; i < cnt; i++) {
+        let isFix = false;
+        let slideX = 0;
+        let trackRow = Math.min(trCnt - 1, i % trCnt);
+
+        if (g.moving === 0) {
+          isFix = true;
+          trackRow = 0;
+        } else if (cnt === 1) {
+          slideX = t * maxSlide;
+          trackRow = 0;
+        } else if (cnt === 2 && g.fixed === 1) {
+          isFix = i === 1;
+          slideX = i === 0 ? (t * maxSlide) : 0;
+          trackRow = i === 0 ? 1 : 0;
+        } else if (cnt === 2 && g.fixed === 0) {
+          slideX = i === 0 ? (-t * maxSlide * 0.85) : (t * maxSlide * 0.85);
+          trackRow = trCnt >= 2 ? (i % 2) : 0;
+        } else if (cnt === 3 && g.fixed === 2) {
+          isFix = (i === 0 || i === 2);
+          slideX = i === 1 ? (t * maxSlide) : 0;
+          trackRow = isFix ? 0 : Math.min(trCnt - 1, 1);
+        } else if (cnt === 3 && g.fixed === 1) {
+          isFix = i === 2;
+          slideX = i === 0 ? (t * maxSlide * 2) : (i === 1 ? (t * maxSlide) : 0);
+          trackRow = Math.min(trCnt - 1, 2 - i);
+        } else if (cnt === 4 && g.fixed === 2) {
+          isFix = (i === 0 || i === 3);
+          slideX = i === 1 ? (-t * maxSlide) : (i === 2 ? (t * maxSlide) : 0);
+          trackRow = isFix ? 0 : Math.min(trCnt - 1, 1);
+        } else if (cnt === 4 && g.fixed === 1) {
+          isFix = i === 3;
+          slideX = isFix ? 0 : t * maxSlide * (3 - i);
+          trackRow = Math.min(trCnt - 1, (3 - i) % trCnt);
+        } else if (cnt >= 5) {
+          const half = Math.floor(cnt / 2);
+          isFix = (i === 0 || i === cnt - 1);
+          if (!isFix) {
+            slideX = i < half ? (-t * maxSlide * (half - i)) : (t * maxSlide * (i - half + 1));
+          }
+          trackRow = Math.min(trCnt - 1, i % trCnt);
+        } else {
+          slideX = t * maxSlide * 0.7;
+        }
+
+        const lx = ox0 + i * leafPx + slideX;
+        const ly = trackBaseY + Math.min(trCnt - 1, trackRow) * trackGap;
+        drawPlanLeaf(lx, ly, leafPx + 4, 0, 7, isFix);
+      }
+
+      if (g.kind === 'interiolin_evo') {
+        if (g.sensor !== 'none') {
+          const drawRadar = (rx, ry, dir) => {
+            ctx.save();
+            ctx.strokeStyle = t > 0.05 ? 'rgba(52, 211, 153, 0.75)' : 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = 1.4;
+            for (let k = 1; k <= 3; k++) {
+              ctx.beginPath();
+              ctx.arc(rx, ry, 7 * k + (t * 6), dir > 0 ? 0.25 * Math.PI : 1.25 * Math.PI, dir > 0 ? 0.75 * Math.PI : 1.75 * Math.PI);
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#34d399';
+            ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          };
+          drawRadar(W / 2, wallY + wallThick + 4, 1);
+          if (g.sensor === '2') drawRadar(W / 2, wallY - 4, -1);
+        }
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(ox0 - 16, wallY + wallThick + 2, 10, 6);
+      }
+      curClearMm = Math.round(g.clearPassageW * t);
+    }
+
+    const openWLbl = g.kind === 'slim_door'
+      ? `Проём: ${g.openMinW}–${g.openMaxW} мм`
+      : `Проём W = ${g.openW} мм`;
+    aluDrawDimLine(ctx, ox0, 46, ox1, 46, openWLbl, '#7dd3fc', -8);
+
+    const passLbl = curClearMm > 0
+      ? `Световой проход: ${curClearMm} мм`
+      : (g.clearPassageW > 0 ? `Макс. световой проход: ${g.clearPassageW} мм` : 'Глухая стационарная секция');
+    ctx.fillStyle = curClearMm > 0 ? '#34d399' : '#94a3b8';
+    ctx.font = '700 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(passLbl, W / 2, planH - 14);
+
+    // --- БЛОК Б: ФАСАД С ТОЧНЫМИ РАЗМЕРАМИ ВСЕХ УЗЛОВ (мм) ---
+    const elevTop = planH + 46;
+    const elevBot = H - 56;
+    const maxElevH = elevBot - elevTop;
+    const maxElevW = W - 150;
+
+    const realW = g.kind === 'slim_door' ? (g.totalLeafW + 80) : (g.openW || 1200);
+    const realH = g.kind === 'slim_door' ? (g.h + 50) : (g.openH || 2100);
+    const sc = Math.min(maxElevW / Math.max(400, realW), maxElevH / Math.max(1500, realH));
+    const drawW = Math.max(110, Math.round(realW * sc));
+    const drawH = Math.max(180, Math.round(realH * sc));
+    const ex0 = Math.round((W - drawW) / 2) + 8;
+    const ey0 = elevBot - drawH;
+
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(24, elevBot);
+    ctx.lineTo(W - 24, elevBot);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(ex0, ey0, drawW, drawH);
+
+    const drawElevPane = (px, py, pw, ph, lblW, lblH, isMov, isFixed, slideShiftX = 0, cosScale = 1, pivotSide = 'left') => {
+      ctx.save();
+      const visW = Math.max(6, Math.round(pw * cosScale));
+      const actualX = pivotSide === 'right' ? (px + pw - visW + slideShiftX) : (px + slideShiftX);
+      ctx.fillStyle = glassFill;
+      ctx.fillRect(actualX, py, visW, ph);
+      ctx.strokeStyle = isFixed ? '#94a3b8' : profHi;
+      ctx.lineWidth = isFixed ? 2 : 3;
+      ctx.strokeRect(actualX, py, visW, ph);
+
+      if (isMov && visW > 22) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        if (g.kind === 'slim_door' || g.kind === 'slim_pd') {
+          const hx = pivotSide === 'right' ? actualX : (actualX + visW);
+          const ox = pivotSide === 'right' ? (actualX + visW) : actualX;
+          ctx.moveTo(ox, py + 4);
+          ctx.lineTo(hx, py + ph / 2);
+          ctx.lineTo(ox, py + ph - 4);
+        } else {
+          ctx.moveTo(actualX + visW * 0.25, py + ph * 0.5);
+          ctx.lineTo(actualX + visW * 0.75, py + ph * 0.5);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (visW > 38 && ph > 40) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${lblW}×${lblH}`, actualX + visW / 2, py + ph / 2 + 4);
+      }
+      ctx.restore();
+    };
+
+    const swingCos = Math.cos(t * Math.PI * 0.44);
+
+    if (g.kind === 'slim_door') {
+      const fr = g.boxType === 'hdf_simple' ? 10 : (g.boxType === 'invisible_evo' ? 5 : 2);
+      const bx = ex0 + fr, by = ey0 + fr, bw = drawW - fr * 2, bh = drawH - fr;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(ex0, ey0, drawW, drawH);
+
+      if (g.leafCount === 1) {
+        const piv = isLeftOpen ? 'left' : 'right';
+        drawElevPane(bx, by, bw, bh, g.w, g.h, true, false, 0, swingCos, piv);
+        const hx = piv === 'left' ? bx : (bx + bw);
+        for (let hi = 0; hi < g.hingesPerLeaf; hi++) {
+          const hy = by + bh * (0.12 + (hi / Math.max(1, g.hingesPerLeaf - 1)) * 0.76);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(hx - 3, hy - 5, 6, 10);
+        }
+        const ry = by + bh - Math.round((1000 / g.h) * bh);
+        const rx = piv === 'left' ? (bx + Math.max(6, Math.round(bw * swingCos)) - 8) : (bx + bw - Math.max(6, Math.round(bw * swingCos)) + 8);
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const w1 = Math.round(bw * (g.w / Math.max(400, g.totalLeafW))) - 1;
+        const w2 = bw - w1 - 2;
+        drawElevPane(bx, by, w1, bh, g.w, g.h, true, false, 0, swingCos, 'left');
+        drawElevPane(bx + w1 + 2, by, w2, bh, g.passiveW, g.h, true, false, 0, swingCos, 'right');
+      }
+
+      aluDrawDimLine(ctx, ex0 - 22, ey0, ex0 - 22, elevBot, `Проём H ${g.openMinH}–${g.openMaxH}`, '#7dd3fc', -8);
+      aluDrawDimLine(ctx, ex0 + drawW + 22, by, ex0 + drawW + 22, elevBot, `Полотно ${g.h} мм`, '#34d399', -8);
+      aluDrawDimLine(ctx, bx, elevBot + 22, bx + bw, elevBot + 22, `Полотно W = ${g.totalLeafW} мм`, '#34d399', 10);
+      aluDrawDimLine(ctx, ex0, ey0 - 16, ex0 + drawW, ey0 - 16, `${g.boxLabel} • ${g.hingeType} (${g.hingesPerLeaf} шт./ств.)`, '#fbbf24', -8);
+    } else if (g.kind === 'slim_pd') {
+      const fr = 6;
+      const bx = ex0 + fr, by = ey0 + fr, bw = drawW - fr * 2, bh = drawH - fr;
+      const trPx = g.transom ? Math.max(24, Math.round(bh * (g.transomH / Math.max(1000, g.boxH)))) : 0;
+      const bodyY = by + trPx;
+      const bodyH = bh - trPx;
+
+      if (trPx > 0) {
+        drawElevPane(bx, by, bw, trPx - 2, g.boxW, g.transomH, false, true);
+        aluDrawDimLine(ctx, ex0 + drawW + 22, by, ex0 + drawW + 22, by + trPx, `Фрамуга ${g.transomH}`, '#fbbf24', -8);
+      }
+      if (g.isStatic) {
+        drawElevPane(bx, bodyY, bw, bodyH, g.boxW, g.boxH, false, true);
+      } else {
+        const shTotPx = g.shelves ? Math.round(bw * (g.shelvesW / Math.max(600, g.boxW))) : 0;
+        const shLPx = g.shelves === 2 ? Math.round(shTotPx / 2) : 0;
+        const shRPx = g.shelves === 2 ? (shTotPx - shLPx) : (g.shelves === 1 ? shTotPx : 0);
+        if (shLPx > 0) drawElevPane(bx, bodyY, shLPx - 2, bodyH, Math.round(g.shelvesW / 2), g.leafH, false, true);
+        if (shRPx > 0) drawElevPane(bx + bw - shRPx + 2, bodyY, shRPx - 2, bodyH, g.shelves === 2 ? Math.round(g.shelvesW / 2) : g.shelvesW, g.leafH, false, true);
+
+        const dX = bx + shLPx;
+        const dW = Math.max(24, bw - shLPx - shRPx);
+        if (g.leaves === 2) {
+          const lw = Math.round(dW / 2) - 1;
+          drawElevPane(dX, bodyY, lw, bodyH, g.activeW, g.leafH, true, false, 0, swingCos, 'left');
+          drawElevPane(dX + lw + 2, bodyY, dW - lw - 2, bodyH, g.passiveW, g.leafH, true, false, 0, swingCos, 'right');
+        } else {
+          drawElevPane(dX, bodyY, dW, bodyH, g.activeW, g.leafH, true, false, 0, swingCos, isLeftOpen ? 'left' : 'right');
+        }
+      }
+
+      aluDrawDimLine(ctx, ex0 - 22, ey0, ex0 - 22, elevBot, `Проём H = ${g.openH}`, '#7dd3fc', -8);
+      aluDrawDimLine(ctx, ex0 + drawW + 22, bodyY, ex0 + drawW + 22, elevBot, `Створка ${g.leafH}`, '#34d399', -8);
+      aluDrawDimLine(ctx, ex0, elevBot + 22, ex0 + drawW, elevBot + 22, `Короб W = ${g.boxW} мм (вычет -4 мм)`, '#fbbf24', 10);
+      aluDrawDimLine(ctx, ex0, ey0 - 16, ex0 + drawW, ey0 - 16, `${g.hingeType} ${g.hingesPerLeaf ? g.hingesPerLeaf + ' шт./ств.' : 'стационар'}`, '#fbbf24', -8);
+    } else {
+      const trPx = 18;
+      ctx.fillStyle = profHex;
+      ctx.strokeStyle = profHi;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(ex0 - 6, ey0, drawW + 12, trPx);
+      ctx.strokeRect(ex0 - 6, ey0, drawW + 12, trPx);
+
+      const bodyY = ey0 + trPx + 2;
+      const bodyH = drawH - trPx - 2;
+      const cnt = Math.max(1, Math.min(6, g.leaves || 1));
+      const lw = drawW / cnt;
+
+      for (let i = 0; i < cnt; i++) {
+        let isFix = false;
+        let shiftX = 0;
+        let cSc = 1;
+        let piv = 'left';
+
+        if (g.kind === 'slim_book') {
+          cSc = Math.cos(t * Math.PI * 0.44);
+          piv = (g.leaves === 4 && i >= 2) ? 'right' : 'left';
+        } else if (g.moving === 0) {
+          isFix = true;
+        } else if (cnt === 1) {
+          shiftX = t * lw * 0.72;
+        } else if (cnt === 2 && g.fixed === 1) {
+          isFix = i === 1;
+          shiftX = i === 0 ? (t * lw * 0.85) : 0;
+        } else if (cnt === 2 && g.fixed === 0) {
+          shiftX = i === 0 ? (-t * lw * 0.65) : (t * lw * 0.65);
+        } else if (cnt === 3 && g.fixed === 2) {
+          isFix = (i === 0 || i === 2);
+          shiftX = i === 1 ? (t * lw * 0.85) : 0;
+        } else if (cnt === 3 && g.fixed === 1) {
+          isFix = i === 2;
+          shiftX = i === 0 ? (t * lw * 1.65) : (i === 1 ? (t * lw * 0.82) : 0);
+        } else if (cnt === 4 && g.fixed === 2) {
+          isFix = (i === 0 || i === 3);
+          shiftX = i === 1 ? (-t * lw * 0.85) : (i === 2 ? (t * lw * 0.85) : 0);
+        } else {
+          isFix = (i === 0 || i === cnt - 1);
+          if (!isFix) shiftX = (i < cnt / 2 ? -1 : 1) * t * lw * 0.75;
+        }
+
+        const leafWVal = g.kind === 'slim_book' ? (i % 2 === 0 ? g.hingeLeafW : g.hangLeafW) : g.leafW;
+        drawElevPane(ex0 + i * lw + 1, bodyY, lw - 2, bodyH, leafWVal, g.leafH, !isFix, isFix, shiftX, cSc, piv);
+      }
+
+      const trText = g.kind === 'slim_split'
+        ? `Рельс А12 (${g.railLen} мм × ${g.tracks} трек.)`
+        : (g.kind === 'slim_book'
+          ? `Направляющая АП-1 • ALDEGHI (${g.hingesTotal} шт.)`
+          : (g.kind === 'interiolin_evo'
+            ? `Моториз. трек А80 (${g.trackLen} мм × ${g.tracks})`
+            : `Трек 47 (${g.railM.toFixed(1)} п.м.)`));
+
+      aluDrawDimLine(ctx, ex0 - 22, ey0, ex0 - 22, elevBot, `Проём H = ${g.openH}`, '#7dd3fc', -8);
+      aluDrawDimLine(ctx, ex0 + drawW + 22, bodyY, ex0 + drawW + 22, elevBot, `Створка ${g.leafH}`, '#34d399', -8);
+      aluDrawDimLine(ctx, ex0, elevBot + 22, ex0 + drawW, elevBot + 22, `Проём W = ${g.openW} мм${g.overlap ? ` (перехлёст +${g.overlap})` : ''}`, '#7dd3fc', 10);
+      aluDrawDimLine(ctx, ex0, ey0 - 16, ex0 + drawW, ey0 - 16, trText, '#fbbf24', -8);
+    }
+
+    const pctEl = document.getElementById('aluAnimPctLbl');
+    if (pctEl) pctEl.textContent = `${Math.round(t * 100)}%`;
+    const passEl = document.getElementById('aluAnimPassLbl');
+    if (passEl) {
+      passEl.innerHTML = curClearMm > 0
+        ? `Световой проход: <strong>${curClearMm} мм</strong>`
+        : (g.clearPassageW > 0 ? `Макс. проход: <strong>${g.clearPassageW} мм</strong>` : 'Стационарная секция');
+    }
+    can.dataset.lbCap = `Чертёж узлов: ${res.title} (${res.profLabel})`;
+  }
+
+  function aluToggleSchemeAnimation() {
+    if (aluState.schemeAnimPlaying) {
+      aluStopSchemeAnimation();
+      const btn = document.getElementById('btnAluAnimPlay');
+      if (btn) btn.textContent = aluState.schemeAnimPct >= 50 ? '◀ Закрыть' : '▶ Открыть';
+      return;
+    }
+    const startVal = Number(aluState.schemeAnimPct) || 0;
+    const targetVal = startVal >= 50 ? 0 : 100;
+    const duration = 1050;
+    const t0 = performance.now();
+    aluState.schemeAnimPlaying = true;
+    const btn = document.getElementById('btnAluAnimPlay');
+    if (btn) btn.textContent = '⏸ Стоп';
+
+    const res = aluComputeCurrentSystem();
+    const step = (now) => {
+      if (!aluState.schemeAnimPlaying || aluState.previewMode !== 'scheme') {
+        aluStopSchemeAnimation();
+        return;
+      }
+      const p = Math.min(1, (now - t0) / duration);
+      const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      aluState.schemeAnimPct = Math.round(startVal + (targetVal - startVal) * ease);
+      const sl = document.getElementById('aluAnimSlider');
+      if (sl) sl.value = String(aluState.schemeAnimPct);
+      renderAluSchematicAndAnimation(res);
+      if (p < 1) {
+        ALU_SCHEME_RAF = requestAnimationFrame(step);
+      } else {
+        aluStopSchemeAnimation();
+        const b = document.getElementById('btnAluAnimPlay');
+        if (b) b.textContent = aluState.schemeAnimPct >= 50 ? '◀ Закрыть' : '▶ Открыть';
+      }
+    };
+    ALU_SCHEME_RAF = requestAnimationFrame(step);
+  }
+
   function aluDrawHandleOnLeaf(ctx, lx, ly, lw, lh, side, handleSpec, profSpec) {
     if (!handleSpec || handleSpec.none) return;
     const hCol = handleSpec.colorSpec || ALU_PROFILE_RGB.black;
@@ -15721,6 +17062,59 @@
 
     const dir = isLeft ? 1 : -1;
     const cx = isLeft ? (lx + frameW + Math.max(5, lw * 0.045)) : (lx + lw - frameW - Math.max(5, lw * 0.045));
+
+    // Если загружен реальный вырезанный и перекрашенный PNG/WebP ручки — рисуем ОРИГИНАЛЬНУЮ ручку!
+    if (handleSpec.cutout) {
+      const cIm = handleSpec.cutout;
+      const asp = (cIm.width || 1) / Math.max(1, cIm.height || 1);
+      let drawW, drawH, drawX, drawY;
+      if (handleSpec.kind === 'lever') {
+        drawW = Math.max(26, Math.round(lw * 0.24));
+        drawH = Math.max(12, Math.round(drawW / Math.max(0.45, asp)));
+        drawX = isLeft ? (cx - Math.round(drawW * 0.22)) : (cx - Math.round(drawW * 0.78));
+        drawY = Math.round(hy - drawH * 0.5);
+      } else if (handleSpec.kind === 'round_pull') {
+        drawH = Math.max(22, Math.round(lw * 0.16));
+        drawW = Math.max(22, Math.round(drawH * asp));
+        drawX = isLeft ? (lx + frameW + 5) : (lx + lw - frameW - drawW - 5);
+        drawY = Math.round(hy - drawH / 2);
+      } else {
+        drawH = Math.max(30, Math.round(lh * 0.11));
+        drawW = Math.max(10, Math.round(drawH * asp));
+        drawX = isLeft ? (lx + frameW + 3) : (lx + lw - frameW - drawW - 3);
+        drawY = Math.round(hy - drawH / 2);
+      }
+      ctx.save();
+      if (!isLeft && handleSpec.kind === 'lever') {
+        ctx.translate(drawX + drawW / 2, drawY + drawH / 2);
+        ctx.scale(-1, 1);
+        ctx.drawImage(cIm, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        ctx.drawImage(cIm, drawX, drawY, drawW, drawH);
+      }
+      ctx.restore();
+
+      if (handleSpec.kind === 'lever' && (handleSpec.wc || handleSpec.cyl)) {
+        const esSize = Math.max(12, Math.round(lw * 0.105));
+        const ey = Math.round(hy + Math.max(20, drawH * 0.95));
+        const esCut = handleSpec.wc ? handleSpec.wcCutout : handleSpec.cylCutout;
+        if (esCut) {
+          ctx.drawImage(esCut, Math.round(cx - esSize / 2), Math.round(ey - esSize / 2), esSize, esSize);
+        } else {
+          const rS = Math.round(esSize / 2);
+          if (handleSpec.rosette === 'square') {
+            aluFillMetallicRect(ctx, cx - rS, ey - rS, rS * 2, rS * 2, hCol, true);
+          } else {
+            ctx.beginPath();
+            ctx.arc(cx, ey, rS, 0, Math.PI * 2);
+            ctx.fillStyle = `rgb(${hCol.rgb.join(',')})`;
+            ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+      return;
+    }
 
     if (handleSpec.kind === 'lever') {
       const rSize = Math.max(6, Math.round(lw * 0.055));
@@ -15870,30 +17264,42 @@
       const cIdx = aluState.system === 'slim_door' ? aluState.sdHandleColorIdx : aluState.pdHandleColorIdx;
       const hFam = allH.find(h => h.id === hId);
       const pocketOn = aluState.system === 'slim_door' ? (aluState.sdPocketExec !== 'none') : (aluState.pdPocketExec !== 'none');
-      if (!hFam) return pocketOn ? { none: false, kind: 'none', hasPocket: true } : { none: true };
+      const openDir = aluState.system === 'slim_door' ? (aluState.sdOpeningDir || 'Правое') : (aluState.pdOpeningDir || 'Правое');
+      if (!hFam) return pocketOn ? { none: false, kind: 'none', hasPocket: true, openingDir: openDir } : { none: true, openingDir: openDir };
       const cObj = hFam.colors[cIdx] || hFam.colors[0];
       const lenMatch = String(hFam.name || '').match(/\b(400|600|800|1000|1200)\b/);
       return {
         none: false,
+        id: hFam.id,
+        name: hFam.name,
+        image: hFam.image || '',
+        wcImage: db.handles?.wc_image || '',
+        cylImage: db.handles?.cyl_image || '',
         kind: hFam.kind === 'lever' ? 'lever' : (hFam.kind === 'profile' ? 'profile' : 'pull'),
         rosette: hFam.rosette || 'round',
         lenMm: lenMatch ? Number(lenMatch[1]) : 600,
         hasPocket: pocketOn && hFam.kind === 'lever',
         wc: aluState.system === 'slim_door' && Boolean(aluState.sdWcTurn),
         cyl: aluState.system === 'slim_door' && Boolean(aluState.sdCylCover),
+        openingDir: openDir,
+        colorLabel: cObj?.color || '',
         colorSpec: resolveAluHandleColorRgb(cObj?.color || '', profSpec)
       };
     }
     if (aluState.system === 'slim_split') {
-      return { none: false, kind: 'pull', colorSpec: profSpec };
+      return { none: false, kind: 'pull', name: 'Ручка Split New', image: '', openingDir: 'Правое', colorSpec: profSpec };
     }
     if (aluState.system === 'slim_book') {
       const hObj = sys.handles?.find(h => h.id === aluState.bkHandleId);
       const lenMatch = String(hObj?.name || '').match(/\b(400|600|800|1000|1200)\b/);
       return {
         none: false,
+        id: hObj?.id || '',
+        name: hObj?.name || '',
+        image: '',
         kind: lenMatch ? 'profile' : 'pull',
         lenMm: lenMatch ? Number(lenMatch[1]) : 0,
+        openingDir: 'Правое',
         colorSpec: profSpec
       };
     }
@@ -15903,17 +17309,28 @@
       const isRound = /круг|110|135/i.test(hObj?.name || '');
       return {
         none: false,
+        id: hObj?.id || '',
+        name: hObj?.name || '',
+        image: aluFindInteriolinHandlePhoto(hObj?.name || ''),
         kind: isRound ? 'round_pull' : 'pull',
+        openingDir: 'Правое',
         colorSpec: profSpec
       };
     }
     return { none: true };
   }
 
-  function renderAluStudioConstructor(imgEl, res, profSpec, seq) {
+  async function renderAluStudioConstructor(imgEl, res, profSpec, seq) {
     if (!imgEl || !res) return;
     const gSpec = parseAluGlassRenderSpec(res.glassObj);
-    const handleSpec = aluBuildHandleSpecForCurrentSystem(profSpec);
+    const rawHandleSpec = aluBuildHandleSpecForCurrentSystem(profSpec);
+    const [hCut, wcCut, cylCut] = await Promise.all([
+      rawHandleSpec.image ? loadRecoloredHandleCutout(rawHandleSpec.image, rawHandleSpec.colorSpec) : Promise.resolve(null),
+      (rawHandleSpec.wc && rawHandleSpec.wcImage) ? loadRecoloredHandleCutout(rawHandleSpec.wcImage, rawHandleSpec.colorSpec) : Promise.resolve(null),
+      (rawHandleSpec.cyl && rawHandleSpec.cylImage) ? loadRecoloredHandleCutout(rawHandleSpec.cylImage, rawHandleSpec.colorSpec) : Promise.resolve(null)
+    ]);
+    if (seq !== ALU_RENDER_SEQ) return;
+    const handleSpec = { ...rawHandleSpec, cutout: hCut, wcCutout: wcCut, cylCutout: cylCut };
     const isIL = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
     const optionId = aluState.system === 'slim_door' ? aluState.sdOptionId
       : (aluState.system === 'slim_pd' ? aluState.pdOptionId
@@ -15924,9 +17341,9 @@
     const sys = res.sys;
     let layoutSig = '';
     if (aluState.system === 'slim_door') {
-      layoutSig = `sd_${aluState.sdLeafCount}_${aluState.sdEqualLeaves}_${aluState.sdWidth}_${aluState.sdPassiveWidth}_${aluState.sdBoxType}`;
+      layoutSig = `sd_${aluState.sdLeafCount}_${aluState.sdEqualLeaves}_${aluState.sdWidth}_${aluState.sdPassiveWidth}_${aluState.sdBoxType}_${aluState.sdOpeningDir}`;
     } else if (aluState.system === 'slim_pd') {
-      layoutSig = `pd_${aluState.pdExecId}`;
+      layoutSig = `pd_${aluState.pdExecId}_${aluState.pdOpeningDir}`;
     } else if (aluState.system === 'slim_split') {
       layoutSig = `sp_${aluState.spExecId}_${aluState.spStaticLeaves}_${aluState.spMountId}`;
     } else if (aluState.system === 'slim_book') {
@@ -15937,7 +17354,7 @@
       layoutSig = `evo_${aluState.evoExecId}`;
     }
 
-    const cacheKey = `studio|${aluState.system}|m${aluState.modelNum}|${layoutSig}|p${profSpec.rgb.join(',')}|g${res.glassObj?.id || ''}|o${optionId}|h${JSON.stringify(handleSpec)}`;
+    const cacheKey = `studioV2|${aluState.system}|m${aluState.modelNum}|${layoutSig}|p${profSpec.rgb.join(',')}|g${res.glassObj?.id || ''}|o${optionId}|h${rawHandleSpec.id || rawHandleSpec.kind || 'n'}_${rawHandleSpec.colorLabel || ''}_${rawHandleSpec.wc ? 1 : 0}_${rawHandleSpec.cyl ? 1 : 0}_${rawHandleSpec.hasPocket ? 1 : 0}_${hCut ? 1 : 0}`;
     if (ALU_RENDER_CACHE.has(cacheKey)) {
       if (seq === ALU_RENDER_SEQ) {
         imgEl.src = ALU_RENDER_CACHE.get(cacheKey);
@@ -16059,8 +17476,9 @@
     };
 
     if (aluState.system === 'slim_door') {
+      const sdSide = aluState.sdOpeningDir === 'Левое' ? 'right' : 'left';
       if (leavesCount === 1) {
-        aluDrawSingleLeaf(ctx, startX, startY, totalW, totalH, { ...commonOpt, handleSpec, handleSide: 'left' });
+        aluDrawSingleLeaf(ctx, startX, startY, totalW, totalH, { ...commonOpt, handleSpec, handleSide: sdSide });
       } else {
         const w1 = aluState.sdEqualLeaves ? Math.round(totalW / 2) - 2 : Math.round(totalW * (aluState.sdWidth / Math.max(400, aluState.sdWidth + aluState.sdPassiveWidth))) - 2;
         const w2 = totalW - w1 - 4;
@@ -16094,14 +17512,16 @@
         } else if (shelves === 1) {
           const shW = Math.round(totalW * 0.34);
           const dW = totalW - shW - gap;
-          slots.push({ x: startX, w: dW, isDoor: true, hSide: 'left' });
+          const pdSingleSide = aluState.pdOpeningDir === 'Левое' ? 'right' : 'left';
+          slots.push({ x: startX, w: dW, isDoor: true, hSide: pdSingleSide });
           slots.push({ x: startX + dW + gap, w: shW, isDoor: false });
         } else if (leavesCount === 2) {
           const lw = Math.round((totalW - gap) / 2);
           slots.push({ x: startX, w: lw, isDoor: true, hSide: 'right', arch: isArch });
           slots.push({ x: startX + lw + gap, w: totalW - lw - gap, isDoor: true, hSide: 'left', arch: isArch });
         } else {
-          slots.push({ x: startX, w: totalW, isDoor: true, hSide: 'left', arch: isArch });
+          const pdSingleSide = aluState.pdOpeningDir === 'Левое' ? 'right' : 'left';
+          slots.push({ x: startX, w: totalW, isDoor: true, hSide: pdSingleSide, arch: isArch });
         }
         slots.forEach((sl, idx) => {
           const useHandle = sl.isDoor && (leavesCount === 1 || idx === (shelves === 2 ? 1 : 0));
@@ -16187,6 +17607,8 @@
     // Обновляем превью: либо Студийный HD-конструктор, либо реальные HD-фото с weststyledoors.ru
     const mImg = document.getElementById('aluPreviewModelImg');
     const noPhotoEl = document.getElementById('aluNoPhotoBox');
+    const schemePanelEl = document.getElementById('aluSchemePanel');
+    const photoHandleBarEl = document.getElementById('aluPhotoHandleBar');
     const hdThumbsEl = document.getElementById('aluHdThumbs');
     const hdHintEl = document.getElementById('aluHdHint');
     const hdPhotos = getAluHdPhotosForCurrentSelection(res);
@@ -16233,7 +17655,20 @@
       const renderSeq = ++ALU_RENDER_SEQ;
       mImg.dataset.lbCap = `${res.title} • ${res.profLabel}${res.glassObj ? ' • ' + res.glassObj.name : ''}`;
 
-      if (aluState.previewMode === 'photo') {
+      if (aluState.previewMode === 'scheme') {
+        mImg.style.display = 'none';
+        if (noPhotoEl) noPhotoEl.classList.add('hidden');
+        if (photoHandleBarEl) photoHandleBarEl.classList.add('hidden');
+        if (hdThumbsEl) { hdThumbsEl.innerHTML = ''; hdThumbsEl.classList.add('hidden'); }
+        if (hdHintEl) { hdHintEl.className = 'alu-hd-hint hidden'; }
+        if (maskBarEl) { maskBarEl.classList.add('hidden'); }
+        if (schemePanelEl) {
+          schemePanelEl.classList.remove('hidden');
+          renderAluSchematicAndAnimation(res);
+        }
+      } else if (aluState.previewMode === 'photo') {
+        aluStopSchemeAnimation();
+        if (schemePanelEl) schemePanelEl.classList.add('hidden');
         const optionId = aluState.system === 'slim_door' ? aluState.sdOptionId
           : (aluState.system === 'slim_pd' ? aluState.pdOptionId
             : (aluState.system === 'slim_split' ? aluState.spOptionId
@@ -16241,6 +17676,7 @@
                 : (aluState.system === 'interiolin_evo' ? aluState.evoOptionId : 'none'))));
 
         const curProfSpec = resolveAluProfileSpec();
+        const curHandleSpec = aluBuildHandleSpecForCurrentSystem(curProfSpec);
         const execPhotos = hdPhotos.filter(p => aluPhotoMatchesOpening(p, curExecTitle, aluState.system));
 
         const maskBaseRec = (() => {
@@ -16271,6 +17707,19 @@
         );
         const useManualPick = Boolean(aluState.hdManualPick && execPhotos.length > 0);
 
+        const maybeApplyHandle = (renderPromiseOrNull, directPath) => {
+          if (!aluState.showHandleOnPhoto || !curHandleSpec || curHandleSpec.none) return;
+          if (renderPromiseOrNull && typeof renderPromiseOrNull.then === 'function') {
+            renderPromiseOrNull.then(() => {
+              if (renderSeq !== ALU_RENDER_SEQ) return;
+              const curSrc = mImg.getAttribute('src') || directPath;
+              if (curSrc) aluOverlaySelectedHandleOnImageEl(mImg, curSrc, curMaskRec, curHandleSpec, curProfSpec, renderSeq);
+            });
+          } else if (directPath) {
+            aluOverlaySelectedHandleOnImageEl(mImg, directPath, curMaskRec, curHandleSpec, curProfSpec, renderSeq);
+          }
+        };
+
         let hasRenderedPhoto = false;
 
         if (useExactReal) {
@@ -16279,7 +17728,8 @@
           const bRec = exactMatchInfo.exact;
           if (aluNeedProfileRecolor(bRec, aluState.profileColor)) {
             if (!mImg.getAttribute('src')) { mImg.src = encodeURI(bRec.path); mImg.style.display = 'block'; }
-            renderAluProfileRecoloredPhoto(mImg, bRec, curMaskRec, curProfSpec, renderSeq);
+            const p = renderAluProfileRecoloredPhoto(mImg, bRec, curMaskRec, curProfSpec, renderSeq);
+            maybeApplyHandle(p, bRec.path);
             if (hdHintEl) {
               hdHintEl.className = 'alu-hd-hint is-real';
               hdHintEl.textContent = `🎨 Реальное стекло + профиль ${res.profLabel}: ${res.glassObj?.name || ''}`;
@@ -16287,6 +17737,7 @@
           } else {
             mImg.src = encodeURI(bRec.path);
             mImg.style.display = 'block';
+            maybeApplyHandle(null, bRec.path);
             if (hdHintEl) {
               const tags = [bRec.opening || curExecTitle, bRec.profileColor, bRec.glass || res.glassObj?.name, bRec.handle].filter(Boolean);
               hdHintEl.className = 'alu-hd-hint is-real';
@@ -16301,7 +17752,8 @@
           const rgRec = exactMatchInfo.anyProfile;
           if (aluNeedProfileRecolor(rgRec, aluState.profileColor)) {
             if (!mImg.getAttribute('src')) { mImg.src = encodeURI(rgRec.path); mImg.style.display = 'block'; }
-            renderAluProfileRecoloredPhoto(mImg, rgRec, curMaskRec, curProfSpec, renderSeq);
+            const p = renderAluProfileRecoloredPhoto(mImg, rgRec, curMaskRec, curProfSpec, renderSeq);
+            maybeApplyHandle(p, rgRec.path);
             if (hdHintEl) {
               hdHintEl.className = 'alu-hd-hint is-real';
               hdHintEl.textContent = `🎨 Реальное стекло + профиль ${res.profLabel}: ${res.glassObj?.name || ''}`;
@@ -16309,6 +17761,7 @@
           } else {
             mImg.src = encodeURI(rgRec.path);
             mImg.style.display = 'block';
+            maybeApplyHandle(null, rgRec.path);
             if (hdHintEl) {
               hdHintEl.className = 'alu-hd-hint is-real';
               hdHintEl.textContent = `🟢 Реальное фото: ${res.glassObj?.name || ''}`;
@@ -16321,13 +17774,14 @@
             mImg.src = encodeURI(maskBaseRec.path);
             mImg.style.display = 'block';
           }
-          renderAluMaskedGlassOnPhoto(mImg, maskBaseRec, curMaskRec, res, optionId, renderSeq).then((mRes) => {
+          const mp = renderAluMaskedGlassOnPhoto(mImg, maskBaseRec, curMaskRec, res, optionId, renderSeq).then((mRes) => {
             if (renderSeq === ALU_RENDER_SEQ && hdHintEl && mRes?.ok) {
               hdHintEl.className = 'alu-hd-hint is-masked';
               const profTag = mRes.profileRecolored ? ` + профиль ${res.profLabel}` : '';
               hdHintEl.textContent = `🪟 Стекло по маске (${mRes.sourceNote}${profTag}): ${res.glassObj.name}`;
             }
           });
+          maybeApplyHandle(mp, maskBaseRec.path);
           if (hdHintEl) {
             hdHintEl.className = 'alu-hd-hint is-masked';
             hdHintEl.textContent = `🪟 Стекло по маске: ${res.glassObj.name}`;
@@ -16341,10 +17795,12 @@
           const needProfOnActive = aluNeedProfileRecolor(activeHd, aluState.profileColor);
           if (needProfOnActive) {
             if (!mImg.getAttribute('src')) { mImg.src = encodeURI(activeHd.path); mImg.style.display = 'block'; }
-            renderAluProfileRecoloredPhoto(mImg, activeHd, curMaskRec, curProfSpec, renderSeq);
+            const p = renderAluProfileRecoloredPhoto(mImg, activeHd, curMaskRec, curProfSpec, renderSeq);
+            maybeApplyHandle(p, activeHd.path);
           } else {
             mImg.src = encodeURI(activeHd.path);
             mImg.style.display = 'block';
+            maybeApplyHandle(null, activeHd.path);
           }
           if (hdHintEl) {
             const tags = [activeHd.opening, needProfOnActive ? res.profLabel : activeHd.profileColor, activeHd.glass, activeHd.handle].filter(Boolean);
@@ -16353,7 +17809,7 @@
             if (!tags.length) hdHintEl.classList.add('hidden');
           }
         } else {
-          // ЧЕСТНЫЙ РЕЖИМ: нет реального фото для этой конфигурации и нет маски -> пишем «НЕТ ФОТО — НА ДАННЫЙ МОМЕНТ ИДЕТ РЕМОНТ»
+          // ЧЕСТНЫЙ РЕЖИМ: нет реального фото для этой конфигурации и нет маски -> «НЕТ ФОТО — НА ДАННЫЙ МОМЕНТ ИДЕТ РЕМОНТ»
           mImg.style.display = 'none';
           mImg.removeAttribute('src');
           if (noPhotoEl) {
@@ -16370,6 +17826,14 @@
             hdHintEl.className = 'alu-hd-hint hidden';
             hdHintEl.textContent = '';
           }
+        }
+
+        if (photoHandleBarEl) {
+          const canOverlayH = hasRenderedPhoto && Boolean(curHandleSpec && !curHandleSpec.none);
+          photoHandleBarEl.classList.toggle('hidden', !canOverlayH);
+          photoHandleBarEl.classList.toggle('checked', Boolean(aluState.showHandleOnPhoto));
+          const chk = document.getElementById('aluShowHandleOnPhotoChk');
+          if (chk) chk.checked = Boolean(aluState.showHandleOnPhoto);
         }
 
         if (hdThumbsEl) {
@@ -16403,6 +17867,9 @@
           maskBarEl.innerHTML = bindBtnHtml + maskBtnHtml;
         }
       } else {
+        aluStopSchemeAnimation();
+        if (schemePanelEl) schemePanelEl.classList.add('hidden');
+        if (photoHandleBarEl) photoHandleBarEl.classList.add('hidden');
         if (noPhotoEl) noPhotoEl.classList.add('hidden');
         if (hdThumbsEl) { hdThumbsEl.innerHTML = ''; hdThumbsEl.classList.add('hidden'); }
         if (hdHintEl) { hdHintEl.className = 'alu-hd-hint hidden'; }
@@ -16545,22 +18012,56 @@
     let paramsHtml = '';
     if (aluState.system === 'slim_door') {
       const allH = aluGetAllSlimHandles();
-      const curH = allH.find(h => h.id === aluState.sdHandleId) || allH[0];
-      if (aluState.sdHandleColorIdx >= curH.colors.length) aluState.sdHandleColorIdx = 0;
+      const curH = allH.find(h => h.id === aluState.sdHandleId) || null;
+      if (curH && aluState.sdHandleColorIdx >= curH.colors.length) aluState.sdHandleColorIdx = 0;
       const widthOpts = [400,450,500,550,600,650,700,750,800,850,900,950,1000];
+      const profSpecNow = resolveAluProfileSpec();
+      const autoHngAld = aluLookupHinges('aldeghi', aluState.sdWidth, aluState.sdHeight, curMod?.heavy);
+      const autoHngAlb = aluLookupHinges('albox', aluState.sdWidth, aluState.sdHeight, curMod?.heavy);
+      const hwImgs = db.hardwareImages || {};
+      const handleCardsHtml = `
+        <button type="button" class="alu-handle-card ${!aluState.sdHandleId ? 'active' : ''}" data-aluhpick="sd" data-hid="">
+          <div class="alu-handle-card-img dark-bg"><span style="font-size:18px;color:#64748b;">✕</span></div>
+          <div class="alu-handle-card-name">Без ручки</div>
+        </button>
+        ${allH.map(h => {
+          const isAct = h.id === aluState.sdHandleId;
+          const thumb = h.image
+            ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+            : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, aluGetSwatchCssFromColorName(h.colors?.[0]?.color || '', profSpecNow))}</div>`;
+          const shortNm = h.name.replace(/^Ручка\s+/i, '');
+          return `<button type="button" class="alu-handle-card ${isAct ? 'active' : ''}" data-aluhpick="sd" data-hid="${h.id}" title="${escapeFsHtml(h.name)}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(shortNm)}</div></button>`;
+        }).join('')}`;
+
+      const swatchesHtml = curH ? `
+        <div class="alu-swatch-row">
+          ${curH.colors.map((c, idx) => `
+            <button type="button" class="alu-swatch-btn ${idx === aluState.sdHandleColorIdx ? 'active' : ''}" data-aluhcol="sd" data-cidx="${idx}">
+              <span class="alu-swatch-dot" style="background:${aluGetSwatchCssFromColorName(c.color, profSpecNow)};"></span>
+              <span>${escapeFsHtml(c.color)} (${fmtRub(c.price)})</span>
+            </button>`).join('')}
+        </div>` : '';
+
       paramsHtml = `
         <div class="alu-card">
-          <div class="alu-card-title">2. Размеры, короб и погонаж</div>
-          <div class="alu-grid-2">
+          <div class="alu-card-title">2. Размеры, открывание, короб и петли</div>
+          <div class="alu-grid-3">
             <div class="alu-field">
-              <label>${aluState.sdLeafCount === 2 ? 'Ширина активного полотна, мм' : 'Ширина полотна, мм'}</label>
+              <label>${aluState.sdLeafCount === 2 ? 'Ширина активного, мм' : 'Ширина полотна, мм'}</label>
               <select id="aluSdWidth" class="select-control">
                 ${widthOpts.map(w => `<option value="${w}" ${w === aluState.sdWidth ? 'selected' : ''}>${w} мм${w >= 950 ? ' (+500 ₽)' : ''}</option>`).join('')}
               </select>
             </div>
             <div class="alu-field">
-              <label>Высота полотна, мм (1900–2500, шаг 10)</label>
+              <label>Высота, мм (1900–2500)</label>
               <input type="number" id="aluSdHeight" class="input-control" min="1900" max="2500" step="10" value="${aluState.sdHeight}" />
+            </div>
+            <div class="alu-field">
+              <label>Сторона открывания</label>
+              <div class="alu-dir-row">
+                <button type="button" class="alu-dir-btn ${aluState.sdOpeningDir === 'Левое' ? 'active' : ''}" data-aludir="sd" data-dirval="Левое">◧ Левое</button>
+                <button type="button" class="alu-dir-btn ${aluState.sdOpeningDir !== 'Левое' ? 'active' : ''}" data-aludir="sd" data-dirval="Правое">Правое ◨</button>
+              </div>
             </div>
           </div>
           ${aluState.sdLeafCount === 2 ? `
@@ -16574,31 +18075,42 @@
               </select>
             </div>` : ''}
           </div>` : ''}
-          <div class="alu-grid-2" style="margin-top:10px;">
-            <div class="alu-field">
-              <label>Короб</label>
-              <select id="aluSdBoxType" class="select-control">
-                <option value="hdf_simple" ${aluState.sdBoxType === 'hdf_simple' ? 'selected' : ''}>Короб HDF Simple (петли ALDEGHI)</option>
-                <option value="invisible_evo" ${aluState.sdBoxType === 'invisible_evo' ? 'selected' : ''}>Скрытый короб Invisible Evo (петли ALBOX)</option>
-                <option value="none" ${aluState.sdBoxType === 'none' ? 'selected' : ''}>Только полотно (без короба)</option>
-              </select>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Короб и тип петель</label>
+            <div class="alu-hw-cards">
+              <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'hdf_simple' ? 'active' : ''}" data-alusdbox="hdf_simple">
+                ${hwImgs.hinge_aldeghi ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">HDF Simple</span><span class="alu-hw-card-sub">ALDEGHI (авто ${autoHngAld} шт.)</span></span>
+              </button>
+              <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'invisible_evo' ? 'active' : ''}" data-alusdbox="invisible_evo">
+                ${hwImgs.hinge_albox ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Invisible Evo</span><span class="alu-hw-card-sub">ALBOX (авто ${autoHngAlb} шт.)</span></span>
+              </button>
+              <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'none' ? 'active' : ''}" data-alusdbox="none">
+                <span class="alu-hw-svg-thumb"><span style="font-size:16px;color:#94a3b8;">▭</span></span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Только полотно</span><span class="alu-hw-card-sub">Без короба и петель</span></span>
+              </button>
             </div>
+          </div>
+          ${aluState.sdBoxType !== 'none' ? `
+          <div class="alu-grid-2" style="margin-top:10px;">
             <div class="alu-field">
               <label>Кол-во петель на 1 створку</label>
               <select id="aluSdHingesOverride" class="select-control">
-                <option value="0" ${aluState.sdHingesOverride === 0 ? 'selected' : ''}>Автоподбор по матрице завода</option>
+                <option value="0" ${aluState.sdHingesOverride === 0 ? 'selected' : ''}>Автоподбор по матрице завода (${aluState.sdBoxType === 'invisible_evo' ? autoHngAlb : autoHngAld} шт.)</option>
                 <option value="2" ${aluState.sdHingesOverride === 2 ? 'selected' : ''}>2 петли</option>
                 <option value="3" ${aluState.sdHingesOverride === 3 ? 'selected' : ''}>3 петли</option>
                 <option value="4" ${aluState.sdHingesOverride === 4 ? 'selected' : ''}>4 петли</option>
               </select>
             </div>
-          </div>
-          ${aluState.sdBoxType === 'hdf_simple' ? `
-          <div class="alu-grid-3" style="margin-top:10px;">
+            ${aluState.sdBoxType === 'hdf_simple' ? `
             <div class="alu-field">
               <label>Наличник телескоп., шт.</label>
               <input type="number" id="aluSdCasingQty" class="input-control" min="0" max="20" step="1" value="${aluState.sdCasingQty}" />
-            </div>
+            </div>` : '<div></div>'}
+          </div>` : ''}
+          ${aluState.sdBoxType === 'hdf_simple' ? `
+          <div class="alu-grid-2" style="margin-top:10px;">
             <div class="alu-field">
               <label>Добор</label>
               <select id="aluSdExtId" class="select-control">
@@ -16614,76 +18126,105 @@
         </div>
 
         <div class="alu-card">
-          <div class="alu-card-title">3. Фурнитура, ручки и опции</div>
-          <div class="alu-grid-2">
-            <div class="alu-field">
-              <label>Исполнение врезки замкового кармана</label>
-              <select id="aluSdPocketExec" class="select-control">
-                <option value="exec1" ${aluState.sdPocketExec === 'exec1' ? 'selected' : ''}>Исп. 1 — 1 отв. + магнитный замок Morelli с заглушкой</option>
-                <option value="exec2" ${aluState.sdPocketExec === 'exec2' ? 'selected' : ''}>Исп. 2 — 2 отв. + магнитный замок Morelli под фиксатор</option>
-                <option value="exec3" ${aluState.sdPocketExec === 'exec3' ? 'selected' : ''}>Исп. 3 — 2 отв. + магнитный замок Morelli под цилиндр</option>
-                <option value="none" ${aluState.sdPocketExec === 'none' ? 'selected' : ''}>Без замка</option>
-              </select>
+          <div class="alu-card-title">3. Визуальный подбор фурнитуры, ручек и опций</div>
+          <div class="alu-field">
+            <label>Замковый карман и магнитный замок Morelli</label>
+            <div class="alu-hw-cards">
+              <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec1' ? 'active' : ''}" data-alusdpocket="exec1">
+                ${hwImgs.lock_wc ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.lock_wc)}" alt="Замок" />` : ''}
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 1 (1 отв.)</span><span class="alu-hw-card-sub">Замок с заглушкой</span></span>
+              </button>
+              <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec2' ? 'active' : ''}" data-alusdpocket="exec2">
+                ${hwImgs.lock_wc ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.lock_wc)}" alt="WC" />` : ''}
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 2 (WC)</span><span class="alu-hw-card-sub">2 отв. под фиксатор</span></span>
+              </button>
+              <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec3' ? 'active' : ''}" data-alusdpocket="exec3">
+                ${hwImgs.lock_cyl ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.lock_cyl)}" alt="Цилиндр" />` : ''}
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 3 (Ключ)</span><span class="alu-hw-card-sub">2 отв. под цилиндр</span></span>
+              </button>
+              <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'none' ? 'active' : ''}" data-alusdpocket="none">
+                <span class="alu-hw-svg-thumb"><span style="font-size:14px;color:#94a3b8;">✕</span></span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Без замка</span><span class="alu-hw-card-sub">Без врезки</span></span>
+              </button>
             </div>
+          </div>
+
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Витрина ручек (${curH ? escapeFsHtml(curH.name) : 'без ручки'})</label>
+            <div class="alu-handle-grid">${handleCardsHtml}</div>
+            ${swatchesHtml}
+          </div>
+
+          <div class="alu-grid-3" style="margin-top:10px;">
+            <label class="alu-acc-pill ${aluState.sdWcTurn ? 'checked' : ''}"><input type="checkbox" id="aluSdWcTurn" ${aluState.sdWcTurn ? 'checked' : ''} />${db.handles?.wc_image ? `<img class="alu-acc-thumb" src="${encodeURI(db.handles.wc_image)}" alt="WC" />` : ''}<span>Завертка WC</span></label>
+            <label class="alu-acc-pill ${aluState.sdCylCover ? 'checked' : ''}"><input type="checkbox" id="aluSdCylCover" ${aluState.sdCylCover ? 'checked' : ''} />${db.handles?.cyl_image ? `<img class="alu-acc-thumb" src="${encodeURI(db.handles.cyl_image)}" alt="Цилиндр" />` : ''}<span>Накладка цилиндра</span></label>
+            <label class="alu-acc-pill ${aluState.sdStopper ? 'checked' : ''}"><input type="checkbox" id="aluSdStopper" ${aluState.sdStopper ? 'checked' : ''} />${hwImgs.stopper ? `<img class="alu-acc-thumb" src="${encodeURI(hwImgs.stopper)}" alt="Стопор" />` : ''}<span>Магнитный стопор</span></label>
+          </div>
+
+          <div class="alu-grid-2" style="margin-top:10px;">
             <div class="alu-field">
               <label>Опция (гравировка / арка)</label>
               <select id="aluSdOptionId" class="select-control">
                 ${db.options.slim_door.map(o => `<option value="${o.id}" ${o.id === aluState.sdOptionId ? 'selected' : ''}>${o.name}${o.price ? ` (+${fmtRub(o.price)}/м²)` : ''}</option>`).join('')}
               </select>
             </div>
-          </div>
-          <div class="alu-grid-2" style="margin-top:10px;">
-            <div class="alu-field">
-              <label>Ручка</label>
-              <select id="aluSdHandleId" class="select-control">
-                <option value="">— Без ручки —</option>
-                <optgroup label="Нажимные ручки (квадратная / круглая розетка)">
-                  ${db.handles.lever.map(h => `<option value="${h.id}" ${h.id === aluState.sdHandleId ? 'selected' : ''}>${h.name} (${h.rosette === 'square' ? 'квадр.' : 'круг.'})</option>`).join('')}
-                </optgroup>
-                <optgroup label="Профильные и специальные ручки">
-                  ${db.handles.special.map(h => `<option value="${h.id}" ${h.id === aluState.sdHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
-                </optgroup>
-              </select>
-            </div>
-            <div class="alu-field">
-              <label>Цвет ручки</label>
-              <select id="aluSdHandleColorIdx" class="select-control">
-                ${curH ? curH.colors.map((c, idx) => `<option value="${idx}" ${idx === aluState.sdHandleColorIdx ? 'selected' : ''}>${c.color} (${fmtRub(c.price)})</option>`).join('') : ''}
-              </select>
-            </div>
-          </div>
-          <div class="alu-grid-3" style="margin-top:10px;">
-            <label class="alu-check-pill"><input type="checkbox" id="aluSdWcTurn" ${aluState.sdWcTurn ? 'checked' : ''} /><span>Завертка WC</span></label>
-            <label class="alu-check-pill"><input type="checkbox" id="aluSdCylCover" ${aluState.sdCylCover ? 'checked' : ''} /><span>Накладка цилиндра</span></label>
-            <label class="alu-check-pill"><input type="checkbox" id="aluSdStopper" ${aluState.sdStopper ? 'checked' : ''} /><span>Магнитный стопор</span></label>
-          </div>
-          <div class="alu-grid-2" style="margin-top:10px;">
-            ${aluState.sdLeafCount === 2 ? `
-            <div class="alu-field">
-              <label>Шпингалет</label>
-              <select id="aluSdBolt" class="select-control">
-                <option value="none" ${aluState.sdBolt === 'none' ? 'selected' : ''}>Без шпингалета</option>
-                <option value="top" ${aluState.sdBolt === 'top' ? 'selected' : ''}>Только сверху (1 шт.)</option>
-                <option value="both" ${aluState.sdBolt === 'both' ? 'selected' : ''}>Сверху и снизу (2 шт.)</option>
-              </select>
-            </div>` : '<div></div>'}
             <div class="alu-field">
               <label>Кол-во комплектов в заказе</label>
               <input type="number" id="aluSdSetsQty" class="input-control" min="1" max="50" step="1" value="${aluState.sdSetsQty}" />
             </div>
           </div>
+          ${aluState.sdLeafCount === 2 ? `
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Шпингалет</label>
+            <select id="aluSdBolt" class="select-control">
+              <option value="none" ${aluState.sdBolt === 'none' ? 'selected' : ''}>Без шпингалета</option>
+              <option value="top" ${aluState.sdBolt === 'top' ? 'selected' : ''}>Только сверху (1 шт.)</option>
+              <option value="both" ${aluState.sdBolt === 'both' ? 'selected' : ''}>Сверху и снизу (2 шт.)</option>
+            </select>
+          </div>` : ''}
         </div>`;
     } else if (aluState.system === 'slim_pd') {
       const exec = sys.executions.find(e => e.id === aluState.pdExecId) || sys.executions[0];
       const allH = aluGetAllSlimHandles();
-      const curH = allH.find(h => h.id === aluState.pdHandleId) || allH[0];
-      if (aluState.pdHandleColorIdx >= curH.colors.length) aluState.pdHandleColorIdx = 0;
+      const curH = allH.find(h => h.id === aluState.pdHandleId) || null;
+      if (curH && aluState.pdHandleColorIdx >= curH.colors.length) aluState.pdHandleColorIdx = 0;
+      const profSpecNow = resolveAluProfileSpec();
+      const hwImgs = db.hardwareImages || {};
+      const pdHandleCardsHtml = `
+        <button type="button" class="alu-handle-card ${!aluState.pdHandleId ? 'active' : ''}" data-aluhpick="pd" data-hid="">
+          <div class="alu-handle-card-img dark-bg"><span style="font-size:18px;color:#64748b;">✕</span></div>
+          <div class="alu-handle-card-name">Без ручки</div>
+        </button>
+        ${allH.map(h => {
+          const isAct = h.id === aluState.pdHandleId;
+          const thumb = h.image
+            ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+            : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, aluGetSwatchCssFromColorName(h.colors?.[0]?.color || '', profSpecNow))}</div>`;
+          return `<button type="button" class="alu-handle-card ${isAct ? 'active' : ''}" data-aluhpick="pd" data-hid="${h.id}" title="${escapeFsHtml(h.name)}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(h.name.replace(/^Ручка\s+/i, ''))}</div></button>`;
+        }).join('')}`;
+      const pdSwatchesHtml = curH ? `
+        <div class="alu-swatch-row">
+          ${curH.colors.map((c, idx) => `
+            <button type="button" class="alu-swatch-btn ${idx === aluState.pdHandleColorIdx ? 'active' : ''}" data-aluhcol="pd" data-cidx="${idx}">
+              <span class="alu-swatch-dot" style="background:${aluGetSwatchCssFromColorName(c.color, profSpecNow)};"></span>
+              <span>${escapeFsHtml(c.color)} (${fmtRub(c.price)})</span>
+            </button>`).join('')}
+        </div>` : '';
+
       paramsHtml = `
         <div class="alu-card">
-          <div class="alu-card-title">2. Размеры проёма и комплектация (Slim P&D)</div>
-          <div class="alu-grid-2">
+          <div class="alu-card-title">2. Размеры проёма, петли и ручки (Slim P&D)</div>
+          <div class="${(!exec.static && exec.leaves === 1) ? 'alu-grid-3' : 'alu-grid-2'}">
             <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluPdOpenW" class="input-control" min="660" max="4500" step="10" value="${aluState.pdOpenW}" /></div>
             <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluPdOpenH" class="input-control" min="1940" max="3500" step="10" value="${aluState.pdOpenH}" /></div>
+            ${(!exec.static && exec.leaves === 1) ? `
+            <div class="alu-field">
+              <label>Сторона открывания</label>
+              <div class="alu-dir-row">
+                <button type="button" class="alu-dir-btn ${aluState.pdOpeningDir === 'Левое' ? 'active' : ''}" data-aludir="pd" data-dirval="Левое">◧ Левое</button>
+                <button type="button" class="alu-dir-btn ${aluState.pdOpeningDir !== 'Левое' ? 'active' : ''}" data-aludir="pd" data-dirval="Правое">Правое ◨</button>
+              </div>
+            </div>` : ''}
           </div>
           ${(!exec.static && (exec.shelves || exec.transom)) ? `
           <div class="alu-grid-2" style="margin-top:10px;">
@@ -16691,32 +18232,28 @@
             ${exec.transom ? `<div class="alu-field"><label>Высота створки, мм</label><input type="number" id="aluPdActiveH" class="input-control" min="1900" max="2800" step="10" value="${aluState.pdActiveH}" /></div>` : ''}
           </div>` : ''}
           ${!exec.static ? `
-          <div class="alu-grid-3" style="margin-top:10px;">
-            <div class="alu-field">
-              <label>Петли</label>
-              <select id="aluPdHingeType" class="select-control">
-                <option value="aldeghi" ${aluState.pdHingeType === 'aldeghi' ? 'selected' : ''}>ALDEGHI</option>
-                <option value="albox" ${aluState.pdHingeType === 'albox' ? 'selected' : ''}>ALBOX</option>
-              </select>
-            </div>
-            <div class="alu-field">
-              <label>Ручка</label>
-              <select id="aluPdHandleId" class="select-control">
-                <option value="">— Без ручки —</option>
-                ${allH.map(h => `<option value="${h.id}" ${h.id === aluState.pdHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
-              </select>
-            </div>
-            <div class="alu-field">
-              <label>Цвет ручки</label>
-              <select id="aluPdHandleColorIdx" class="select-control">
-                ${curH ? curH.colors.map((c, idx) => `<option value="${idx}" ${idx === aluState.pdHandleColorIdx ? 'selected' : ''}>${c.color}</option>`).join('') : ''}
-              </select>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Петли</label>
+            <div class="alu-hw-cards">
+              <button type="button" class="alu-hw-card ${aluState.pdHingeType === 'aldeghi' ? 'active' : ''}" data-alupdhinge="aldeghi">
+                ${hwImgs.hinge_aldeghi ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">ALDEGHI</span><span class="alu-hw-card-sub">Стандартная петля</span></span>
+              </button>
+              <button type="button" class="alu-hw-card ${aluState.pdHingeType === 'albox' ? 'active' : ''}" data-alupdhinge="albox">
+                ${hwImgs.hinge_albox ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">ALBOX</span><span class="alu-hw-card-sub">Усиленная скрытая</span></span>
+              </button>
             </div>
           </div>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Витрина ручек (${curH ? escapeFsHtml(curH.name) : 'без ручки'})</label>
+            <div class="alu-handle-grid">${pdHandleCardsHtml}</div>
+            ${pdSwatchesHtml}
+          </div>
           <div class="alu-grid-3" style="margin-top:10px;">
-            <label class="alu-check-pill"><input type="checkbox" id="aluPdMagModule" ${aluState.pdMagModule ? 'checked' : ''} /><span>Магнитный модуль</span></label>
-            <label class="alu-check-pill"><input type="checkbox" id="aluPdPocket" ${aluState.pdPocketExec !== 'none' ? 'checked' : ''} /><span>Замковый карман + замок</span></label>
-            <label class="alu-check-pill"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
+            <label class="alu-acc-pill ${aluState.pdMagModule ? 'checked' : ''}"><input type="checkbox" id="aluPdMagModule" ${aluState.pdMagModule ? 'checked' : ''} /><span>Магнитный модуль</span></label>
+            <label class="alu-acc-pill ${aluState.pdPocketExec !== 'none' ? 'checked' : ''}"><input type="checkbox" id="aluPdPocket" ${aluState.pdPocketExec !== 'none' ? 'checked' : ''} />${hwImgs.lock_wc ? `<img class="alu-acc-thumb" src="${encodeURI(hwImgs.lock_wc)}" alt="Замок" />` : ''}<span>Замковый карман</span></label>
+            <label class="alu-acc-pill ${aluState.pdZakladnaya ? 'checked' : ''}"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
           </div>` : `
           <div style="margin-top:10px;">
             <label class="alu-check-pill"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
@@ -16732,14 +18269,18 @@
       const exec = sys.executions.find(e => e.id === aluState.spExecId) || sys.executions[0];
       paramsHtml = `
         <div class="alu-card">
-          <div class="alu-card-title">2. Крепление, размеры проёма и механизмы (Slim Split)</div>
-          <div class="alu-grid-3">
-            <div class="alu-field">
-              <label>Вид крепления</label>
-              <select id="aluSpMountId" class="select-control">
-                ${sys.mounts.map(m => `<option value="${m.id}" ${m.id === aluState.spMountId ? 'selected' : ''}>${m.name}</option>`).join('')}
-              </select>
+          <div class="alu-card-title">2. Крепление трека, размеры проёма и механизмы (Slim Split)</div>
+          <div class="alu-field">
+            <label>Схема крепления направляющей А12 (${exec.tracks || 1} трек.)</label>
+            <div class="alu-hw-cards">
+              ${sys.mounts.map(m => `
+                <button type="button" class="alu-hw-card ${m.id === aluState.spMountId ? 'active' : ''}" data-aluspmount="${m.id}">
+                  <span class="alu-hw-svg-thumb">${aluGetMountDiagramSvg(m.id)}</span>
+                  <span class="alu-hw-card-txt"><span class="alu-hw-card-title">${escapeFsHtml(m.name)}</span><span class="alu-hw-card-sub">Рельс А12 + карниз 68</span></span>
+                </button>`).join('')}
             </div>
+          </div>
+          <div class="alu-grid-2" style="margin-top:10px;">
             <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluSpOpenW" class="input-control" min="600" max="6000" step="10" value="${aluState.spOpenW}" /></div>
             <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluSpOpenH" class="input-control" min="1900" max="3100" step="10" value="${aluState.spOpenH}" /></div>
           </div>
@@ -16757,33 +18298,45 @@
           </div>
         </div>`;
     } else if (aluState.system === 'slim_book') {
+      const profSpecNow = resolveAluProfileSpec();
       paramsHtml = `
         <div class="alu-card">
           <div class="alu-card-title">2. Размеры проёма и ручки (Slim P&D Book)</div>
-          <div class="alu-grid-3">
+          <div class="alu-grid-2">
             <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluBkOpenW" class="input-control" min="766" max="3680" step="10" value="${aluState.bkOpenW}" /></div>
             <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluBkOpenH" class="input-control" min="1963" max="3063" step="10" value="${aluState.bkOpenH}" /></div>
-            <div class="alu-field">
-              <label>Ручка</label>
-              <select id="aluBkHandleId" class="select-control">
-                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.bkHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
-              </select>
+          </div>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Витрина ручек</label>
+            <div class="alu-handle-grid">
+              ${sys.handles.map(h => `
+                <button type="button" class="alu-handle-card ${h.id === aluState.bkHandleId ? 'active' : ''}" data-aluhpick="bk" data-hid="${h.id}">
+                  <div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, `rgb(${profSpecNow.rgb.join(',')})`)}</div>
+                  <div class="alu-handle-card-name">${escapeFsHtml(h.name.replace(/^Ручка\s+/i, ''))}</div>
+                </button>`).join('')}
             </div>
           </div>
         </div>`;
     } else if (aluState.system === 'interiolin') {
       const exec = sys.executions.find(e => e.id === aluState.ilExecId) || sys.executions[0];
+      const profSpecNow = resolveAluProfileSpec();
       paramsHtml = `
         <div class="alu-card">
           <div class="alu-card-title">2. Размеры проёма, ручки и опции (InterioLin 8 мм)</div>
-          <div class="alu-grid-3">
+          <div class="alu-grid-2">
             <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluIlOpenW" class="input-control" min="600" max="6000" step="10" value="${aluState.ilOpenW}" /></div>
             <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluIlOpenH" class="input-control" min="1958" max="3064" step="10" value="${aluState.ilOpenH}" /></div>
-            <div class="alu-field">
-              <label>Ручка</label>
-              <select id="aluIlHandleId" class="select-control">
-                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.ilHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
-              </select>
+          </div>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Витрина ручек InterioLin</label>
+            <div class="alu-handle-grid">
+              ${sys.handles.map(h => {
+                const ph = aluFindInteriolinHandlePhoto(h.name);
+                const thumb = ph
+                  ? `<div class="alu-handle-card-img"><img src="${encodeURI(ph)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+                  : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, `rgb(${profSpecNow.rgb.join(',')})`)}</div>`;
+                return `<button type="button" class="alu-handle-card ${h.id === aluState.ilHandleId ? 'active' : ''}" data-aluhpick="il" data-hid="${h.id}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(h.name.replace(/^Комплект ручек\s+/i, ''))}</div></button>`;
+              }).join('')}
             </div>
           </div>
           ${exec.customLeaves ? `<div class="alu-field" style="margin-top:10px;"><label>Кол-во стационарных створок</label><input type="number" id="aluIlStaticLeaves" class="input-control" min="1" max="10" value="${aluState.ilStaticLeaves}" /></div>` : ''}
@@ -16798,9 +18351,10 @@
           </div>
         </div>`;
     } else if (aluState.system === 'interiolin_evo') {
+      const profSpecNow = resolveAluProfileSpec();
       paramsHtml = `
         <div class="alu-card">
-          <div class="alu-card-title">2. Размеры, моторизация и датчики (InterioLin Evo 8 мм)</div>
+          <div class="alu-card-title">2. Размеры, моторизация, датчики и ручки (InterioLin Evo 8 мм)</div>
           <div class="alu-grid-3">
             <div class="alu-field"><label>Ширина проёма, мм</label><input type="number" id="aluEvoOpenW" class="input-control" min="800" max="5000" step="10" value="${aluState.evoOpenW}" /></div>
             <div class="alu-field"><label>Высота проёма, мм</label><input type="number" id="aluEvoOpenH" class="input-control" min="1960" max="3064" step="10" value="${aluState.evoOpenH}" /></div>
@@ -16813,13 +18367,19 @@
               </select>
             </div>
           </div>
-          <div class="alu-grid-3" style="margin-top:10px;">
-            <div class="alu-field">
-              <label>Ручка</label>
-              <select id="aluEvoHandleId" class="select-control">
-                ${sys.handles.map(h => `<option value="${h.id}" ${h.id === aluState.evoHandleId ? 'selected' : ''}>${h.name}</option>`).join('')}
-              </select>
+          <div class="alu-field" style="margin-top:10px;">
+            <label>Витрина ручек InterioLin Evo</label>
+            <div class="alu-handle-grid">
+              ${sys.handles.map(h => {
+                const ph = aluFindInteriolinHandlePhoto(h.name);
+                const thumb = ph
+                  ? `<div class="alu-handle-card-img"><img src="${encodeURI(ph)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+                  : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, `rgb(${profSpecNow.rgb.join(',')})`)}</div>`;
+                return `<button type="button" class="alu-handle-card ${h.id === aluState.evoHandleId ? 'active' : ''}" data-aluhpick="evo" data-hid="${h.id}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(h.name.replace(/^Комплект ручек\s+/i, ''))}</div></button>`;
+              }).join('')}
             </div>
+          </div>
+          <div class="alu-grid-2" style="margin-top:10px;">
             <div class="alu-field">
               <label>Опция (гравировка / арка)</label>
               <select id="aluEvoOptionId" class="select-control">
@@ -16839,11 +18399,30 @@
         <div class="alu-hero-grid">
           <div class="alu-preview-col">
             <div class="alu-mode-switch">
-              <button type="button" class="alu-mode-btn ${aluState.previewMode === 'photo' ? 'active' : ''}" data-aluprev="photo">📷 HD-фото сайта</button>
-              <button type="button" class="alu-mode-btn ${aluState.previewMode !== 'photo' ? 'active' : ''}" data-aluprev="studio">🎨 Конструктор</button>
+              <button type="button" class="alu-mode-btn ${aluState.previewMode === 'photo' ? 'active' : ''}" data-aluprev="photo">📷 HD-фото</button>
+              <button type="button" class="alu-mode-btn ${aluState.previewMode === 'studio' ? 'active' : ''}" data-aluprev="studio">🎨 Конструктор</button>
+              <button type="button" class="alu-mode-btn ${aluState.previewMode === 'scheme' ? 'active' : ''}" data-aluprev="scheme">📐 Схема</button>
             </div>
             <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
             <div id="aluNoPhotoBox" class="alu-no-photo-box hidden"></div>
+            <div id="aluSchemePanel" class="alu-scheme-panel hidden">
+              <canvas id="aluSchemeCanvas" width="560" height="760" title="Клик — открыть чертёж на весь экран"></canvas>
+              <div class="alu-anim-bar">
+                <div class="alu-anim-top">
+                  <button type="button" id="btnAluAnimPlay" class="alu-anim-play-btn">${aluState.schemeAnimPct >= 50 ? '◀ Закрыть' : '▶ Открыть'}</button>
+                  <input type="range" id="aluAnimSlider" class="alu-anim-slider" min="0" max="100" step="1" value="${aluState.schemeAnimPct}" />
+                  <span id="aluAnimPctLbl" class="alu-anim-pct">${aluState.schemeAnimPct}%</span>
+                </div>
+                <div class="alu-anim-meta">
+                  <span id="aluAnimPassLbl"></span>
+                  ${(aluState.system === 'slim_door' || aluState.system === 'slim_pd') ? `<button type="button" id="btnAluFlipDirQuick" style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:2px 7px;color:#93c5fd;font-size:10.5px;font-weight:700;cursor:pointer;">⇄ ${aluState.system === 'slim_door' ? aluState.sdOpeningDir : aluState.pdOpeningDir}</button>` : ''}
+                </div>
+              </div>
+            </div>
+            <label id="aluPhotoHandleBar" class="alu-photo-handle-bar hidden ${aluState.showHandleOnPhoto ? 'checked' : ''}">
+              <input type="checkbox" id="aluShowHandleOnPhotoChk" ${aluState.showHandleOnPhoto ? 'checked' : ''} />
+              <span>🖐 Показать выбранную ручку на фото</span>
+            </label>
             <div id="aluHdThumbs" class="alu-hd-thumbs hidden"></div>
             <div id="aluHdHint" class="alu-hd-hint hidden"></div>
             <div id="aluMaskActionBar" class="alu-mask-bar hidden"></div>
@@ -16969,6 +18548,78 @@
         openMaskEditorModal(aluGetCurrentMaskId());
         return;
       }
+      if (e.target.closest('#btnAluAnimPlay')) {
+        aluToggleSchemeAnimation();
+        return;
+      }
+      if (e.target.closest('#btnAluFlipDirQuick')) {
+        if (aluState.system === 'slim_door') {
+          aluState.sdOpeningDir = aluState.sdOpeningDir === 'Левое' ? 'Правое' : 'Левое';
+        } else if (aluState.system === 'slim_pd') {
+          aluState.pdOpeningDir = aluState.pdOpeningDir === 'Левое' ? 'Правое' : 'Левое';
+        }
+        renderAluWorkspace();
+        return;
+      }
+      const dirBtn = e.target.closest('[data-aludir]');
+      if (dirBtn) {
+        if (dirBtn.dataset.aludir === 'sd') aluState.sdOpeningDir = dirBtn.dataset.dirval || 'Правое';
+        else if (dirBtn.dataset.aludir === 'pd') aluState.pdOpeningDir = dirBtn.dataset.dirval || 'Правое';
+        renderAluWorkspace();
+        return;
+      }
+      const boxBtn = e.target.closest('[data-alusdbox]');
+      if (boxBtn) {
+        aluState.sdBoxType = boxBtn.dataset.alusdbox || 'hdf_simple';
+        renderAluWorkspace();
+        return;
+      }
+      const pockBtn = e.target.closest('[data-alusdpocket]');
+      if (pockBtn) {
+        aluState.sdPocketExec = pockBtn.dataset.alusdpocket || 'exec1';
+        renderAluWorkspace();
+        return;
+      }
+      const pdHngBtn = e.target.closest('[data-alupdhinge]');
+      if (pdHngBtn) {
+        aluState.pdHingeType = pdHngBtn.dataset.alupdhinge || 'aldeghi';
+        renderAluWorkspace();
+        return;
+      }
+      const spMntBtn = e.target.closest('[data-aluspmount]');
+      if (spMntBtn) {
+        aluState.spMountId = spMntBtn.dataset.aluspmount || 'wall';
+        renderAluWorkspace();
+        return;
+      }
+      const hPickBtn = e.target.closest('[data-aluhpick]');
+      if (hPickBtn) {
+        const scope = hPickBtn.dataset.aluhpick;
+        const hid = hPickBtn.dataset.hid || '';
+        if (scope === 'sd') { aluState.sdHandleId = hid; aluState.sdHandleColorIdx = 0; }
+        else if (scope === 'pd') { aluState.pdHandleId = hid; aluState.pdHandleColorIdx = 0; }
+        else if (scope === 'bk') { aluState.bkHandleId = hid; }
+        else if (scope === 'il') { aluState.ilHandleId = hid; }
+        else if (scope === 'evo') { aluState.evoHandleId = hid; }
+        renderAluWorkspace();
+        return;
+      }
+      const hColBtn = e.target.closest('[data-aluhcol]');
+      if (hColBtn) {
+        const scope = hColBtn.dataset.aluhcol;
+        const cidx = Number(hColBtn.dataset.cidx) || 0;
+        if (scope === 'sd') aluState.sdHandleColorIdx = cidx;
+        else if (scope === 'pd') aluState.pdHandleColorIdx = cidx;
+        renderAluWorkspace();
+        return;
+      }
+      const schCan = e.target.closest('#aluSchemeCanvas');
+      if (schCan) {
+        try {
+          aluOpenLightboxImage(schCan.toDataURL('image/png'), schCan.dataset.lbCap || sys.title);
+        } catch (_) {}
+        return;
+      }
       const hdTh = e.target.closest('[data-hdidx]');
       if (hdTh) {
         aluState.hdPhotoIdx = Number(hdTh.dataset.hdidx) || 0;
@@ -16976,12 +18627,26 @@
         aluRecalculate();
         return;
       }
+      if (e.target.closest('.alu-handle-card, .alu-hw-card, .alu-acc-pill')) return;
       const im = e.target.closest('img');
       const resolvedSrc = im?.currentSrc || im?.src || im?.getAttribute('src') || '';
       if (im && resolvedSrc) {
         aluOpenLightboxImage(resolvedSrc, im.dataset.lbCap || im.alt || sys.title);
       }
     };
+
+    document.getElementById('aluShowHandleOnPhotoChk')?.addEventListener('change', (e) => {
+      aluState.showHandleOnPhoto = Boolean(e.target.checked);
+      aluRecalculate();
+    });
+    document.getElementById('aluAnimSlider')?.addEventListener('input', (e) => {
+      aluStopSchemeAnimation();
+      aluState.schemeAnimPct = Number(e.target.value) || 0;
+      const btn = document.getElementById('btnAluAnimPlay');
+      if (btn) btn.textContent = aluState.schemeAnimPct >= 50 ? '◀ Закрыть' : '▶ Открыть';
+      const resNow = aluComputeCurrentSystem();
+      if (resNow) renderAluSchematicAndAnimation(resNow);
+    });
 
     document.getElementById('aluGlassSelect')?.addEventListener('change', (e) => {
       if (isIL) aluState.ilGlassId = e.target.value;
@@ -17056,9 +18721,9 @@
     bindVal('aluSdOptionId', 'sdOptionId', false);
     bindVal('aluSdHandleId', 'sdHandleId', false, true);
     bindVal('aluSdHandleColorIdx', 'sdHandleColorIdx', true);
-    bindVal('aluSdWcTurn', 'sdWcTurn', false);
-    bindVal('aluSdCylCover', 'sdCylCover', false);
-    bindVal('aluSdStopper', 'sdStopper', false);
+    bindVal('aluSdWcTurn', 'sdWcTurn', false, true);
+    bindVal('aluSdCylCover', 'sdCylCover', false, true);
+    bindVal('aluSdStopper', 'sdStopper', false, true);
     bindVal('aluSdBolt', 'sdBolt', false);
     bindVal('aluSdSetsQty', 'sdSetsQty', true);
 
@@ -17070,12 +18735,12 @@
     bindVal('aluPdHingeType', 'pdHingeType', false);
     bindVal('aluPdHandleId', 'pdHandleId', false, true);
     bindVal('aluPdHandleColorIdx', 'pdHandleColorIdx', true);
-    bindVal('aluPdMagModule', 'pdMagModule', false);
+    bindVal('aluPdMagModule', 'pdMagModule', false, true);
     document.getElementById('aluPdPocket')?.addEventListener('change', (e) => {
       aluState.pdPocketExec = e.target.checked ? 'exec1' : 'none';
-      aluRecalculate();
+      renderAluWorkspace();
     });
-    bindVal('aluPdZakladnaya', 'pdZakladnaya', false);
+    bindVal('aluPdZakladnaya', 'pdZakladnaya', false, true);
     bindVal('aluPdOptionId', 'pdOptionId', false);
 
     // Split bindings
