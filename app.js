@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.48';
+  const APP_VERSION = 'v3.49';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.49',
+      date: '23.12.2026',
+      items: [
+        'Раздел «WestStyle Алюминий» (Этап 3): добавлена живая перекраска алюминиевого профиля и импостов прямо на реальных HD-фото (Матовое золото, Бронза, Шампань, Серебристый, Медный и любой цвет RAL/NCS) с защитой стекла, стен и интерьера.',
+        'При наличии реального фото нужного стекла в чёрном профиле теперь перекрашивается только профиль, сохраняя 100% реальное заводское стекло; при отсутствии фото стекла перекраска профиля комбинируется с наложением стекла по маске.',
+        'Режим «📷 HD-фото сайта» включён по умолчанию (с автоматическим переходом на студийный конструктор для моделей без фото), а технические кнопки («Подобрать фото из папки» и «Разметить маску») перенесены в режим разработчика под PIN-кодом.'
+      ]
+    },
     {
       ver: 'v3.48',
       date: '23.12.2026',
@@ -635,6 +644,10 @@
     const devOn = isDevModeActive();
     document.body?.classList.toggle('dev-mode-on', devOn);
     if (!devOn) ACTIVE_FIT_CTX.open = false;
+    if (state.factory === 'weststyle_alu') {
+      renderAluWorkspace();
+      return;
+    }
     refreshMainMaskBadges();
     syncFitCalibrationPanel();
     renderColorsForType();
@@ -2205,7 +2218,8 @@
       body:not(.dev-mode-on) #btnToggleMaskFit,
       body:not(.dev-mode-on) #maskFitCalibPanel,
       body:not(.dev-mode-on) #modelMaskStatusBadge,
-      body:not(.dev-mode-on) #testPhotosLoaderWrap {
+      body:not(.dev-mode-on) #testPhotosLoaderWrap,
+      body:not(.dev-mode-on) #aluMaskActionBar {
         display: none !important;
       }
       .hero-layout-fixed {
@@ -12264,7 +12278,7 @@
     profileColor: 'black',
     ralCode: '',
     ralHex: '#7c8594',
-    previewMode: 'studio', // 'studio' (HD-конструктор) | 'photo' (HD-фото с weststyledoors.ru)
+    previewMode: 'photo', // 'photo' (HD-фото сайта по умолчанию) | 'studio' (HD-конструктор)
     hdPhotoIdx: 0,
     hdManualPick: false,
     // Slim Door
@@ -13915,8 +13929,10 @@
     for (const rec of pool) {
       if (!aluPhotoMatchesOpening(rec, execTitle, sysKey)) continue;
       if (!aluPhotoMatchesGlassStrict(rec, glassName)) continue;
-      if (!anyProfile) anyProfile = rec;
-      if (aluPhotoMatchesProfileColor(rec, profileId) || !rec.profileColor) {
+      if (!anyProfile || (aluPhotoMatchesProfileColor(rec, 'black') && !aluPhotoMatchesProfileColor(anyProfile, 'black'))) {
+        anyProfile = rec;
+      }
+      if (aluPhotoMatchesProfileColor(rec, profileId) || (!rec.profileColor && profileId === 'black')) {
         exact = rec;
         break;
       }
@@ -14108,6 +14124,364 @@
     return out;
   }
 
+
+  function aluNeedProfileRecolor(photoRec, targetProfileId = aluState.profileColor) {
+    if (!photoRec) return false;
+    const tid = targetProfileId || 'black';
+    // Если цвет профиля на фото уже совпадает с выбранным — ничего перекрашивать не нужно
+    if (aluPhotoMatchesProfileColor(photoRec, tid)) return false;
+    // Большинство фото без явного profileColor — чёрный профиль
+    const pTxt = normToken(photoRec.profileColor || '');
+    if (!pTxt && tid === 'black') return false;
+    return true;
+  }
+
+  function aluGetProfileCacheSig(profSpec) {
+    const pid = aluState.profileColor || 'black';
+    if (pid === 'ral') {
+      return `ral:${profSpec?.hex || aluState.ralHex || '#7c8594'}`;
+    }
+    return pid;
+  }
+
+  function buildAluGlassMaskCanvas(maskRec, pw, ph, origNw, origNh) {
+    if (!maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return null;
+    let addShapes = maskRec.shapes.filter(s => s.op !== 'subtract');
+    let subShapes = maskRec.shapes.filter(s => s.op === 'subtract');
+    if (addShapes.length === 0 && subShapes.length > 0) {
+      addShapes = [subShapes[subShapes.length - 1]];
+      subShapes = subShapes.slice(0, -1);
+    }
+    if (!addShapes.length) return null;
+
+    const mapPt = (pt) => [pt[0] * pw, pt[1] * ph];
+    let minX = pw, minY = ph, maxX = 0, maxY = 0;
+    const mappedAdds = [];
+    for (const sh of addShapes) {
+      const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth || origNw, maskRec.imageHeight || origNh);
+      if (pts.length < 3) continue;
+      const mPts = pts.map(mapPt);
+      mappedAdds.push(mPts);
+      for (const p of mPts) {
+        if (p[0] < minX) minX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] > maxY) maxY = p[1];
+      }
+    }
+    if (!mappedAdds.length) return null;
+
+    const mappedSubs = [];
+    for (const sh of subShapes) {
+      const pts = getShapePolyPointsNormalized(sh, maskRec.imageWidth || origNw, maskRec.imageHeight || origNh);
+      if (pts.length >= 3) mappedSubs.push(pts.map(mapPt));
+    }
+
+    const tracePts = (c, pts) => {
+      c.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) c.moveTo(pts[i][0], pts[i][1]);
+        else c.lineTo(pts[i][0], pts[i][1]);
+      }
+      c.closePath();
+    };
+
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = pw;
+    maskCanvas.height = ph;
+    const mctx = maskCanvas.getContext('2d');
+    mctx.fillStyle = '#ffffff';
+    mappedAdds.forEach(pts => { tracePts(mctx, pts); mctx.fill(); });
+    if (mappedSubs.length) {
+      mctx.globalCompositeOperation = 'destination-out';
+      mctx.fillStyle = '#000000';
+      mappedSubs.forEach(pts => { tracePts(mctx, pts); mctx.fill(); });
+    }
+
+    return {
+      maskCanvas,
+      mappedAdds,
+      mappedSubs,
+      minX: Math.max(0, minX),
+      minY: Math.max(0, minY),
+      maxX: Math.min(pw - 1, maxX),
+      maxY: Math.min(ph - 1, maxY)
+    };
+  }
+
+  function recolorAluProfileOnCanvas(canvas, profSpec, glassMaskInfo, photoRec) {
+    if (!canvas || !profSpec) return false;
+    const pw = canvas.width;
+    const ph = canvas.height;
+    if (pw < 20 || ph < 20) return false;
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const imgData = ctx.getImageData(0, 0, pw, ph);
+    const d = imgData.data;
+
+    let gmData = null;
+    if (glassMaskInfo?.maskCanvas) {
+      gmData = glassMaskInfo.maskCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, pw, ph).data;
+    }
+
+    const baseIsCopper = aluPhotoMatchesProfileColor(photoRec, 'copper');
+
+    const isProfilePixel = (r, g, b, a) => {
+      if (a < 24) return { ok: false, w: 0, lum: 0 };
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (baseIsCopper) {
+        // Медный профиль: тёплый красно-коричневый металл (r > g > b)
+        const warm = (r - b) >= 18 && r >= g && lum >= 36 && lum <= 195;
+        if (!warm) return { ok: false, w: 0, lum };
+        const wWarm = Math.min(1, (r - b - 14) / 22);
+        return { ok: true, w: wWarm, lum };
+      }
+      // Чёрный алюминиевый профиль (стандартный): низкая яркость + нейтральная насыщенность
+      if (lum > 124 || sat > 34) return { ok: false, w: 0, lum };
+      const wLum = lum <= 82 ? 1.0 : (124 - lum) / 42;
+      const wSat = sat <= 20 ? 1.0 : (34 - sat) / 14;
+      const w = wLum * wSat;
+      return { ok: w > 0.02, w, lum };
+    };
+
+    // Определяем область двери (ROI) и структуру рамы/импостов
+    let roiMinX = 0, roiMaxX = pw - 1, roiMinY = 0, roiMaxY = ph - 1;
+    let frameBarsRow = null;
+    let frameBarsCol = null;
+    let perimeterOnly = false;
+    let perimW = 10, perimH = 10;
+
+    if (glassMaskInfo) {
+      const gw = Math.max(20, glassMaskInfo.maxX - glassMaskInfo.minX);
+      const gh = Math.max(20, glassMaskInfo.maxY - glassMaskInfo.minY);
+      // Расширяем bbox вокруг стекла на ширину рамы + верхнего трека
+      roiMinX = Math.max(0, Math.floor(glassMaskInfo.minX - gw * 0.20));
+      roiMaxX = Math.min(pw - 1, Math.ceil(glassMaskInfo.maxX + gw * 0.20));
+      roiMinY = Math.max(0, Math.floor(glassMaskInfo.minY - gh * 0.16));
+      roiMaxY = Math.min(ph - 1, Math.ceil(glassMaskInfo.maxY + gh * 0.12));
+    } else {
+      // Без маски стекла: находим контур самой алюминиевой рамы по плотности тёмных/медных полос
+      const rowCnt = new Uint16Array(ph);
+      const colCnt = new Uint16Array(pw);
+      for (let y = 0; y < ph; y++) {
+        const rowOff = y * pw * 4;
+        for (let x = 0; x < pw; x++) {
+          const i = rowOff + x * 4;
+          const p = isProfilePixel(d[i], d[i + 1], d[i + 2], d[i + 3]);
+          if (p.ok && p.w >= 0.45) {
+            rowCnt[y]++;
+            colCnt[x]++;
+          }
+        }
+      }
+
+      const minColSpan = Math.max(18, Math.round(ph * 0.28));
+      const minRowSpan = Math.max(16, Math.round(pw * 0.14));
+      let dMinX = pw, dMaxX = -1, dMinY = ph, dMaxY = -1;
+      for (let x = 0; x < pw; x++) {
+        if (colCnt[x] >= minColSpan) {
+          if (x < dMinX) dMinX = x;
+          if (x > dMaxX) dMaxX = x;
+        }
+      }
+      for (let y = 0; y < ph; y++) {
+        if (rowCnt[y] >= minRowSpan) {
+          if (y < dMinY) dMinY = y;
+          if (y > dMaxY) dMaxY = y;
+        }
+      }
+      if (dMaxX - dMinX < pw * 0.12 || dMaxY - dMinY < ph * 0.28) {
+        return false;
+      }
+
+      roiMinX = Math.max(0, dMinX - 4);
+      roiMaxX = Math.min(pw - 1, dMaxX + 4);
+      roiMinY = Math.max(0, dMinY - 4);
+      roiMaxY = Math.min(ph - 1, dMaxY + 4);
+
+      const doorW = Math.max(1, roiMaxX - roiMinX + 1);
+      const doorH = Math.max(1, roiMaxY - roiMinY + 1);
+      perimW = Math.max(6, Math.round(doorW * 0.085));
+      perimH = Math.max(6, Math.round(doorH * 0.055));
+
+      // Проверяем долю тёмных пикселей внутри стекла: если стекло само чёрное/глухое — красим строго периметр рамы!
+      let innerTot = 0, innerDark = 0;
+      const inX0 = roiMinX + perimW, inX1 = roiMaxX - perimW;
+      const inY0 = roiMinY + perimH, inY1 = roiMaxY - perimH;
+      if (inX1 > inX0 && inY1 > inY0) {
+        for (let y = inY0; y <= inY1; y += 2) {
+          const rowOff = y * pw * 4;
+          for (let x = inX0; x <= inX1; x += 2) {
+            const i = rowOff + x * 4;
+            innerTot++;
+            const p = isProfilePixel(d[i], d[i + 1], d[i + 2], d[i + 3]);
+            if (p.ok && p.w >= 0.45) innerDark++;
+          }
+        }
+      }
+      const darkGlassTxt = /ч[её]рн.*(?:триплекс|тонир|стекл)|графит.*зеркал|stopsol/.test(normToken(photoRec?.glass || ''));
+      if (darkGlassTxt || (innerTot > 40 && (innerDark / innerTot) > 0.48)) {
+        perimeterOnly = true;
+        perimW = Math.max(5, Math.round(doorW * 0.06));
+        perimH = Math.max(5, Math.round(doorH * 0.04));
+      } else {
+        // Определяем сплошные горизонтальные и вертикальные импосты (≥ 52% пролёта рамы)
+        frameBarsRow = new Uint8Array(ph);
+        frameBarsCol = new Uint8Array(pw);
+        for (let y = roiMinY; y <= roiMaxY; y++) {
+          let cnt = 0;
+          const rowOff = y * pw * 4;
+          for (let x = roiMinX; x <= roiMaxX; x++) {
+            const i = rowOff + x * 4;
+            const p = isProfilePixel(d[i], d[i + 1], d[i + 2], d[i + 3]);
+            if (p.ok && p.w >= 0.45) cnt++;
+          }
+          if (cnt >= doorW * 0.52) frameBarsRow[y] = 1;
+        }
+        for (let x = roiMinX; x <= roiMaxX; x++) {
+          let cnt = 0;
+          for (let y = roiMinY; y <= roiMaxY; y++) {
+            const i = (y * pw + x) * 4;
+            const p = isProfilePixel(d[i], d[i + 1], d[i + 2], d[i + 3]);
+            if (p.ok && p.w >= 0.45) cnt++;
+          }
+          if (cnt >= doorH * 0.52) frameBarsCol[x] = 1;
+        }
+      }
+    }
+
+    const lo = profSpec.lo || profSpec.rgb;
+    const mid = profSpec.rgb;
+    const hi = profSpec.hi || profSpec.rgb;
+    const isMetallic = Boolean(profSpec.metallic);
+    const spanW = Math.max(1, roiMaxX - roiMinX);
+    const spanH = Math.max(1, roiMaxY - roiMinY);
+
+    let changedPx = 0;
+    for (let y = roiMinY; y <= roiMaxY; y++) {
+      const rowOff = y * pw * 4;
+      const inTopBot = (y - roiMinY <= perimH) || (roiMaxY - y <= perimH);
+      const isRowBar = frameBarsRow ? frameBarsRow[y] === 1 : false;
+
+      for (let x = roiMinX; x <= roiMaxX; x++) {
+        const i = rowOff + x * 4;
+
+        let maskKeep = 1.0;
+        if (gmData) {
+          const ga = gmData[i + 3];
+          if (ga >= 245) continue;
+          maskKeep = 1 - (ga / 255);
+        } else {
+          const inLeftRight = (x - roiMinX <= perimW) || (roiMaxX - x <= perimW);
+          if (perimeterOnly) {
+            if (!inTopBot && !inLeftRight) continue;
+          } else {
+            const isColBar = frameBarsCol ? frameBarsCol[x] === 1 : false;
+            if (!inTopBot && !inLeftRight && !isRowBar && !isColBar) continue;
+          }
+        }
+
+        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+        const pr = isProfilePixel(r, g, b, a);
+        if (!pr.ok) continue;
+
+        const w = pr.w * maskKeep;
+        if (w <= 0.02) continue;
+
+        // Преобразуем исходную светотень профиля в палитру целевого анодирования / RAL
+        const tBase = baseIsCopper
+          ? Math.max(0, Math.min(1, (pr.lum - 45) / 130))
+          : Math.max(0, Math.min(1, (pr.lum - 16) / 72));
+        // Деликатный анизотропный металлический отлив вдоль рамы (для Золота / Бронзы / Шампань / Серебра / Меди)
+        const diag = ((x - roiMinX) / spanW) * 0.45 + ((y - roiMinY) / spanH) * 0.55;
+        const sheen = isMetallic ? (Math.sin(diag * Math.PI * 3.0) * 0.14) : 0;
+        const t = Math.max(0, Math.min(1, tBase + sheen));
+
+        let tr, tg, tb;
+        if (t < 0.5) {
+          const u = t * 2;
+          tr = lo[0] + (mid[0] - lo[0]) * u;
+          tg = lo[1] + (mid[1] - lo[1]) * u;
+          tb = lo[2] + (mid[2] - lo[2]) * u;
+        } else {
+          const u = (t - 0.5) * 2;
+          tr = mid[0] + (hi[0] - mid[0]) * u;
+          tg = mid[1] + (hi[1] - mid[1]) * u;
+          tb = mid[2] + (hi[2] - mid[2]) * u;
+        }
+
+        d[i]     = Math.max(0, Math.min(255, Math.round(r * (1 - w) + tr * w)));
+        d[i + 1] = Math.max(0, Math.min(255, Math.round(g * (1 - w) + tg * w)));
+        d[i + 2] = Math.max(0, Math.min(255, Math.round(b * (1 - w) + tb * w)));
+        changedPx++;
+      }
+    }
+
+    if (changedPx > 0) {
+      ctx.putImageData(imgData, 0, 0);
+      return true;
+    }
+    return false;
+  }
+
+  async function renderAluProfileRecoloredPhoto(imgEl, photoRec, maskRec, profSpec, seq) {
+    if (!imgEl || !photoRec?.path || !profSpec) return false;
+    const basePath = photoRec.path;
+    const profSig = aluGetProfileCacheSig(profSpec);
+    const maskSig = maskRec ? (maskRec.updatedAt || 'm1') : 'nomask';
+    const cacheKey = `aluProfV1|${basePath}|${maskSig}|${profSig}`;
+
+    if (ALU_RENDER_CACHE.has(cacheKey)) {
+      if (seq === ALU_RENDER_SEQ) {
+        imgEl.src = ALU_RENDER_CACHE.get(cacheKey);
+        imgEl.style.display = 'block';
+      }
+      return true;
+    }
+
+    const baseAsset = await loadImageAsset(basePath);
+    if (seq !== ALU_RENDER_SEQ || !baseAsset?.img) return false;
+
+    const im = baseAsset.img;
+    const nw = im.naturalWidth || 600;
+    const nh = im.naturalHeight || 900;
+    const maxH = 920;
+    const pScale = nh > maxH ? (maxH / nh) : 1;
+    const pw = Math.max(1, Math.round(nw * pScale));
+    const ph = Math.max(1, Math.round(nh * pScale));
+
+    const out = document.createElement('canvas');
+    out.width = pw;
+    out.height = ph;
+    const octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(im, 0, 0, pw, ph);
+
+    const glassMaskInfo = maskRec ? buildAluGlassMaskCanvas(maskRec, pw, ph, nw, nh) : null;
+    recolorAluProfileOnCanvas(out, profSpec, glassMaskInfo, photoRec);
+
+    const outUrl = await new Promise((resolve) => {
+      if (typeof out.toBlob === 'function') {
+        out.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : out.toDataURL('image/jpeg', 0.91)), 'image/jpeg', 0.91);
+      } else {
+        resolve(out.toDataURL('image/jpeg', 0.91));
+      }
+    });
+
+    if (ALU_RENDER_CACHE.size > 90) {
+      const fk = ALU_RENDER_CACHE.keys().next().value;
+      if (fk) ALU_RENDER_CACHE.delete(fk);
+    }
+    ALU_RENDER_CACHE.set(cacheKey, outUrl);
+    if (seq === ALU_RENDER_SEQ) {
+      imgEl.src = outUrl;
+      imgEl.style.display = 'block';
+    }
+    return true;
+  }
+
   async function renderAluMaskedGlassOnPhoto(imgEl, basePhotoRec, maskRec, res, optionId, seq) {
     if (!imgEl || !basePhotoRec?.path || !maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return { ok: false, sourceNote: '' };
     const gSpec = parseAluGlassRenderSpec(res.glassObj);
@@ -14120,14 +14494,17 @@
     const sourceNote = donorInfo
       ? `донор: ${donorInfo.label}`
       : (estetSwatchPath ? (estetSwatchPath.includes('GlassEstet') ? 'исходник ESTET /glass/' : 'образец прайса') : 'маска');
-    const cacheKey = `aluMaskV2|${basePath}|${maskRec.updatedAt || 'm1'}|${res.glassObj?.id || ''}|${optionId || 'none'}|${sourceKey}`;
+    const needProfRecolor = aluNeedProfileRecolor(basePhotoRec, aluState.profileColor);
+    const profSpec = needProfRecolor ? resolveAluProfileSpec() : null;
+    const profSig = needProfRecolor ? aluGetProfileCacheSig(profSpec) : 'origProf';
+    const cacheKey = `aluMaskV3|${basePath}|${maskRec.updatedAt || 'm1'}|${res.glassObj?.id || ''}|${optionId || 'none'}|${sourceKey}|${profSig}`;
 
     if (ALU_RENDER_CACHE.has(cacheKey)) {
       if (seq === ALU_RENDER_SEQ) {
         imgEl.src = ALU_RENDER_CACHE.get(cacheKey);
         imgEl.style.display = 'block';
       }
-      return { ok: true, sourceNote };
+      return { ok: true, sourceNote, profileRecolored: needProfRecolor };
     }
 
     const [baseAsset, donorAsset, swatchAsset] = await Promise.all([
@@ -14211,6 +14588,19 @@
     const gy = Math.max(0, minY);
     const gw = Math.max(4, maxX - minX);
     const gh = Math.max(4, maxY - minY);
+
+    // Если выбран цвет профиля (Золото/Бронза/Шампань/Серебро/Медный/RAL), отличный от базового фото — перекрашиваем раму и импосты (стекло внутри маски защищено!)
+    if (needProfRecolor && profSpec) {
+      recolorAluProfileOnCanvas(out, profSpec, {
+        maskCanvas,
+        mappedAdds,
+        mappedSubs,
+        minX: gx,
+        minY: gy,
+        maxX: Math.min(pw - 1, maxX),
+        maxY: Math.min(ph - 1, maxY)
+      }, basePhotoRec);
+    }
 
     // Определяем, видно ли реальный интерьер за стеклом на базовом фото
     const baseGlassLow = normToken(basePhotoRec.glass || '');
@@ -14543,7 +14933,7 @@
       imgEl.src = outUrl;
       imgEl.style.display = 'block';
     }
-    return { ok: true, sourceNote };
+    return { ok: true, sourceNote, profileRecolored: needProfRecolor };
   }
 
 
@@ -15690,20 +16080,46 @@
               : (aluState.system === 'interiolin' ? aluState.ilOptionId
                 : (aluState.system === 'interiolin_evo' ? aluState.evoOptionId : 'none'))));
 
+        const curProfSpec = resolveAluProfileSpec();
         const useExactBound = Boolean(!aluState.hdManualPick && exactMatchInfo.exact && exactMatchInfo.isBound);
+        const useRealGlassRecolor = Boolean(
+          !aluState.hdManualPick &&
+          !exactMatchInfo.exact &&
+          exactMatchInfo.anyProfile &&
+          aluNeedProfileRecolor(exactMatchInfo.anyProfile, aluState.profileColor)
+        );
         const useMaskedOverlay = Boolean(
           !aluState.hdManualPick &&
           !exactMatchInfo.exact &&
+          !useRealGlassRecolor &&
           curMaskRec &&
           res.glassObj
         );
 
         if (useExactBound) {
-          mImg.src = encodeURI(exactMatchInfo.exact.path);
-          mImg.style.display = 'block';
+          const bRec = exactMatchInfo.exact;
+          if (aluNeedProfileRecolor(bRec, aluState.profileColor)) {
+            if (!mImg.getAttribute('src')) { mImg.src = encodeURI(bRec.path); mImg.style.display = 'block'; }
+            renderAluProfileRecoloredPhoto(mImg, bRec, curMaskRec, curProfSpec, renderSeq);
+            if (hdHintEl) {
+              hdHintEl.className = 'alu-hd-hint is-real';
+              hdHintEl.textContent = `🟢 Реальное стекло + профиль ${res.profLabel}: ${res.glassObj?.name || ''}`;
+            }
+          } else {
+            mImg.src = encodeURI(bRec.path);
+            mImg.style.display = 'block';
+            if (hdHintEl) {
+              hdHintEl.className = 'alu-hd-hint is-real';
+              hdHintEl.textContent = `🟢 Подобранное фото из папки: ${res.glassObj?.name || ''}`;
+            }
+          }
+        } else if (useRealGlassRecolor) {
+          const rgRec = exactMatchInfo.anyProfile;
+          if (!mImg.getAttribute('src')) { mImg.src = encodeURI(rgRec.path); mImg.style.display = 'block'; }
+          renderAluProfileRecoloredPhoto(mImg, rgRec, curMaskRec, curProfSpec, renderSeq);
           if (hdHintEl) {
             hdHintEl.className = 'alu-hd-hint is-real';
-            hdHintEl.textContent = `🟢 Подобранное фото из папки: ${res.glassObj?.name || ''}`;
+            hdHintEl.textContent = `🎨 Реальное стекло + цвет профиля ${res.profLabel}: ${res.glassObj?.name || ''}`;
           }
         } else if (useMaskedOverlay) {
           const baseRec = aluPickBestBasePhotoForMask({
@@ -15720,7 +16136,8 @@
             renderAluMaskedGlassOnPhoto(mImg, baseRec, curMaskRec, res, optionId, renderSeq).then((mRes) => {
               if (renderSeq === ALU_RENDER_SEQ && hdHintEl && mRes?.ok) {
                 hdHintEl.className = 'alu-hd-hint is-masked';
-                hdHintEl.textContent = `🪟 Стекло по маске (${mRes.sourceNote}): ${res.glassObj.name}`;
+                const profTag = mRes.profileRecolored ? ` + профиль ${res.profLabel}` : '';
+                hdHintEl.textContent = `🪟 Стекло по маске (${mRes.sourceNote}${profTag}): ${res.glassObj.name}`;
               }
             });
             if (hdHintEl) {
@@ -15732,34 +16149,45 @@
           const idx = Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
           aluState.hdPhotoIdx = idx;
           const activeHd = hdPhotos[idx];
-          mImg.src = encodeURI(activeHd.path);
-          mImg.style.display = 'block';
+          const needProfOnActive = aluNeedProfileRecolor(activeHd, aluState.profileColor);
+          if (needProfOnActive) {
+            if (!mImg.getAttribute('src')) { mImg.src = encodeURI(activeHd.path); mImg.style.display = 'block'; }
+            renderAluProfileRecoloredPhoto(mImg, activeHd, curMaskRec, curProfSpec, renderSeq);
+          } else {
+            mImg.src = encodeURI(activeHd.path);
+            mImg.style.display = 'block';
+          }
           if (hdHintEl) {
-            const isExactCur = Boolean(
+            const isExactGlassCur = Boolean(
               aluPhotoMatchesOpening(activeHd, curExecTitle, aluState.system) &&
-              aluPhotoMatchesGlassStrict(activeHd, res.glassObj?.name || '') &&
-              (aluPhotoMatchesProfileColor(activeHd, aluState.profileColor) || !activeHd.profileColor)
+              aluPhotoMatchesGlassStrict(activeHd, res.glassObj?.name || '')
             );
-            const tags = [activeHd.opening, activeHd.profileColor, activeHd.glass, activeHd.handle, activeHd.film].filter(Boolean);
-            hdHintEl.className = 'alu-hd-hint' + (isExactCur ? ' is-real' : '');
+            const isExactCur = isExactGlassCur && !needProfOnActive;
+            const tags = [activeHd.opening, needProfOnActive ? res.profLabel : activeHd.profileColor, activeHd.glass, activeHd.handle, activeHd.film].filter(Boolean);
+            hdHintEl.className = 'alu-hd-hint' + ((isExactCur || isExactGlassCur) ? ' is-real' : '');
             if (isExactCur) {
               hdHintEl.textContent = `🟢 Реальное фото из архива: ${tags.join(' • ')}`;
-            } else {
+            } else if (isExactGlassCur && needProfOnActive) {
+              hdHintEl.textContent = `🎨 Реальное стекло + профиль ${res.profLabel}: ${activeHd.glass || res.glassObj?.name || ''}`;
+            } else if (isDevModeActive()) {
               hdHintEl.textContent = `Нет точного фото для этого стекла — подбери из папки или разметь маску`;
+            } else {
+              hdHintEl.textContent = tags.length ? `Образец модели: ${tags.join(' • ')}` : '';
+              if (!tags.length) hdHintEl.classList.add('hidden');
             }
           }
         } else {
-          mImg.src = res.modelImg ? encodeURI(res.modelImg) : '';
-          mImg.style.display = res.modelImg ? 'block' : 'none';
+          // Нет HD-фото для этой модели/системы — бесшовно показываем HD-конструктор вместо пустого окна
+          renderAluStudioConstructor(mImg, res, curProfSpec, renderSeq);
           if (hdHintEl) {
             hdHintEl.className = 'alu-hd-hint';
-            hdHintEl.textContent = 'HD-фото для этой модели пока не добавлены в alu_hd_index.json.';
+            hdHintEl.textContent = 'Показан студийный конструктор (для этой конфигурации пока нет HD-фото).';
           }
         }
 
         if (hdThumbsEl) {
           if (hdPhotos.length > 1) {
-            const activeIdx = (useMaskedOverlay || useExactBound) ? -1 : Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
+            const activeIdx = (useMaskedOverlay || useExactBound || useRealGlassRecolor) ? -1 : Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
             hdThumbsEl.innerHTML = hdPhotos.slice(0, 12).map((p, i) => `
               <img src="${encodeURI(p.path)}" class="alu-hd-thumb ${i === activeIdx ? 'active' : ''}" data-hdidx="${i}" title="${[p.opening, p.profileColor, p.glass, p.handle].filter(Boolean).join(' • ') || (p.path.split('/').pop() || ('HD ' + (i + 1)))}" alt="HD ${i + 1}" />
             `).join('');
@@ -16208,8 +16636,8 @@
         <div class="alu-hero-grid">
           <div class="alu-preview-col">
             <div class="alu-mode-switch">
-              <button type="button" class="alu-mode-btn ${aluState.previewMode !== 'photo' ? 'active' : ''}" data-aluprev="studio">🎨 Конструктор</button>
               <button type="button" class="alu-mode-btn ${aluState.previewMode === 'photo' ? 'active' : ''}" data-aluprev="photo">📷 HD-фото сайта</button>
+              <button type="button" class="alu-mode-btn ${aluState.previewMode !== 'photo' ? 'active' : ''}" data-aluprev="studio">🎨 Конструктор</button>
             </div>
             <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
             <div id="aluHdThumbs" class="alu-hd-thumbs hidden"></div>
@@ -16237,13 +16665,15 @@
                 const tagSuffix = m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : ''));
                 return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${tagSuffix}</option>`;
               }).join('');
+              const hasAnyHdForProfile = aluGetRawHdPool(aluState.system, aluState.modelNum).length > 0;
               const profOptsHtml = profColors.map(c => {
                 const hasP = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, c.id);
-                const st = hasP ? 'style="color:#86efac;background-color:#0f241d;"' : '';
-                const tagSuffix = hasP ? ' [фото]' : '';
+                const canVis = hasP || hasAnyHdForProfile;
+                const st = canVis ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+                const tagSuffix = hasP ? ' [фото]' : (hasAnyHdForProfile ? ' [авто-цвет]' : '');
                 return `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''} ${st}>${c.name}${tagSuffix}</option>`;
               }).join('');
-              const curProfHasPhoto = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor);
+              const curProfHasPhoto = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor) || hasAnyHdForProfile;
               const curGlassObjNow = glasses.find(g => g.id === selGId) || glasses[0];
               const curGlassM = curGlassObjNow ? aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, curGlassObjNow.name, curGlassObjNow.id, execIdNow) : { exact: false, anyProfile: false };
               const curGlassVisOk = Boolean(curGlassM.exact || curGlassM.anyProfile || curMaskNow);

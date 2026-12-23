@@ -1,5 +1,5 @@
 {
-  "pageUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-1/",
+  "pageUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-peregorodki/razdvizhnye-alyuminievye-peregorodki-divilux/razdvizhnaya-alyuminievaya-peregorodka-divilux-evolution-1/",
   "dsKeys": [
     "id",
     "productId",
@@ -53,30 +53,14 @@
       "type": "list",
       "items": [
         {
-          "key": "corrugated-graphite",
-          "name": "Рифленое графит",
-          "img": "https://admin.estetdveri.ru/upload/uf/132/dkjxtpohsuqw2v0flytorgnvlezpmf9g.webp",
+          "key": "corrugated-transparent",
+          "name": "Рифленое прозрачное",
+          "img": "https://admin.estetdveri.ru/upload/uf/964/zai79wq51u304y94614zuulpwh2p9ncx.webp",
           "description": "",
           "hex": null,
           "sort": 10
         },
-        "...len=8"
-      ]
-    },
-    "PROP_189": {
-      "title": "Оформление портала",
-      "MULTIPLE": "N",
-      "type": "list",
-      "items": [
-        {
-          "key": "box-invisible-evo",
-          "name": "Короб Invisible Evo",
-          "img": "https://admin.estetdveri.ru/upload/uf/ba7/a06cvzrhhiuqjim9ruiphrcx01wcrht0.webp",
-          "description": "",
-          "hex": null,
-          "sort": 100
-        },
-        "...len=2"
+        "...len=1"
       ]
     },
     "PROP_283": {
@@ -85,10 +69,42 @@
       "type": "list",
       "items": [
         {
-          "key": "Black",
-          "name": "Черный",
-          "img": "https://admin.estetdveri.ru/upload/uf/561/5611cb53e59fc5cebba61dbdbbc1e171.jpg",
+          "key": "Copper",
+          "name": "Медный",
+          "img": "https://admin.estetdveri.ru/upload/uf/188/l09vr6qm7e84xtj2xjbq2z5jujm5ba9j.webp",
           "description": "",
+          "hex": null,
+          "sort": 100
+        },
+        "...len=1"
+      ]
+    },
+    "PROP_242": {
+      "title": "Вид открывания",
+      "MULTIPLE": "N",
+      "type": "list",
+      "items": [
+        {
+          "key": "Synchro Pro 3 (3 movable cascade synchronized shutters)",
+          "name": "Synchro Pro 3 (3 подв. каскадные синхрон. створки)",
+          "img": "https://admin.estetdveri.ru/upload/uf/a6d/xrdetd7xw5v89n5vusr9bnmne1p21evv.webp",
+          "description": null,
+          "hex": null,
+          "sort": 450
+        },
+        "...len=1"
+      ]
+    },
+    "PROP_473": {
+      "title": "Тип ручки",
+      "MULTIPLE": "N",
+      "type": "list",
+      "items": [
+        {
+          "key": "Skoba",
+          "name": "Скоба",
+          "img": "https://admin.estetdveri.ru/upload/uf/30f/kzeqkyy7qx90qlmcj3cqfksm6if4oult.webp",
+          "description": null,
           "hex": null,
           "sort": 100
         },
@@ -98,8 +114,8 @@
   },
   "offersSample": [
     {
-      "id": 74965,
-      "price": 63100,
+      "id": 75238,
+      "price": 25285,
       "discountPrice": null,
       "discount": null,
       "images": [
@@ -108,37 +124,18 @@
       ],
       "props": [
         {
-          "PROP_63": "triplex-white"
+          "PROP_63": "corrugated-transparent"
         },
-        "...len=3"
+        "...len=4"
       ],
       "size": [],
       "available": false,
-      "state": null,
-      "add_price": 9450
+      "state": [
+        null,
+        "...len=1"
+      ]
     },
-    "...len=2"
+    "...len=1"
   ],
-  "extractedSample": [
-    {
-      "offerId": "74944",
-      "url": "https://admin.estetdveri.ru/upload/iblock/bf1/1miws4uq7p6vaky15p67i8elza5vj5do.webp",
-      "offerName": "",
-      "opening": "",
-      "profileColor": "",
-      "glass": "",
-      "option": "",
-      "handle": ""
-    },
-    {
-      "offerId": "74939",
-      "url": "https://admin.estetdveri.ru/upload/iblock/d29/ogh7km8ju5qfsq2uf1y6l2roeteujow6.webp",
-      "offerName": "",
-      "opening": "",
-      "profileColor": "",
-      "glass": "",
-      "option": "",
-      "handle": ""
-    }
-  ]
+  "extractedSample": []
 }
