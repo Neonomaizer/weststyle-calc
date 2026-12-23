@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.52';
+  const APP_VERSION = 'v3.53';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.53',
+      date: '23.12.2026',
+      items: [
+        'Раздел «WestStyle Алюминий»: обновлён и расширен интерфейс (до 1260 px на ПК) с удобной двухколоночной компоновкой — слева закреплена крупная область предпросмотра/схемы и быстрая итоговая цена, справа все настройки по шагам без потери ни одной кнопки.',
+        'Увеличены все визуальные карточки с картинками: витрина ручек (крупные превью 82 px + быстрые фильтры «Все / Нажимные / Профильные»), карточки коробов и петель (HDF Simple / Invisible Evo / ALDEGHI / ALBOX), замковых карманов, креплений треков, аксессуаров (WC / цилиндр / стопор) и миниатюр выбранного стекла и ручки.',
+        'Полностью переработан инженерный чертёж и анимация «📐 Схема» (высокое разрешение 1000×1260, в 2× крупнее): чистые отступы с ГОСТ-выносками без наложений, детальная визуализация короба с наличниками (45°) и скрытого короба с теневым зазором, петли ALDEGHI/ALBOX на всех створках (вкл. двухстворчатые), импосты выбранной модели Slim, ручка на h=1000 мм, закрашенный сектор угла открывания (0°–90°) и живая стрелка светового прохода.'
+      ]
+    },
     {
       ver: 'v3.52',
       date: '23.12.2026',
@@ -12356,6 +12365,7 @@
     hdPhotoIdx: 0,
     hdManualPick: false,
     showHandleOnPhoto: false,
+    handleFilter: 'all', // all | lever | special
     schemeAnimPct: 0,
     schemeAnimPlaying: false,
     // Slim Door
@@ -12437,6 +12447,10 @@
     st.id = 'aluWorkspaceStyle';
     st.textContent = `
       .alu-hidden-sibling { display: none !important; }
+      body.alu-mode-on .app {
+        max-width: 1260px !important;
+        transition: max-width 0.2s ease;
+      }
       #aluWorkspace {
         display: flex;
         flex-direction: column;
@@ -12444,137 +12458,182 @@
         margin-top: 4px;
       }
       #aluWorkspace.hidden { display: none !important; }
+
+      /* === Верхняя панель выбора систем === */
       .alu-sys-tabs {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 7px;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 8px;
       }
-      @media (max-width: 640px) {
+      @media (max-width: 1020px) {
+        .alu-sys-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+      @media (max-width: 600px) {
         .alu-sys-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       .alu-sys-tab {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 2px;
-        padding: 9px 11px;
-        border-radius: 10px;
-        border: 1px solid #30363d;
-        background: #161b22;
-        color: #c9d1d9;
+        justify-content: center;
+        gap: 3px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1.5px solid #28303d;
+        background: linear-gradient(180deg, #171d27 0%, #121720 100%);
+        color: #cbd5e1;
         cursor: pointer;
         text-align: left;
-        transition: all 0.15s ease;
+        transition: all 0.16s ease;
       }
-      .alu-sys-tab:hover { border-color: #3b82f6; color: #fff; }
+      .alu-sys-tab:hover {
+        border-color: #3b82f6;
+        background: #1a2332;
+        color: #ffffff;
+        transform: translateY(-1px);
+      }
       .alu-sys-tab.active {
-        background: rgba(37, 99, 235, 0.22);
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.30) 0%, rgba(29, 78, 216, 0.16) 100%);
         border-color: #3b82f6;
         color: #ffffff;
-        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25);
+        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.28);
       }
-      .alu-sys-tab strong { font-size: 13px; line-height: 1.2; }
+      .alu-sys-tab strong { font-size: 13px; line-height: 1.2; font-weight: 800; }
       .alu-sys-tab span { font-size: 11px; color: #8b949e; line-height: 1.2; }
       .alu-sys-tab.active span { color: #bfdbfe; }
+
+      /* === Карточки и заголовки === */
       .alu-card {
-        background: #161b22;
-        border: 1px solid #30363d;
-        border-radius: 14px;
-        padding: 14px 16px;
+        background: linear-gradient(180deg, #161c26 0%, #121720 100%);
+        border: 1px solid #2b3442;
+        border-radius: 15px;
+        padding: 16px 18px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
       }
       .alu-card-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
         font-size: 12px;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.6px;
         color: #93c5fd;
-        margin: 0 0 10px;
+        margin: 0 0 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.55);
       }
       .alu-model-chips {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 7px;
       }
       .alu-model-chip {
-        padding: 6px 10px;
-        border-radius: 8px;
+        padding: 7px 12px;
+        border-radius: 9px;
         border: 1px solid #30363d;
         background: #0d1117;
-        color: #c9d1d9;
-        font-size: 12px;
+        color: #cbd5e1;
+        font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
         transition: all 0.14s ease;
       }
-      .alu-model-chip:hover { border-color: #3b82f6; color: #fff; }
+      .alu-model-chip:hover { border-color: #60a5fa; color: #fff; background: #162030; }
       .alu-model-chip.active {
         background: #2563eb;
-        border-color: #3b82f6;
+        border-color: #60a5fa;
         color: #ffffff;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
       }
-      .alu-hero-grid {
-        display: flex;
-        gap: 18px;
-        align-items: flex-start;
+
+      /* === Главная 2-колоночная компоновка: Слева крупное липкое превью/схема, Справа настройки === */
+      .alu-split-workspace {
+        display: grid;
+        grid-template-columns: minmax(410px, 475px) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
       }
-      @media (max-width: 720px) {
-        .alu-hero-grid { flex-direction: column; }
+      @media (max-width: 980px) {
+        .alu-split-workspace {
+          grid-template-columns: 1fr;
+        }
       }
-      .alu-preview-col {
-        flex: 0 0 260px;
+      .alu-left-stage {
+        position: sticky;
+        top: 12px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        align-items: center;
+        gap: 12px;
       }
-      @media (max-width: 760px) {
-        .alu-preview-col { width: 100%; flex: 0 0 auto; }
+      @media (max-width: 980px) {
+        .alu-left-stage { position: static; }
+      }
+      .alu-right-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      /* === Левая карточка предпросмотра === */
+      .alu-preview-card {
+        background: linear-gradient(180deg, #161d28 0%, #10151e 100%);
+        border: 1px solid #2d3748;
+        border-radius: 16px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
       }
       .alu-mode-switch {
-        display: flex;
-        gap: 4px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
         width: 100%;
-        background: #0d1117;
-        padding: 3px;
-        border-radius: 9px;
-        border: 1px solid #30363d;
+        background: #0b1018;
+        padding: 4px;
+        border-radius: 11px;
+        border: 1px solid #2b3544;
       }
       .alu-mode-btn {
-        flex: 1 1 0;
-        padding: 5px 6px;
-        border-radius: 7px;
+        padding: 8px 8px;
+        border-radius: 8px;
         border: 1px solid transparent;
         background: transparent;
         color: #94a3b8;
-        font-size: 11px;
+        font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
-        transition: all 0.14s ease;
+        transition: all 0.15s ease;
         white-space: nowrap;
       }
-      .alu-mode-btn:hover { color: #e2e8f0; }
+      .alu-mode-btn:hover { color: #f1f5f9; background: rgba(255, 255, 255, 0.04); }
       .alu-mode-btn.active {
         background: #2563eb;
-        border-color: #3b82f6;
+        border-color: #60a5fa;
         color: #ffffff;
+        box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
       }
       .alu-preview-img {
-        max-height: 430px;
-        max-width: 260px;
-        width: 100%;
+        max-height: 560px;
+        max-width: 100%;
+        width: auto;
         height: auto;
         object-fit: contain;
-        border-radius: 10px;
+        border-radius: 12px;
         background: #eef1f5;
         padding: 0;
-        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
         cursor: zoom-in;
       }
       .alu-no-photo-box {
         width: 100%;
-        max-width: 260px;
-        min-height: 320px;
-        padding: 24px 16px;
+        min-height: 360px;
+        padding: 28px 18px;
         box-sizing: border-box;
         border-radius: 12px;
         border: 1.5px dashed rgba(148, 163, 184, 0.35);
@@ -12588,311 +12647,229 @@
         box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.35);
       }
       .alu-no-photo-box.hidden { display: none !important; }
-      .alu-no-photo-icon {
-        font-size: 30px;
-        line-height: 1;
-        opacity: 0.9;
-      }
+      .alu-no-photo-icon { font-size: 34px; line-height: 1; opacity: 0.92; }
       .alu-no-photo-title {
-        font-size: 16px;
+        font-size: 18px;
         font-weight: 800;
-        letter-spacing: 0.8px;
+        letter-spacing: 0.9px;
         color: #f8fafc;
         text-transform: uppercase;
       }
       .alu-no-photo-sub {
-        font-size: 12.5px;
+        font-size: 13px;
         font-weight: 700;
         letter-spacing: 0.4px;
         color: #fbbf24;
         line-height: 1.35;
         text-transform: uppercase;
       }
-      .alu-no-photo-meta {
-        font-size: 11px;
-        color: #94a3b8;
-        line-height: 1.35;
-        margin-top: 4px;
-      }
+      .alu-no-photo-meta { font-size: 11.5px; color: #94a3b8; line-height: 1.35; margin-top: 4px; }
+
       .alu-hd-thumbs {
         display: flex;
-        gap: 5px;
+        gap: 6px;
         flex-wrap: wrap;
         justify-content: center;
         width: 100%;
       }
       .alu-hd-thumb {
-        width: 46px;
-        height: 46px;
-        border-radius: 6px;
+        width: 56px;
+        height: 56px;
+        border-radius: 7px;
         object-fit: cover;
         border: 2px solid #30363d;
         background: #fff;
         cursor: pointer;
-        opacity: 0.78;
+        opacity: 0.8;
         transition: all 0.14s ease;
       }
       .alu-hd-thumb:hover { opacity: 1; border-color: #60a5fa; }
       .alu-hd-thumb.active { opacity: 1; border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
       .alu-hd-hint {
-        font-size: 11px;
+        font-size: 11.5px;
         color: #94a3b8;
         text-align: center;
         line-height: 1.35;
-        padding: 5px 8px;
-        border-radius: 7px;
-        background: rgba(15, 23, 42, 0.6);
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.65);
         border: 1px dashed #334155;
         width: 100%;
         box-sizing: border-box;
       }
       .alu-hd-hint.is-real {
-        color: #34d399;
-        border-style: solid;
-        border-color: rgba(52, 211, 153, 0.45);
-        background: rgba(16, 185, 129, 0.12);
+        color: #6ee7b7;
+        background: rgba(16, 185, 129, 0.11);
+        border-color: rgba(52, 211, 153, 0.35);
       }
       .alu-hd-hint.is-masked {
         color: #7dd3fc;
-        border-style: solid;
-        border-color: rgba(56, 189, 248, 0.45);
-        background: rgba(14, 165, 233, 0.12);
+        background: rgba(14, 165, 233, 0.11);
+        border-color: rgba(56, 189, 248, 0.38);
       }
-      .alu-model-chip .alu-mask-ok {
-        color: #34d399;
-        margin-left: 3px;
-        font-weight: 900;
-        font-size: 11px;
-      }
-      select.alu-has-real-photo {
-        border-color: rgba(52, 211, 153, 0.32) !important;
-        box-shadow: none !important;
-      }
-      .alu-field label {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .alu-photo-count-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 1px 7px;
-        border-radius: 999px;
-        background: rgba(16, 185, 129, 0.16);
-        border: 1px solid rgba(52, 211, 153, 0.42);
-        color: #34d399;
-        font-size: 10.5px;
-        font-weight: 700;
-      }
-      .alu-mask-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 1px 7px;
-        border-radius: 999px;
-        background: rgba(14, 165, 233, 0.16);
-        border: 1px solid rgba(56, 189, 248, 0.42);
-        color: #7dd3fc;
-        font-size: 10.5px;
-        font-weight: 700;
-      }
+      .alu-hd-hint.hidden { display: none !important; }
+
       .alu-mask-bar {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        gap: 7px;
         width: 100%;
         flex-wrap: wrap;
       }
+      .alu-mask-bar.hidden { display: none !important; }
       .alu-mask-btn {
-        padding: 5px 10px;
+        flex: 1 1 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 11px;
         border-radius: 8px;
         border: 1px solid rgba(52, 211, 153, 0.45);
         background: rgba(16, 185, 129, 0.14);
         color: #6ee7b7;
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
         transition: all 0.14s ease;
       }
-      .alu-mask-btn:hover {
-        background: rgba(16, 185, 129, 0.28);
-        color: #ffffff;
-        border-color: #34d399;
-      }
+      .alu-mask-btn:hover { background: rgba(16, 185, 129, 0.25); color: #ffffff; }
       .alu-mask-btn.needs-mask {
-        border-color: rgba(251, 191, 36, 0.48);
-        background: rgba(245, 158, 11, 0.12);
+        border-color: rgba(251, 191, 36, 0.45);
+        background: rgba(245, 158, 11, 0.14);
         color: #fde68a;
       }
-      .alu-mask-btn.needs-mask:hover {
-        background: rgba(245, 158, 11, 0.26);
-        color: #ffffff;
-        border-color: #fbbf24;
-      }
+      .alu-mask-btn.needs-mask:hover { background: rgba(245, 158, 11, 0.26); color: #ffffff; }
       .alu-bind-btn {
-        padding: 6px 11px;
-        border-radius: 9px;
-        border: 1px solid rgba(59, 130, 246, 0.45);
+        flex: 1 1 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(96, 165, 250, 0.45);
         background: rgba(37, 99, 235, 0.16);
         color: #93c5fd;
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: all 0.14s ease;
       }
-      .alu-bind-btn:hover {
-        background: rgba(37, 99, 235, 0.30);
-        color: #ffffff;
-        border-color: #60a5fa;
-      }
+      .alu-bind-btn:hover { background: rgba(37, 99, 235, 0.30); color: #ffffff; }
       .alu-bind-btn.has-untagged {
         border-color: rgba(56, 189, 248, 0.65);
         background: rgba(14, 165, 233, 0.22);
-        color: #e0f2fe;
+        color: #bae6fd;
       }
-      .alu-bind-modal-card {
+
+      /* === Модалка подбора фото === */
+      #aluPhotoBindModal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.86);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        z-index: 1400;
+      }
+      #aluPhotoBindModal.open { display: flex; }
+      .alu-bind-card {
         background: #0d1117;
         border: 1px solid #30363d;
         border-radius: 16px;
-        max-width: 1080px;
+        max-width: 1100px;
         width: 100%;
         max-height: 92vh;
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        box-shadow: 0 22px 64px rgba(0, 0, 0, 0.8);
+        box-shadow: 0 22px 60px rgba(0,0,0,0.78);
       }
       .alu-bind-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        padding: 13px 16px;
+        gap: 10px;
+        padding: 12px 16px;
         background: #161b22;
         border-bottom: 1px solid #30363d;
         flex-wrap: wrap;
       }
-      .alu-bind-target-bar {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 10px 16px;
-        background: #111827;
-        border-bottom: 1px solid #262c36;
-        flex-wrap: wrap;
-      }
-      .alu-bind-glass-swatch {
-        width: 44px;
-        height: 44px;
-        border-radius: 8px;
-        border: 1px solid #475569;
-        object-fit: cover;
-        background: #0b0f15;
-        flex-shrink: 0;
-      }
-      .alu-bind-tabs {
-        display: flex;
-        gap: 6px;
-        margin-left: auto;
-        flex-wrap: wrap;
-      }
-      .alu-bind-tab {
-        padding: 5px 10px;
-        border-radius: 8px;
-        border: 1px solid #30363d;
-        background: #0d1117;
-        color: #94a3b8;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .alu-bind-tab.active {
-        background: #2563eb;
-        border-color: #3b82f6;
-        color: #ffffff;
-      }
-      .alu-bind-grid {
-        flex: 1 1 auto;
-        min-height: 220px;
-        overflow-y: auto;
-        padding: 14px 16px;
+      .alu-bind-body {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-        gap: 12px;
-        background: #090d12;
+        grid-template-columns: 270px minmax(0, 1fr);
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
       }
-      .alu-bind-card {
+      @media (max-width: 780px) {
+        .alu-bind-body { grid-template-columns: 1fr; overflow-y: auto; }
+      }
+      .alu-bind-ref {
+        padding: 14px;
+        background: #12171f;
+        border-right: 1px solid #262c36;
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        padding: 8px;
-        border-radius: 10px;
-        border: 2px solid #262c36;
-        background: #12171f;
-        cursor: pointer;
-        text-align: left;
-        transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+        gap: 10px;
+        overflow-y: auto;
       }
-      .alu-bind-card:hover {
-        border-color: #3b82f6;
-        background: #172030;
-        transform: translateY(-1px);
-      }
-      .alu-bind-card.selected {
-        border-color: #38bdf8;
-        background: rgba(37, 99, 235, 0.22);
-        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
-      }
-      .alu-bind-card.is-current {
-        border-color: #34d399;
-      }
-      .alu-bind-img-wrap {
+      .alu-bind-ref img {
         width: 100%;
-        height: 210px;
-        border-radius: 6px;
-        background: #05080c;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-      }
-      .alu-bind-img-wrap img {
-        max-width: 100%;
-        max-height: 100%;
-        width: auto;
-        height: auto;
+        max-height: 210px;
         object-fit: contain;
-        display: block;
+        border-radius: 8px;
+        background: #fff;
+        padding: 4px;
+        box-sizing: border-box;
       }
-      .alu-bind-fname {
+      .alu-bind-grid-wrap {
+        padding: 14px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .alu-bind-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 10px;
+      }
+      .alu-bind-tile {
+        background: #161b22;
+        border: 2px solid #262c36;
+        border-radius: 10px;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        cursor: pointer;
+        transition: all 0.14s ease;
+        text-align: left;
+      }
+      .alu-bind-tile:hover { border-color: #60a5fa; transform: translateY(-1px); }
+      .alu-bind-tile.selected {
+        border-color: #34d399;
+        background: rgba(16, 185, 129, 0.16);
+        box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.5);
+      }
+      .alu-bind-tile.already-used { opacity: 0.62; }
+      .alu-bind-tile img {
+        width: 100%;
+        height: 170px;
+        object-fit: contain;
+        background: #f1f5f9;
+        border-radius: 6px;
+      }
+      .alu-bind-tile-cap {
         font-size: 10.5px;
-        color: #94a3b8;
-        word-break: break-all;
+        color: #cbd5e1;
         line-height: 1.25;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
+        word-break: break-word;
       }
-      .alu-bind-pill {
-        display: inline-block;
-        padding: 2px 6px;
-        border-radius: 5px;
-        font-size: 10.5px;
-        font-weight: 700;
-        width: fit-content;
-        max-width: 100%;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .alu-bind-pill.untagged { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
-      .alu-bind-pill.current  { background: rgba(16, 185, 129, 0.22); color: #34d399; }
-      .alu-bind-pill.bound    { background: rgba(59, 130, 246, 0.20); color: #93c5fd; }
-      .alu-bind-pill.tagged   { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
       .alu-bind-foot {
         display: flex;
         align-items: center;
@@ -12903,26 +12880,27 @@
         border-top: 1px solid #30363d;
         flex-wrap: wrap;
       }
-      /* === Этап 4: Визуальный выбор фурнитуры, ручек, петель, замков и треков === */
+
+      /* === Этап 4: Крупные визуальные карточки фурнитуры, ручек, петель, замков и треков === */
       .alu-dir-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 6px;
       }
       .alu-dir-btn {
-        padding: 7px 10px;
-        border-radius: 8px;
-        border: 1px solid #30363d;
+        padding: 9px 10px;
+        border-radius: 9px;
+        border: 1.5px solid #30363d;
         background: #0d1117;
         color: #cbd5e1;
-        font-size: 12px;
+        font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
         transition: all 0.14s ease;
       }
-      .alu-dir-btn:hover { border-color: #3b82f6; color: #fff; }
+      .alu-dir-btn:hover { border-color: #60a5fa; color: #fff; }
       .alu-dir-btn.active {
-        background: rgba(37, 99, 235, 0.24);
+        background: rgba(37, 99, 235, 0.28);
         border-color: #3b82f6;
         color: #ffffff;
         box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
@@ -12932,132 +12910,181 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
-        padding: 6px 10px;
-        border-radius: 8px;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 9px;
         border: 1px solid #30363d;
-        background: rgba(15, 23, 42, 0.72);
+        background: rgba(15, 23, 42, 0.78);
         color: #cbd5e1;
-        font-size: 11.5px;
-        font-weight: 600;
+        font-size: 12px;
+        font-weight: 700;
         cursor: pointer;
         box-sizing: border-box;
-        transition: border-color 0.14s ease, color 0.14s ease;
+        transition: all 0.14s ease;
       }
       .alu-photo-handle-bar:hover { border-color: #60a5fa; color: #ffffff; }
       .alu-photo-handle-bar.checked {
-        border-color: rgba(56, 189, 248, 0.55);
-        background: rgba(37, 99, 235, 0.18);
+        border-color: rgba(56, 189, 248, 0.6);
+        background: rgba(37, 99, 235, 0.22);
         color: #e0f2fe;
       }
       .alu-photo-handle-bar.hidden { display: none !important; }
+
       .alu-hw-cards {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 8px;
+        gap: 10px;
         margin-top: 6px;
+      }
+      .alu-hw-cards.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .alu-hw-cards.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .alu-hw-cards.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      @media (max-width: 680px) {
+        .alu-hw-cards.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .alu-hw-cards.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       .alu-hw-card {
         display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 9px;
-        padding: 8px 9px;
-        border-radius: 10px;
-        border: 1.5px solid #262c36;
-        background: #0d1117;
+        gap: 7px;
+        padding: 9px 8px 10px;
+        border-radius: 12px;
+        border: 1.5px solid #283140;
+        background: #0d121a;
         color: #cbd5e1;
-        text-align: left;
+        text-align: center;
         cursor: pointer;
-        transition: all 0.14s ease;
+        transition: all 0.15s ease;
       }
-      .alu-hw-card:hover { border-color: #3b82f6; background: #131b26; color: #fff; }
-      .alu-hw-card.active {
-        border-color: #3b82f6;
-        background: rgba(37, 99, 235, 0.20);
+      .alu-hw-card:hover {
+        border-color: #60a5fa;
+        background: #141e2e;
         color: #ffffff;
-        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+        transform: translateY(-1px);
       }
-      .alu-hw-thumb {
-        width: 40px;
-        height: 40px;
-        border-radius: 7px;
-        background: #f1f5f9;
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        object-fit: contain;
-        flex-shrink: 0;
-        padding: 2px;
-        box-sizing: border-box;
+      .alu-hw-card.active {
+        border-color: #38bdf8;
+        background: linear-gradient(180deg, rgba(37, 99, 235, 0.24) 0%, rgba(15, 23, 42, 0.9) 100%);
+        color: #ffffff;
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 6px 16px rgba(37, 99, 235, 0.22);
       }
-      .alu-hw-svg-thumb {
-        width: 40px;
-        height: 40px;
-        border-radius: 7px;
-        background: #111827;
-        border: 1px solid #334155;
+      .alu-hw-thumb-box {
+        width: 100%;
+        height: 82px;
+        border-radius: 9px;
+        background: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.28);
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+        padding: 5px;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .alu-hw-thumb-box.dark {
+        background: #111827;
+        border-color: #2b3648;
+      }
+      .alu-hw-thumb-box img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
       }
       .alu-hw-card-txt {
         display: flex;
         flex-direction: column;
         gap: 2px;
         min-width: 0;
+        width: 100%;
       }
-      .alu-hw-card-title {
-        font-size: 11.5px;
-        font-weight: 700;
-        line-height: 1.2;
+      .alu-hw-card-title { font-size: 12px; font-weight: 800; line-height: 1.2; }
+      .alu-hw-card-sub { font-size: 10.5px; color: #94a3b8; line-height: 1.2; }
+      .alu-hw-card.active .alu-hw-card-sub { color: #bae6fd; }
+
+      .alu-handle-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
       }
-      .alu-hw-card-sub {
-        font-size: 10.5px;
+      .alu-hfilter-pills {
+        display: inline-flex;
+        gap: 4px;
+        background: #0b1018;
+        padding: 3px;
+        border-radius: 8px;
+        border: 1px solid #283140;
+      }
+      .alu-hfilter-btn {
+        padding: 4px 9px;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
         color: #94a3b8;
-        line-height: 1.2;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-hfilter-btn:hover { color: #e2e8f0; }
+      .alu-hfilter-btn.active {
+        background: #2563eb;
+        color: #ffffff;
       }
       .alu-handle-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-        gap: 7px;
-        margin-top: 6px;
-        max-height: 230px;
+        grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+        gap: 9px;
+        margin-top: 4px;
+        max-height: 350px;
         overflow-y: auto;
-        padding: 3px;
-        border-radius: 10px;
-        background: rgba(9, 13, 18, 0.55);
-        border: 1px solid #21262d;
+        padding: 6px;
+        border-radius: 12px;
+        background: rgba(9, 13, 18, 0.62);
+        border: 1px solid #242d3b;
       }
       .alu-handle-card {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 4px;
-        padding: 6px 5px;
-        border-radius: 8px;
-        border: 1.5px solid #262c36;
-        background: #0d1117;
+        gap: 6px;
+        padding: 7px 6px 8px;
+        border-radius: 10px;
+        border: 1.5px solid #262e3c;
+        background: #0e131c;
         color: #cbd5e1;
         cursor: pointer;
         text-align: center;
         transition: all 0.14s ease;
       }
-      .alu-handle-card:hover { border-color: #3b82f6; background: #141d2b; color: #fff; }
+      .alu-handle-card:hover {
+        border-color: #60a5fa;
+        background: #141f30;
+        color: #fff;
+        transform: translateY(-1px);
+      }
       .alu-handle-card.active {
         border-color: #38bdf8;
-        background: rgba(37, 99, 235, 0.24);
+        background: rgba(37, 99, 235, 0.25);
         color: #ffffff;
-        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
       }
       .alu-handle-card-img {
         width: 100%;
-        height: 46px;
-        border-radius: 5px;
-        background: #f8fafc;
+        height: 82px;
+        border-radius: 7px;
+        background: #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        padding: 3px;
+        padding: 4px;
         box-sizing: border-box;
       }
       .alu-handle-card-img img {
@@ -13071,27 +13098,27 @@
         border: 1px solid #263142;
       }
       .alu-handle-card-name {
-        font-size: 10.5px;
+        font-size: 11.5px;
         font-weight: 700;
-        line-height: 1.15;
+        line-height: 1.2;
         word-break: break-word;
       }
       .alu-swatch-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 6px;
+        gap: 7px;
+        margin-top: 8px;
       }
       .alu-swatch-btn {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 5px 9px;
+        gap: 7px;
+        padding: 6px 11px;
         border-radius: 999px;
-        border: 1px solid #30363d;
+        border: 1.5px solid #30363d;
         background: #0d1117;
         color: #cbd5e1;
-        font-size: 11px;
+        font-size: 11.5px;
         font-weight: 600;
         cursor: pointer;
         transition: all 0.14s ease;
@@ -13099,62 +13126,64 @@
       .alu-swatch-btn:hover { border-color: #60a5fa; color: #fff; }
       .alu-swatch-btn.active {
         border-color: #38bdf8;
-        background: rgba(37, 99, 235, 0.22);
+        background: rgba(37, 99, 235, 0.25);
         color: #ffffff;
       }
       .alu-swatch-dot {
-        width: 14px;
-        height: 14px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.35);
+        border: 1.5px solid rgba(255, 255, 255, 0.4);
         flex-shrink: 0;
       }
+
       .alu-acc-pill {
         display: flex;
         align-items: center;
-        gap: 7px;
-        padding: 6px 8px;
-        border-radius: 9px;
-        border: 1px solid #30363d;
-        background: #0d1117;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 11px;
+        border: 1.5px solid #2b3442;
+        background: #0d121a;
         color: #cbd5e1;
-        font-size: 11.5px;
-        font-weight: 600;
+        font-size: 12px;
+        font-weight: 700;
         cursor: pointer;
         transition: all 0.14s ease;
       }
-      .alu-acc-pill:hover { border-color: #3b82f6; color: #fff; }
+      .alu-acc-pill:hover { border-color: #60a5fa; color: #fff; background: #141d2b; }
       .alu-acc-pill.checked {
-        border-color: #3b82f6;
-        background: rgba(37, 99, 235, 0.18);
+        border-color: #38bdf8;
+        background: rgba(37, 99, 235, 0.22);
         color: #ffffff;
       }
       .alu-acc-thumb {
-        width: 26px;
-        height: 26px;
-        border-radius: 5px;
-        background: #f8fafc;
+        width: 54px;
+        height: 54px;
+        border-radius: 8px;
+        background: #ffffff;
         object-fit: contain;
-        padding: 1px;
+        padding: 3px;
         flex-shrink: 0;
+        box-sizing: border-box;
       }
-      /* === Этап 5: Инженерный чертёж и анимация открывания === */
+
+      /* === Этап 5: Крупный CAD-чертёж и анимация открывания === */
       .alu-scheme-panel {
         width: 100%;
-        max-width: 310px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 9px;
         align-items: center;
       }
       .alu-scheme-panel.hidden { display: none !important; }
       #aluSchemeCanvas {
         width: 100%;
         height: auto;
-        border-radius: 10px;
-        border: 1px solid #30363d;
-        background: #0c1320;
-        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+        border-radius: 12px;
+        border: 1px solid #2d3b50;
+        background: #0a101b;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
         cursor: zoom-in;
         display: block;
       }
@@ -13162,42 +13191,44 @@
         width: 100%;
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        padding: 8px 10px;
-        border-radius: 10px;
-        border: 1px solid #263040;
-        background: #0d1117;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 11px;
+        border: 1px solid #283548;
+        background: #0b111b;
         box-sizing: border-box;
       }
       .alu-anim-top {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 9px;
       }
       .alu-anim-play-btn {
-        padding: 6px 11px;
+        padding: 7px 14px;
         border-radius: 8px;
-        border: 1px solid #3b82f6;
+        border: 1px solid #60a5fa;
         background: #2563eb;
         color: #ffffff;
-        font-size: 11.5px;
-        font-weight: 700;
+        font-size: 12px;
+        font-weight: 800;
         cursor: pointer;
         white-space: nowrap;
         flex-shrink: 0;
+        transition: background 0.14s ease;
       }
       .alu-anim-play-btn:hover { background: #1d4ed8; }
       .alu-anim-slider {
         flex: 1 1 auto;
         accent-color: #38bdf8;
         cursor: pointer;
-        min-width: 60px;
+        min-width: 70px;
+        height: 6px;
       }
       .alu-anim-pct {
-        font-size: 11.5px;
-        font-weight: 700;
+        font-size: 12.5px;
+        font-weight: 800;
         color: #7dd3fc;
-        min-width: 34px;
+        min-width: 38px;
         text-align: right;
         font-variant-numeric: tabular-nums;
       }
@@ -13205,15 +13236,33 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        font-size: 11px;
+        gap: 8px;
+        font-size: 11.5px;
         color: #94a3b8;
         flex-wrap: wrap;
       }
       .alu-anim-meta strong { color: #34d399; }
+      .alu-anim-mini-btns {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .alu-anim-mini-btn {
+        background: #161f2e;
+        border: 1px solid #334155;
+        border-radius: 7px;
+        padding: 4px 9px;
+        color: #93c5fd;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .alu-anim-mini-btn:hover { border-color: #60a5fa; color: #ffffff; background: #1e2d45; }
+
       .alu-scheme-img {
         max-height: 150px;
-        max-width: 190px;
+        max-width: 220px;
         width: auto;
         height: auto;
         object-fit: contain;
@@ -13223,38 +13272,64 @@
         cursor: zoom-in;
       }
       .alu-mini-thumbs {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        justify-content: center;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
         width: 100%;
       }
       .alu-thumb-box {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
-        font-size: 10.5px;
-        color: #94a3b8;
-        max-width: 88px;
+        gap: 5px;
+        padding: 8px;
+        border-radius: 10px;
+        background: #0d131d;
+        border: 1px solid #263142;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #cbd5e1;
         text-align: center;
       }
+      .alu-thumb-box.hidden { display: none !important; }
       .alu-thumb-box img {
-        width: 72px;
-        height: 52px;
+        width: 100%;
+        height: 76px;
         object-fit: contain;
         background: #ffffff;
-        border-radius: 6px;
-        padding: 2px;
+        border-radius: 7px;
+        padding: 3px;
+        box-sizing: border-box;
         cursor: zoom-in;
       }
-      .alu-form-col {
-        flex: 1 1 auto;
-        min-width: 0;
+
+      .alu-quick-price-bar {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 14px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.22) 0%, rgba(15, 23, 42, 0.92) 100%);
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        box-sizing: border-box;
+      }
+      .alu-quick-price-lbl {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 2px;
       }
+      .alu-quick-price-lbl span { font-size: 11px; color: #94a3b8; font-weight: 600; }
+      .alu-quick-price-lbl strong { font-size: 12.5px; color: #e2e8f0; }
+      .alu-quick-price-val {
+        font-size: 22px;
+        font-weight: 900;
+        color: #60a5fa;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
       .alu-grid-2 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13271,27 +13346,31 @@
       .alu-field {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 5px;
       }
       .alu-field label {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
         font-size: 11.5px;
-        font-weight: 600;
+        font-weight: 700;
         color: #94a3b8;
       }
       .alu-info-banner {
-        padding: 8px 11px;
-        border-radius: 8px;
+        padding: 9px 12px;
+        border-radius: 9px;
         font-size: 12px;
-        line-height: 1.4;
-        background: rgba(16, 185, 129, 0.08);
-        border: 1px solid rgba(52, 211, 153, 0.28);
+        line-height: 1.45;
+        background: rgba(16, 185, 129, 0.09);
+        border: 1px solid rgba(52, 211, 153, 0.30);
         color: #6ee7b7;
       }
       .alu-warn-banner {
-        padding: 8px 11px;
-        border-radius: 8px;
+        padding: 9px 12px;
+        border-radius: 9px;
         font-size: 12px;
-        line-height: 1.4;
+        line-height: 1.45;
         background: rgba(245, 158, 11, 0.12);
         border: 1px solid rgba(251, 191, 36, 0.35);
         color: #fde68a;
@@ -13300,28 +13379,31 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 8px 10px;
-        border-radius: 9px;
-        border: 1px solid #30363d;
-        background: #0d1117;
-        color: #c9d1d9;
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1.5px solid #2b3442;
+        background: #0d121a;
+        color: #cbd5e1;
         font-size: 12.5px;
+        font-weight: 600;
         cursor: pointer;
+        transition: all 0.14s ease;
       }
-      .alu-check-pill:hover { border-color: #3b82f6; }
+      .alu-check-pill:hover { border-color: #60a5fa; color: #fff; }
       .alu-summary-card {
-        background: linear-gradient(180deg, #161b22 0%, #0f172a 100%);
-        border: 1px solid #3b82f6;
-        border-radius: 14px;
-        padding: 16px;
+        background: linear-gradient(180deg, #161e2b 0%, #0e1624 100%);
+        border: 1.5px solid #3b82f6;
+        border-radius: 15px;
+        padding: 16px 18px;
+        box-shadow: 0 8px 26px rgba(37, 99, 235, 0.14);
       }
       .alu-breakdown-row {
         display: flex;
         justify-content: space-between;
         align-items: baseline;
         gap: 12px;
-        padding: 5px 0;
-        border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+        padding: 6px 0;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.18);
         font-size: 13px;
         color: #e2e8f0;
       }
@@ -13333,19 +13415,19 @@
         gap: 12px;
         margin-top: 12px;
         padding-top: 12px;
-        border-top: 1px solid rgba(59, 130, 246, 0.4);
+        border-top: 1px solid rgba(59, 130, 246, 0.45);
       }
       .alu-total-val {
-        font-size: 24px;
-        font-weight: 800;
+        font-size: 26px;
+        font-weight: 900;
         color: #60a5fa;
       }
       .alu-factory-pill {
         margin-top: 8px;
-        padding: 8px 10px;
-        border-radius: 8px;
+        padding: 8px 11px;
+        border-radius: 9px;
         background: rgba(245, 158, 11, 0.1);
-        border: 1px solid rgba(251, 191, 36, 0.3);
+        border: 1px solid rgba(251, 191, 36, 0.32);
         color: #fde68a;
         font-size: 12px;
       }
@@ -13361,6 +13443,7 @@
 
   function setAluWorkspaceVisible(visible) {
     if (!visible && typeof aluStopSchemeAnimation === 'function') aluStopSchemeAnimation();
+    document.body?.classList.toggle('alu-mode-on', Boolean(visible));
     ensureAluStyles();
     const sw = document.getElementById('factorySwitcher');
     if (!sw || !sw.parentNode) return;
@@ -16169,25 +16252,25 @@
     if (handleObj?.kind === 'profile' || /профильн/.test(name)) {
       const mLen = name.match(/\b(400|600|800|1000|1200)\b/);
       const lenLbl = mLen ? mLen[1] : '600';
-      return `<svg viewBox="0 0 64 40" width="54" height="36"><rect x="28" y="4" width="6" height="32" rx="2" fill="${c}" stroke="#475569" stroke-width="1"/><text x="48" y="24" font-size="9" font-weight="700" fill="#94a3b8" text-anchor="middle">${lenLbl}</text></svg>`;
+      return `<svg viewBox="0 0 96 64" width="84" height="58"><rect x="34" y="5" width="9" height="54" rx="2.5" fill="${c}" stroke="#64748b" stroke-width="1.4"/><line x1="37" y1="8" x2="37" y2="56" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/><text x="69" y="36" font-size="13" font-weight="800" fill="#93c5fd" text-anchor="middle">${lenLbl}</text><text x="69" y="48" font-size="8.5" fill="#64748b" text-anchor="middle">мм</text></svg>`;
     }
     if (/halo/i.test(name)) {
-      return `<svg viewBox="0 0 64 40" width="54" height="36"><circle cx="32" cy="20" r="13" fill="none" stroke="${c}" stroke-width="4"/><circle cx="32" cy="20" r="5" fill="#0f172a"/></svg>`;
+      return `<svg viewBox="0 0 96 64" width="84" height="58"><circle cx="48" cy="32" r="21" fill="none" stroke="${c}" stroke-width="6.5"/><circle cx="48" cy="32" r="8" fill="#0f172a" stroke="#475569" stroke-width="1.2"/></svg>`;
     }
     if (/split/i.test(name)) {
-      return `<svg viewBox="0 0 64 40" width="54" height="36"><rect x="24" y="5" width="16" height="30" rx="3" fill="${c}" stroke="#475569" stroke-width="1"/><rect x="28" y="10" width="8" height="20" rx="1.5" fill="#0f172a"/></svg>`;
+      return `<svg viewBox="0 0 96 64" width="84" height="58"><rect x="35" y="6" width="26" height="52" rx="5" fill="${c}" stroke="#64748b" stroke-width="1.4"/><rect x="42" y="14" width="12" height="36" rx="2.5" fill="#0f172a"/></svg>`;
     }
-    return `<svg viewBox="0 0 64 40" width="54" height="36"><rect x="27" y="5" width="10" height="30" rx="2" fill="${c}" stroke="#475569" stroke-width="1"/><line x1="32" y1="8" x2="32" y2="32" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/></svg>`;
+    return `<svg viewBox="0 0 96 64" width="84" height="58"><rect x="40" y="7" width="16" height="50" rx="3" fill="${c}" stroke="#64748b" stroke-width="1.4"/><line x1="46" y1="11" x2="46" y2="53" stroke="rgba(255,255,255,0.4)" stroke-width="1.6"/></svg>`;
   }
 
   function aluGetMountDiagramSvg(mountId) {
     if (mountId === 'wall') {
-      return `<svg viewBox="0 0 40 40" width="36" height="36"><rect x="4" y="4" width="8" height="32" fill="#334155"/><rect x="12" y="8" width="14" height="6" rx="1" fill="#38bdf8"/><rect x="16" y="14" width="6" height="22" fill="#94a3b8"/><path d="M26 22 H35 M32 19 L35 22 L32 25" stroke="#34d399" stroke-width="1.8" fill="none"/></svg>`;
+      return `<svg viewBox="0 0 88 64" width="82" height="60"><rect x="8" y="6" width="16" height="52" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="24" y="12" width="26" height="10" rx="2" fill="#38bdf8"/><rect x="33" y="22" width="8" height="36" fill="#cbd5e1" stroke="#475569"/><path d="M52 38 H74 M68 32 L74 38 L68 44" stroke="#34d399" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     }
     if (mountId === 'ceil_open') {
-      return `<svg viewBox="0 0 40 40" width="36" height="36"><rect x="4" y="3" width="32" height="6" fill="#334155"/><rect x="12" y="9" width="16" height="5" rx="1" fill="#38bdf8"/><rect x="17" y="14" width="6" height="22" fill="#94a3b8"/><path d="M8 23 H14 M26 23 H32" stroke="#34d399" stroke-width="1.6"/></svg>`;
+      return `<svg viewBox="0 0 88 64" width="82" height="60"><rect x="6" y="4" width="76" height="11" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="28" y="15" width="32" height="9" rx="2" fill="#38bdf8"/><rect x="40" y="24" width="8" height="34" fill="#cbd5e1" stroke="#475569"/><path d="M16 40 H32 M56 40 H72" stroke="#34d399" stroke-width="2.2" stroke-linecap="round"/></svg>`;
     }
-    return `<svg viewBox="0 0 40 40" width="36" height="36"><rect x="4" y="3" width="32" height="6" fill="#334155"/><rect x="4" y="9" width="7" height="27" fill="#334155"/><rect x="13" y="9" width="14" height="5" rx="1" fill="#38bdf8"/><rect x="17" y="14" width="6" height="22" fill="#94a3b8"/></svg>`;
+    return `<svg viewBox="0 0 88 64" width="82" height="60"><rect x="6" y="4" width="76" height="11" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="6" y="15" width="14" height="44" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="26" y="15" width="28" height="9" rx="2" fill="#38bdf8"/><rect x="36" y="24" width="8" height="34" fill="#cbd5e1" stroke="#475569"/><path d="M52 40 H72 M66 34 L72 40 L66 46" stroke="#34d399" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
 
   async function loadRecoloredHandleCutout(imgPath, colorSpec) {
@@ -16434,41 +16517,107 @@
     aluState.schemeAnimPlaying = false;
   }
 
-  function aluDrawDimLine(ctx, x1, y1, x2, y2, label, color = '#7dd3fc', offsetText = -6) {
+  function aluDrawDimLine(ctx, x1, y1, x2, y2, label, color = '#7dd3fc', offsetText = -16, ext1 = null, ext2 = null) {
     ctx.save();
     ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 1.4;
+    if (ext1) {
+      ctx.beginPath(); ctx.moveTo(ext1[0], ext1[1]); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+    if (ext2) {
+      ctx.beginPath(); ctx.moveTo(ext2[0], ext2[1]); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
     const ang = Math.atan2(y2 - y1, x2 - x1);
-    const tick = 5;
-    const drawTick = (px, py) => {
+    const arrowLen = 10;
+    const drawArrow = (px, py, dir) => {
       ctx.beginPath();
-      ctx.moveTo(px - Math.cos(ang + 0.6) * tick, py - Math.sin(ang + 0.6) * tick);
-      ctx.lineTo(px + Math.cos(ang + 0.6) * tick, py + Math.sin(ang + 0.6) * tick);
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + Math.cos(ang + 0.42) * arrowLen * dir, py + Math.sin(ang + 0.42) * arrowLen * dir);
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + Math.cos(ang - 0.42) * arrowLen * dir, py + Math.sin(ang - 0.42) * arrowLen * dir);
       ctx.stroke();
     };
-    drawTick(x1, y1);
-    drawTick(x2, y2);
+    drawArrow(x1, y1, 1);
+    drawArrow(x2, y2, -1);
 
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2;
-    ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.font = '700 19px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     const isVert = Math.abs(x2 - x1) < Math.abs(y2 - y1);
     ctx.translate(mx, my);
     if (isVert) ctx.rotate(-Math.PI / 2);
-    const tw = ctx.measureText(label).width + 8;
-    ctx.fillStyle = 'rgba(12, 19, 32, 0.92)';
-    ctx.fillRect(-tw / 2, offsetText - 7, tw, 14);
+    const padX = 12;
+    const tw = ctx.measureText(label).width + padX * 2;
+    const th = 28;
+    const rx = -tw / 2;
+    const ry = offsetText - th / 2;
+    ctx.fillStyle = 'rgba(10, 16, 27, 0.94)';
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(rx, ry, tw, th, 7);
+    else ctx.rect(rx, ry, tw, th);
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = color;
-    ctx.fillText(label, 0, offsetText);
+    ctx.fillText(label, 0, offsetText + 0.5);
+    ctx.restore();
+  }
+
+  function aluDrawBlueprintHinge(ctx, hx, hy, isAlbox, side, profHi) {
+    ctx.save();
+    if (isAlbox) {
+      const hw = 14, hh = 34;
+      const rx = hx - hw * 0.5;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.fillRect(rx, hy - hh / 2, hw, hh);
+      ctx.strokeRect(rx, hy - hh / 2, hw, hh);
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(hx, hy - 9, 2.5, 0, Math.PI * 2);
+      ctx.arc(hx, hy + 9, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const bw = 11, bh = 36;
+      const grad = ctx.createLinearGradient(hx - bw / 2, 0, hx + bw / 2, 0);
+      grad.addColorStop(0, '#92400e');
+      grad.addColorStop(0.45, '#fde68a');
+      grad.addColorStop(1, '#b45309');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(hx - bw / 2, hy - bh / 2, bw, bh, 4);
+      else ctx.rect(hx - bw / 2, hy - bh / 2, bw, bh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+      ctx.lineWidth = 1.5;
+      [-8, 0, 8].forEach(dy => {
+        ctx.beginPath();
+        ctx.moveTo(hx - bw / 2, hy + dy);
+        ctx.lineTo(hx + bw / 2, hy + dy);
+        ctx.stroke();
+      });
+    }
     ctx.restore();
   }
 
@@ -16480,61 +16629,88 @@
     const gSpec = parseAluGlassRenderSpec(res.glassObj);
     const t = Math.max(0, Math.min(1, (Number(aluState.schemeAnimPct) || 0) / 100));
 
-    const W = can.width;
-    const H = can.height;
+    const W = can.width;  // 1000
+    const H = can.height; // 1260
     const ctx = can.getContext('2d');
 
-    ctx.fillStyle = '#0c1320';
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#0a111e');
+    bgGrad.addColorStop(1, '#0d1626');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let gx = 0; gx < W; gx += 20) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
-    for (let gy = 0; gy < H; gy += 20) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    for (let gx = 0; gx < W; gx += 25) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (let gy = 0; gy < H; gy += 25) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
     ctx.stroke();
 
-    const planH = 248;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(14, planH);
-    ctx.lineTo(W - 14, planH);
+    for (let gx = 0; gx < W; gx += 100) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (let gy = 0; gy < H; gy += 100) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(14, 14, W - 28, H - 28);
+
+    const planH = 425;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.moveTo(24, planH);
+    ctx.lineTo(W - 24, planH);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 11px sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '800 18px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('ВИД СВЕРХУ • КИНЕМАТИКА ОТКРЫВАНИЯ', 16, 20);
-    ctx.fillText('ФАСАД • РАЗМЕРЫ УЗЛОВ (мм)', 16, planH + 20);
+    ctx.fillText('ВИД СВЕРХУ • КИНЕМАТИКА ОТКРЫВАНИЯ', 32, 46);
+    ctx.fillText('ФАСАД • УЗЛЫ, ПЕТЛИ И РАЗМЕРЫ (мм)', 32, planH + 34);
+
+    const drawLegendDot = (lx, ly, col, txt) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(lx, ly - 5, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 14px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(txt, lx + 11, ly);
+    };
+    drawLegendDot(W - 355, 45, '#7dd3fc', 'Проём');
+    drawLegendDot(W - 265, 45, '#34d399', 'Створка');
+    drawLegendDot(W - 155, 45, '#fbbf24', 'Короб / петли');
 
     const profHex = `rgb(${profSpec.rgb.join(',')})`;
     const profHi = `rgb(${profSpec.hi.join(',')})`;
-    const glassFill = `rgba(${gSpec.rgb.join(',')}, 0.24)`;
+    const profLo = `rgb(${profSpec.lo.join(',')})`;
+    const isLeftOpen = (g.openingDir || 'Правое') === 'Левое';
 
-    // --- БЛОК А: ВИД СВЕРХУ (ПЛАН ОТКРЫВАНИЯ) ---
-    const wallY = 74;
-    const wallThick = 18;
-    const openPxW = (g.kind === 'slim_door' && g.leafCount === 1) || (g.kind === 'slim_pd' && g.leaves <= 1 && !g.shelves)
-      ? 210
-      : 320;
+    // === БЛОК А: ВИД СВЕРХУ ===
+    const wallY = 128;
+    const wallThick = 34;
+    const isSingleNarrow = (g.kind === 'slim_door' && g.leafCount === 1) || (g.kind === 'slim_pd' && g.leaves <= 1 && !g.shelves);
+    const openPxW = isSingleNarrow ? 340 : 560;
     const ox0 = Math.round((W - openPxW) / 2);
     const ox1 = ox0 + openPxW;
 
-    const drawWall = (wx, ww) => {
+    const drawWallSection = (wx, ww) => {
       ctx.save();
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = '#182234';
       ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 2.2;
       ctx.fillRect(wx, wallY, ww, wallThick);
       ctx.strokeRect(wx, wallY, ww, wallThick);
       ctx.beginPath();
       ctx.rect(wx, wallY, ww, wallThick);
       ctx.clip();
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      ctx.lineWidth = 1;
-      for (let sx = wx - wallThick; sx < wx + ww + wallThick; sx += 9) {
+      ctx.lineWidth = 1.6;
+      for (let sx = wx - wallThick; sx < wx + ww + wallThick; sx += 14) {
         ctx.beginPath();
         ctx.moveTo(sx, wallY + wallThick);
         ctx.lineTo(sx + wallThick, wallY);
@@ -16542,77 +16718,168 @@
       }
       ctx.restore();
     };
-    drawWall(18, ox0 - 18);
-    drawWall(ox1, W - 18 - ox1);
+    drawWallSection(36, ox0 - 36);
+    drawWallSection(ox1, W - 36 - ox1);
 
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([7, 7]);
     ctx.beginPath();
     ctx.moveTo(ox0, wallY + wallThick / 2);
     ctx.lineTo(ox1, wallY + wallThick / 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const drawPlanLeaf = (px, py, len, angRad, thick = 7, isFixed = false) => {
+    const drawPlanLeaf = (px, py, len, angRad, thick = 14, isFixed = false) => {
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(angRad);
-      ctx.fillStyle = isFixed ? '#475569' : profHex;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = isFixed ? '#334155' : profHex;
       ctx.strokeStyle = isFixed ? '#94a3b8' : profHi;
-      ctx.lineWidth = 1.4;
-      ctx.fillRect(0, -thick / 2, len, thick);
-      ctx.strokeRect(0, -thick / 2, len, thick);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(0, -thick / 2, len, thick, 3);
+      else ctx.rect(0, -thick / 2, len, thick);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = isFixed ? 'rgba(148, 163, 184, 0.45)' : 'rgba(125, 211, 252, 0.55)';
+      ctx.fillRect(8, -2, Math.max(4, len - 16), 4);
       ctx.restore();
     };
 
-    const drawSwingArc = (cx, cy, rad, aStart, aEnd) => {
+    const drawSwingSector = (cx, cy, rad, startAng, curAng, ccw) => {
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.2;
+      if (Math.abs(curAng - startAng) > 0.02) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.13)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rad, startAng, curAng, ccw);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const end90 = ccw ? (startAng - Math.PI / 2) : (startAng + Math.PI / 2);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(cx, cy, rad, aStart, aEnd, aEnd < aStart);
+      ctx.arc(cx, cy, rad, startAng, end90, ccw);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    };
+
+    const drawPlanBoxJambs = (boxType) => {
+      ctx.save();
+      if (boxType === 'hdf_simple') {
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(ox0, wallY - 3, 14, wallThick + 6);
+        ctx.strokeRect(ox0, wallY - 3, 14, wallThick + 6);
+        ctx.fillRect(ox0 - 18, wallY - 8, 32, 7);
+        ctx.fillRect(ox0 - 18, wallY + wallThick + 1, 32, 7);
+        ctx.fillRect(ox1 - 14, wallY - 3, 14, wallThick + 6);
+        ctx.strokeRect(ox1 - 14, wallY - 3, 14, wallThick + 6);
+        ctx.fillRect(ox1 - 14, wallY - 8, 32, 7);
+        ctx.fillRect(ox1 - 14, wallY + wallThick + 1, 32, 7);
+      } else if (boxType === 'invisible_evo') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(ox0 - 4, wallY + 4, 12, wallThick - 8);
+        ctx.fillRect(ox1 - 8, wallY + 4, 12, wallThick - 8);
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(ox0 - 4, wallY + 4, 12, wallThick - 8);
+        ctx.strokeRect(ox1 - 8, wallY + 4, 12, wallThick - 8);
+      } else {
+        ctx.fillStyle = profHex;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(ox0, wallY + 2, 11, wallThick - 4);
+        ctx.strokeRect(ox0, wallY + 2, 11, wallThick - 4);
+        ctx.fillRect(ox1 - 11, wallY + 2, 11, wallThick - 4);
+        ctx.strokeRect(ox1 - 11, wallY + 2, 11, wallThick - 4);
+      }
+      ctx.restore();
+    };
+
+    const drawPlanHingePin = (px, py) => {
+      ctx.save();
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
       ctx.restore();
     };
 
     let curClearMm = 0;
-    const isLeftOpen = (g.openingDir || 'Правое') === 'Левое';
+    let passArrowX0 = 0, passArrowX1 = 0, passArrowY = wallY + wallThick + 48;
 
     if (g.kind === 'slim_door' || g.kind === 'slim_pd') {
-      const boxY = wallY + wallThick / 2;
-      ctx.fillStyle = profHex;
-      ctx.fillRect(ox0, wallY, 6, wallThick);
-      ctx.fillRect(ox1 - 6, wallY, 6, wallThick);
-
-      const innerX0 = ox0 + 6;
-      const innerW = openPxW - 12;
+      const boxT = g.kind === 'slim_door' ? g.boxType : 'pd';
+      if (boxT !== 'none') drawPlanBoxJambs(boxT);
+      const jambPad = boxT === 'hdf_simple' ? 14 : (boxT === 'none' ? 2 : 11);
+      const innerX0 = ox0 + jambPad;
+      const innerW = openPxW - jambPad * 2;
+      const boxY = wallY + wallThick - 4;
       const ang = t * (Math.PI / 2);
+      const deg = Math.round(t * 90);
 
       if (g.kind === 'slim_pd' && g.isStatic) {
-        drawPlanLeaf(innerX0, boxY, innerW, 0, 8, true);
+        drawPlanLeaf(innerX0, wallY + wallThick / 2, innerW, 0, 14, true);
         curClearMm = 0;
       } else if (g.kind === 'slim_door') {
         if (g.leafCount === 1) {
           const pivX = isLeftOpen ? innerX0 : (innerX0 + innerW);
-          const baseAng = isLeftOpen ? 0 : Math.PI;
-          const curAng = isLeftOpen ? ang : (Math.PI - ang);
-          drawSwingArc(pivX, boxY, innerW, baseAng, Math.PI / 2);
-          drawPlanLeaf(pivX, boxY, innerW, curAng, 8, false);
-          ctx.fillStyle = '#fbbf24';
-          ctx.beginPath(); ctx.arc(pivX, boxY, 3.5, 0, Math.PI * 2); ctx.fill();
+          const startA = isLeftOpen ? 0 : Math.PI;
+          const curA = isLeftOpen ? ang : (Math.PI - ang);
+          const ccw = !isLeftOpen;
+          drawSwingSector(pivX, boxY, innerW, startA, curA, ccw);
+          drawPlanLeaf(pivX, boxY, innerW, curA, 14, false);
+          drawPlanHingePin(pivX, boxY);
           curClearMm = Math.round(g.clearPassageW * Math.sin(ang));
+          if (t > 0.12) {
+            const tipX = pivX + Math.cos(curA) * innerW;
+            passArrowX0 = isLeftOpen ? tipX : innerX0;
+            passArrowX1 = isLeftOpen ? (innerX0 + innerW) : tipX;
+            passArrowY = wallY + wallThick + 28;
+          }
+          if (deg > 0) {
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = '800 17px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${deg}°`, pivX + (isLeftOpen ? 56 : -56), boxY + 54);
+          }
         } else {
           const ratio1 = g.w / Math.max(400, g.totalLeafW);
-          const l1 = Math.round(innerW * ratio1) - 2;
-          const l2 = innerW - l1 - 4;
+          const l1 = Math.round(innerW * ratio1) - 3;
+          const l2 = innerW - l1 - 6;
           const pL = innerX0;
           const pR = innerX0 + innerW;
-          drawSwingArc(pL, boxY, l1, 0, Math.PI / 2);
-          drawSwingArc(pR, boxY, l2, Math.PI, Math.PI / 2);
-          drawPlanLeaf(pL, boxY, l1, ang, 8, false);
-          drawPlanLeaf(pR, boxY, l2, Math.PI - ang, 8, false);
+          drawSwingSector(pL, boxY, l1, 0, ang, false);
+          drawSwingSector(pR, boxY, l2, Math.PI, Math.PI - ang, true);
+          drawPlanLeaf(pL, boxY, l1, ang, 14, false);
+          drawPlanLeaf(pR, boxY, l2, Math.PI - ang, 14, false);
+          drawPlanHingePin(pL, boxY);
+          drawPlanHingePin(pR, boxY);
           curClearMm = Math.round(g.clearPassageW * Math.sin(ang));
+          if (t > 0.12) {
+            passArrowX0 = pL + Math.cos(ang) * l1;
+            passArrowX1 = pR - Math.cos(ang) * l2;
+            passArrowY = wallY + wallThick + 30;
+          }
+          if (deg > 0) {
+            ctx.fillStyle = '#7dd3fc';
+            ctx.font = '800 16px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${deg}°`, pL + 48, boxY + 52);
+            ctx.fillText(`${deg}°`, pR - 48, boxY + 52);
+          }
         }
       } else {
         const totalMm = Math.max(600, g.boxW);
@@ -16620,31 +16887,43 @@
         const shTotPx = Math.round((g.shelvesW || 0) * pxPerMm);
         const shLeftPx = g.shelves === 2 ? Math.round(shTotPx / 2) : 0;
         const shRightPx = g.shelves === 2 ? (shTotPx - shLeftPx) : (g.shelves === 1 ? shTotPx : 0);
-        if (shLeftPx > 0) drawPlanLeaf(innerX0, boxY, shLeftPx, 0, 8, true);
-        if (shRightPx > 0) drawPlanLeaf(innerX0 + innerW - shRightPx, boxY, shRightPx, 0, 8, true);
+        if (shLeftPx > 0) drawPlanLeaf(innerX0, wallY + wallThick / 2, shLeftPx - 2, 0, 14, true);
+        if (shRightPx > 0) drawPlanLeaf(innerX0 + innerW - shRightPx + 2, wallY + wallThick / 2, shRightPx - 2, 0, 14, true);
 
         const doorX0 = innerX0 + shLeftPx;
-        const doorW = Math.max(30, innerW - shLeftPx - shRightPx);
+        const doorW = Math.max(50, innerW - shLeftPx - shRightPx);
         if (g.leaves === 2) {
-          const l1 = Math.round(doorW / 2) - 2;
-          const l2 = doorW - l1 - 4;
-          drawSwingArc(doorX0, boxY, l1, 0, Math.PI / 2);
-          drawSwingArc(doorX0 + doorW, boxY, l2, Math.PI, Math.PI / 2);
-          drawPlanLeaf(doorX0, boxY, l1, ang, 8, false);
-          drawPlanLeaf(doorX0 + doorW, boxY, l2, Math.PI - ang, 8, false);
+          const l1 = Math.round(doorW / 2) - 3;
+          const l2 = doorW - l1 - 6;
+          drawSwingSector(doorX0, boxY, l1, 0, ang, false);
+          drawSwingSector(doorX0 + doorW, boxY, l2, Math.PI, Math.PI - ang, true);
+          drawPlanLeaf(doorX0, boxY, l1, ang, 14, false);
+          drawPlanLeaf(doorX0 + doorW, boxY, l2, Math.PI - ang, 14, false);
+          drawPlanHingePin(doorX0, boxY);
+          drawPlanHingePin(doorX0 + doorW, boxY);
+          if (t > 0.12) {
+            passArrowX0 = doorX0 + Math.cos(ang) * l1;
+            passArrowX1 = doorX0 + doorW - Math.cos(ang) * l2;
+          }
         } else {
           const pivX = isLeftOpen ? doorX0 : (doorX0 + doorW);
-          const baseAng = isLeftOpen ? 0 : Math.PI;
-          const curAng = isLeftOpen ? ang : (Math.PI - ang);
-          drawSwingArc(pivX, boxY, doorW, baseAng, Math.PI / 2);
-          drawPlanLeaf(pivX, boxY, doorW, curAng, 8, false);
+          const startA = isLeftOpen ? 0 : Math.PI;
+          const curA = isLeftOpen ? ang : (Math.PI - ang);
+          drawSwingSector(pivX, boxY, doorW, startA, curA, !isLeftOpen);
+          drawPlanLeaf(pivX, boxY, doorW, curA, 14, false);
+          drawPlanHingePin(pivX, boxY);
+          if (t > 0.12) {
+            const tipX = pivX + Math.cos(curA) * doorW;
+            passArrowX0 = isLeftOpen ? tipX : doorX0;
+            passArrowX1 = isLeftOpen ? (doorX0 + doorW) : tipX;
+          }
         }
         curClearMm = Math.round(g.clearPassageW * Math.sin(ang));
       }
     } else if (g.kind === 'slim_book') {
       const trackY = wallY + wallThick / 2;
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(ox0, trackY); ctx.lineTo(ox1, trackY); ctx.stroke();
 
       const drawBookPair = (pivX, pairW, dirSign) => {
@@ -16657,41 +16936,46 @@
 
         ctx.save();
         ctx.strokeStyle = profHi;
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 11;
         ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.beginPath();
         ctx.moveTo(pivX, trackY);
         ctx.lineTo(midX, midY);
         ctx.lineTo(endX, endY);
         ctx.stroke();
 
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath(); ctx.arc(pivX, trackY, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(midX, midY, 3.5, 0, Math.PI * 2); ctx.fill();
+        drawPlanHingePin(pivX, trackY);
+        drawPlanHingePin(midX, midY);
         ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(endX, endY, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(endX, endY, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
+        return endX;
       };
 
       if (g.leaves === 4) {
-        drawBookPair(ox0 + 4, openPxW / 2 - 6, 1);
-        drawBookPair(ox1 - 4, openPxW / 2 - 6, -1);
+        const eL = drawBookPair(ox0 + 8, openPxW / 2 - 12, 1);
+        const eR = drawBookPair(ox1 - 8, openPxW / 2 - 12, -1);
+        if (t > 0.1) { passArrowX0 = eL; passArrowX1 = eR; passArrowY = wallY + wallThick + 34; }
       } else {
-        drawBookPair(ox0 + 4, openPxW - 8, 1);
+        const eL = drawBookPair(ox0 + 8, openPxW - 16, 1);
+        if (t > 0.1) { passArrowX0 = eL; passArrowX1 = ox1 - 8; passArrowY = wallY + wallThick + 34; }
       }
       curClearMm = Math.round(g.clearPassageW * t);
     } else {
       const trCnt = Math.max(1, Math.min(4, g.tracks || 1));
-      const railSpanExtra = (g.leaves === 1 || (g.fixed === 0 && g.moving === 2)) ? 80 : 12;
-      const trX0 = Math.max(22, ox0 - railSpanExtra);
-      const trX1 = Math.min(W - 22, ox1 + railSpanExtra);
-      const trackBaseY = wallY + wallThick + 10;
-      const trackGap = 13;
+      const railSpanExtra = (g.leaves === 1 || (g.fixed === 0 && g.moving === 2)) ? 140 : 22;
+      const trX0 = Math.max(42, ox0 - railSpanExtra);
+      const trX1 = Math.min(W - 42, ox1 + railSpanExtra);
+      const trackBaseY = wallY + wallThick + 22;
+      const trackGap = 24;
 
       for (let ti = 0; ti < trCnt; ti++) {
         const ty = trackBaseY + ti * trackGap;
         ctx.strokeStyle = g.kind === 'interiolin_evo' ? '#38bdf8' : '#64748b';
-        ctx.lineWidth = g.kind === 'interiolin_evo' ? 2.5 : 1.8;
+        ctx.lineWidth = g.kind === 'interiolin_evo' ? 4 : 3;
         ctx.beginPath();
         ctx.moveTo(trX0, ty);
         ctx.lineTo(trX1, ty);
@@ -16749,29 +17033,29 @@
 
         const lx = ox0 + i * leafPx + slideX;
         const ly = trackBaseY + Math.min(trCnt - 1, trackRow) * trackGap;
-        drawPlanLeaf(lx, ly, leafPx + 4, 0, 7, isFix);
+        drawPlanLeaf(lx, ly, leafPx + 8, 0, 12, isFix);
       }
 
       if (g.kind === 'interiolin_evo') {
         if (g.sensor !== 'none') {
           const drawRadar = (rx, ry, dir) => {
             ctx.save();
-            ctx.strokeStyle = t > 0.05 ? 'rgba(52, 211, 153, 0.75)' : 'rgba(56, 189, 248, 0.45)';
-            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = t > 0.05 ? 'rgba(52, 211, 153, 0.8)' : 'rgba(56, 189, 248, 0.5)';
+            ctx.lineWidth = 2.2;
             for (let k = 1; k <= 3; k++) {
               ctx.beginPath();
-              ctx.arc(rx, ry, 7 * k + (t * 6), dir > 0 ? 0.25 * Math.PI : 1.25 * Math.PI, dir > 0 ? 0.75 * Math.PI : 1.75 * Math.PI);
+              ctx.arc(rx, ry, 13 * k + (t * 10), dir > 0 ? 0.25 * Math.PI : 1.25 * Math.PI, dir > 0 ? 0.75 * Math.PI : 1.75 * Math.PI);
               ctx.stroke();
             }
             ctx.fillStyle = '#34d399';
-            ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
           };
-          drawRadar(W / 2, wallY + wallThick + 4, 1);
-          if (g.sensor === '2') drawRadar(W / 2, wallY - 4, -1);
+          drawRadar(W / 2, wallY + wallThick + 6, 1);
+          if (g.sensor === '2') drawRadar(W / 2, wallY - 6, -1);
         }
         ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(ox0 - 16, wallY + wallThick + 2, 10, 6);
+        ctx.fillRect(ox0 - 28, wallY + wallThick + 4, 18, 10);
       }
       curClearMm = Math.round(g.clearPassageW * t);
     }
@@ -16779,157 +17063,381 @@
     const openWLbl = g.kind === 'slim_door'
       ? `Проём: ${g.openMinW}–${g.openMaxW} мм`
       : `Проём W = ${g.openW} мм`;
-    aluDrawDimLine(ctx, ox0, 46, ox1, 46, openWLbl, '#7dd3fc', -8);
+    aluDrawDimLine(ctx, ox0, 86, ox1, 86, openWLbl, '#7dd3fc', -20, [ox0, wallY], [ox1, wallY]);
+
+    if (curClearMm > 0 && Math.abs(passArrowX1 - passArrowX0) > 65) {
+      aluDrawDimLine(ctx, Math.min(passArrowX0, passArrowX1), passArrowY, Math.max(passArrowX0, passArrowX1), passArrowY, `Проход ${curClearMm} мм`, '#34d399', 22);
+    }
 
     const passLbl = curClearMm > 0
-      ? `Световой проход: ${curClearMm} мм`
-      : (g.clearPassageW > 0 ? `Макс. световой проход: ${g.clearPassageW} мм` : 'Глухая стационарная секция');
+      ? `Текущий световой проход: ${curClearMm} мм  (макс. ${g.clearPassageW} мм)`
+      : (g.clearPassageW > 0 ? `Макс. световой проход: ${g.clearPassageW} мм  •  Потяните ползунок для анимации` : 'Стационарная глухая конструкция');
     ctx.fillStyle = curClearMm > 0 ? '#34d399' : '#94a3b8';
-    ctx.font = '700 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.font = '700 17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(passLbl, W / 2, planH - 14);
+    ctx.fillText(passLbl, W / 2, planH - 22);
 
-    // --- БЛОК Б: ФАСАД С ТОЧНЫМИ РАЗМЕРАМИ ВСЕХ УЗЛОВ (мм) ---
-    const elevTop = planH + 46;
-    const elevBot = H - 56;
+    // === БЛОК Б: ФАСАД ===
+    const elevTop = planH + 112;
+    const elevBot = H - 102;
     const maxElevH = elevBot - elevTop;
-    const maxElevW = W - 150;
+    const maxElevW = W - 260;
 
-    const realW = g.kind === 'slim_door' ? (g.totalLeafW + 80) : (g.openW || 1200);
-    const realH = g.kind === 'slim_door' ? (g.h + 50) : (g.openH || 2100);
+    const realW = g.kind === 'slim_door' ? (g.totalLeafW + 100) : (g.openW || 1200);
+    const realH = g.kind === 'slim_door' ? (g.h + 60) : (g.openH || 2100);
     const sc = Math.min(maxElevW / Math.max(400, realW), maxElevH / Math.max(1500, realH));
-    const drawW = Math.max(110, Math.round(realW * sc));
-    const drawH = Math.max(180, Math.round(realH * sc));
-    const ex0 = Math.round((W - drawW) / 2) + 8;
+    const drawW = Math.max(210, Math.round(realW * sc));
+    const drawH = Math.max(360, Math.round(realH * sc));
+    const ex0 = Math.round((W - drawW) / 2);
     const ey0 = elevBot - drawH;
 
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(24, elevBot);
-    ctx.lineTo(W - 24, elevBot);
+    ctx.moveTo(46, elevBot);
+    ctx.lineTo(W - 46, elevBot);
     ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
     ctx.lineWidth = 1.4;
-    ctx.strokeRect(ex0, ey0, drawW, drawH);
+    for (let fx = 56; fx < W - 56; fx += 22) {
+      ctx.beginPath(); ctx.moveTo(fx, elevBot); ctx.lineTo(fx - 10, elevBot + 11); ctx.stroke();
+    }
 
-    const drawElevPane = (px, py, pw, ph, lblW, lblH, isMov, isFixed, slideShiftX = 0, cosScale = 1, pivotSide = 'left') => {
+    const drawDetailedElevLeaf = (px, py, pw, ph, opt) => {
+      const {
+        lblW, lblH, isMov, isFixed, slideShiftX = 0, cosScale = 1, pivotSide = 'left',
+        modelNum = 0, isArch = false, showHandle = false, handleSide = 'left',
+        hingesCount = 0, isAlbox = false, leafRealH = 2000
+      } = opt;
+
       ctx.save();
-      const visW = Math.max(6, Math.round(pw * cosScale));
-      const actualX = pivotSide === 'right' ? (px + pw - visW + slideShiftX) : (px + slideShiftX);
-      ctx.fillStyle = glassFill;
-      ctx.fillRect(actualX, py, visW, ph);
-      ctx.strokeStyle = isFixed ? '#94a3b8' : profHi;
-      ctx.lineWidth = isFixed ? 2 : 3;
-      ctx.strokeRect(actualX, py, visW, ph);
+      if (isMov && cosScale < 0.99) {
+        ctx.fillStyle = '#050912';
+        ctx.fillRect(px, py, pw, ph);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([6, 6]);
+        ctx.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
+        ctx.setLineDash([]);
+      }
 
-      if (isMov && visW > 22) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([4, 4]);
+      const visW = Math.max(16, Math.round(pw * cosScale));
+      const actualX = pivotSide === 'right' ? (px + pw - visW + slideShiftX) : (px + slideShiftX);
+
+      if (isArch) {
+        const rad = visW / 2;
+        ctx.beginPath();
+        ctx.moveTo(actualX, py + ph);
+        ctx.lineTo(actualX, py + rad);
+        ctx.arc(actualX + rad, py + rad, rad, Math.PI, 0, false);
+        ctx.lineTo(actualX + visW, py + ph);
+        ctx.closePath();
+        ctx.clip();
+      }
+
+      const frameW = Math.max(7, Math.min(16, Math.round(pw * 0.055)));
+      const ix = actualX + frameW;
+      const iy = py + frameW;
+      const iw = Math.max(4, visW - frameW * 2);
+      const ih = Math.max(12, ph - frameW * 2);
+
+      const gGrad = ctx.createLinearGradient(actualX, py, actualX + visW, py + ph);
+      gGrad.addColorStop(0, `rgba(${gSpec.rgb.join(',')}, 0.28)`);
+      gGrad.addColorStop(0.5, `rgba(${gSpec.rgb.join(',')}, 0.16)`);
+      gGrad.addColorStop(1, `rgba(${gSpec.rgb.join(',')}, 0.30)`);
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(ix, iy, iw, ih);
+
+      if (iw > 24) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.08)';
+        ctx.lineWidth = 1.4;
+        for (let d = -ih; d < iw + ih; d += 34) {
+          ctx.beginPath();
+          ctx.moveTo(ix + d, iy + ih);
+          ctx.lineTo(ix + d + ih * 0.55, iy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (modelNum > 1 && iw > 14) {
+        const bars = getSlimModelBars(modelNum);
+        ctx.fillStyle = profHex;
+        for (const b of bars) {
+          const th = b.thin ? Math.max(2, Math.round(frameW * 0.32)) : Math.max(3, Math.round(frameW * 0.50));
+          if (b.dir === 'v') {
+            ctx.fillRect(ix + b.pos * iw - th / 2, iy + b.from * ih, th, (b.to - b.from) * ih);
+          } else {
+            ctx.fillRect(ix + b.from * iw, iy + b.pos * ih - th / 2, (b.to - b.from) * iw, th);
+          }
+        }
+      }
+
+      const strokeCol = isFixed ? '#94a3b8' : profHi;
+      ctx.fillStyle = isFixed ? '#334155' : profHex;
+      ctx.fillRect(actualX, py, frameW, ph);
+      ctx.fillRect(actualX + visW - frameW, py, frameW, ph);
+      ctx.fillRect(actualX, py, visW, frameW);
+      ctx.fillRect(actualX, py + ph - frameW, visW, frameW);
+
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = isFixed ? 1.8 : 2.2;
+      ctx.strokeRect(actualX + 0.5, py + 0.5, visW - 1, ph - 1);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(ix, iy, iw, ih);
+
+      if (isMov && visW > 36) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([7, 6]);
         ctx.beginPath();
         if (g.kind === 'slim_door' || g.kind === 'slim_pd') {
-          const hx = pivotSide === 'right' ? actualX : (actualX + visW);
-          const ox = pivotSide === 'right' ? (actualX + visW) : actualX;
-          ctx.moveTo(ox, py + 4);
-          ctx.lineTo(hx, py + ph / 2);
-          ctx.lineTo(ox, py + ph - 4);
+          const hX = pivotSide === 'right' ? actualX + frameW : (actualX + visW - frameW);
+          const pX = pivotSide === 'right' ? (actualX + visW - frameW) : actualX + frameW;
+          ctx.moveTo(pX, py + frameW + 4);
+          ctx.lineTo(hX, py + ph / 2);
+          ctx.lineTo(pX, py + ph - frameW - 4);
         } else {
-          ctx.moveTo(actualX + visW * 0.25, py + ph * 0.5);
-          ctx.lineTo(actualX + visW * 0.75, py + ph * 0.5);
+          const ay = py + ph * 0.5;
+          ctx.moveTo(actualX + visW * 0.24, ay);
+          ctx.lineTo(actualX + visW * 0.76, ay);
         }
         ctx.stroke();
         ctx.setLineDash([]);
       }
 
-      if (visW > 38 && ph > 40) {
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${lblW}×${lblH}`, actualX + visW / 2, py + ph / 2 + 4);
+      if (showHandle && visW > 30) {
+        const hRatio = Math.max(0.35, Math.min(0.62, 1000 / Math.max(1500, leafRealH)));
+        const ry = py + ph - Math.round(ph * hRatio);
+        const rx = handleSide === 'right' ? (actualX + visW - frameW - 10) : (actualX + frameW + 10);
+        ctx.fillStyle = profLo;
+        ctx.strokeStyle = profHi;
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(rx - 6, ry - 26, 12, 52);
+        ctx.strokeRect(rx - 6, ry - 26, 12, 52);
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.arc(rx, ry, 5.5, 0, Math.PI * 2); ctx.fill();
+        const dirS = handleSide === 'right' ? -1 : 1;
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + dirS * 22, ry);
+        ctx.stroke();
       }
+
+      if (visW > 68 && ph > 70) {
+        const sizeLbl = `${lblW}×${lblH}`;
+        ctx.font = '800 18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        const tw = ctx.measureText(sizeLbl).width + 18;
+        ctx.fillStyle = 'rgba(10, 16, 27, 0.86)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(actualX + visW / 2 - tw / 2, py + ph * 0.36 - 14, tw, 28, 6);
+        else ctx.rect(actualX + visW / 2 - tw / 2, py + ph * 0.36 - 14, tw, 28);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f1f5f9';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sizeLbl, actualX + visW / 2, py + ph * 0.36);
+      }
+
       ctx.restore();
+
+      if (hingesCount > 0) {
+        const hx = pivotSide === 'left' ? px : (px + pw);
+        for (let hi = 0; hi < hingesCount; hi++) {
+          const frac = hingesCount === 2
+            ? (hi === 0 ? 0.13 : 0.87)
+            : (0.11 + (hi / (hingesCount - 1)) * 0.78);
+          const hy = py + Math.round(ph * frac);
+          aluDrawBlueprintHinge(ctx, hx, hy, isAlbox, pivotSide, profHi);
+        }
+      }
     };
 
-    const swingCos = Math.cos(t * Math.PI * 0.44);
+    const swingCos = Math.cos(t * Math.PI * 0.43);
 
     if (g.kind === 'slim_door') {
-      const fr = g.boxType === 'hdf_simple' ? 10 : (g.boxType === 'invisible_evo' ? 5 : 2);
-      const bx = ex0 + fr, by = ey0 + fr, bw = drawW - fr * 2, bh = drawH - fr;
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(ex0, ey0, drawW, drawH);
+      const isHdf = g.boxType === 'hdf_simple';
+      const isEvo = g.boxType === 'invisible_evo';
+      const isAlbox = isEvo;
+      const casW = isHdf ? 26 : (isEvo ? 10 : 0);
+      const boxT = isHdf ? 12 : (isEvo ? 7 : 2);
+      const bx = ex0 + casW + boxT;
+      const by = ey0 + casW + boxT;
+      const bw = drawW - (casW + boxT) * 2;
+      const bh = drawH - (casW + boxT);
+
+      if (isHdf) {
+        ctx.save();
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.fillRect(ex0, ey0, drawW, drawH);
+        ctx.strokeRect(ex0, ey0, drawW, drawH);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(ex0 + casW, ey0 + casW, drawW - casW * 2, drawH - casW);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(ex0 + casW, ey0 + casW, drawW - casW * 2, drawH - casW);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ex0, ey0); ctx.lineTo(ex0 + casW, ey0 + casW);
+        ctx.moveTo(ex0 + drawW, ey0); ctx.lineTo(ex0 + drawW - casW, ey0 + casW);
+        ctx.stroke();
+        ctx.restore();
+      } else if (isEvo) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(ex0 + 4, ey0 + 4, drawW - 8, drawH - 4);
+        ctx.fillStyle = '#050810';
+        ctx.fillRect(bx - 4, by - 4, bw + 8, bh + 4);
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.strokeRect(ex0, ey0, drawW, drawH);
+        ctx.setLineDash([]);
+      }
 
       if (g.leafCount === 1) {
         const piv = isLeftOpen ? 'left' : 'right';
-        drawElevPane(bx, by, bw, bh, g.w, g.h, true, false, 0, swingCos, piv);
-        const hx = piv === 'left' ? bx : (bx + bw);
-        for (let hi = 0; hi < g.hingesPerLeaf; hi++) {
-          const hy = by + bh * (0.12 + (hi / Math.max(1, g.hingesPerLeaf - 1)) * 0.76);
-          ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(hx - 3, hy - 5, 6, 10);
-        }
-        const ry = by + bh - Math.round((1000 / g.h) * bh);
-        const rx = piv === 'left' ? (bx + Math.max(6, Math.round(bw * swingCos)) - 8) : (bx + bw - Math.max(6, Math.round(bw * swingCos)) + 8);
-        ctx.fillStyle = '#34d399';
-        ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+        const hSide = piv === 'left' ? 'right' : 'left';
+        drawDetailedElevLeaf(bx, by, bw, bh, {
+          lblW: g.w, lblH: g.h, isMov: true, isFixed: false,
+          cosScale: swingCos, pivotSide: piv, modelNum: g.modelNum,
+          showHandle: true, handleSide: hSide,
+          hingesCount: g.boxType !== 'none' ? g.hingesPerLeaf : 0, isAlbox, leafRealH: g.h
+        });
       } else {
-        const w1 = Math.round(bw * (g.w / Math.max(400, g.totalLeafW))) - 1;
-        const w2 = bw - w1 - 2;
-        drawElevPane(bx, by, w1, bh, g.w, g.h, true, false, 0, swingCos, 'left');
-        drawElevPane(bx + w1 + 2, by, w2, bh, g.passiveW, g.h, true, false, 0, swingCos, 'right');
+        const w1 = Math.round(bw * (g.w / Math.max(400, g.totalLeafW))) - 3;
+        const w2 = bw - w1 - 6;
+        drawDetailedElevLeaf(bx, by, w1, bh, {
+          lblW: g.w, lblH: g.h, isMov: true, isFixed: false,
+          cosScale: swingCos, pivotSide: 'left', modelNum: g.modelNum,
+          showHandle: true, handleSide: 'right',
+          hingesCount: g.boxType !== 'none' ? g.hingesPerLeaf : 0, isAlbox, leafRealH: g.h
+        });
+        drawDetailedElevLeaf(bx + w1 + 6, by, w2, bh, {
+          lblW: g.passiveW, lblH: g.h, isMov: true, isFixed: false,
+          cosScale: swingCos, pivotSide: 'right', modelNum: g.modelNum,
+          showHandle: false, handleSide: 'left',
+          hingesCount: g.boxType !== 'none' ? g.hingesPerLeaf : 0, isAlbox, leafRealH: g.h
+        });
       }
 
-      aluDrawDimLine(ctx, ex0 - 22, ey0, ex0 - 22, elevBot, `Проём H ${g.openMinH}–${g.openMaxH}`, '#7dd3fc', -8);
-      aluDrawDimLine(ctx, ex0 + drawW + 22, by, ex0 + drawW + 22, elevBot, `Полотно ${g.h} мм`, '#34d399', -8);
-      aluDrawDimLine(ctx, bx, elevBot + 22, bx + bw, elevBot + 22, `Полотно W = ${g.totalLeafW} мм`, '#34d399', 10);
-      aluDrawDimLine(ctx, ex0, ey0 - 16, ex0 + drawW, ey0 - 16, `${g.boxLabel} • ${g.hingeType} (${g.hingesPerLeaf} шт./ств.)`, '#fbbf24', -8);
+      const h1000Y = by + bh - Math.round(bh * (1000 / Math.max(1500, g.h)));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(ex0 - 16, h1000Y); ctx.lineTo(ex0 + drawW + 16, h1000Y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 13px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('h=1000', ex0 + drawW + 20, h1000Y + 4);
+      ctx.restore();
+
+      aluDrawDimLine(ctx, ex0 - 52, ey0, ex0 - 52, elevBot, `Проём H ${g.openMinH}–${g.openMaxH}`, '#7dd3fc', -20, [ex0, ey0], [ex0, elevBot]);
+      aluDrawDimLine(ctx, ex0 + drawW + 52, by, ex0 + drawW + 52, elevBot, `Полотно ${g.h} мм`, '#34d399', 20, [bx + bw, by], [bx + bw, elevBot]);
+      aluDrawDimLine(ctx, bx, elevBot + 48, bx + bw, elevBot + 48, `Полотно W = ${g.totalLeafW} мм`, '#34d399', 20, [bx, elevBot], [bx + bw, elevBot]);
+      aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, `${g.boxLabel} • ${g.hingeType} (${g.hingesPerLeaf * g.leafCount} шт.)`, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
     } else if (g.kind === 'slim_pd') {
-      const fr = 6;
+      const fr = 12;
       const bx = ex0 + fr, by = ey0 + fr, bw = drawW - fr * 2, bh = drawH - fr;
-      const trPx = g.transom ? Math.max(24, Math.round(bh * (g.transomH / Math.max(1000, g.boxH)))) : 0;
+      const isAlbox = g.hingeType === 'ALBOX';
+
+      ctx.fillStyle = '#182234';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.2;
+      ctx.fillRect(ex0, ey0, drawW, drawH);
+      ctx.strokeRect(ex0, ey0, drawW, drawH);
+
+      const trPx = g.transom ? Math.max(58, Math.round(bh * (g.transomH / Math.max(1000, g.boxH)))) : 0;
       const bodyY = by + trPx;
       const bodyH = bh - trPx;
 
       if (trPx > 0) {
-        drawElevPane(bx, by, bw, trPx - 2, g.boxW, g.transomH, false, true);
-        aluDrawDimLine(ctx, ex0 + drawW + 22, by, ex0 + drawW + 22, by + trPx, `Фрамуга ${g.transomH}`, '#fbbf24', -8);
+        drawDetailedElevLeaf(bx, by, bw, trPx - 4, {
+          lblW: g.boxW, lblH: g.transomH, isMov: false, isFixed: true, modelNum: 1
+        });
+        aluDrawDimLine(ctx, ex0 + drawW + 52, by, ex0 + drawW + 52, by + trPx - 4, `Фрамуга ${g.transomH}`, '#fbbf24', 20, [bx + bw, by], [bx + bw, by + trPx - 4]);
       }
+
       if (g.isStatic) {
-        drawElevPane(bx, bodyY, bw, bodyH, g.boxW, g.boxH, false, true);
+        drawDetailedElevLeaf(bx, bodyY, bw, bodyH, {
+          lblW: g.boxW, lblH: g.boxH, isMov: false, isFixed: true, modelNum: g.modelNum, isArch: g.isArch
+        });
       } else {
         const shTotPx = g.shelves ? Math.round(bw * (g.shelvesW / Math.max(600, g.boxW))) : 0;
         const shLPx = g.shelves === 2 ? Math.round(shTotPx / 2) : 0;
         const shRPx = g.shelves === 2 ? (shTotPx - shLPx) : (g.shelves === 1 ? shTotPx : 0);
-        if (shLPx > 0) drawElevPane(bx, bodyY, shLPx - 2, bodyH, Math.round(g.shelvesW / 2), g.leafH, false, true);
-        if (shRPx > 0) drawElevPane(bx + bw - shRPx + 2, bodyY, shRPx - 2, bodyH, g.shelves === 2 ? Math.round(g.shelvesW / 2) : g.shelvesW, g.leafH, false, true);
+        if (shLPx > 0) {
+          drawDetailedElevLeaf(bx, bodyY, shLPx - 4, bodyH, {
+            lblW: Math.round(g.shelvesW / 2), lblH: g.leafH, isMov: false, isFixed: true, modelNum: g.modelNum
+          });
+        }
+        if (shRPx > 0) {
+          drawDetailedElevLeaf(bx + bw - shRPx + 4, bodyY, shRPx - 4, bodyH, {
+            lblW: g.shelves === 2 ? Math.round(g.shelvesW / 2) : g.shelvesW, lblH: g.leafH, isMov: false, isFixed: true, modelNum: g.modelNum
+          });
+        }
 
         const dX = bx + shLPx;
-        const dW = Math.max(24, bw - shLPx - shRPx);
+        const dW = Math.max(60, bw - shLPx - shRPx);
         if (g.leaves === 2) {
-          const lw = Math.round(dW / 2) - 1;
-          drawElevPane(dX, bodyY, lw, bodyH, g.activeW, g.leafH, true, false, 0, swingCos, 'left');
-          drawElevPane(dX + lw + 2, bodyY, dW - lw - 2, bodyH, g.passiveW, g.leafH, true, false, 0, swingCos, 'right');
+          const lw = Math.round(dW / 2) - 3;
+          drawDetailedElevLeaf(dX, bodyY, lw, bodyH, {
+            lblW: g.activeW, lblH: g.leafH, isMov: true, isFixed: false,
+            cosScale: swingCos, pivotSide: 'left', modelNum: g.modelNum, isArch: g.isArch,
+            showHandle: true, handleSide: 'right', hingesCount: g.hingesPerLeaf, isAlbox, leafRealH: g.leafH
+          });
+          drawDetailedElevLeaf(dX + lw + 6, bodyY, dW - lw - 6, bodyH, {
+            lblW: g.passiveW, lblH: g.leafH, isMov: true, isFixed: false,
+            cosScale: swingCos, pivotSide: 'right', modelNum: g.modelNum, isArch: g.isArch,
+            showHandle: false, handleSide: 'left', hingesCount: g.hingesPerLeaf, isAlbox, leafRealH: g.leafH
+          });
         } else {
-          drawElevPane(dX, bodyY, dW, bodyH, g.activeW, g.leafH, true, false, 0, swingCos, isLeftOpen ? 'left' : 'right');
+          const piv = isLeftOpen ? 'left' : 'right';
+          drawDetailedElevLeaf(dX, bodyY, dW, bodyH, {
+            lblW: g.activeW, lblH: g.leafH, isMov: true, isFixed: false,
+            cosScale: swingCos, pivotSide: piv, modelNum: g.modelNum, isArch: g.isArch,
+            showHandle: true, handleSide: piv === 'left' ? 'right' : 'left',
+            hingesCount: g.hingesPerLeaf, isAlbox, leafRealH: g.leafH
+          });
         }
       }
 
-      aluDrawDimLine(ctx, ex0 - 22, ey0, ex0 - 22, elevBot, `Проём H = ${g.openH}`, '#7dd3fc', -8);
-      aluDrawDimLine(ctx, ex0 + drawW + 22, bodyY, ex0 + drawW + 22, elevBot, `Створка ${g.leafH}`, '#34d399', -8);
-      aluDrawDimLine(ctx, ex0, elevBot + 22, ex0 + drawW, elevBot + 22, `Короб W = ${g.boxW} мм (вычет -4 мм)`, '#fbbf24', 10);
-      aluDrawDimLine(ctx, ex0, ey0 - 16, ex0 + drawW, ey0 - 16, `${g.hingeType} ${g.hingesPerLeaf ? g.hingesPerLeaf + ' шт./ств.' : 'стационар'}`, '#fbbf24', -8);
+      aluDrawDimLine(ctx, ex0 - 52, ey0, ex0 - 52, elevBot, `Проём H = ${g.openH}`, '#7dd3fc', -20, [ex0, ey0], [ex0, elevBot]);
+      aluDrawDimLine(ctx, ex0 + drawW + 52, bodyY, ex0 + drawW + 52, elevBot, `Створка ${g.leafH}`, '#34d399', 20, [bx + bw, bodyY], [bx + bw, elevBot]);
+      aluDrawDimLine(ctx, ex0, elevBot + 48, ex0 + drawW, elevBot + 48, `Короб W = ${g.boxW} мм (вычет −4 мм)`, '#fbbf24', 20, [ex0, elevBot], [ex0 + drawW, elevBot]);
+      aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, `${g.hingeType} (${g.hingesPerLeaf ? g.hingesPerLeaf * Math.max(1, g.leaves) + ' шт.' : 'стационар'})`, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
     } else {
-      const trPx = 18;
-      ctx.fillStyle = profHex;
-      ctx.strokeStyle = profHi;
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(ex0 - 6, ey0, drawW + 12, trPx);
-      ctx.strokeRect(ex0 - 6, ey0, drawW + 12, trPx);
+      const trPx = 36;
+      const trPad = 14;
+      const trGrad = ctx.createLinearGradient(0, ey0, 0, ey0 + trPx);
+      trGrad.addColorStop(0, profHi);
+      trGrad.addColorStop(0.5, profHex);
+      trGrad.addColorStop(1, profLo);
+      ctx.fillStyle = trGrad;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ex0 - trPad, ey0, drawW + trPad * 2, trPx);
+      ctx.strokeRect(ex0 - trPad, ey0, drawW + trPad * 2, trPx);
 
-      const bodyY = ey0 + trPx + 2;
-      const bodyH = drawH - trPx - 2;
+      const bodyY = ey0 + trPx + 4;
+      const bodyH = drawH - trPx - 4;
       const cnt = Math.max(1, Math.min(6, g.leaves || 1));
       const lw = drawW / cnt;
 
@@ -16966,7 +17474,25 @@
         }
 
         const leafWVal = g.kind === 'slim_book' ? (i % 2 === 0 ? g.hingeLeafW : g.hangLeafW) : g.leafW;
-        drawElevPane(ex0 + i * lw + 1, bodyY, lw - 2, bodyH, leafWVal, g.leafH, !isFix, isFix, shiftX, cSc, piv);
+        const showH = !isFix && (cnt === 1 || i === 0 || (cnt === 2 && i === 1) || (cnt === 4 && (i === 1 || i === 2)));
+        const hSide = (cnt >= 2 && i === 0) ? 'right' : 'left';
+        drawDetailedElevLeaf(ex0 + i * lw + 2, bodyY, lw - 4, bodyH, {
+          lblW: leafWVal, lblH: g.leafH, isMov: !isFix, isFixed: isFix,
+          slideShiftX: shiftX, cosScale: cSc, pivotSide: piv,
+          modelNum: (g.kind === 'interiolin' || g.kind === 'interiolin_evo') ? 0 : (g.modelNum || 1),
+          showHandle: showH, handleSide: hSide,
+          hingesCount: (g.kind === 'slim_book' && (i === 0 || i === cnt - 1)) ? 3 : 0,
+          isAlbox: false, leafRealH: g.leafH
+        });
+
+        if (!isFix) {
+          const rxCenter = ex0 + i * lw + lw / 2 + shiftX;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(rxCenter - lw * 0.25, ey0 + trPx / 2, 5, 0, Math.PI * 2);
+          ctx.arc(rxCenter + lw * 0.25, ey0 + trPx / 2, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       const trText = g.kind === 'slim_split'
@@ -16977,10 +17503,10 @@
             ? `Моториз. трек А80 (${g.trackLen} мм × ${g.tracks})`
             : `Трек 47 (${g.railM.toFixed(1)} п.м.)`));
 
-      aluDrawDimLine(ctx, ex0 - 22, ey0, ex0 - 22, elevBot, `Проём H = ${g.openH}`, '#7dd3fc', -8);
-      aluDrawDimLine(ctx, ex0 + drawW + 22, bodyY, ex0 + drawW + 22, elevBot, `Створка ${g.leafH}`, '#34d399', -8);
-      aluDrawDimLine(ctx, ex0, elevBot + 22, ex0 + drawW, elevBot + 22, `Проём W = ${g.openW} мм${g.overlap ? ` (перехлёст +${g.overlap})` : ''}`, '#7dd3fc', 10);
-      aluDrawDimLine(ctx, ex0, ey0 - 16, ex0 + drawW, ey0 - 16, trText, '#fbbf24', -8);
+      aluDrawDimLine(ctx, ex0 - 52, ey0, ex0 - 52, elevBot, `Проём H = ${g.openH}`, '#7dd3fc', -20, [ex0, ey0], [ex0, elevBot]);
+      aluDrawDimLine(ctx, ex0 + drawW + 52, bodyY, ex0 + drawW + 52, elevBot, `Створка ${g.leafH}`, '#34d399', 20, [ex0 + drawW, bodyY], [ex0 + drawW, elevBot]);
+      aluDrawDimLine(ctx, ex0, elevBot + 48, ex0 + drawW, elevBot + 48, `Проём W = ${g.openW} мм${g.overlap ? ` (+${g.overlap})` : ''}`, '#7dd3fc', 20, [ex0, elevBot], [ex0 + drawW, elevBot]);
+      aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, trText, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
     }
 
     const pctEl = document.getElementById('aluAnimPctLbl');
@@ -16991,7 +17517,7 @@
         ? `Световой проход: <strong>${curClearMm} мм</strong>`
         : (g.clearPassageW > 0 ? `Макс. проход: <strong>${g.clearPassageW} мм</strong>` : 'Стационарная секция');
     }
-    can.dataset.lbCap = `Чертёж узлов: ${res.title} (${res.profLabel})`;
+    can.dataset.lbCap = `Инженерный чертёж: ${res.title} (${res.profLabel})`;
   }
 
   function aluToggleSchemeAnimation() {
@@ -17594,10 +18120,13 @@
         </div>
       `).join('');
     }
+    const totText = res.setsQty > 1 ? `${fmtRub(res.retailOrder)} (${res.setsQty} шт.)` : fmtRub(res.retailUnit);
     const totEl = document.getElementById('aluRetailTotal');
-    if (totEl) {
-      totEl.textContent = res.setsQty > 1 ? `${fmtRub(res.retailOrder)} (${res.setsQty} шт.)` : fmtRub(res.retailUnit);
-    }
+    if (totEl) totEl.textContent = totText;
+    const qTotEl = document.getElementById('aluQuickRetailVal');
+    if (qTotEl) qTotEl.textContent = totText;
+    const qTitleEl = document.getElementById('aluQuickTitleLbl');
+    if (qTitleEl) qTitleEl.textContent = res.title;
     const facBox = document.getElementById('aluFactoryBox');
     if (facBox) {
       facBox.classList.toggle('hidden', !state.showFactoryPrice);
@@ -17886,14 +18415,16 @@
     if (gThumb) {
       const swatchUrl = aluGetEstetGlassSwatchPath(res.glassObj);
       if (swatchUrl) {
-        gThumb.innerHTML = `<img src="${encodeURI(swatchUrl)}" alt="Стекло" data-lb-cap="${res.glassObj.name}" /><span>${res.glassObj.groupLabel}</span>`;
+        gThumb.innerHTML = `<img src="${encodeURI(swatchUrl)}" alt="Стекло" data-lb-cap="${escapeFsHtml(res.glassObj.name)}" /><span>Стекло • ${escapeFsHtml(res.glassObj.groupLabel)}</span>`;
         gThumb.classList.remove('hidden');
       } else gThumb.classList.add('hidden');
     }
     const hThumb = document.getElementById('aluHandleThumbWrap');
     if (hThumb) {
-      if (res.handleImg) {
-        hThumb.innerHTML = `<img src="${encodeURI(res.handleImg)}" alt="Ручка" data-lb-cap="Выбранная ручка" /><span>Ручка</span>`;
+      const hSpecNow = aluBuildHandleSpecForCurrentSystem(resolveAluProfileSpec());
+      const hImgPath = res.handleImg || hSpecNow?.image || '';
+      if (hImgPath) {
+        hThumb.innerHTML = `<img src="${encodeURI(hImgPath)}" alt="Ручка" data-lb-cap="${escapeFsHtml(hSpecNow?.name || 'Выбранная ручка')}" /><span>${escapeFsHtml((hSpecNow?.name || 'Ручка').replace(/^Ручка\s+/i, ''))}</span>`;
         hThumb.classList.remove('hidden');
       } else hThumb.classList.add('hidden');
     }
@@ -18019,12 +18550,17 @@
       const autoHngAld = aluLookupHinges('aldeghi', aluState.sdWidth, aluState.sdHeight, curMod?.heavy);
       const autoHngAlb = aluLookupHinges('albox', aluState.sdWidth, aluState.sdHeight, curMod?.heavy);
       const hwImgs = db.hardwareImages || {};
+      const filteredH = allH.filter(h => {
+        if (aluState.handleFilter === 'lever') return h.kind === 'lever';
+        if (aluState.handleFilter === 'special') return h.kind !== 'lever';
+        return true;
+      });
       const handleCardsHtml = `
         <button type="button" class="alu-handle-card ${!aluState.sdHandleId ? 'active' : ''}" data-aluhpick="sd" data-hid="">
-          <div class="alu-handle-card-img dark-bg"><span style="font-size:18px;color:#64748b;">✕</span></div>
+          <div class="alu-handle-card-img dark-bg"><span style="font-size:24px;color:#64748b;">✕</span></div>
           <div class="alu-handle-card-name">Без ручки</div>
         </button>
-        ${allH.map(h => {
+        ${filteredH.map(h => {
           const isAct = h.id === aluState.sdHandleId;
           const thumb = h.image
             ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
@@ -18075,25 +18611,25 @@
               </select>
             </div>` : ''}
           </div>` : ''}
-          <div class="alu-field" style="margin-top:10px;">
+          <div class="alu-field" style="margin-top:12px;">
             <label>Короб и тип петель</label>
-            <div class="alu-hw-cards">
+            <div class="alu-hw-cards cols-3">
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'hdf_simple' ? 'active' : ''}" data-alusdbox="hdf_simple">
-                ${hwImgs.hinge_aldeghi ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}
-                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">HDF Simple</span><span class="alu-hw-card-sub">ALDEGHI (авто ${autoHngAld} шт.)</span></span>
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_aldeghi ? `<img src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}</span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">HDF Simple</span><span class="alu-hw-card-sub">Петли ALDEGHI (авто ${autoHngAld} шт.)</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'invisible_evo' ? 'active' : ''}" data-alusdbox="invisible_evo">
-                ${hwImgs.hinge_albox ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}
-                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Invisible Evo</span><span class="alu-hw-card-sub">ALBOX (авто ${autoHngAlb} шт.)</span></span>
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_albox ? `<img src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}</span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Invisible Evo</span><span class="alu-hw-card-sub">Скрытые ALBOX (авто ${autoHngAlb} шт.)</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'none' ? 'active' : ''}" data-alusdbox="none">
-                <span class="alu-hw-svg-thumb"><span style="font-size:16px;color:#94a3b8;">▭</span></span>
+                <span class="alu-hw-thumb-box dark"><span style="font-size:28px;color:#64748b;">▭</span></span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Только полотно</span><span class="alu-hw-card-sub">Без короба и петель</span></span>
               </button>
             </div>
           </div>
           ${aluState.sdBoxType !== 'none' ? `
-          <div class="alu-grid-2" style="margin-top:10px;">
+          <div class="alu-grid-2" style="margin-top:12px;">
             <div class="alu-field">
               <label>Кол-во петель на 1 створку</label>
               <select id="aluSdHingesOverride" class="select-control">
@@ -18129,28 +18665,35 @@
           <div class="alu-card-title">3. Визуальный подбор фурнитуры, ручек и опций</div>
           <div class="alu-field">
             <label>Замковый карман и магнитный замок Morelli</label>
-            <div class="alu-hw-cards">
+            <div class="alu-hw-cards cols-4">
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec1' ? 'active' : ''}" data-alusdpocket="exec1">
-                ${hwImgs.lock_wc ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.lock_wc)}" alt="Замок" />` : ''}
-                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 1 (1 отв.)</span><span class="alu-hw-card-sub">Замок с заглушкой</span></span>
+                <span class="alu-hw-thumb-box">${hwImgs.lock_wc ? `<img src="${encodeURI(hwImgs.lock_wc)}" alt="Замок" />` : ''}</span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 1 (1 отв.)</span><span class="alu-hw-card-sub">С заглушкой</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec2' ? 'active' : ''}" data-alusdpocket="exec2">
-                ${hwImgs.lock_wc ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.lock_wc)}" alt="WC" />` : ''}
-                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 2 (WC)</span><span class="alu-hw-card-sub">2 отв. под фиксатор</span></span>
+                <span class="alu-hw-thumb-box">${hwImgs.lock_wc ? `<img src="${encodeURI(hwImgs.lock_wc)}" alt="WC" />` : ''}</span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 2 (WC)</span><span class="alu-hw-card-sub">Под фиксатор</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec3' ? 'active' : ''}" data-alusdpocket="exec3">
-                ${hwImgs.lock_cyl ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.lock_cyl)}" alt="Цилиндр" />` : ''}
-                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 3 (Ключ)</span><span class="alu-hw-card-sub">2 отв. под цилиндр</span></span>
+                <span class="alu-hw-thumb-box">${hwImgs.lock_cyl ? `<img src="${encodeURI(hwImgs.lock_cyl)}" alt="Цилиндр" />` : ''}</span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 3 (Ключ)</span><span class="alu-hw-card-sub">Под цилиндр</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'none' ? 'active' : ''}" data-alusdpocket="none">
-                <span class="alu-hw-svg-thumb"><span style="font-size:14px;color:#94a3b8;">✕</span></span>
+                <span class="alu-hw-thumb-box dark"><span style="font-size:24px;color:#64748b;">✕</span></span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Без замка</span><span class="alu-hw-card-sub">Без врезки</span></span>
               </button>
             </div>
           </div>
 
-          <div class="alu-field" style="margin-top:10px;">
-            <label>Витрина ручек (${curH ? escapeFsHtml(curH.name) : 'без ручки'})</label>
+          <div class="alu-field" style="margin-top:14px;">
+            <div class="alu-handle-head-row">
+              <label style="margin:0;">Витрина ручек (${curH ? escapeFsHtml(curH.name) : 'без ручки'})</label>
+              <div class="alu-hfilter-pills">
+                <button type="button" class="alu-hfilter-btn ${aluState.handleFilter === 'all' ? 'active' : ''}" data-aluhflt="all">Все (${allH.length})</button>
+                <button type="button" class="alu-hfilter-btn ${aluState.handleFilter === 'lever' ? 'active' : ''}" data-aluhflt="lever">Нажимные</button>
+                <button type="button" class="alu-hfilter-btn ${aluState.handleFilter === 'special' ? 'active' : ''}" data-aluhflt="special">Профильные / спец.</button>
+              </div>
+            </div>
             <div class="alu-handle-grid">${handleCardsHtml}</div>
             ${swatchesHtml}
           </div>
@@ -18190,12 +18733,17 @@
       if (curH && aluState.pdHandleColorIdx >= curH.colors.length) aluState.pdHandleColorIdx = 0;
       const profSpecNow = resolveAluProfileSpec();
       const hwImgs = db.hardwareImages || {};
+      const pdFilteredH = allH.filter(h => {
+        if (aluState.handleFilter === 'lever') return h.kind === 'lever';
+        if (aluState.handleFilter === 'special') return h.kind !== 'lever';
+        return true;
+      });
       const pdHandleCardsHtml = `
         <button type="button" class="alu-handle-card ${!aluState.pdHandleId ? 'active' : ''}" data-aluhpick="pd" data-hid="">
-          <div class="alu-handle-card-img dark-bg"><span style="font-size:18px;color:#64748b;">✕</span></div>
+          <div class="alu-handle-card-img dark-bg"><span style="font-size:24px;color:#64748b;">✕</span></div>
           <div class="alu-handle-card-name">Без ручки</div>
         </button>
-        ${allH.map(h => {
+        ${pdFilteredH.map(h => {
           const isAct = h.id === aluState.pdHandleId;
           const thumb = h.image
             ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
@@ -18232,21 +18780,28 @@
             ${exec.transom ? `<div class="alu-field"><label>Высота створки, мм</label><input type="number" id="aluPdActiveH" class="input-control" min="1900" max="2800" step="10" value="${aluState.pdActiveH}" /></div>` : ''}
           </div>` : ''}
           ${!exec.static ? `
-          <div class="alu-field" style="margin-top:10px;">
+          <div class="alu-field" style="margin-top:12px;">
             <label>Петли</label>
-            <div class="alu-hw-cards">
+            <div class="alu-hw-cards cols-2">
               <button type="button" class="alu-hw-card ${aluState.pdHingeType === 'aldeghi' ? 'active' : ''}" data-alupdhinge="aldeghi">
-                ${hwImgs.hinge_aldeghi ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_aldeghi ? `<img src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">ALDEGHI</span><span class="alu-hw-card-sub">Стандартная петля</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.pdHingeType === 'albox' ? 'active' : ''}" data-alupdhinge="albox">
-                ${hwImgs.hinge_albox ? `<img class="alu-hw-thumb" src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_albox ? `<img src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">ALBOX</span><span class="alu-hw-card-sub">Усиленная скрытая</span></span>
               </button>
             </div>
           </div>
-          <div class="alu-field" style="margin-top:10px;">
-            <label>Витрина ручек (${curH ? escapeFsHtml(curH.name) : 'без ручки'})</label>
+          <div class="alu-field" style="margin-top:14px;">
+            <div class="alu-handle-head-row">
+              <label style="margin:0;">Витрина ручек (${curH ? escapeFsHtml(curH.name) : 'без ручки'})</label>
+              <div class="alu-hfilter-pills">
+                <button type="button" class="alu-hfilter-btn ${aluState.handleFilter === 'all' ? 'active' : ''}" data-aluhflt="all">Все (${allH.length})</button>
+                <button type="button" class="alu-hfilter-btn ${aluState.handleFilter === 'lever' ? 'active' : ''}" data-aluhflt="lever">Нажимные</button>
+                <button type="button" class="alu-hfilter-btn ${aluState.handleFilter === 'special' ? 'active' : ''}" data-aluhflt="special">Профильные / спец.</button>
+              </div>
+            </div>
             <div class="alu-handle-grid">${pdHandleCardsHtml}</div>
             ${pdSwatchesHtml}
           </div>
@@ -18272,10 +18827,10 @@
           <div class="alu-card-title">2. Крепление трека, размеры проёма и механизмы (Slim Split)</div>
           <div class="alu-field">
             <label>Схема крепления направляющей А12 (${exec.tracks || 1} трек.)</label>
-            <div class="alu-hw-cards">
+            <div class="alu-hw-cards cols-3">
               ${sys.mounts.map(m => `
                 <button type="button" class="alu-hw-card ${m.id === aluState.spMountId ? 'active' : ''}" data-aluspmount="${m.id}">
-                  <span class="alu-hw-svg-thumb">${aluGetMountDiagramSvg(m.id)}</span>
+                  <span class="alu-hw-thumb-box dark">${aluGetMountDiagramSvg(m.id)}</span>
                   <span class="alu-hw-card-txt"><span class="alu-hw-card-title">${escapeFsHtml(m.name)}</span><span class="alu-hw-card-sub">Рельс А12 + карниз 68</span></span>
                 </button>`).join('')}
             </div>
@@ -18394,19 +18949,21 @@
     wsEl.innerHTML = `
       <div class="alu-sys-tabs">${sysTabsHtml}</div>
       ${modelChipsHtml}
-      <div class="alu-card">
-        <div class="alu-card-title">1. Конфигурация, остекление и цвет профиля</div>
-        <div class="alu-hero-grid">
-          <div class="alu-preview-col">
+
+      <div class="alu-split-workspace">
+        <div class="alu-left-stage">
+          <div class="alu-preview-card">
             <div class="alu-mode-switch">
               <button type="button" class="alu-mode-btn ${aluState.previewMode === 'photo' ? 'active' : ''}" data-aluprev="photo">📷 HD-фото</button>
               <button type="button" class="alu-mode-btn ${aluState.previewMode === 'studio' ? 'active' : ''}" data-aluprev="studio">🎨 Конструктор</button>
               <button type="button" class="alu-mode-btn ${aluState.previewMode === 'scheme' ? 'active' : ''}" data-aluprev="scheme">📐 Схема</button>
             </div>
+
             <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
             <div id="aluNoPhotoBox" class="alu-no-photo-box hidden"></div>
+
             <div id="aluSchemePanel" class="alu-scheme-panel hidden">
-              <canvas id="aluSchemeCanvas" width="560" height="760" title="Клик — открыть чертёж на весь экран"></canvas>
+              <canvas id="aluSchemeCanvas" width="1000" height="1260" title="Клик — открыть чертёж на весь экран"></canvas>
               <div class="alu-anim-bar">
                 <div class="alu-anim-top">
                   <button type="button" id="btnAluAnimPlay" class="alu-anim-play-btn">${aluState.schemeAnimPct >= 50 ? '◀ Закрыть' : '▶ Открыть'}</button>
@@ -18415,98 +18972,116 @@
                 </div>
                 <div class="alu-anim-meta">
                   <span id="aluAnimPassLbl"></span>
-                  ${(aluState.system === 'slim_door' || aluState.system === 'slim_pd') ? `<button type="button" id="btnAluFlipDirQuick" style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:2px 7px;color:#93c5fd;font-size:10.5px;font-weight:700;cursor:pointer;">⇄ ${aluState.system === 'slim_door' ? aluState.sdOpeningDir : aluState.pdOpeningDir}</button>` : ''}
+                  <div class="alu-anim-mini-btns">
+                    ${(aluState.system === 'slim_door' || aluState.system === 'slim_pd') ? `<button type="button" id="btnAluFlipDirQuick" class="alu-anim-mini-btn">⇄ ${aluState.system === 'slim_door' ? aluState.sdOpeningDir : aluState.pdOpeningDir}</button>` : ''}
+                    <button type="button" id="btnAluSchemeZoom" class="alu-anim-mini-btn" title="Открыть чертёж в полном размере">⛶ На весь экран</button>
+                  </div>
                 </div>
               </div>
             </div>
+
             <label id="aluPhotoHandleBar" class="alu-photo-handle-bar hidden ${aluState.showHandleOnPhoto ? 'checked' : ''}">
               <input type="checkbox" id="aluShowHandleOnPhotoChk" ${aluState.showHandleOnPhoto ? 'checked' : ''} />
               <span>🖐 Показать выбранную ручку на фото</span>
             </label>
+
             <div id="aluHdThumbs" class="alu-hd-thumbs hidden"></div>
             <div id="aluHdHint" class="alu-hd-hint hidden"></div>
             <div id="aluMaskActionBar" class="alu-mask-bar hidden"></div>
             <img id="aluPreviewSchemeImg" class="alu-scheme-img" src="" alt="Схема исполнения" style="display:none;" />
+
             <div class="alu-mini-thumbs">
               <div id="aluGlassThumbWrap" class="alu-thumb-box hidden"></div>
               <div id="aluHandleThumbWrap" class="alu-thumb-box hidden"></div>
             </div>
-          </div>
-          <div class="alu-form-col">
-            ${execSelectHtml}
-            ${(() => {
-              const execIdNow = aluGetCurrentExecId(aluState.system);
-              const execTitleNow = aluGetCurrentExecObj(aluState.system)?.name || '';
-              const curMaskNow = getAluGlassMask(aluState.system, aluState.modelNum, execIdNow);
-              const selGId = isIL ? aluState.ilGlassId : aluState.glassId;
-              let realGlassCnt = 0;
-              const glassOptsHtml = glasses.map(g => {
-                const m = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, g.name, g.id, execIdNow);
-                if (m.exact) realGlassCnt++;
-                const gVisOk = Boolean(m.exact || m.anyProfile || curMaskNow);
-                const optStyle = gVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
-                const tagSuffix = m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : ''));
-                return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${tagSuffix}</option>`;
-              }).join('');
-              const hasAnyHdForProfile = aluExecHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow) || Boolean(curMaskNow);
-              const profOptsHtml = profColors.map(c => {
-                const hasP = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, c.id);
-                const canVis = hasP || hasAnyHdForProfile;
-                const st = canVis ? 'style="color:#86efac;background-color:#0f241d;"' : '';
-                const tagSuffix = hasP ? ' [фото]' : (hasAnyHdForProfile ? ' [авто-цвет]' : '');
-                return `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''} ${st}>${c.name}${tagSuffix}</option>`;
-              }).join('');
-              const curProfHasPhoto = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor) || hasAnyHdForProfile;
-              const curGlassObjNow = glasses.find(g => g.id === selGId) || glasses[0];
-              const curGlassM = curGlassObjNow ? aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, curGlassObjNow.name, curGlassObjNow.id, execIdNow) : { exact: false, anyProfile: false };
-              const curGlassVisOk = Boolean(curGlassM.exact || curGlassM.anyProfile || curMaskNow);
-              return `
-            <div class="alu-field">
-              <label>
-                <span>Остекление</span>
-              </label>
-              <select id="aluGlassSelect" class="select-control ${curGlassVisOk ? 'has-visual-ok' : ''}">
-                ${glassOptsHtml}
-              </select>
+
+            <div class="alu-quick-price-bar">
+              <div class="alu-quick-price-lbl">
+                <span>Итого (розница)</span>
+                <strong id="aluQuickTitleLbl">${sys.title}</strong>
+              </div>
+              <div id="aluQuickRetailVal" class="alu-quick-price-val">0 ₽</div>
             </div>
-            <div class="${curProf?.customCode ? 'alu-grid-2' : ''}">
+          </div>
+        </div>
+
+        <div class="alu-right-stack">
+          <div class="alu-card">
+            <div class="alu-card-title">1. Конфигурация, остекление и цвет профиля</div>
+            <div style="display:flex;flex-direction:column;gap:11px;">
+              ${execSelectHtml}
+              ${(() => {
+                const execIdNow = aluGetCurrentExecId(aluState.system);
+                const execTitleNow = aluGetCurrentExecObj(aluState.system)?.name || '';
+                const curMaskNow = getAluGlassMask(aluState.system, aluState.modelNum, execIdNow);
+                const selGId = isIL ? aluState.ilGlassId : aluState.glassId;
+                let realGlassCnt = 0;
+                const glassOptsHtml = glasses.map(g => {
+                  const m = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, g.name, g.id, execIdNow);
+                  if (m.exact) realGlassCnt++;
+                  const gVisOk = Boolean(m.exact || m.anyProfile || curMaskNow);
+                  const optStyle = gVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+                  const tagSuffix = m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : ''));
+                  return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${tagSuffix}</option>`;
+                }).join('');
+                const hasAnyHdForProfile = aluExecHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow) || Boolean(curMaskNow);
+                const profOptsHtml = profColors.map(c => {
+                  const hasP = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, c.id);
+                  const canVis = hasP || hasAnyHdForProfile;
+                  const st = canVis ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+                  const tagSuffix = hasP ? ' [фото]' : (hasAnyHdForProfile ? ' [авто-цвет]' : '');
+                  return `<option value="${c.id}" ${c.id === aluState.profileColor ? 'selected' : ''} ${st}>${c.name}${tagSuffix}</option>`;
+                }).join('');
+                const curProfHasPhoto = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor) || hasAnyHdForProfile;
+                const curGlassObjNow = glasses.find(g => g.id === selGId) || glasses[0];
+                const curGlassM = curGlassObjNow ? aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, curGlassObjNow.name, curGlassObjNow.id, execIdNow) : { exact: false, anyProfile: false };
+                const curGlassVisOk = Boolean(curGlassM.exact || curGlassM.anyProfile || curMaskNow);
+                return `
               <div class="alu-field">
-                <label>Цвет алюминиевого профиля</label>
-                <select id="aluProfileColor" class="select-control ${curProfHasPhoto ? 'has-visual-ok' : ''}">
-                  ${profOptsHtml}
+                <label><span>Остекление</span></label>
+                <select id="aluGlassSelect" class="select-control ${curGlassVisOk ? 'has-visual-ok' : ''}">
+                  ${glassOptsHtml}
                 </select>
-              </div>`;
-            })()}
-              ${curProf?.customCode ? `
-              <div class="alu-field">
-                <label>Код RAL / NCS и оттенок</label>
-                <div style="display:flex;gap:6px;align-items:center;">
-                  <input type="text" id="aluRalCode" class="input-control" style="flex:1;" placeholder="Например RAL 7016" value="${aluState.ralCode}" />
-                  <input type="color" id="aluRalHex" value="${aluState.ralHex}" title="Выбрать оттенок профиля для предпросмотра" style="width:42px;height:38px;padding:2px;border-radius:8px;border:1px solid #30363d;background:#0d1117;cursor:pointer;" />
-                </div>
-              </div>` : ''}
+              </div>
+              <div class="${curProf?.customCode ? 'alu-grid-2' : ''}">
+                <div class="alu-field">
+                  <label>Цвет алюминиевого профиля</label>
+                  <select id="aluProfileColor" class="select-control ${curProfHasPhoto ? 'has-visual-ok' : ''}">
+                    ${profOptsHtml}
+                  </select>
+                </div>`;
+              })()}
+                ${curProf?.customCode ? `
+                <div class="alu-field">
+                  <label>Код RAL / NCS и оттенок</label>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input type="text" id="aluRalCode" class="input-control" style="flex:1;" placeholder="Например RAL 7016" value="${aluState.ralCode}" />
+                    <input type="color" id="aluRalHex" value="${aluState.ralHex}" title="Выбрать оттенок профиля для предпросмотра" style="width:42px;height:38px;padding:2px;border-radius:8px;border:1px solid #30363d;background:#0d1117;cursor:pointer;" />
+                  </div>
+                </div>` : ''}
+              </div>
+              <div id="aluInfoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
+              <div id="aluWarningsBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
             </div>
-            <div id="aluInfoBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
-            <div id="aluWarningsBox" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+
+          ${paramsHtml}
+
+          <div class="alu-summary-card">
+            <div class="alu-card-title" style="color:#ffffff;">Итоговый расчёт (${sys.title})</div>
+            <div id="aluBreakdownList"></div>
+            <div class="alu-total-bar">
+              <span style="font-size:15px;font-weight:700;color:#e2e8f0;">Итого (розница):</span>
+              <span id="aluRetailTotal" class="alu-total-val">0 ₽</span>
+            </div>
+            <div id="aluFactoryBox" class="alu-factory-pill hidden"></div>
+            <div class="alu-actions-row">
+              <button type="button" id="btnAluCopyQuote" class="btn-primary" style="flex:1;min-width:160px;">📋 Скопировать расчёт</button>
+              <button type="button" id="btnAluPrintTag" class="btn-primary" style="flex:1;min-width:160px;background:#1f2937;border:1px solid #475569;">🏷 Печать ценника</button>
+            </div>
+            <div id="aluCopyFb" class="hidden" style="margin-top:8px;font-size:12px;color:#34d399;font-weight:600;">✓ Расчёт скопирован в буфер обмена</div>
           </div>
         </div>
-      </div>
-
-      ${paramsHtml}
-
-      <div class="alu-summary-card">
-        <div class="alu-card-title" style="color:#ffffff;">Итоговый расчёт (${sys.title})</div>
-        <div id="aluBreakdownList"></div>
-        <div class="alu-total-bar">
-          <span style="font-size:15px;font-weight:700;color:#e2e8f0;">Итого (розница):</span>
-          <span id="aluRetailTotal" class="alu-total-val">0 ₽</span>
-        </div>
-        <div id="aluFactoryBox" class="alu-factory-pill hidden"></div>
-        <div class="alu-actions-row">
-          <button type="button" id="btnAluCopyQuote" class="btn-primary" style="flex:1;min-width:160px;">📋 Скопировать расчёт</button>
-          <button type="button" id="btnAluPrintTag" class="btn-primary" style="flex:1;min-width:160px;background:#1f2937;border:1px solid #475569;">🏷 Печать ценника</button>
-        </div>
-        <div id="aluCopyFb" class="hidden" style="margin-top:8px;font-size:12px;color:#34d399;font-weight:600;">✓ Расчёт скопирован в буфер обмена</div>
       </div>
     `;
 
@@ -18550,6 +19125,19 @@
       }
       if (e.target.closest('#btnAluAnimPlay')) {
         aluToggleSchemeAnimation();
+        return;
+      }
+      if (e.target.closest('#btnAluSchemeZoom')) {
+        const sc = document.getElementById('aluSchemeCanvas');
+        if (sc) {
+          try { aluOpenLightboxImage(sc.toDataURL('image/png'), sc.dataset.lbCap || sys.title); } catch (_) {}
+        }
+        return;
+      }
+      const hfBtn = e.target.closest('[data-aluhflt]');
+      if (hfBtn) {
+        aluState.handleFilter = hfBtn.dataset.aluhflt || 'all';
+        renderAluWorkspace();
         return;
       }
       if (e.target.closest('#btnAluFlipDirQuick')) {
