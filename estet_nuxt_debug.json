@@ -1,0 +1,144 @@
+{
+  "pageUrl": "https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-1/",
+  "dsKeys": [
+    "id",
+    "productId",
+    "articul",
+    "rating",
+    "priceTitle",
+    "price",
+    "add_price",
+    "discountPrice",
+    "discount",
+    "title",
+    "back",
+    "link3d",
+    "linkMobile",
+    "description",
+    "tech_description",
+    "complectation",
+    "tooltipText",
+    "otherCards",
+    "otherTitle",
+    "adtInfo",
+    "button",
+    "promotionCard",
+    "isset_ral_ncs",
+    "offers",
+    "props",
+    "appliedSystems",
+    "size",
+    "modelSize",
+    "collection",
+    "files",
+    "seo",
+    "available",
+    "sellout",
+    "showPlintusList",
+    "catalogFile",
+    "morePhoto",
+    "sectionButtonTitle",
+    "model_3d",
+    "reviews",
+    "actions",
+    "oldState",
+    "images",
+    "offerSize",
+    "state"
+  ],
+  "propsSample": {
+    "PROP_63": {
+      "title": "Стекло",
+      "MULTIPLE": "N",
+      "type": "list",
+      "items": [
+        {
+          "key": "corrugated-graphite",
+          "name": "Рифленое графит",
+          "img": "https://admin.estetdveri.ru/upload/uf/132/dkjxtpohsuqw2v0flytorgnvlezpmf9g.webp",
+          "description": "",
+          "hex": null,
+          "sort": 10
+        },
+        "...len=8"
+      ]
+    },
+    "PROP_189": {
+      "title": "Оформление портала",
+      "MULTIPLE": "N",
+      "type": "list",
+      "items": [
+        {
+          "key": "box-invisible-evo",
+          "name": "Короб Invisible Evo",
+          "img": "https://admin.estetdveri.ru/upload/uf/ba7/a06cvzrhhiuqjim9ruiphrcx01wcrht0.webp",
+          "description": "",
+          "hex": null,
+          "sort": 100
+        },
+        "...len=2"
+      ]
+    },
+    "PROP_283": {
+      "title": "Цвет профиля",
+      "MULTIPLE": "N",
+      "type": "list",
+      "items": [
+        {
+          "key": "Black",
+          "name": "Черный",
+          "img": "https://admin.estetdveri.ru/upload/uf/561/5611cb53e59fc5cebba61dbdbbc1e171.jpg",
+          "description": "",
+          "hex": null,
+          "sort": 100
+        },
+        "...len=1"
+      ]
+    }
+  },
+  "offersSample": [
+    {
+      "id": 74965,
+      "price": 63100,
+      "discountPrice": null,
+      "discount": null,
+      "images": [
+        null,
+        "...len=1"
+      ],
+      "props": [
+        {
+          "PROP_63": "triplex-white"
+        },
+        "...len=3"
+      ],
+      "size": [],
+      "available": false,
+      "state": null,
+      "add_price": 9450
+    },
+    "...len=2"
+  ],
+  "extractedSample": [
+    {
+      "offerId": "74944",
+      "url": "https://admin.estetdveri.ru/upload/iblock/bf1/1miws4uq7p6vaky15p67i8elza5vj5do.webp",
+      "offerName": "",
+      "opening": "",
+      "profileColor": "",
+      "glass": "",
+      "option": "",
+      "handle": ""
+    },
+    {
+      "offerId": "74939",
+      "url": "https://admin.estetdveri.ru/upload/iblock/d29/ogh7km8ju5qfsq2uf1y6l2roeteujow6.webp",
+      "offerName": "",
+      "opening": "",
+      "profileColor": "",
+      "glass": "",
+      "option": "",
+      "handle": ""
+    }
+  ]
+}

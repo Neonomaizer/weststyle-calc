@@ -4,12 +4,14 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.46';
+  const APP_VERSION = 'v3.48';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
+  const ALU_PHOTO_BINDINGS_STORAGE_KEY = 'weststyle_alu_bindings_v1';
   let GLASS_MASKS = {};
   let FILM_RECIPES = {};
+  let ALU_PHOTO_BINDINGS = {};
   let IMG_PATH_MAP = {};
   let IMG_PATH_MAP_LOWER = {};
   const PHOTO_SRC_GROUP_MAP = new Map();
@@ -68,6 +70,23 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.48',
+      date: '23.12.2026',
+      items: [
+        'Раздел «WestStyle Алюминий» (Этап 2 — фото и стёкла): убрана ошибочная перекрёстная подмена фото между Slim Door и Slim P&D/Split/Book.',
+        'Добавлен визуальный подбор фото из папки модели («🖼 Подобрать фото из папки») для неразмеченных фото ESTET (GLASS_NONE) с предпросмотром, сравнением с эталоном стекла, сохранением привязок в облако/localStorage и экспортом alu_photo_bindings.json.',
+        'Запущен каскадный рендер остекления по маске как в обычных дверях WestStyle: реальное фото/привязка → донор реального стекла с другой размеченной алюминиевой модели → реальный образец стекла с ESTET (/glass/, GlassEstet) → студийный фоллбек.'
+      ]
+    },
+    {
+      ver: 'v3.47',
+      date: '20.12.2026',
+      items: [
+        'В студии «Перенос плёнок» добавлена правая панель со списком готовности всех моделей в формате «Код — %» (например, INFLAIN3 — 67%) с поиском, сортировкой/фильтром и переходом к модели по клику.',
+        'Процент считается строго по реальным фото и индивидуально сохранённым рецептам конкретной двери (film::...), без учёта автоналожений (swatch::... / авто-образцов).'
+      ]
+    },
     {
       ver: 'v3.46',
       date: '19.12.2026',
@@ -3136,7 +3155,7 @@
         background: #0d1117;
         border: 1px solid #30363d;
         border-radius: 16px;
-        max-width: 1240px;
+        max-width: 1560px;
         width: 100%;
         max-height: 95vh;
         display: flex;
@@ -3146,7 +3165,7 @@
       }
       .film-studio-body {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 295px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 290px 265px;
         flex: 1 1 auto;
         min-height: 0;
         overflow: hidden;
@@ -3246,24 +3265,152 @@
         background: rgba(37, 99, 235, 0.32);
         color: #ffffff;
       }
-      @media (max-width: 1020px) {
+      .film-readiness-pane {
+        background: #12171f;
+        border-left: 1px solid #30363d;
+        padding: 10px 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .fs-ready-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .fs-ready-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 800;
+        color: #e2e8f0;
+      }
+      .fs-ready-summary {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 600;
+      }
+      .fs-ready-search {
+        width: 100%;
+        padding: 6px 9px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #e6edf3;
+        font-size: 12px;
+        outline: none;
+      }
+      .fs-ready-search:focus {
+        border-color: #3b82f6;
+      }
+      .fs-ready-sort {
+        padding: 5px 8px !important;
+        font-size: 11.5px !important;
+        border-radius: 8px !important;
+      }
+      .fs-ready-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding-right: 2px;
+      }
+      .fs-ready-item {
+        width: 100%;
+        text-align: left;
+        padding: 7px 9px;
+        border-radius: 8px;
+        border: 1px solid #262c36;
+        background: #0d1117;
+        color: #cbd5e1;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+      .fs-ready-item:hover {
+        border-color: #3b82f6;
+        background: #161f2d;
+      }
+      .fs-ready-item.active {
+        border-color: #60a5fa;
+        background: rgba(37, 99, 235, 0.22);
+        color: #ffffff;
+      }
+      .fs-ready-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .fs-ready-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .fs-ready-pct {
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .fs-ready-pct.pct-full { color: #34d399; }
+      .fs-ready-pct.pct-mid  { color: #60a5fa; }
+      .fs-ready-pct.pct-low  { color: #fbbf24; }
+      .fs-ready-pct.pct-zero { color: #64748b; }
+      .fs-ready-sub {
+        font-size: 10.5px;
+        color: #8b949e;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fs-ready-bar {
+        height: 4px;
+        border-radius: 999px;
+        background: #1f2937;
+        overflow: hidden;
+        margin-top: 1px;
+      }
+      .fs-ready-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+      }
+      .fs-ready-bar-fill.pct-full { background: #10b981; }
+      .fs-ready-bar-fill.pct-mid  { background: #3b82f6; }
+      .fs-ready-bar-fill.pct-low  { background: #f59e0b; }
+      .fs-ready-bar-fill.pct-zero { background: #334155; }
+      @media (max-width: 1180px) {
         .film-studio-body {
           grid-template-columns: 1fr 1fr;
           overflow-y: auto;
         }
         .film-studio-side {
-          grid-column: 1 / -1;
           border-top: 1px solid #30363d;
+        }
+        .film-readiness-pane {
+          border-top: 1px solid #30363d;
+          max-height: 420px;
         }
       }
       @media (max-width: 780px) {
         .mask-ed-main { flex-direction: column; overflow-y: auto; }
         .mask-ed-side { width: 100%; border-left: none; border-top: 1px solid #30363d; }
         .film-studio-body { grid-template-columns: 1fr; overflow-y: auto; }
+        .film-readiness-pane { border-left: none; max-height: 360px; }
         .film-pane { border-right: none; border-bottom: 1px solid #262c36; min-height: 420px; }
       }
       @media print {
-        #siteFooterActions, #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal, #filmStudioModal { display: none !important; }
+        #siteFooterActions, #appVersionBadge, #changelogModal, #devHelpBtn, #maskIntroModal, #maskEditorModal, #filmStudioModal, #aluPhotoBindModal { display: none !important; }
       }
       @media (max-width: 740px) {
         .hero-layout-fixed {
@@ -6128,10 +6275,51 @@
     }
   }
 
+  function mergeAluBindingsSmart(target, incoming, preferIncomingOnTie = false) {
+    if (!incoming || typeof incoming !== 'object') return;
+    for (const [k, rec] of Object.entries(incoming)) {
+      if (!k.startsWith('alubind::')) continue;
+      if (!rec || typeof rec !== 'object') continue;
+      if (rec.path) rec.path = remapLegacyImgPath(rec.path);
+      const cur = target[k];
+      if (!cur) {
+        target[k] = rec;
+        continue;
+      }
+      const curT = Date.parse(cur.updatedAt || '') || 0;
+      const incT = Date.parse(rec.updatedAt || '') || 0;
+      if (incT > curT || (preferIncomingOnTie && incT === curT)) {
+        target[k] = rec;
+      }
+    }
+  }
+
+  function saveAluBindingsLocal() {
+    try {
+      localStorage.setItem(ALU_PHOTO_BINDINGS_STORAGE_KEY, JSON.stringify(ALU_PHOTO_BINDINGS));
+    } catch (_) {}
+  }
+
+  function downloadAluBindingsFile() {
+    const cleanOut = {};
+    for (const [k, v] of Object.entries(ALU_PHOTO_BINDINGS)) {
+      if (v && !v.deleted && v.path) cleanOut[k] = v;
+    }
+    const blob = new Blob([JSON.stringify(cleanOut, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'alu_photo_bindings.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function mergeMaskMapsSmart(target, incoming, preferIncomingOnTie = false) {
     if (!incoming || typeof incoming !== 'object') return;
     for (const [k, rec] of Object.entries(incoming)) {
-      if (k.startsWith('film::') || k.startsWith('swatch::')) continue;
+      if (k.startsWith('film::') || k.startsWith('swatch::') || k.startsWith('alubind::')) continue;
       if (!rec || !Array.isArray(rec.shapes) || rec.shapes.length === 0) continue;
       remapMaskRecordPaths(rec);
       const cur = target[k];
@@ -6157,20 +6345,26 @@
   async function loadAllGlassMasks() {
     const mergedMasks = {};
     const mergedFilms = {};
+    const mergedAluBinds = {};
     const verQ = encodeURIComponent(APP_VERSION);
 
-    // 1. Параллельно загружаем glass_masks.json и film_recipes.json с кэшированием браузера по версии
-    const [repoMasks, repoFilms] = await Promise.all([
+    // 1. Параллельно загружаем glass_masks.json, film_recipes.json и alu_photo_bindings.json
+    const [repoMasks, repoFilms, repoAluBinds] = await Promise.all([
       fetch('glass_masks.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch('film_recipes.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch('film_recipes.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('alu_photo_bindings.json?v=' + verQ).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
 
     if (repoMasks) {
       mergeMaskMapsSmart(mergedMasks, repoMasks, true);
       mergeFilmRecipesSmart(mergedFilms, repoMasks, true);
+      mergeAluBindingsSmart(mergedAluBinds, repoMasks, true);
     }
     if (repoFilms) {
       mergeFilmRecipesSmart(mergedFilms, repoFilms, true);
+    }
+    if (repoAluBinds) {
+      mergeAluBindingsSmart(mergedAluBinds, repoAluBinds, true);
     }
 
     // 2. Локально сохранённые в браузере
@@ -6180,6 +6374,7 @@
         const parsed = JSON.parse(raw);
         mergeMaskMapsSmart(mergedMasks, parsed, false);
         mergeFilmRecipesSmart(mergedFilms, parsed, false);
+        mergeAluBindingsSmart(mergedAluBinds, parsed, false);
       }
     } catch (_) {}
     try {
@@ -6189,9 +6384,17 @@
         mergeFilmRecipesSmart(mergedFilms, parsedF, false);
       }
     } catch (_) {}
+    try {
+      const rawA = localStorage.getItem(ALU_PHOTO_BINDINGS_STORAGE_KEY);
+      if (rawA) {
+        const parsedA = JSON.parse(rawA);
+        mergeAluBindingsSmart(mergedAluBinds, parsedA, false);
+      }
+    } catch (_) {}
 
     GLASS_MASKS = mergedMasks;
     FILM_RECIPES = mergedFilms;
+    ALU_PHOTO_BINDINGS = mergedAluBinds;
   }
 
   async function syncCloudMasksInBackground() {
@@ -6204,10 +6407,14 @@
 
       const beforeM = JSON.stringify(GLASS_MASKS);
       const beforeF = JSON.stringify(FILM_RECIPES);
+      const beforeA = JSON.stringify(ALU_PHOTO_BINDINGS);
       mergeMaskMapsSmart(GLASS_MASKS, cloudAll, false);
       mergeFilmRecipesSmart(FILM_RECIPES, cloudAll, false);
+      mergeAluBindingsSmart(ALU_PHOTO_BINDINGS, cloudAll, false);
 
-      const changed = (JSON.stringify(GLASS_MASKS) !== beforeM) || (JSON.stringify(FILM_RECIPES) !== beforeF);
+      const changed = (JSON.stringify(GLASS_MASKS) !== beforeM) ||
+        (JSON.stringify(FILM_RECIPES) !== beforeF) ||
+        (JSON.stringify(ALU_PHOTO_BINDINGS) !== beforeA);
       if (changed) {
         RENDERED_PREVIEW_CACHE.clear();
         ALU_RENDER_CACHE.clear();
@@ -6217,6 +6424,9 @@
           refreshMainMaskBadges();
           renderColorsForType();
           updateDoorPreviewImage();
+        }
+        if (document.getElementById('filmStudioModal')?.classList.contains('open')) {
+          rebuildFilmReadinessCache();
         }
       }
     } catch (_) {}
@@ -7857,6 +8067,10 @@
     dragOriginBox: null,
     draftExclRect: null,
     renderTimer: null,
+    readinessList: [],
+    readinessSearch: '',
+    readinessSort: 'order',
+    readinessJobId: 0,
     recipe: {
       targetPath: '',
       donorPath: '',
@@ -7920,6 +8134,195 @@
 
     const exCnt = document.getElementById('fsExclCount');
     if (exCnt) exCnt.textContent = String((r.excludeRects || []).length);
+  }
+
+  function escapeFsHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getFsModelExtraLabel(col, model) {
+    const colName = col?.name || '';
+    const ft = String(model?.full_title || '').trim();
+    const paren = ft.match(/\(([^)]+)\)/);
+    if (paren && paren[1]) return `${colName} • ${paren[1].trim()}`;
+    return colName;
+  }
+
+  function computeModelFilmReadiness(col, model, idx) {
+    if (!col || !model) {
+      return { idx, colName: '', code: '', extraName: '', fullTitle: '', modelId: '', total: 0, done: 0, realCnt: 0, savedOnlyCnt: 0, pct: 0 };
+    }
+    let total = 0;
+    let done = 0;
+    let realCnt = 0;
+    let savedOnlyCnt = 0;
+
+    if (state.factory === 'doorline') {
+      const films = Array.isArray(model.films) ? model.films : [];
+      total = films.length;
+      for (const f of films) {
+        const hasReal = hasDoorlinePhotoForFilm(col, model, f.name);
+        // Учитываем только индивидуально сохранённый рецепт двери (film::...), НЕ автоналожение (swatch::...)
+        const savedRec = getFilmRecipeForModelAndColor(model, f.name, f.tier || '');
+        const hasSaved = Boolean(savedRec && savedRec.scope !== 'swatch');
+        if (hasReal) realCnt++;
+        else if (hasSaved) savedOnlyCnt++;
+        if (hasReal || hasSaved) done++;
+      }
+    } else {
+      const seen = new Set();
+      const pool = getPhotoPoolForModel(col, model);
+      (DB.coatings || []).forEach(c => {
+        if (!c || !c.color || c.price_key === 'grunt') return;
+        const check = isCoatingAllowedForModel(c, col, model);
+        if (!check.allowed) return;
+        const cKey = (c.series && isGenericSingleColorName(c.color))
+          ? `${cleanFilmKey(c.series)}::${cleanFilmKey(c.color)}`
+          : cleanFilmKey(c.color);
+        if (!cKey || seen.has(cKey)) return;
+        seen.add(cKey);
+        total++;
+
+        const hasReal = pool.length > 0 && pool.some(rec =>
+          !isExcludedDoorPhoto(col, model, rec, false) &&
+          matchPhotoToCoating(rec, c.color || '', c.series || '').matched
+        );
+        // Строго без автоналожения (swatch::... и авто-подбор IN40 Макиато не учитываются)
+        const savedRec = getFilmRecipeForModelAndColor(model, c.color, c.series || '');
+        const hasSaved = Boolean(savedRec && savedRec.scope !== 'swatch');
+        if (hasReal) realCnt++;
+        else if (hasSaved) savedOnlyCnt++;
+        if (hasReal || hasSaved) done++;
+      });
+    }
+
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    return {
+      idx,
+      colName: col.name || '',
+      code: model.code || '',
+      extraName: getFsModelExtraLabel(col, model),
+      fullTitle: String(model.full_title || ''),
+      modelId: model.id || '',
+      total,
+      done,
+      realCnt,
+      savedOnlyCnt,
+      pct
+    };
+  }
+
+  function getFsPctClass(pct) {
+    if (pct >= 100) return 'pct-full';
+    if (pct >= 50) return 'pct-mid';
+    if (pct > 0) return 'pct-low';
+    return 'pct-zero';
+  }
+
+  function renderFilmReadinessList(scrollToActive = false) {
+    const listEl = document.getElementById('fsReadinessList');
+    const sumEl = document.getElementById('fsReadySummary');
+    if (!listEl) return;
+
+    const valid = (filmSt.readinessList || []).filter(Boolean);
+    const totalModels = filmSt.allModels.length;
+
+    if (sumEl) {
+      let fullCnt = 0;
+      let sumDone = 0;
+      let sumTotal = 0;
+      valid.forEach(it => {
+        if (it.total > 0 && it.pct === 100) fullCnt++;
+        sumDone += it.done;
+        sumTotal += it.total;
+      });
+      const avgPct = sumTotal > 0 ? Math.round((sumDone / sumTotal) * 100) : 0;
+      const calcTag = valid.length < totalModels ? ` • ${valid.length}/${totalModels}` : '';
+      sumEl.textContent = `100%: ${fullCnt}/${totalModels} • общ. ${avgPct}%${calcTag}`;
+    }
+
+    const q = String(filmSt.readinessSearch || '').trim().toLowerCase();
+    const mode = filmSt.readinessSort || 'order';
+
+    let rows = valid.filter(it => {
+      if (mode === 'incomplete' && it.pct >= 100) return false;
+      if (mode === 'complete' && it.pct < 100) return false;
+      if (!q) return true;
+      return (`${it.code} ${it.colName} ${it.extraName} ${it.fullTitle}`).toLowerCase().includes(q);
+    });
+
+    if (mode === 'asc' || mode === 'incomplete') {
+      rows.sort((a, b) => a.pct - b.pct || a.idx - b.idx);
+    } else if (mode === 'desc') {
+      rows.sort((a, b) => b.pct - a.pct || a.idx - b.idx);
+    } else {
+      rows.sort((a, b) => a.idx - b.idx);
+    }
+
+    if (!rows.length) {
+      listEl.innerHTML = `<div style="font-size:11.5px;color:#8b949e;padding:10px 6px;text-align:center;">${valid.length < totalModels ? 'Считаю готовность моделей...' : 'Ничего не найдено'}</div>`;
+      return;
+    }
+
+    const html = rows.map(it => {
+      const cls = getFsPctClass(it.pct);
+      const activeCls = it.idx === filmSt.modelIdx ? ' active' : '';
+      const savedPart = it.savedOnlyCnt > 0 ? ` + сохр. ${it.savedOnlyCnt}` : '';
+      const tip = `${it.colName} — ${it.code}: ${it.pct}% (${it.done} из ${it.total}; реальные фото: ${it.realCnt}, сохранённые наложения: ${it.savedOnlyCnt})`;
+      return `
+        <button type="button" class="fs-ready-item${activeCls}" data-midx="${it.idx}" title="${escapeFsHtml(tip)}">
+          <div class="fs-ready-top">
+            <span class="fs-ready-name">${escapeFsHtml(it.code)}</span>
+            <span class="fs-ready-pct ${cls}">— ${it.pct}%</span>
+          </div>
+          <div class="fs-ready-sub">${escapeFsHtml(it.extraName)} • фото ${it.realCnt}${savedPart} / ${it.total}</div>
+          <div class="fs-ready-bar"><div class="fs-ready-bar-fill ${cls}" style="width:${it.pct}%"></div></div>
+        </button>`;
+    }).join('');
+    listEl.innerHTML = html;
+
+    if (scrollToActive) {
+      const activeBtn = listEl.querySelector('.fs-ready-item.active');
+      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  function refreshSingleModelReadiness(idx) {
+    const item = filmSt.allModels[idx];
+    if (!item) return;
+    filmSt.readinessList[idx] = computeModelFilmReadiness(item.col, item.model, idx);
+    renderFilmReadinessList(false);
+  }
+
+  function rebuildFilmReadinessCache() {
+    const jobId = ++filmSt.readinessJobId;
+    const total = filmSt.allModels.length;
+    filmSt.readinessList = new Array(total);
+    renderFilmReadinessList(false);
+
+    let cursor = 0;
+    const chunkSize = 25;
+    const step = () => {
+      if (jobId !== filmSt.readinessJobId) return;
+      const modal = document.getElementById('filmStudioModal');
+      if (!modal || !modal.classList.contains('open')) return;
+      const end = Math.min(total, cursor + chunkSize);
+      for (let i = cursor; i < end; i++) {
+        const it = filmSt.allModels[i];
+        if (it) filmSt.readinessList[i] = computeModelFilmReadiness(it.col, it.model, i);
+      }
+      cursor = end;
+      renderFilmReadinessList(cursor >= total);
+      if (cursor < total) setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
   }
 
   function updateFilmStudioProgress() {
@@ -8208,6 +8611,7 @@
     const missCountEl = document.getElementById('fsMissingCount');
 
     if (modSel) modSel.value = String(filmSt.modelIdx);
+    renderFilmReadinessList(true);
 
     // 1. Болванки целевой двери (самые светлые сверху)
     filmSt.blankList = getBestBlankCandidatesForModel(curItem.col, curItem.model);
@@ -8414,6 +8818,25 @@
               <button type="button" id="btnFsDownloadJson" class="mask-tool-btn" style="border-color:#475569;color:#e2e8f0;">⬇ JSON</button>
             </div>
           </div>
+
+          <!-- СПИСОК ГОТОВНОСТИ МОДЕЛЕЙ -->
+          <aside class="film-readiness-pane">
+            <div class="fs-ready-head">
+              <div class="fs-ready-title-row">
+                <span>Готовность моделей</span>
+              </div>
+              <div id="fsReadySummary" class="fs-ready-summary">Расчёт...</div>
+              <input type="search" id="fsReadySearch" class="fs-ready-search" placeholder="Поиск (INFLAIN3, SE2...)" autocomplete="off" />
+              <select id="fsReadySort" class="select-control fs-ready-sort" title="Сортировка и фильтр">
+                <option value="order">По порядку</option>
+                <option value="asc">Меньше % сначала ↑</option>
+                <option value="desc">Больше % сначала ↓</option>
+                <option value="incomplete">Только не 100%</option>
+                <option value="complete">Только 100%</option>
+              </select>
+            </div>
+            <div id="fsReadinessList" class="fs-ready-list"></div>
+          </aside>
         </div>
       </div>
     `;
@@ -8438,6 +8861,22 @@
     document.getElementById('fsShowAllFilmsChk')?.addEventListener('change', (e) => {
       filmSt.showAllFilms = Boolean(e.target.checked);
       loadFilmStudioModel(filmSt.modelIdx);
+    });
+    document.getElementById('fsReadySearch')?.addEventListener('input', (e) => {
+      filmSt.readinessSearch = e.target.value || '';
+      renderFilmReadinessList(false);
+    });
+    document.getElementById('fsReadySort')?.addEventListener('change', (e) => {
+      filmSt.readinessSort = e.target.value || 'order';
+      renderFilmReadinessList(false);
+    });
+    document.getElementById('fsReadinessList')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.fs-ready-item');
+      if (!btn) return;
+      const mIdx = Number(btn.dataset.midx);
+      if (Number.isInteger(mIdx) && mIdx >= 0 && mIdx < filmSt.allModels.length) {
+        loadFilmStudioModel(mIdx);
+      }
     });
 
     document.getElementById('btnFsNextDonor')?.addEventListener('click', () => {
@@ -8542,6 +8981,9 @@
       RENDERED_PREVIEW_CACHE.clear();
       saveFilmRecipesLocal();
       updateFilmStudioProgress();
+      if (!asGlobalSwatch) {
+        refreshSingleModelReadiness(filmSt.modelIdx);
+      }
 
       // Обновляем метку в селекте плёнок
       const fSel = document.getElementById('fsFilmSelect');
@@ -8585,6 +9027,7 @@
       RENDERED_PREVIEW_CACHE.clear();
       await pushMaskToCloud(kMod, delObj);
       updateFilmStudioProgress();
+      refreshSingleModelReadiness(filmSt.modelIdx);
       const fb = document.getElementById('fsFeedback');
       if (fb) { fb.style.color = '#fca5a5'; fb.textContent = 'Рецепт для этой двери удалён.'; }
       await loadFilmStudioModel(filmSt.modelIdx);
@@ -8709,6 +9152,7 @@
     document.getElementById('filmStudioModal')?.classList.add('open');
 
     updateFilmStudioProgress();
+    rebuildFilmReadinessCache();
     await loadFilmStudioModel(startIdx);
   }
 
@@ -12152,6 +12596,177 @@
         color: #ffffff;
         border-color: #fbbf24;
       }
+      .alu-bind-btn {
+        padding: 6px 11px;
+        border-radius: 9px;
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        background: rgba(37, 99, 235, 0.16);
+        color: #93c5fd;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .alu-bind-btn:hover {
+        background: rgba(37, 99, 235, 0.30);
+        color: #ffffff;
+        border-color: #60a5fa;
+      }
+      .alu-bind-btn.has-untagged {
+        border-color: rgba(56, 189, 248, 0.65);
+        background: rgba(14, 165, 233, 0.22);
+        color: #e0f2fe;
+      }
+      .alu-bind-modal-card {
+        background: #0d1117;
+        border: 1px solid #30363d;
+        border-radius: 16px;
+        max-width: 1080px;
+        width: 100%;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 22px 64px rgba(0, 0, 0, 0.8);
+      }
+      .alu-bind-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 16px;
+        background: #161b22;
+        border-bottom: 1px solid #30363d;
+        flex-wrap: wrap;
+      }
+      .alu-bind-target-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background: #111827;
+        border-bottom: 1px solid #262c36;
+        flex-wrap: wrap;
+      }
+      .alu-bind-glass-swatch {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        border: 1px solid #475569;
+        object-fit: cover;
+        background: #0b0f15;
+        flex-shrink: 0;
+      }
+      .alu-bind-tabs {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+        flex-wrap: wrap;
+      }
+      .alu-bind-tab {
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .alu-bind-tab.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
+      .alu-bind-grid {
+        flex: 1 1 auto;
+        min-height: 220px;
+        overflow-y: auto;
+        padding: 14px 16px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+        gap: 12px;
+        background: #090d12;
+      }
+      .alu-bind-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+        border-radius: 10px;
+        border: 2px solid #262c36;
+        background: #12171f;
+        cursor: pointer;
+        text-align: left;
+        transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+      }
+      .alu-bind-card:hover {
+        border-color: #3b82f6;
+        background: #172030;
+        transform: translateY(-1px);
+      }
+      .alu-bind-card.selected {
+        border-color: #38bdf8;
+        background: rgba(37, 99, 235, 0.22);
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+      }
+      .alu-bind-card.is-current {
+        border-color: #34d399;
+      }
+      .alu-bind-img-wrap {
+        width: 100%;
+        height: 210px;
+        border-radius: 6px;
+        background: #05080c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .alu-bind-img-wrap img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+      }
+      .alu-bind-fname {
+        font-size: 10.5px;
+        color: #94a3b8;
+        word-break: break-all;
+        line-height: 1.25;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .alu-bind-pill {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-size: 10.5px;
+        font-weight: 700;
+        width: fit-content;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .alu-bind-pill.untagged { background: rgba(245, 158, 11, 0.18); color: #fde68a; }
+      .alu-bind-pill.current  { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+      .alu-bind-pill.bound    { background: rgba(59, 130, 246, 0.20); color: #93c5fd; }
+      .alu-bind-pill.tagged   { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+      .alu-bind-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px 16px;
+        background: #161b22;
+        border-top: 1px solid #30363d;
+        flex-wrap: wrap;
+      }
       .alu-scheme-img {
         max-height: 150px;
         max-width: 190px;
@@ -13049,11 +13664,10 @@
     const isIL = sysKey === 'interiolin' || sysKey === 'interiolin_evo';
     const key = isIL ? 'interiolin_1' : String(modelNum || 1);
     let entry = sysMap[key];
-    if (!entry && isIL && ALU_HD_INDEX.systems.interiolin) {
+    // Разрешаем только общий пул InterioLin -> InterioLin Evo (одинаковые 8мм створки),
+    // но НИКОГДА не подмешиваем slim_door в slim_pd / slim_split / slim_book!
+    if (!entry && sysKey === 'interiolin_evo' && ALU_HD_INDEX.systems.interiolin) {
       entry = ALU_HD_INDEX.systems.interiolin.interiolin_1;
-    }
-    if (!entry && !isIL && ALU_HD_INDEX.systems.slim_door) {
-      entry = ALU_HD_INDEX.systems.slim_door[key];
     }
     return Array.isArray(entry?.images) ? entry.images : [];
   }
@@ -13109,8 +13723,9 @@
     const wantG = normToken(glassName || '');
     if (!gTxt || !wantG) return false;
 
+    if (gTxt === 'none' || gTxt === 'glass none') return false;
     // 1. Жёсткие типы стекла (если есть в одном, обязан быть и в другом)
-    const strictTypes = ['рифлен', 'кафедральн', 'estriado', 'дихроник', 'stopsol', 'etereo', 'dragon', 'aurum', 'отражен', 'зеркал', 'сатинат'];
+    const strictTypes = ['рифлен', 'кафедральн', 'estriado', 'дихро', 'stopsol', 'etereo', 'dragon', 'aurum', 'отражен', 'зеркал', 'сатинат'];
     for (const kw of strictTypes) {
       if (gTxt.includes(kw) !== wantG.includes(kw)) return false;
     }
@@ -13144,11 +13759,159 @@
     return true;
   }
 
-  function aluFindGlassRealPhotoMatch(sysKey, modelNum, execTitle, profileId, glassName) {
+  function getAluBindingKey(sysKey, modelNum, execId, profileId, glassId) {
+    const canonExec = (sysKey === 'interiolin' || sysKey === 'interiolin_evo')
+      ? aluCanonicalExecId(sysKey, execId || aluGetCurrentExecId(sysKey))
+      : (sysKey === 'slim_door' ? 'door' : (execId || aluGetCurrentExecId(sysKey) || 'default'));
+    const mKey = (sysKey === 'interiolin' || sysKey === 'interiolin_evo') ? '1' : String(Number(modelNum) || 1);
+    return `alubind::${sysKey}::${mKey}::${canonExec}::${profileId || 'black'}::${glassId || ''}`;
+  }
+
+  function getAluPhotoBinding(sysKey, modelNum, execId, profileId, glassId) {
+    if (!glassId || !ALU_PHOTO_BINDINGS) return { exact: null, anyProfile: null, key: '' };
+    const exactKey = getAluBindingKey(sysKey, modelNum, execId, profileId, glassId);
+    const recExact = ALU_PHOTO_BINDINGS[exactKey];
+    if (recExact && !recExact.deleted && recExact.path) {
+      return { exact: recExact, anyProfile: recExact, key: exactKey };
+    }
+    // Ищем привязку этого же стекла для этой же модели в другом цвете профиля
+    const canonExec = (sysKey === 'interiolin' || sysKey === 'interiolin_evo')
+      ? aluCanonicalExecId(sysKey, execId || aluGetCurrentExecId(sysKey))
+      : (sysKey === 'slim_door' ? 'door' : (execId || aluGetCurrentExecId(sysKey) || 'default'));
+    const mKey = (sysKey === 'interiolin' || sysKey === 'interiolin_evo') ? '1' : String(Number(modelNum) || 1);
+    const prefix = `alubind::${sysKey}::${mKey}::${canonExec}::`;
+    const suffix = `::${glassId}`;
+    for (const [k, v] of Object.entries(ALU_PHOTO_BINDINGS)) {
+      if (k.startsWith(prefix) && k.endsWith(suffix) && v && !v.deleted && v.path) {
+        return { exact: null, anyProfile: v, key: k };
+      }
+    }
+    return { exact: null, anyProfile: null, key: exactKey };
+  }
+
+  function getAluBindingsForPhotoPath(photoPath) {
+    if (!photoPath || !ALU_PHOTO_BINDINGS) return [];
+    const normP = String(photoPath).replace(/\\/g, '/');
+    const out = [];
+    for (const [k, v] of Object.entries(ALU_PHOTO_BINDINGS)) {
+      if (!k.startsWith('alubind::') || !v || v.deleted || !v.path) continue;
+      if (String(v.path).replace(/\\/g, '/') === normP) {
+        out.push({ key: k, ...v });
+      }
+    }
+    return out;
+  }
+
+  function aluGetEstetGlassSwatchPath(glassObj) {
+    if (!glassObj) return '';
+    // 1. Точная привязка из alu_hd_index.json (glassMap от sync_alu_catalog_v4.py)
+    if (ALU_HD_INDEX?.glassMap && glassObj.id && ALU_HD_INDEX.glassMap[glassObj.id]) {
+      return ALU_HD_INDEX.glassMap[glassObj.id];
+    }
+    // 2. Поиск по массиву ALU_HD_INDEX.glassEstet
+    const gList = Array.isArray(ALU_HD_INDEX?.glassEstet) ? ALU_HD_INDEX.glassEstet : [];
+    const want = normToken(glassObj.name || '');
+    if (gList.length && want) {
+      const specials = ['etereo', 'dragon', 'aurum', 'estriado', 'кафедральн', 'stopsol', 'дихро', 'рифлен', 'зеркал', 'сатинат'];
+      const colors = ['бронз', 'графит', 'черн', 'бел', 'серебр', 'прозрач', 'осветлен'];
+      let best = null;
+      let bestSc = 0;
+      for (const item of gList) {
+        if (!item?.path) continue;
+        const cand = normToken(`${item.collection || ''} ${item.name || ''}`);
+        let sc = 0;
+        let bad = false;
+        for (const sp of specials) {
+          const wHas = want.includes(sp), cHas = cand.includes(sp);
+          if (wHas && cHas) sc += 200;
+          else if (wHas !== cHas) {
+            if (sp !== 'сатинат') { bad = true; break; }
+            sc -= 90;
+          }
+        }
+        if (bad) continue;
+        for (const col of colors) {
+          const wHas = want.includes(col), cHas = cand.includes(col);
+          if (wHas && cHas) sc += 85;
+          else if (wHas && !cHas) sc -= 40;
+        }
+        if (sc > bestSc) { bestSc = sc; best = item; }
+      }
+      if (best && bestSc >= 80) return best.path;
+    }
+    // 3. Запасной путь из data_weststyle_alu.json (если это реальная картинка)
+    return glassObj.image || '';
+  }
+
+  function findAluRealGlassDonor(glassObj, curSysKey, curModelNum) {
+    if (!glassObj || !ALU_HD_INDEX?.systems) return null;
+    const gName = glassObj.name || '';
+    const gId = glassObj.id || '';
+
+    // 1. Сначала ищем среди привязанных пользователем фото (ALU_PHOTO_BINDINGS) у моделей с готовой маской
+    for (const [k, bind] of Object.entries(ALU_PHOTO_BINDINGS || {})) {
+      if (!k.startsWith('alubind::') || !bind || bind.deleted || !bind.path) continue;
+      const sameGlass = (bind.glassId && bind.glassId === gId) || (bind.glassName && aluPhotoMatchesGlassStrict({ glass: bind.glassName }, gName));
+      if (!sameGlass) continue;
+      const dMask = getAluGlassMask(bind.system || 'slim_door', bind.modelNum || 1, bind.execId || '');
+      if (dMask && Array.isArray(dMask.shapes) && dMask.shapes.length > 0) {
+        return {
+          path: bind.path,
+          maskRec: dMask,
+          label: `${bind.system || 'alu'} #${bind.modelNum || 1} (привязка)`
+        };
+      }
+    }
+
+    // 2. Затем ищем среди размеченных реальных фото других алюминиевых моделей с готовой маской
+    for (const [sKey, sMap] of Object.entries(ALU_HD_INDEX.systems || {})) {
+      if (!sMap || typeof sMap !== 'object') continue;
+      for (const [mKey, mEntry] of Object.entries(sMap)) {
+        const mNum = mKey === 'interiolin_1' ? 1 : (Number(mKey) || 1);
+        const imgs = Array.isArray(mEntry?.images) ? mEntry.images : [];
+        for (const rec of imgs) {
+          if (!rec?.path || !rec.glass) continue;
+          if (!aluPhotoMatchesGlassStrict(rec, gName)) continue;
+          const dMask = getAluGlassMask(sKey, mNum, '');
+          if (dMask && Array.isArray(dMask.shapes) && dMask.shapes.length > 0) {
+            return {
+              path: rec.path,
+              maskRec: dMask,
+              label: `${sKey} #${mNum}`
+            };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function aluFindGlassRealPhotoMatch(sysKey, modelNum, execTitle, profileId, glassName, glassId = '', execId = '') {
+    // 1. Высший приоритет: ручная привязка фото из папки (для неразмеченных фото ESTET и переопределений)
+    const bound = getAluPhotoBinding(sysKey, modelNum, execId, profileId, glassId);
+    if (bound.exact) {
+      const boundRec = {
+        path: bound.exact.path,
+        opening: execTitle || '',
+        profileColor: bound.exact.profileLabel || '',
+        glass: glassName || bound.exact.glassName || '',
+        isBound: true
+      };
+      return { exact: boundRec, anyProfile: boundRec, isBound: true };
+    }
+
     const pool = aluGetRawHdPool(sysKey, modelNum);
-    if (!pool.length) return { exact: null, anyProfile: null };
     let exact = null;
-    let anyProfile = null;
+    let anyProfile = bound.anyProfile
+      ? {
+          path: bound.anyProfile.path,
+          opening: execTitle || '',
+          profileColor: bound.anyProfile.profileLabel || '',
+          glass: glassName || bound.anyProfile.glassName || '',
+          isBound: true
+        }
+      : null;
+
     for (const rec of pool) {
       if (!aluPhotoMatchesOpening(rec, execTitle, sysKey)) continue;
       if (!aluPhotoMatchesGlassStrict(rec, glassName)) continue;
@@ -13158,7 +13921,7 @@
         break;
       }
     }
-    return { exact, anyProfile };
+    return { exact, anyProfile, isBound: Boolean(exact?.isBound) };
   }
 
   function aluExecHasRealPhotos(sysKey, modelNum, execTitle) {
@@ -13346,21 +14109,33 @@
   }
 
   async function renderAluMaskedGlassOnPhoto(imgEl, basePhotoRec, maskRec, res, optionId, seq) {
-    if (!imgEl || !basePhotoRec?.path || !maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return false;
+    if (!imgEl || !basePhotoRec?.path || !maskRec || !Array.isArray(maskRec.shapes) || !maskRec.shapes.length) return { ok: false, sourceNote: '' };
     const gSpec = parseAluGlassRenderSpec(res.glassObj);
     const basePath = basePhotoRec.path;
-    const cacheKey = `aluMask|${basePath}|${maskRec.updatedAt || 'm1'}|${res.glassObj?.id || ''}|${optionId || 'none'}`;
+
+    // Ищем реальный источник стекла: 1) донор с другой алюминиевой двери (с маской), 2) эталон ESTET /glass/ (GlassEstet)
+    const donorInfo = findAluRealGlassDonor(res.glassObj, aluState.system, aluState.modelNum);
+    const estetSwatchPath = !donorInfo ? aluGetEstetGlassSwatchPath(res.glassObj) : '';
+    const sourceKey = donorInfo ? `donor:${donorInfo.path}` : (estetSwatchPath ? `estet:${estetSwatchPath}` : 'proc');
+    const sourceNote = donorInfo
+      ? `донор: ${donorInfo.label}`
+      : (estetSwatchPath ? (estetSwatchPath.includes('GlassEstet') ? 'исходник ESTET /glass/' : 'образец прайса') : 'маска');
+    const cacheKey = `aluMaskV2|${basePath}|${maskRec.updatedAt || 'm1'}|${res.glassObj?.id || ''}|${optionId || 'none'}|${sourceKey}`;
 
     if (ALU_RENDER_CACHE.has(cacheKey)) {
       if (seq === ALU_RENDER_SEQ) {
         imgEl.src = ALU_RENDER_CACHE.get(cacheKey);
         imgEl.style.display = 'block';
       }
-      return true;
+      return { ok: true, sourceNote };
     }
 
-    const baseAsset = await loadImageAsset(basePath);
-    if (seq !== ALU_RENDER_SEQ || !baseAsset?.img) return false;
+    const [baseAsset, donorAsset, swatchAsset] = await Promise.all([
+      loadImageAsset(basePath),
+      donorInfo?.path ? loadImageAsset(donorInfo.path) : Promise.resolve(null),
+      estetSwatchPath ? loadImageAsset(estetSwatchPath) : Promise.resolve(null)
+    ]);
+    if (seq !== ALU_RENDER_SEQ || !baseAsset?.img) return { ok: false, sourceNote };
 
     const im = baseAsset.img;
     const nw = im.naturalWidth || 600;
@@ -13461,7 +14236,90 @@
 
     const [r, g, b] = gSpec.rgb;
     const gNameLow = normToken(res.glassObj?.name || '');
+    let paintedFromRealSource = false;
 
+    // 1. Приоритет: вырезаем РЕАЛЬНОЕ стекло с двери-донора (как в обычных дверях WestStyle)
+    if (donorAsset?.img && donorInfo?.maskRec?.shapes?.length) {
+      const dImg = donorAsset.img;
+      const dW0 = dImg.naturalWidth || 600;
+      const dH0 = dImg.naturalHeight || 900;
+      const dAdds = donorInfo.maskRec.shapes.filter(s => s.op !== 'subtract');
+      let dMinX = dW0, dMinY = dH0, dMaxX = 0, dMaxY = 0;
+      for (const sh of dAdds) {
+        const pts = getShapePolyPointsNormalized(sh, donorInfo.maskRec.imageWidth || dW0, donorInfo.maskRec.imageHeight || dH0);
+        for (const pt of pts) {
+          const px = pt[0] * dW0, py = pt[1] * dH0;
+          if (px < dMinX) dMinX = px;
+          if (py < dMinY) dMinY = py;
+          if (px > dMaxX) dMaxX = px;
+          if (py > dMaxY) dMaxY = py;
+        }
+      }
+      const spanX = dMaxX - dMinX, spanY = dMaxY - dMinY;
+      if (spanX > 24 && spanY > 24) {
+        // Лёгкий отступ внутрь (3%), чтобы не захватить кромку профиля донора
+        const sx = dMinX + spanX * 0.03;
+        const sy = dMinY + spanY * 0.025;
+        const sw = Math.max(8, spanX * 0.94);
+        const sh = Math.max(8, spanY * 0.95);
+        gctx.drawImage(dImg, sx, sy, sw, sh, gx, gy, gw, gh);
+        paintedFromRealSource = true;
+      }
+    }
+
+    // 2. Второй приоритет: реальный исходник стекла с сайта ESTET (/glass/ -> GlassEstet)
+    if (!paintedFromRealSource && swatchAsset?.img) {
+      const sImg = swatchAsset.img;
+      const sNw = sImg.naturalWidth || 0;
+      const sNh = sImg.naturalHeight || 0;
+      if (sNw >= 40 && sNh >= 40) {
+        const isDecorOrOpaque = (
+          gSpec.mode === 'opaque' ||
+          gSpec.mode === 'mirror' ||
+          gSpec.pattern === 'etereo' ||
+          gSpec.pattern === 'dragon' ||
+          gSpec.pattern === 'aurum'
+        );
+        const isSemiRoomVisible = isBaseClear && !isDecorOrOpaque;
+
+        if (isSemiRoomVisible) {
+          // Подложка из реального интерьера за дверью (с мягким размытием для сатината/рифления/кафедрального)
+          const blurPx = gSpec.mode === 'satin'
+            ? Math.max(5, Math.round(pw / 75))
+            : ((gSpec.pattern === 'fluted' || gSpec.pattern === 'estriado' || gSpec.pattern === 'cathedral') ? 3 : 0);
+          if (blurPx > 0) drawBlurredRoom(blurPx);
+          else gctx.drawImage(out, 0, 0);
+        }
+
+        // Обрезаем края образца на 4%, строим бесшовный тайл или чистое заполнение по пропорциям
+        const tile = buildSeamlessMirrorTile(sImg, { sx: 0, sy: 0, cw: sNw, ch: sNh, nw: sNw, nh: sNh }, { x: 0.04, y: 0.04, w: 0.92, h: 0.92 });
+        const pat = gctx.createPattern(tile, 'repeat');
+        if (pat) {
+          const isRibbed = gSpec.pattern === 'fluted' || gSpec.pattern === 'estriado';
+          const targetSpan = isRibbed ? Math.max(180, gw * 0.85) : Math.max(160, gw * 0.95);
+          const sc = Math.max(0.35, Math.min(1.8, targetSpan / Math.max(120, tile.width * 0.55)));
+          gctx.save();
+          gctx.beginPath();
+          gctx.rect(gx, gy, gw, gh);
+          gctx.clip();
+          gctx.translate(gx, gy);
+          gctx.scale(sc, sc);
+          if (isSemiRoomVisible) {
+            gctx.globalAlpha = gSpec.mode === 'satin' ? 0.72
+              : (gSpec.mode === 'dichroic' ? 0.62
+                : (gSpec.mode === 'tinted' ? 0.58 : 0.66));
+          } else {
+            gctx.globalAlpha = 0.96;
+          }
+          gctx.fillStyle = pat;
+          gctx.fillRect(0, 0, gw / sc + 6, gh / sc + 6);
+          gctx.restore();
+          paintedFromRealSource = true;
+        }
+      }
+    }
+
+    if (!paintedFromRealSource) {
     if (gSpec.mode === 'opaque') {
       // Чистый непрозрачный триплекс (Белый / Чёрный)
       const og = gctx.createLinearGradient(gx, gy, gx, gy + gh);
@@ -13620,6 +14478,8 @@
       gctx.restore();
     }
 
+    }
+
     // Опциональные гравировки / арки
     if (optionId && optionId !== 'none') {
       const isDarkG = (gSpec.mode === 'opaque' && r < 80) || (gSpec.mode === 'tinted' && r < 95) || (gSpec.mode === 'mirror' && r < 110);
@@ -13683,7 +14543,249 @@
       imgEl.src = outUrl;
       imgEl.style.display = 'block';
     }
-    return true;
+    return { ok: true, sourceNote };
+  }
+
+
+  const aluBindSt = {
+    sysKey: 'slim_door',
+    modelNum: 1,
+    execId: '',
+    execTitle: '',
+    profileId: 'black',
+    profileLabel: '',
+    glassId: '',
+    glassName: '',
+    filterMode: 'untagged', // 'untagged' | 'all'
+    selectedPath: ''
+  };
+
+  function ensureAluPhotoBindModal() {
+    if (document.getElementById('aluPhotoBindModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'aluPhotoBindModal';
+    modal.className = 'mask-modal-backdrop';
+    modal.innerHTML = `
+      <div class="alu-bind-modal-card">
+        <div class="alu-bind-head">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#f8fafc;">🖼 Подбор фото из папки для стекла</div>
+            <div id="aluBindSubtitle" style="font-size:12px;color:#94a3b8;margin-top:2px;"></div>
+          </div>
+          <button type="button" id="btnCloseAluBind" style="background:#1f2630;border:1px solid #30363d;border-radius:8px;padding:5px 11px;color:#e6edf3;cursor:pointer;font-size:14px;">✕ Закрыть</button>
+        </div>
+
+        <div class="alu-bind-target-bar">
+          <img id="aluBindSwatchImg" class="alu-bind-glass-swatch" src="" alt="Образец стекла" style="display:none;" />
+          <div style="min-width:0;">
+            <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:0.3px;">Выбранное стекло</div>
+            <div id="aluBindGlassName" style="font-size:13.5px;font-weight:700;color:#f8fafc;"></div>
+          </div>
+          <div class="alu-bind-tabs">
+            <button type="button" class="alu-bind-tab active" data-abfilter="untagged">Без названия стекла (<span id="aluBindUntaggedCnt">0</span>)</button>
+            <button type="button" class="alu-bind-tab" data-abfilter="all">Все в папке (<span id="aluBindAllCnt">0</span>)</button>
+          </div>
+        </div>
+
+        <div id="aluBindGrid" class="alu-bind-grid"></div>
+
+        <div class="alu-bind-foot">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="btnAluBindSave" class="mask-btn-agree" style="width:auto;padding:8px 14px;font-size:12.5px;">💾 Привязать выбранное фото</button>
+            <button type="button" id="btnAluBindUnbind" class="mask-tool-btn hidden" style="flex:0 0 auto;color:#fca5a5;">✕ Отвязать</button>
+            <button type="button" id="btnAluBindFallbackMask" class="mask-tool-btn" style="flex:0 0 auto;border-color:#fbbf24;color:#fde68a;">🪟 Нет в папке → через маску</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="aluBindFeedback" style="font-size:12px;color:#34d399;"></span>
+            <button type="button" id="btnAluBindExportJson" class="mask-tool-btn" style="flex:0 0 auto;border-color:#475569;color:#e2e8f0;">⬇ JSON привязок</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || e.target.id === 'btnCloseAluBind') {
+        modal.classList.remove('open');
+      }
+    });
+
+    modal.querySelectorAll('[data-abfilter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aluBindSt.filterMode = btn.dataset.abfilter || 'all';
+        modal.querySelectorAll('[data-abfilter]').forEach(b => b.classList.toggle('active', b === btn));
+        renderAluPhotoBindGrid();
+      });
+    });
+
+    const saveSelectedBinding = async () => {
+      const fb = document.getElementById('aluBindFeedback');
+      if (!aluBindSt.selectedPath) {
+        if (fb) { fb.style.color = '#fbbf24'; fb.textContent = 'Сначала кликни по нужному фото выше.'; }
+        return;
+      }
+      const key = getAluBindingKey(aluBindSt.sysKey, aluBindSt.modelNum, aluBindSt.execId, aluBindSt.profileId, aluBindSt.glassId);
+      const rec = {
+        system: aluBindSt.sysKey,
+        modelNum: aluBindSt.modelNum,
+        execId: aluBindSt.execId,
+        profileId: aluBindSt.profileId,
+        profileLabel: aluBindSt.profileLabel,
+        glassId: aluBindSt.glassId,
+        glassName: aluBindSt.glassName,
+        path: aluBindSt.selectedPath,
+        deleted: false,
+        updatedAt: new Date().toISOString()
+      };
+      ALU_PHOTO_BINDINGS[key] = rec;
+      ALU_RENDER_CACHE.clear();
+      saveAluBindingsLocal();
+      aluState.hdManualPick = false;
+      renderAluPhotoBindGrid();
+      aluRecalculate();
+
+      if (fb) { fb.style.color = '#93c5fd'; fb.textContent = 'Сохраняю...'; }
+      await pushMaskToCloud(key, rec);
+      if (fb) { fb.style.color = '#34d399'; fb.textContent = '✓ Фото привязано к стеклу!'; }
+    };
+
+    document.getElementById('btnAluBindSave')?.addEventListener('click', saveSelectedBinding);
+
+    document.getElementById('btnAluBindUnbind')?.addEventListener('click', async () => {
+      const key = getAluBindingKey(aluBindSt.sysKey, aluBindSt.modelNum, aluBindSt.execId, aluBindSt.profileId, aluBindSt.glassId);
+      const delObj = { deleted: true, updatedAt: new Date().toISOString() };
+      ALU_PHOTO_BINDINGS[key] = delObj;
+      ALU_RENDER_CACHE.clear();
+      saveAluBindingsLocal();
+      aluBindSt.selectedPath = '';
+      aluState.hdManualPick = false;
+      renderAluPhotoBindGrid();
+      aluRecalculate();
+      await pushMaskToCloud(key, delObj);
+      const fb = document.getElementById('aluBindFeedback');
+      if (fb) { fb.style.color = '#fca5a5'; fb.textContent = 'Привязка удалена.'; }
+    });
+
+    document.getElementById('btnAluBindFallbackMask')?.addEventListener('click', () => {
+      modal.classList.remove('open');
+      const curMask = getAluGlassMask(aluBindSt.sysKey, aluBindSt.modelNum, aluBindSt.execId);
+      if (!curMask) {
+        openMaskEditorModal(aluGetMaskId(aluBindSt.sysKey, aluBindSt.modelNum, aluBindSt.execId));
+      } else {
+        aluState.hdManualPick = false;
+        aluRecalculate();
+      }
+    });
+
+    document.getElementById('btnAluBindExportJson')?.addEventListener('click', downloadAluBindingsFile);
+
+    const grid = document.getElementById('aluBindGrid');
+    grid?.addEventListener('click', (e) => {
+      const card = e.target.closest('.alu-bind-card');
+      if (!card) return;
+      aluBindSt.selectedPath = card.dataset.path || '';
+      grid.querySelectorAll('.alu-bind-card').forEach(c => c.classList.toggle('selected', c === card));
+      const fb = document.getElementById('aluBindFeedback');
+      if (fb) fb.textContent = '';
+    });
+    grid?.addEventListener('dblclick', (e) => {
+      const card = e.target.closest('.alu-bind-card');
+      if (!card) return;
+      aluBindSt.selectedPath = card.dataset.path || '';
+      saveSelectedBinding();
+    });
+  }
+
+  function renderAluPhotoBindGrid() {
+    const grid = document.getElementById('aluBindGrid');
+    if (!grid) return;
+
+    const pool = aluGetRawHdPool(aluBindSt.sysKey, aluBindSt.modelNum);
+    const untagged = pool.filter(p => !p.glass || normToken(p.glass) === 'none' || /GLASS_NONE/i.test(p.path || ''));
+
+    const uCntEl = document.getElementById('aluBindUntaggedCnt');
+    const aCntEl = document.getElementById('aluBindAllCnt');
+    if (uCntEl) uCntEl.textContent = String(untagged.length);
+    if (aCntEl) aCntEl.textContent = String(pool.length);
+
+    const curBind = getAluPhotoBinding(aluBindSt.sysKey, aluBindSt.modelNum, aluBindSt.execId, aluBindSt.profileId, aluBindSt.glassId);
+    const unbindBtn = document.getElementById('btnAluBindUnbind');
+    if (unbindBtn) unbindBtn.classList.toggle('hidden', !curBind.exact);
+
+    const list = aluBindSt.filterMode === 'untagged' ? untagged : pool;
+    if (!list.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:24px;text-align:center;color:#94a3b8;font-size:13px;">${aluBindSt.filterMode === 'untagged' ? 'В этой папке нет фото без названия стекла — переключи на «Все в папке» или используй маску.' : 'В папке модели пока нет фото. Разметь маску стекла или загрузи фото.'}</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(rec => {
+      const p = rec.path || '';
+      const fname = p.split('/').pop() || p;
+      const isCur = Boolean(curBind.exact && curBind.exact.path === p);
+      const isSel = aluBindSt.selectedPath === p;
+      const binds = getAluBindingsForPhotoPath(p);
+      let pillHtml = '<span class="alu-bind-pill untagged">Без стекла</span>';
+      if (isCur) {
+        pillHtml = '<span class="alu-bind-pill current">✓ Привязано сюда</span>';
+      } else if (binds.length > 0) {
+        pillHtml = `<span class="alu-bind-pill bound" title="${escapeFsHtml(binds.map(b => b.glassName).join(', '))}">Привязано: ${escapeFsHtml(binds[0].glassName || binds[0].glassId)}</span>`;
+      } else if (rec.glass && normToken(rec.glass) !== 'none') {
+        pillHtml = `<span class="alu-bind-pill tagged" title="${escapeFsHtml(rec.glass)}">Тег: ${escapeFsHtml(rec.glass)}</span>`;
+      }
+      return `
+        <button type="button" class="alu-bind-card${isSel ? ' selected' : ''}${isCur ? ' is-current' : ''}" data-path="${escapeFsHtml(p)}" title="${escapeFsHtml(fname)} (двойной клик — сразу привязать)">
+          <div class="alu-bind-img-wrap"><img src="${encodeURI(p)}" loading="lazy" alt="${escapeFsHtml(fname)}" /></div>
+          ${pillHtml}
+          <div class="alu-bind-fname">${escapeFsHtml(fname)}</div>
+        </button>`;
+    }).join('');
+  }
+
+  function openAluPhotoBindModal() {
+    const res = aluComputeCurrentSystem();
+    if (!res || !res.glassObj) return;
+    ensureAluPhotoBindModal();
+
+    aluBindSt.sysKey = aluState.system;
+    aluBindSt.modelNum = aluState.modelNum;
+    aluBindSt.execId = aluGetCurrentExecId(aluState.system);
+    aluBindSt.execTitle = aluGetCurrentExecObj(aluState.system)?.name || res.title || '';
+    aluBindSt.profileId = aluState.profileColor;
+    aluBindSt.profileLabel = res.profLabel || '';
+    aluBindSt.glassId = res.glassObj.id;
+    aluBindSt.glassName = res.glassObj.name;
+
+    const pool = aluGetRawHdPool(aluBindSt.sysKey, aluBindSt.modelNum);
+    const untagged = pool.filter(p => !p.glass || normToken(p.glass) === 'none' || /GLASS_NONE/i.test(p.path || ''));
+    const curBind = getAluPhotoBinding(aluBindSt.sysKey, aluBindSt.modelNum, aluBindSt.execId, aluBindSt.profileId, aluBindSt.glassId);
+    aluBindSt.selectedPath = curBind.exact?.path || '';
+    aluBindSt.filterMode = untagged.length > 0 ? 'untagged' : 'all';
+
+    const subEl = document.getElementById('aluBindSubtitle');
+    if (subEl) subEl.textContent = `${res.title} • Профиль: ${res.profLabel} • Кликни фото и нажми «Привязать» (или двойной клик)`;
+    const gNameEl = document.getElementById('aluBindGlassName');
+    if (gNameEl) gNameEl.textContent = `[${res.glassObj.groupLabel}] ${res.glassObj.name}`;
+
+    const swImg = document.getElementById('aluBindSwatchImg');
+    const swPath = aluGetEstetGlassSwatchPath(res.glassObj);
+    if (swImg) {
+      if (swPath) {
+        swImg.src = encodeURI(swPath);
+        swImg.style.display = 'block';
+      } else {
+        swImg.style.display = 'none';
+      }
+    }
+
+    const fb = document.getElementById('aluBindFeedback');
+    if (fb) fb.textContent = '';
+
+    const modal = document.getElementById('aluPhotoBindModal');
+    modal?.querySelectorAll('[data-abfilter]').forEach(b => {
+      b.classList.toggle('active', b.dataset.abfilter === aluBindSt.filterMode);
+    });
+    renderAluPhotoBindGrid();
+    modal?.classList.add('open');
   }
 
   function parseAluGlassRenderSpec(glassObj) {
@@ -14539,10 +15641,19 @@
     const hdHintEl = document.getElementById('aluHdHint');
     const hdPhotos = getAluHdPhotosForCurrentSelection(res);
 
+    const curExecId = aluGetCurrentExecId(aluState.system);
     const curExecObj = aluGetCurrentExecObj(aluState.system);
     const curExecTitle = curExecObj?.name || res.title || '';
-    const curMaskRec = getAluGlassMask(aluState.system, aluState.modelNum, aluGetCurrentExecId(aluState.system));
-    const exactMatchInfo = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, curExecTitle, aluState.profileColor, res.glassObj?.name || '');
+    const curMaskRec = getAluGlassMask(aluState.system, aluState.modelNum, curExecId);
+    const exactMatchInfo = aluFindGlassRealPhotoMatch(
+      aluState.system,
+      aluState.modelNum,
+      curExecTitle,
+      aluState.profileColor,
+      res.glassObj?.name || '',
+      res.glassObj?.id || '',
+      curExecId
+    );
     const maskBarEl = document.getElementById('aluMaskActionBar');
     const glassSelEl = document.getElementById('aluGlassSelect');
 
@@ -14559,7 +15670,7 @@
       Array.from(glassSelEl.options).forEach(opt => {
         const gObj = glListNow.find(x => x.id === opt.value);
         if (!gObj) return;
-        const mInfo = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, curExecTitle, aluState.profileColor, gObj.name);
+        const mInfo = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, curExecTitle, aluState.profileColor, gObj.name, gObj.id, curExecId);
         const okOpt = Boolean(mInfo.exact || mInfo.anyProfile || curMaskRec);
         const tag = mInfo.exact ? ' [фото]' : (mInfo.anyProfile ? ' [авто-подбор]' : (curMaskRec ? ' [маска]' : ''));
         opt.style.color = okOpt ? '#86efac' : '';
@@ -14579,6 +15690,7 @@
               : (aluState.system === 'interiolin' ? aluState.ilOptionId
                 : (aluState.system === 'interiolin_evo' ? aluState.evoOptionId : 'none'))));
 
+        const useExactBound = Boolean(!aluState.hdManualPick && exactMatchInfo.exact && exactMatchInfo.isBound);
         const useMaskedOverlay = Boolean(
           !aluState.hdManualPick &&
           !exactMatchInfo.exact &&
@@ -14586,7 +15698,14 @@
           res.glassObj
         );
 
-        if (useMaskedOverlay) {
+        if (useExactBound) {
+          mImg.src = encodeURI(exactMatchInfo.exact.path);
+          mImg.style.display = 'block';
+          if (hdHintEl) {
+            hdHintEl.className = 'alu-hd-hint is-real';
+            hdHintEl.textContent = `🟢 Подобранное фото из папки: ${res.glassObj?.name || ''}`;
+          }
+        } else if (useMaskedOverlay) {
           const baseRec = aluPickBestBasePhotoForMask({
             aluSys: aluState.system,
             aluModelNum: aluState.modelNum,
@@ -14594,15 +15713,19 @@
           }, aluState.profileColor) || (curMaskRec.imagePath ? { path: curMaskRec.imagePath, glass: '' } : hdPhotos[0]);
 
           if (baseRec && baseRec.path) {
-            // Сначала показываем базовое фото без мерцания, затем мгновенно накладываем выбранное стекло по маске
             if (!mImg.getAttribute('src')) {
               mImg.src = encodeURI(baseRec.path);
               mImg.style.display = 'block';
             }
-            renderAluMaskedGlassOnPhoto(mImg, baseRec, curMaskRec, res, optionId, renderSeq);
+            renderAluMaskedGlassOnPhoto(mImg, baseRec, curMaskRec, res, optionId, renderSeq).then((mRes) => {
+              if (renderSeq === ALU_RENDER_SEQ && hdHintEl && mRes?.ok) {
+                hdHintEl.className = 'alu-hd-hint is-masked';
+                hdHintEl.textContent = `🪟 Стекло по маске (${mRes.sourceNote}): ${res.glassObj.name}`;
+              }
+            });
             if (hdHintEl) {
               hdHintEl.className = 'alu-hd-hint is-masked';
-              hdHintEl.textContent = `🪟 Стекло по маске: ${res.glassObj.name} (база: ${baseRec.profileColor || res.profLabel})`;
+              hdHintEl.textContent = `🪟 Стекло по маске: ${res.glassObj.name}`;
             }
           }
         } else if (hdPhotos.length > 0) {
@@ -14621,10 +15744,8 @@
             hdHintEl.className = 'alu-hd-hint' + (isExactCur ? ' is-real' : '');
             if (isExactCur) {
               hdHintEl.textContent = `🟢 Реальное фото из архива: ${tags.join(' • ')}`;
-            } else if (tags.length) {
-              hdHintEl.textContent = `Ближайшее фото: ${tags.join(' • ')}${!curMaskRec ? ' (добавь маску для точного стекла)' : ''}`;
             } else {
-              hdHintEl.classList.add('hidden');
+              hdHintEl.textContent = `Нет точного фото для этого стекла — подбери из папки или разметь маску`;
             }
           }
         } else {
@@ -14638,9 +15759,9 @@
 
         if (hdThumbsEl) {
           if (hdPhotos.length > 1) {
-            const activeIdx = useMaskedOverlay ? -1 : Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
+            const activeIdx = (useMaskedOverlay || useExactBound) ? -1 : Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
             hdThumbsEl.innerHTML = hdPhotos.slice(0, 12).map((p, i) => `
-              <img src="${encodeURI(p.path)}" class="alu-hd-thumb ${i === activeIdx ? 'active' : ''}" data-hdidx="${i}" title="${[p.opening, p.profileColor, p.glass, p.handle].filter(Boolean).join(' • ') || ('HD ' + (i + 1))}" alt="HD ${i + 1}" />
+              <img src="${encodeURI(p.path)}" class="alu-hd-thumb ${i === activeIdx ? 'active' : ''}" data-hdidx="${i}" title="${[p.opening, p.profileColor, p.glass, p.handle].filter(Boolean).join(' • ') || (p.path.split('/').pop() || ('HD ' + (i + 1)))}" alt="HD ${i + 1}" />
             `).join('');
             hdThumbsEl.classList.remove('hidden');
           } else {
@@ -14649,10 +15770,15 @@
           }
         }
         if (maskBarEl) {
+          const untaggedCnt = hdPhotos.filter(p => !p.glass || normToken(p.glass) === 'none' || /GLASS_NONE/i.test(p.path || '')).length;
           maskBarEl.classList.toggle('hidden', hdPhotos.length === 0 && !curMaskRec);
-          maskBarEl.innerHTML = curMaskRec
-            ? `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn">✓ Маска стекла готова • ✏ Изменить</button>`
-            : `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn needs-mask">🪟 Разметить маску стекла</button>`;
+          const bindBtnHtml = hdPhotos.length > 0
+            ? `<button type="button" id="btnAluOpenBindModal" class="alu-bind-btn${(!exactMatchInfo.exact && untaggedCnt > 0) ? ' has-untagged' : ''}">🖼 ${exactMatchInfo.isBound ? 'Изменить фото' : 'Подобрать фото из папки'}${untaggedCnt > 0 ? ` (${untaggedCnt})` : ''}</button>`
+            : '';
+          const maskBtnHtml = curMaskRec
+            ? `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn">✓ Маска готова • ✏</button>`
+            : `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn needs-mask">🪟 Разметить маску</button>`;
+          maskBarEl.innerHTML = bindBtnHtml + maskBtnHtml;
         }
       } else {
         if (hdThumbsEl) { hdThumbsEl.innerHTML = ''; hdThumbsEl.classList.add('hidden'); }
@@ -14668,8 +15794,9 @@
     }
     const gThumb = document.getElementById('aluGlassThumbWrap');
     if (gThumb) {
-      if (res.glassObj?.image) {
-        gThumb.innerHTML = `<img src="${encodeURI(res.glassObj.image)}" alt="Стекло" data-lb-cap="${res.glassObj.name}" /><span>${res.glassObj.groupLabel}</span>`;
+      const swatchUrl = aluGetEstetGlassSwatchPath(res.glassObj);
+      if (swatchUrl) {
+        gThumb.innerHTML = `<img src="${encodeURI(swatchUrl)}" alt="Стекло" data-lb-cap="${res.glassObj.name}" /><span>${res.glassObj.groupLabel}</span>`;
         gThumb.classList.remove('hidden');
       } else gThumb.classList.add('hidden');
     }
@@ -15097,12 +16224,13 @@
           <div class="alu-form-col">
             ${execSelectHtml}
             ${(() => {
+              const execIdNow = aluGetCurrentExecId(aluState.system);
               const execTitleNow = aluGetCurrentExecObj(aluState.system)?.name || '';
-              const curMaskNow = getAluGlassMask(aluState.system, aluState.modelNum, aluGetCurrentExecId(aluState.system));
+              const curMaskNow = getAluGlassMask(aluState.system, aluState.modelNum, execIdNow);
               const selGId = isIL ? aluState.ilGlassId : aluState.glassId;
               let realGlassCnt = 0;
               const glassOptsHtml = glasses.map(g => {
-                const m = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, g.name);
+                const m = aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, g.name, g.id, execIdNow);
                 if (m.exact) realGlassCnt++;
                 const gVisOk = Boolean(m.exact || m.anyProfile || curMaskNow);
                 const optStyle = gVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
@@ -15117,7 +16245,7 @@
               }).join('');
               const curProfHasPhoto = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor);
               const curGlassObjNow = glasses.find(g => g.id === selGId) || glasses[0];
-              const curGlassM = curGlassObjNow ? aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, curGlassObjNow.name) : { exact: false, anyProfile: false };
+              const curGlassM = curGlassObjNow ? aluFindGlassRealPhotoMatch(aluState.system, aluState.modelNum, execTitleNow, aluState.profileColor, curGlassObjNow.name, curGlassObjNow.id, execIdNow) : { exact: false, anyProfile: false };
               const curGlassVisOk = Boolean(curGlassM.exact || curGlassM.anyProfile || curMaskNow);
               return `
             <div class="alu-field">
@@ -15199,6 +16327,10 @@
 
     // Клики по кнопке маски, галерее HD-фото и открытие Lightbox (без дублирования слушателей через onclick)
     wsEl.onclick = (e) => {
+      if (e.target.closest('#btnAluOpenBindModal')) {
+        openAluPhotoBindModal();
+        return;
+      }
       if (e.target.closest('#btnAluOpenMaskEd')) {
         openMaskEditorModal(aluGetCurrentMaskId());
         return;

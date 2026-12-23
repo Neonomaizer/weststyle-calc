@@ -1,0 +1,133 @@
+=== 1. WESTSTYLE SLIM DOOR 1 ===
+status=200, len=202086
+offersImages count: 9
+  PROP '146' unique IDs (2): ['38ed88162974d68d982939897d3af16d', 'ff93ccc7465cbcfed2c3fa8e2dc64014']
+  PROP '166' unique IDs (2): ['15e7d1e85aa38f8e59b886649eb79ae3', 'f5aa6d9b5a72db08b1ce0b8aac253d44']
+  PROP '5' unique IDs (1): ['139260']
+  PROP '6' unique IDs (9): ['142964', '142965', '142966', '142967', '142968', '142970', '142971', '142972', '142973']
+
+  --- Occurrences in HTML for PROP '5' ---
+    ID=139260 (hits=1):  <div class="name">Цвет</div> <div class="value" data-type="5" data-active="139260"> <picture> <img src="/upload/iblock/9ae/6r2yvj
+  Summary PROP '5': 1/1 found in initial HTML
+
+  --- Occurrences in HTML for PROP '6' ---
+    ID=142964: NOT IN INITIAL HTML!
+    ID=142965: NOT IN INITIAL HTML!
+    ID=142966: NOT IN INITIAL HTML!
+    ID=142967: NOT IN INITIAL HTML!
+    ID=142968 (hits=1):  <div class="name">Стекло</div> <div class="value" data-type="6" data-active="142968"> <picture> <img src="/upload/iblock/cae/l8wlxo
+    ID=142970: NOT IN INITIAL HTML!
+    ID=142971: NOT IN INITIAL HTML!
+    ID=142972: NOT IN INITIAL HTML!
+    ID=142973: NOT IN INITIAL HTML!
+  Summary PROP '6': 1/9 found in initial HTML
+
+  --- Occurrences in HTML for PROP '146' ---
+    ID=38ed88162974d68d982939897d3af16d: NOT IN INITIAL HTML!
+    ID=ff93ccc7465cbcfed2c3fa8e2dc64014 (hits=1): v class="name">Количество створок</div> <div class="value" data-type="146" data-active="ff93ccc7465cbcfed2c3fa8e2dc64014"> <picture> <img src="/upload/stvorki/1.png" 
+  Summary PROP '146': 1/2 found in initial HTML
+
+  --- Occurrences in HTML for PROP '166' ---
+    ID=15e7d1e85aa38f8e59b886649eb79ae3 (hits=1): v class="name">Сторона открывания</div> <div class="value" data-type="166" data-active="15e7d1e85aa38f8e59b886649eb79ae3"> <span>Левая</span> </div> </div> 
+    ID=f5aa6d9b5a72db08b1ce0b8aac253d44: NOT IN INITIAL HTML!
+  Summary PROP '166': 1/2 found in initial HTML
+
+=== 2. WESTSTYLE script.js (https://weststyledoors.ru/local/templates/weststyledoors/js/script.js?v=1789735447) ===
+script.js len=99477
+  JS:  o = s.querySelectorAll('[itemprop]:not([itemprop="description"])');
+  JS:  let NewPrice = document.querySelector('[itemprop="price"]') ? parseInt(document.querySelector('[itemprop="price"]').content / 3) : 50;
+  JS:  for (var s1 = 0; s1 < o.length; s1++) o[s1] && (o[s1].removeAttribute("itemprop"), o[s1].removeAttribute("content"), o[s1].removeAttribute("itemtype"), o[s1].removeAttribute("itemscope"));
+  JS:  const ogArr = ['meta[property="og:title"]', '[itemprop="name"]', 'meta[property="og:description"]', 'meta[property="og:category"]'];
+  JS:  let ogImage = document.querySelector('meta[property="og:image"]');
+  JS:  // document.querySelector("head").append('<noindex><h1 itemprop="name" style="display:none;">' + a + '</h1></noindex>');
+  JS:  let propValues = '';
+  JS:  propValues += '&props[]=' + input.value;
+  JS:  let response = await fetch('/local/templates/weststyledoors/ajax/product.php?prodId=' + prodId + '&offerId=' + offerId + propValues)
+  JS:  const $props = [];
+  JS:  $props.push(param.querySelector('.param-item-name span').textContent + param.querySelector('.param-item-value span').textContent)
+  JS:  props: $props.join(';'),
+  JS: function findApplyOfferColumn(propType = '', propValId) {
+  JS:  let propRow = conf.querySelector('.value[data-type="' + propType + '"]')
+  JS:  propRow.dataset.active = propValId;
+  JS:  if (configurator[propType].ITEMS[propValId].PREVIEW_PICTURE) {
+  JS:  valHtml = '<picture><img src="' + configurator[propType].ITEMS[propValId].PREVIEW_PICTURE + '" alt="' + configurator[propType].ITEMS[propValId].NAME + '" title="' + configurator[propType].ITEMS[propValId].NAME + '"></picture>'
+  JS:  valHtml = '<span>' + configurator[propType].ITEMS[propValId].NAME + '</span>'
+  JS:  propRow.innerHTML = valHtml;
+  JS:  let offers_list = configurator[propType].ITEMS[propValId].OFFERS
+  JS:  const propLines = conf.querySelectorAll('.value');
+  JS:  propLines.forEach((el, ind) => {
+  JS:  Object.keys(offersImages).forEach((offerId) => {
+  JS:  Object.keys(offersImages[offerId].PROPERTIES).forEach((propertyId) => {
+  JS:  if (offersImages[offerId].PROPERTIES[propertyId] == filters[propertyId]) {
+  JS:  .attr('src', offersImages[findedOfferId].PREVIEW_PICTURE)
+  JS:  .data('src', offersImages[findedOfferId].PREVIEW_PICTURE);
+  JS:  Object.keys(offersImages[findedOfferId].PROPERTIES).forEach((propertyId) => {
+  JS:  if (propType === propertyId) return;
+  JS:  const propRowOther = conf.querySelector('.value[data-type="' + propertyId + '"]')
+  JS:  let activePropValId = offersImages[findedOfferId].PROPERTIES[propertyId]; // активное значение свойства
+  JS:  if (Array.isArray(activePropValId)) {
+  JS:  // propRowOther.dataset.active = activePropValId[0];
+  JS:  // activePropValId = activePropValId[0];
+  JS:  propRowOther.dataset.active = activePropValId;
+  JS:  if (configurator[propertyId].ITEMS[activePropValId].PREVIEW_PICTURE) {
+  JS:  valHtml = '<picture><img src="' + configurator[propertyId].ITEMS[activePropValId].PREVIEW_PICTURE + '" alt="' + configurator[propertyId].ITEMS[activePropValId].NAME + '" title="' + configurator[propertyId].ITEMS[activePropValId].NAME + '"></picture>'
+  JS:  valHtml = '<span>' + configurator[propertyId].ITEMS[activePropValId].NAME + '</span>'
+  JS:  propRowOther.innerHTML = valHtml;
+  JS: function findApplyOffer(offers_list = '', propValId) {
+  JS:  const propLines = $('.configurator-new .tab-content');
+  JS:  propLines.map(function (ind, el) {
+  JS:  Object.keys(offersImages).forEach((offerId) => {
+  JS:  Object.keys(offersImages[offerId].PROPERTIES).forEach((propertyId) => {
+  JS:  if (offersImages[offerId].PROPERTIES[propertyId] == filters[propertyId]) {
+  JS:  .attr('src', offersImages[findedOfferId].PREVIEW_PICTURE)
+  JS:  .data('src', offersImages[findedOfferId].PREVIEW_PICTURE);
+  JS:  Object.keys(offersImages[findedOfferId].PROPERTIES).forEach((propertyId) => {
+  JS:  const tab = $('.configurator-new .tab-content[data-key="' + propertyId + '"]')
+  JS:  if (typeof offersImages[findedOfferId].PROPERTIES[propertyId] != 'string') {
+  JS:  confItemActive = $('.item[data-id="' + propValId + '"]', tab);
+  JS:  $('[name=active-val-key]', tab).val(propValId);
+  JS:  confItemActive = $('.item[data-id="' + offersImages[findedOfferId].PROPERTIES[propertyId] + '"]', tab);
+  JS:  $('[name=active-val-key]', tab).val(offersImages[findedOfferId].PROPERTIES[propertyId]);
+  JS:  if (offersImages && offersImages[offerId]) {
+  JS:  offersImages[offerId].PREVIEW_SLIDER.forEach((item, ind) => {
+  JS:  let response = await fetch('/local/templates/weststyledoors/ajax/cart.php?action=clear')
+  JS:  let prop = $('.name',row).text() + ': '
+  JS:  prop+= $('img', row).attr('alt')
+  JS:  prop+= $('span', row).text()
+  JS:  formData.append('product_prop[]', prop);
+  JS:  let response = await fetch('/local/templates/weststyledoors/ajax/sending.php', {
+  JS:  type: 'ajax',
+  JS:  $.ajax({
+  JS:  url: '/local/templates/weststyledoors/ajax/sending.php',
+  JS:  if ($('.configurator-column').length && offersImages) {
+  JS:  let initOfferKey = offerFirstId ? offerFirstId : Object.keys(offersImages)[0];
+  JS:  if ($('.configurator-new').length && offersImages) {
+  JS:  let initOfferKey = offerFirstId ? offerFirstId : Object.keys(offersImages)[0];
+  JS:  $(document).on('click', '.load-more-ajax', function () {
+  JS:  url = $('.load-more-ajax').attr('data-url'); // URL, из которого будем брать элементы
+  JS:  $.ajax({
+  JS:  $('.load-more-ajax').remove();
+  JS:  pagination = $(data).find('.load-more-ajax');// Ищем навигацию
+  JS:  $.ajax({
+  JS:  $('.glass__button').click(function () {
+  JS:  $(this).addClass('active').siblings('.glass__button').removeClass('active');
+  JS:  $('.glass__info').hide();
+  JS:  $('.glass__info[data-type="' + type + '"]').show();
+  JS:  await fetch(location.origin + '/local/templates/weststyledoors/ajax/setCity.php?city_code=' + domain).then(response => response.json());
+  JS:  let response = await fetch('/local/templates/weststyledoors/ajax/cart.php?action=change_count&id=' + id + '&offer_id=' + offerId + '&count=' + count)
+  JS:  let response = await fetch('/local/templates/weststyledoors/ajax/favorites.php?action=test&model_id=' + el.model_id + '&offer_id=' + el.offer_id);
+  JS:  let response = await fetch('/local/templates/weststyledoors/ajax/favorites.php?action=add&model_id=' + el.model_id + '&offer_id=' + el.offer_id);
+  JS:  let response = await fetch('/local/templates/weststyledoors/ajax/cart.php?action=get_count&id=' + id + '&offer_id=' + offerId)
+  JS:  let url = '/local/templates/weststyledoors/ajax/cart.php?action=' + action + '&id=' + id + '&offer_id=' + offer_id + '&count=' + count + '&params=' + params.join('~');
+  AJAX URLs in script.js (15): [').outerHeight())); // Прокрутка дополнительно на высоту хедера\n        }\n        let _this = $(this);\n        $.ajax({\n            type: ', ');    //  URL, из которого будем брать элементы\n\n        if (url !== undefined) {\n            $.ajax({\n                type: ', ', ctSessionId);\n        }\n\n        const UTM = getUtmParams();\n        if (UTM) {\n            Object.keys(UTM).forEach((key) => {\n                formData.append(key, UTM[key]);\n            })\n        }\n\n        $.ajax({\n            type: ', '.load-more-ajax', '/local/templates/weststyledoors/ajax/cart.php?action=', '/local/templates/weststyledoors/ajax/cart.php?action=change_count&id=', '/local/templates/weststyledoors/ajax/cart.php?action=clear', '/local/templates/weststyledoors/ajax/cart.php?action=get_count&id=', '/local/templates/weststyledoors/ajax/favorites.php?action=add&model_id=', '/local/templates/weststyledoors/ajax/favorites.php?action=test&model_id=', '/local/templates/weststyledoors/ajax/product.php?prodId=', '/local/templates/weststyledoors/ajax/sending.php', '/local/templates/weststyledoors/ajax/setCity.php?city_code=', '/local/templates/weststyledoors/components/bitrix/catalog.element/detail_product_new/modal_feedback.php?model_id=', 'ajax']
+
+=== 3. ESTET MINOLI 1 ===
+
+ESTET page status=200, len=318224
+ESTET product Nuxt JS bundles: ['/_nuxt/pages/catalog/_level_one/_level_two/_id.255.70f95deaaf4e570f6edc.js', '/_nuxt/vendors/pages/catalog/_level_one/_level_two/_id/pages/pdf_katalogi.149.44fa71572a864d1b509e.js', '/_nuxt/pages/about/pages/basket/pages/builders/pages/catalog/_level_one/_level_two/_id/pages/catalog/_level/dbe3a90d.4.9a96d05c71b1b1bf87b0.js']
+  Bundle /_nuxt/pages/catalog/_level_one/_level_two/_id.255.70f95deaaf4e570f6edc.js (len=4991) API strings (15): [')&&C.SliderByWithProduct&&(o.commit(', ',C.DetailSpecifications.seo),C.DetailSpecifications&&C.DetailSpecifications.props&&C.DetailSpecifications.offers&&C.DetailSpecifications.offers.length){var k,B=parseInt(l.query.offer_id)||o.getters[', ',C.SliderByWithProduct.cards||[]),o.dispatch(', ',{props:C.DetailSpecifications.props,offerProps:N.props});if(C.DetailSpecifications.actions=w,C.DetailSpecifications.oldState=null===(k=C.DetailSpecifications)||void 0===k?void 0:k.state,N)Object.keys(N).filter(t=>', '/cache/catalog/detail/', '/catalog/detail/CatalogCardsDoorDetail.php?hash=', '===t?C.DetailSpecifications.offerSize=N[t]:C.DetailSpecifications[t]=N[t]})}C.hasOwnProperty(', 'PageDetailProduct', 'TProductDetail', 'additionalProducts/getActiveCategory', 'additionalProducts/getCategories', 'additionalProducts/getProducts', 'catalog', 'detailProduct/getCookieOfferID', 'productDetail/fetchInfoTabs']
+  Bundle /_nuxt/vendors/pages/catalog/_level_one/_level_two/_id/pages/pdf_katalogi.149.44fa71572a864d1b509e.js (len=22312) API strings (0): []
+
+ESTET __NUXT__ return snippet (len=199677):
+return {layout:"default",data:[{title:ag,seo:{meta:dt,title:ag},attrs:{DetailSpecifications:{id:lv,productId:21186,articul:d,rating:c,priceTitle:r,price:u,add_price:k,discountPrice:a,discount:a,title:"Алюминиевая дверь MINOLI 1",back:T,link3d:"https:\u002F\u002Fdisk.yandex.ru\u002Fd\u002FO8a1xRMseHAXDQ",linkMobile:d,description:"\u003Cp\u003E\r\n \u003Cb\u003EМежкомнатная дверь MINOLI 1\u003C\u002Fb\u003E — находка для тех, кто ценит стильный, функциональный интерьер с минималистичными акцентами. Ее главная особенность — большая поверхность стекла, через которое свет проникает в комнату. Это оживляет интерьер и улучшает атмосферу в помещении.\r\n\u003C\u002Fp\u003E\r\n \u003Cbr\u003E\r\n\u003Cp\u003E\r\n\t Ничего лишнего — только свет, который способствует расслаблению, улучшает настроение и повышает продуктивность. Гармония уюта и современных тенденций. Дверь MINOLI 1 идеальна для рабочего кабинета или расслабленной гостиной. Ее можно установить и как самостоятельный атрибут интерьера, и вместе с \u003Ca target=\"_blank\" href=\"\u002Fcatalog\u002Fmezhkomnatnye-peregorodki\u002Frazdvizhnye-alyuminievye-peregorodki-minoli-split\u002F\"\u003Eалюминиевыми перегородками\u003C\u002Fa\u003E.\r\n\u003C\u002Fp\u003E",tech_description:"\u003Ctable\u003E\r\n\u003Ctbody\u003E\r\n\u003Ctr\u003E\r\n\t\u003Cth\u003E\r\n\t\t Высота:\r\n\t\u003C\u002Fth\u003E\r\n\t\u003Ctd\u003E\r\n\t\t от 1900 до 2500 мм\r\n\t\u003C\u002Ftd\u003E\r\n\u003C\u002Ftr\u003E\r\n\u003Ctr\u003E\r\n\t\u003Cth\u003E\r\n\t\t Ширина:\r\n\t\u003C\u002Fth\u003E\r\n\t\u003Ctd\u003E\r\n\t\t от 400 до 1000 мм\r\n\t\u003C\u002Ftd\u003E\r\n\u003C\u002Ftr\u003E\r\n\u003Ctr\u003E\r\n\t\u003Cth\u003E\r\n\t\t Цвет профиля:\r\n\t\u003C\u002Fth\u003E\r\n\t\u003Ctd\u003E\r\n\t\t Черный, Покраска профиля в цвета Ral и NCS\r\n\t\u003C\u002Ftd\u003E\r\n\u003C\u002Ftr\u003E\r\n\u003Ctr\u003E\r\n\t\u003Cth\u003E\r\n\t\t Виды применяемых стекол:\r\n\t\u003C\u002Fth\u003E\r\n\t\u003Ctd\u003E\r\n\t\u003C\u002Ftd\u003E\r\n\u003C\u002Ftr\u003E\r\n\u003Ctr\u003E\r\n\t\u003Cth\u003E\r\n\t\t Закаленное в цветах:\r\n\t\u003C\u002Fth\u003E\r\n\t\u003Ctd\u003E\r\n\t\t Прозрачное, Бронзовое тонированное, Графитовое тонированное, Отра
+  /upload/iblock/ mentions inside __NUXT__: 0 | sample: []

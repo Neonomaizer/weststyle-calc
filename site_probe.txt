@@ -1,0 +1,430 @@
+LOCAL GlassEstet count: 51
+  sample: Lacobel_NCS_S_0500-N__922def.webp, Lacobel_NCS_S_1500-N__ad2b92.webp, Lacobel_NCS_S_2010-Y10R__f7e0da.webp, Lacobel_NCS_S_3502-Y__813e4b.webp, Lacobel_NCS_S_4010-Y30R__0c0644.webp, Lacobel_NCS_S_4020-Y90R__f50558.webp, Lacobel_NCS_S_6005-G80Y__ac1a89.webp, Lacobel_NCS_S_6010-R90B__8144f4.webp, Lacobel_NCS_S_6010-Y70R__b70e0b.webp, Lacobel_NCS_S_7005-B80G__43e7e8.webp, Lacobel_Ral_9001__d18190.webp, Lacobel_Аляска__2f6d38.webp, Lacobel_Белое__692d6e.webp, Lacobel_Коричневое__86b658.webp, Lacobel_Молочное__ecd5ed.webp, Lacobel_Рифленое_черное__4fb44a.webp, Lacobel_Шамуа__936feb.webp, Matelac_Аляска_сатин__dfbb3e.webp, Matelac_Черное_сатин__e3beb1.webp, Графитовое_зеркало__08adfb.webp
+CAT https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/ -> status=200, len=220495
+  products found: 14 | sample: ['https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/mezhkomnatnaya-dver-slim-door-1/', 'https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/mezhkomnatnaya-dver-slim-door-21/', 'https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/mezhkomnatnaya-dver-slim-door-2/', 'https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/mezhkomnatnaya-dver-slim-door-3/', 'https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/mezhkomnatnaya-dver-slim-door-4/']
+
+========================================================================
+PAGE [WESTSTYLE_SLIM_2]: https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/mezhkomnatnaya-dver-slim-door-2/
+========================================================================
+status=200, final=https://weststyledoors.ru/catalog/mezhkomnatnye-dveri-weststyle/alyuminievye-dveri-slim-door/mezhkomnatnaya-dver-slim-door-2/, len=200553
+TITLE: Межкомнатная дверь SLIM DOOR 2 по низкой цене в Тюмени | Купить в магазине Weststyle
+H1:    Межкомнатная дверь SLIM DOOR 2
+
+Inline scripts total: 39
+
+--- SCRIPT #0 (len=912) ---
+(function(w, d, n) {var cl = "bx-core";var ht = d.documentElement;var htc = ht ? ht.className : undefined;if (htc === undefined || htc.indexOf(cl) !== -1){return;}var ua = n.userAgent;if (/(iPad;)|(iPhone;)/i.test(ua)){cl += " bx-ios";}else if (/Windows/i.test(ua)){cl += ' bx-win';}else if (/Macintosh/i.test(ua)){cl += " bx-mac";}else if (/Linux/i.test(ua) && !/Android/i.test(ua)){cl += " bx-linux";}else if (/Android/i.test(ua)){cl += " bx-android";}cl += (/(ipad|iphone|android|mobile|touch)/i.test(ua) ? " bx-touch" : " bx-no-touch");cl += w.devicePixelRatio && w.devicePixelRatio >= 2? " bx-retina": " bx-no-retina";if (/Safari/i.test(ua) && !/Chrome/i.test(ua)){cl += " bx-safari";}else if (/AppleWebKit/.test(ua)){cl += " bx-chrome";}else if (/Opera/.test(ua)){cl += " bx-opera";}else if (/Firefox/.test(ua)){cl += " bx-firefox";}ht.className = htc ? htc + " " + cl : cl;})(window, document, navigator);
+
+--- SCRIPT #1 (len=168) ---
+if(!window.BX)window.BX={};if(!window.BX.message)window.BX.message=function(mess){if(typeof mess==='object'){for(let i in mess) {BX.message[i]=mess[i];} return true;}};
+
+--- SCRIPT #2 (len=549) ---
+(window.BX||top.BX).message({"JS_CORE_LOADING":"Загрузка...","JS_CORE_NO_DATA":"- Нет данных -","JS_CORE_WINDOW_CLOSE":"Закрыть","JS_CORE_WINDOW_EXPAND":"Развернуть","JS_CORE_WINDOW_NARROW":"Свернуть в окно","JS_CORE_WINDOW_SAVE":"Сохранить","JS_CORE_WINDOW_CANCEL":"Отменить","JS_CORE_WINDOW_CONTINUE":"Продолжить","JS_CORE_H":"ч","JS_CORE_M":"м","JS_CORE_S":"с","JSADM_AI_HIDE_EXTRA":"Скрыть лишние","JSADM_AI_ALL_NOTIF":"Показать все","JSADM_AUTH_REQ":"Требуется авторизация!","JS_CORE_WINDOW_AUTH":"Войти","JS_CORE_IMAGE_FULL":"Полный размер"});
+
+--- SCRIPT #5 (len=1041) ---
+BX.setJSList(["\/bitrix\/js\/main\/core\/core_ajax.js","\/bitrix\/js\/main\/core\/core_promise.js","\/bitrix\/js\/main\/polyfill\/promise\/js\/promise.js","\/bitrix\/js\/main\/loadext\/loadext.js","\/bitrix\/js\/main\/loadext\/extension.js","\/bitrix\/js\/main\/polyfill\/promise\/js\/promise.js","\/bitrix\/js\/main\/polyfill\/find\/js\/find.js","\/bitrix\/js\/main\/polyfill\/includes\/js\/includes.js","\/bitrix\/js\/main\/polyfill\/matches\/js\/matches.js","\/bitrix\/js\/ui\/polyfill\/closest\/js\/closest.js","\/bitrix\/js\/main\/polyfill\/fill\/main.polyfill.fill.js","\/bitrix\/js\/main\/polyfill\/find\/js\/find.js","\/bitrix\/js\/main\/polyfill\/matches\/js\/matches.js","\/bitrix\/js\/main\/polyfill\/core\/dist\/polyfill.bundle.js","\/bitrix\/js\/main\/core\/core.js","\/bitrix\/js\/main\/polyfill\/intersectionobserver\/js\/intersectionobserver.js","\/bitrix\/js\/main\/lazyload\/dist\/lazyload.bundle.js","\/bitrix\/js\/main\/polyfill\/core\/dist\/polyfill.bundle.js","\/bitrix\/js\/main\/parambag\/dist\/parambag.bundle.js"]);
+
+--- SCRIPT #11 (len=345) ---
+(window.BX||top.BX).message({"LANGUAGE_ID":"ru","FORMAT_DATE":"DD.MM.YYYY","FORMAT_DATETIME":"DD.MM.YYYY HH:MI:SS","COOKIE_PREFIX":"BITRIX_SM","SERVER_TZ_OFFSET":"10800","UTF_MODE":"Y","SITE_ID":"s1","SITE_DIR":"\/","USER_ID":"","SERVER_TIME":1798036708,"USER_TZ_OFFSET":0,"USER_TZ_AUTO":"Y","bitrix_sessid":"314deb845307697f3e75917049cc6aff"});
+
+--- SCRIPT #14 (len=897) ---
+BX.setCSSList(["\/local\/templates\/weststyledoors\/components\/bitrix\/breadcrumb\/breadcrumbs\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/catalog.section\/products_list\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/news.list\/shops\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/menu\/top_menu_burger\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/menu\/footer_production\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/menu\/footer_accessories\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/menu\/footer_useful\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/menu\/footer_company\/style.css","\/local\/templates\/weststyledoors\/components\/bitrix\/menu\/footer_nav\/style.css","\/local\/templates\/weststyledoors\/template_styles.css"]);
+
+--- SCRIPT #16 (len=1030) ---
+(function () {
+						"use strict";
+
+						var counter = function ()
+						{
+							var cookie = (function (name) {
+								var parts = ("; " + document.cookie).split("; " + name + "=");
+								if (parts.length == 2) {
+									try {return JSON.parse(decodeURIComponent(parts.pop().split(";").shift()));}
+									catch (e) {}
+								}
+							})("BITRIX_CONVERSION_CONTEXT_s1");
+
+							if (cookie && cookie.EXPIRE >= BX.message("SERVER_TIME"))
+								return;
+
+							var request = new XMLHttpRequest();
+							request.open("POST", "/bitrix/tools/conversion/ajax_counter.php", true);
+							request.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+							request.send(
+								"SITE_ID="+encodeURIComponent("s1")+
+								"&sessid="+encodeURIComponent(BX.bitrix_sessid())+
+								"&HTTP_REFERER="+encodeURIComponent(document.referrer)
+							);
+						};
+
+						if (window.frameRequestStart === true)
+							BX.addCustomEvent("onFrameDataReceived", counter);
+						else
+							BX.ready(counter);
+					})();
+
+--- SCRIPT #17 (len=16006) ---
+const offerFirstId = 142991;
+                        const offersImages = {"142991":{"PREVIEW_PICTURE":"\/upload\/iblock\/67b\/p6np7cj4yhlsb726cl84ictnxxkbpqx0.webp","PROPERTIES":{"5":"139260","6":"142967","146":["ff93ccc7465cbcfed2c3fa8e2dc64014","38ed88162974d68d982939897d3af16d"],"166":["15e7d1e85aa38f8e59b886649eb79ae3","f5aa6d9b5a72db08b1ce0b8aac253d44"]},"PREVIEW_SLIDER":["\/upload\/iblock\/ada\/hu10oaovqpd4a5inhyhmrufq6xor95tg.webp"]},"142984":{"PREVIEW_PICTURE":"\/upload\/iblock\/d14\/vkn90kw7vbr5ndxo1kgm5yamxvttv9b5.webp","PROPERTIES":{"5":"139260","6":"142965","146":["ff93ccc7465cbcfed2c3fa8e2dc64014","38ed88162974d68d982939897d3af16d"],"166":["15e7d1e85aa38f8e59b886649eb79ae3","f5aa6d9b5a72db08b1ce0b8aac253d44"]},"PREVIEW_SLIDER":["\/upload\/iblock\/317\/yny6c0aa5yyu0cokedyj451fi6wt0mr3.webp"]},"142985":{"PREVIEW_PICTURE":"\/upload\/iblock\/3d7\/uih3s3ftvdeq1zlyhhg9apu696o8g6ak.webp","PROPERTIES":{"5":"139260","6":"142966","146":["ff93ccc7465cbcfed2c3fa8e2dc64014","38ed88162974d68d982939897d3af16d"],"166":["15e7d1e85aa38f8e59b886649eb79ae3","f5aa6d9b5a72db08b1ce0b8aac253d44"]},"PREVIEW_SLIDER":["\/upload\/iblock\/b28\/b02uof2b0wo967wubzmfdn6g41bswxiq.webp"]},"142986":{"P
+
+--- SCRIPT #19 (len=6083) ---
+let myMap = {};
+                    ymaps.ready(function () {
+                        if (document.querySelector('#map')) {
+
+                            myMap = new ymaps.Map("map", {
+                                center: [56.139918, 47.247728],
+                                zoom: 12,
+                                controls: ['zoomControl']
+                            }, {
+                                minZoom: 9
+                            });
+
+                            const items = document.querySelectorAll('.shop-item');
+                            if (items.length) {
+                                items.forEach((item) => {
+                                    let myPlacemark = new ymaps.Placemark(item.dataset.coords.split(','), {
+                                        balloonContent: '<div class="map-balloon-block"><b>' + item.querySelector('.shops__head').innerHTML + '</b></div>' +
+                                            '<div class="map-balloon-block">' + item.querySelector('.shops__desc').innerHTML + '</div>' +
+                                            '<div class="map-balloon-block">' + item.querySelector('.shops__info.phone').innerHTML + '</div>' +
+       
+
+--- SCRIPT #20 (len=973) ---
+$(function () {
+            $('#city_test_form .yes').click(async function () {
+                let domain = $(this).data('code');
+                if (domain) {
+                    await fetch(location.origin + '/local/templates/weststyledoors/ajax/setCity.php?city_code=' + domain)
+                        .then(response => response.json());
+                    if (domain != 'cheboksary') {
+                        const url = 'https://' + domain + '.' + location.host + location.pathname;
+                        location.href = url;
+                    } else {
+                        $.fancybox.close();
+                    }
+                }
+            });
+
+            $.fancybox.open({
+                src: '#city_test_form',
+                opts: {
+                    baseClass: "city_test",
+                    beforeClose: function () {
+                        $(this.src + ' .yes').click();
+                    }
+                }
+            });
+        })
+
+--- SCRIPT #31 (len=632) ---
+(function(w,d,n,c){w.CalltouchDataObject=n;w[n]=function(){w[n]["callbacks"].push(arguments)};if(!w[n]["callbacks"]){w[n]["callbacks"]=[]}w[n]["loaded"]=false;if(typeof c!=="object"){c=[c]}w[n]["counters"]=c;for(var i=0;i<c.length;i+=1){p(c[i])}function p(cId){var a=d.getElementsByTagName("script")[0],s=d.createElement("script"),i=function(){a.parentNode.insertBefore(s,a)},m=typeof Array.prototype.find === 'function',n=m?"init-min.js":"init.js";s.async=true;s.src="https://mod.calltouch.ru/"+n+"?id="+cId;if(w.opera=="[object Opera]"){d.addEventListener("DOMContentLoaded",i,false)}else{i()}}})(window,document,"ct","6x5w4xpa");
+
+--- SCRIPT #32 (len=251) ---
+!function(){var t=document.createElement("script");t.type="text/javascript",t.async=!0,t.src='https://vk.com/js/api/openapi.js?169',t.onload=function(){VK.Retargeting.Init("VK-RTRG-1839678-8yPhy"),VK.Retargeting.Hit()},document.head.appendChild(t)}();
+
+External JS (11): /local/templates/weststyledoors/js/jquery-3.7.1.js, https://code.jquery.com/ui/1.13.2/jquery-ui.js, /local/templates/weststyledoors/js/slick.min.js, /local/templates/weststyledoors/modules/swiper/swiper-bundle.min.js, /local/templates/weststyledoors/modules/fancybox/carousel.umd.js, /local/templates/weststyledoors/modules/fancybox/panzoom.umd.js, /local/templates/weststyledoors/js/fancybox.js, /local/templates/weststyledoors/js/jquery.maskedinput.min.js, /local/templates/weststyledoors/modules/Adaptive-Tooltip-Popup-Plugin-With-jQuery-AdapTip/src/jquery.adaptip.min.js, /local/templates/weststyledoors/js/script.js?v=1789735447, //widjet.matomba.ru/quiz/f33935be665b4c1ed16dd21348be39c2
+
+--- IMG / A tags with /upload/ (with surrounding 220 chars) ---
+  [01] BEFORE:  <a itemprop="url" class="header__tosubnav-link" href="/catalog/mezhkomnatnye-dveri-weststyle/"> <picture> 
+       TAG:    <img src="/upload/iblock/7c2/zwcyn5h1fy75sljwzpms88jg0vqvtqjv.webp" alt="Межкомнатные двери" loading="lazy"/>
+  [02] BEFORE: "> <a itemprop="url" class="header__tosubnav-link" href="/catalog/vkhodnye-dveri-weststyle/"> <picture> 
+       TAG:    <img src="/upload/iblock/3be/16eoxvhs8v6t14fniy4oa3q24bj4v85f.webp" alt="Входные двери" loading="lazy"/>
+  [03] BEFORE: m"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/skrytye-dveri-weststyle/"> <picture> 
+       TAG:    <img src="/upload/iblock/b78/uloelxsztfm86kp90o9jbe1pheyxy65j.webp" alt="Скрытые двери" loading="lazy"/>
+  [04] BEFORE: tem"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/peregorodki-weststyle/"> <picture> 
+       TAG:    <img src="/upload/iblock/316/qpgbponfmz5kmq0te1g3wcb0wgiydzot.webp" alt="Перегородки" loading="lazy"/>
+  [05] BEFORE: -item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/razdvizhnye-sistemy/"> <picture> 
+       TAG:    <img src="/upload/iblock/141/lpmwimlgac94g7tawl4orxn438b3gmbn.webp" alt="Системы открывания" loading="lazy"/>
+  [06] BEFORE: menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/stenovye-paneli/"> <picture> 
+       TAG:    <img src="/upload/iblock/18a/umoy5vc4o2cxk21q0vllhqyi5cjbqlm8.webp" alt="Стеновые панели" loading="lazy"/>
+  [07] BEFORE: u-item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/dekorativnye-reyki/"> <picture> 
+       TAG:    <img src="/upload/iblock/817/ayh9hytf86sgsk2y38tqfxsw1cay50o9.webp" alt="Декоративные рейки" loading="lazy"/>
+  [08] BEFORE: -item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/falsh-framugi-dveri/"> <picture> 
+       TAG:    <img src="/upload/iblock/c5b/23ratqd5kpoxd90k52ylak2xcgi0sz91.webp" alt="Фальшфрамуги" loading="lazy"/>
+  [09] BEFORE: enu-item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/interior-mirrors/"> <picture> 
+       TAG:    <img src="/upload/iblock/2be/03zzi7s7vl5ljkthmo95szy30redreb5.webp" alt="Зеркала" loading="lazy"/>
+  [10] BEFORE: atalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/plintusy/"> <picture> 
+       TAG:    <img src="/upload/iblock/491/2288g1v5c3s57pxsx336qjof9vuqdesv.webp" alt="Плинтусы" loading="lazy"/>
+  [11] BEFORE: talog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/furnitura/"> <picture> 
+       TAG:    <img src="/upload/iblock/89c/zcvu3ak3uvr2t6zl8p675m3bs5hbuo6d.webp" alt="Фурнитура" loading="lazy"/>
+  [12] BEFORE: m catalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/catalog/tumbi/"> <picture> 
+       TAG:    <img src="/upload/iblock/25b/rmw2tnznl6p7t7sj85go46kd9jsr1jdk.webp" alt="Тумбы" loading="lazy"/>
+  [13] BEFORE: nav-item catalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/press-center/"> <picture> 
+       TAG:    <img src="/upload/template/news.jpg" alt="Новости" loading="lazy"/>
+  [14] BEFORE: tosubnav-item catalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/reviews/"> <picture> 
+       TAG:    <img src="/upload/template/review.jpg" alt="Отзывы" loading="lazy"/>
+  [15] BEFORE: subnav-item catalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/vacancies/"> <picture> 
+       TAG:    <img src="/upload/template/vacancy.jpg" alt="Вакансии" loading="lazy"/>
+  [16] BEFORE: em catalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/buyers/information/"> <picture> 
+       TAG:    <img src="/upload/template/coating.jpg" alt="Покрытия и стекла" loading="lazy"/>
+  [17] BEFORE: v-item catalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/buyers/manager/"> <picture> 
+       TAG:    <img src="/upload/template/viezdnoy.jpg" alt="Выездной менеджер" loading="lazy"/>
+  [18] BEFORE: -item catalog-menu-item"> <a itemprop="url" class="header__tosubnav-link" href="/buyers/delivery/"> <picture> 
+       TAG:    <img src="/upload/template/dostavka-i-ustanovka.webp " alt="Доставка и установка" loading="lazy"/>
+  [19] BEFORE: 4s-.8-.1-1-.4z"/> </svg> </button> </div> <picture> 
+       TAG:    <img itemprop="image" id="product-image" data-gallery="product_gallery" src="/upload/iblock/67b/p6np7cj4yhlsb726cl84ictnxxkbpqx0.webp" alt="Межкомнатная дверь SLIM DOOR 2 | Тюмень"/>
+  [20] BEFORE: "139260"> <picture> 
+       TAG:    <img src="/upload/iblock/9ae/6r2yvju6ua03h7vtz2k5uze9z8cqvoia.webp" alt="Черный" title="Черный" />
+  [21] BEFORE: "142967"> <picture> 
+       TAG:    <img src="/upload/iblock/db4/c76sozdxmafx1fjarnx92e3iw6jkyysi.jpg" alt="Закаленное отражение графит" title="Закаленное отражение графит" />
+  [22] BEFORE: dc64014"> <picture> 
+       TAG:    <img src="/upload/stvorki/1.png" alt="1" title="1" />
+  [23] BEFORE: iper-wrapper"> <div class="item swiper-slide" title=""> 
+       TAG:    <img src="/upload/iblock/8b7/zf556c8xf13zb08mfjtdo4ikclvb8h8a.svg" alt="Гарантия качества"/>
+  [24] BEFORE:  </div> <div class="item swiper-slide" title=""> 
+       TAG:    <img src="/upload/iblock/63d/t0yh51kdciadinbet6k7i39lfiyzxt19.svg" alt="Эксклюзивный дизайн"/>
+  [25] BEFORE:  </div> <div class="item swiper-slide" title=""> 
+       TAG:    <img src="/upload/iblock/9d3/hqh13fiazn9dm4frmsw6e4lllos9ergr.svg" alt="Покраска эмалью"/>
+
+--- Configurator data-* / select / input snippets ---
+  (01) <div class="header__city_added choose_city" data-fancybox data-src="#choose_city_form">
+  (02) <button data-fancybox data-src="#form_order_call" class="btn clear-white form_cal">
+  (03) <div class="header__city choose_city" data-fancybox data-src="#choose_city_form">
+  (04) <button data-fancybox data-src="#form_order_call" class="btn clear-white form_cal">
+  (05) <button class="btn blue clear" data-fancybox data-src="#form_order_measure">
+  (06) <button id="product-favorite" class="favorite" data-model_id="142953" data-offer_id="142991" tabindex="0">
+  (07) <button class="btn blue call_price" data-fancybox data-src="#form_price" data-id="142953" data-offer_id="142991" >
+  (08) <button class="btn blue call_price" data-fancybox data-src="#form_order_price">
+  (09) <div class="tab" data-id="tech_info">
+  (10) <div class="tab" data-id="zamer">
+  (11) <div class="tab" data-id="ustanovka">
+  (12) <div class="tab" data-id="dostavka">
+  (13) <div class="tab" data-id="garantiya">
+  (14) <div class="door_tab_block" data-id="tech_info">
+  (15) <div class="door_tab_block" data-id="zamer">
+  (16) <div class="door_tab_block" data-id="ustanovka">
+  (17) <div class="door_tab_block" data-id="dostavka">
+  (18) <div class="door_tab_block" data-id="garantiya">
+  (19) <div itemprop="itemListElement" itemscope itemtype="https://schema.org/Product" class="swiper-slide productItem swiper-slide" data-id="139468" data-offer_id="139475">
+  (20) <button class="favorite" data-model_id="139468" data-offer_id="139475" >
+  (21) <div class="color" data-offer_id="139475" data-offer_image="/upload/iblock/bcf/akr9n7wgr8nzqbkcr0inz4ywbh6n2wd7.webp" >
+  (22) <div class="color" data-offer_id="150127" data-offer_image="/upload/iblock/6cc/jscgjhitm2y5uum1nhxucby64yzrh7sq.webp" >
+  (23) <div class="color" data-offer_id="150126" data-offer_image="/upload/iblock/daf/1nxsvrogiz6jkuo83ow9uus95vo3db92.webp" >
+  (24) <button class="btn blue clear order_price" data-id="139468" data-offer_id="139475" data-src="#form_price" data-fancybox>
+  (25) <div itemprop="itemListElement" itemscope itemtype="https://schema.org/Product" class="swiper-slide productItem swiper-slide" data-id="139467" data-offer_id="139486">
+
+AJAX/API paths (2): ['/api/site/1.0/', '/bitrix/tools/conversion/ajax_counter.php']
+CAT https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/ -> status=200, len=333010
+  products found: 21 | sample: ['https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-1/', 'https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-7/', 'https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-9/', 'https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-4/', 'https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-3/']
+
+========================================================================
+PAGE [ESTET_MINOLI_2]: https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-2/
+========================================================================
+status=200, final=https://estetdveri.ru/catalog/mezhkomnatnye-dveri/alyuminievye-dveri-minoli/alyuminievaya-dver-minoli-2/, len=303092
+TITLE: Алюминиевая дверь MINOLI 2 купить в Чебоксарах с доставкой и установкой | Фабрика дизайнерских дверей ESTET дверные технологии.
+H1:    Алюминиевая дверь MINOLI 2
+
+Inline scripts total: 41
+
+--- SCRIPT #0 (len=284) ---
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+
+--- SCRIPT #1 (len=187) ---
+window.setTimeout(() => {
+	let newPhone = document.querySelector('.header_tel').textContent;
+	if (newPhone) {
+		window.$nuxt.$store.commit('app/setHeaderPhone', newPhone)
+	}
+}, 2000)
+
+--- SCRIPT #2 (len=668) ---
+window.roistatCookieDomain = '.estetdveri.ru';
+(function(w, d, s, h, id) {
+    w.roistatProjectId = id; w.roistatHost = h; w.roistatPage = d.location.href; w.roistatReferrer = d.referrer;
+    var p = d.location.protocol == "https:" ? "https://" : "http://";
+    var u = /^.*roistat_visit=[^;]+(.*)?$/.test(d.cookie) ? "/dist/module.js" : "/api/site/1.0/"+id+"/init?referrer="+encodeURIComponent(d.location.href);
+    var js = d.createElement(s); js.charset="UTF-8"; js.async = 1; js.src = p+h+u; var js2 = d.getElementsByTagName(s)[0]; js2.parentNode.insertBefore(js, js2);
+})(window, document, 'script', 'cloud.roistat.com', '80dd92cb90c9139a919cc1ea53898e9e');
+
+--- SCRIPT #3 (len=2437) ---
+// сообщение об использовании куки
+(function () {
+    const now = new Date();
+    let cookieLiveTime = now;
+    if(window.localStorage.getItem('applyCookiesLive')) {
+        cookieLiveTime = new Date(window.localStorage.getItem('applyCookiesLive'))
+    }
+    if(cookieLiveTime.getTime() <= now.getTime()) {
+        const cookiesStyle = document.createElement('style');
+        cookiesStyle.innerHTML = '.cookies_msg{position:fixed; left:12px; bottom: 30px; background: #fff; padding: 16px 20px; width: calc(100% - 25px); max-width:480px; border-radius: 15px; z-index: 100000; display: flex; flex-wrap:wrap; gap:15px; align-items:center; box-shadow: 0 12px 24px 0 rgba(38, 38, 38, .16); opacity: 0; animation:cookiePopup .4s ease-in-out forwards; animation-delay: 3s;}' +
+            '.cookies_msg.applyed{animation:cookiePopup .4s ease-in-out forwards; animation-delay: .5s; animation-direction: reverse;}' +
+            '.cookies_msg-text{font-size: 12px; flex:1 1 70%;}' +
+ '.cookies_msg-text a{color:#19743b;}' +
+            '.cookies_msg-btns{flex:0 0 100px;}' +
+            '.cookies_msg-btns .btn{padding:5px; font-size:13px; width: 100%; background: #19743b; color: #fff; border:
+
+--- SCRIPT #4 (len=972) ---
+(function(w,d,u){
+                var s=d.createElement('script');s.async=true;s.src=u+'?'+(Date.now()/60000|0);
+                var h=d.getElementsByTagName('script')[0];h.parentNode.insertBefore(s,h);
+        })(window,document,'https://cdn-ru.bitrix24.ru/b13850160/crm/site_button/loader_9_124cis.js');
+
+(function(w, d, s, h) {
+    w.roistatLanguage = '';
+    var p = d.location.protocol == "https:" ? "https://" : "http://";
+    var u = "/static/marketplace/Bitrix24Widget/script.js";
+    var js = d.createElement(s); js.async = 1; js.src = p+h+u; var js2 = d.getElementsByTagName(s)[0]; js2.parentNode.insertBefore(js, js2);
+    })(window, document, 'script', 'cloud.roistat.com');
+
+window.addEventListener('b24:form:init', function(event) { 
+let metrika_client_id = yaCounter90329385.getClientID();
+var form = event.detail.object; form.setProperty("metrika_client_id", metrika_client_id ); 
+console.log('metrika_client_id :', metrika_client_id );
+});
+
+--- SCRIPT #5 (len=191165) ---
+window.__NUXT__=(function(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,_,$,aa,ab,ac,ad,ae,af,ag,ah,ai,aj,ak,al,am,an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az,aA,aB,aC,aD,aE,aF,aG,aH,aI,aJ,aK,aL,aM,aN,aO,aP,aQ,aR,aS,aT,aU,aV,aW,aX,aY,aZ,a_,a$,ba,bb,bc,bd,be,bf,bg,bh,bi,bj,bk,bl,bm,bn,bo,bp,bq,br,bs,bt,bu,bv,bw,bx,by,bz,bA,bB,bC,bD,bE,bF,bG,bH,bI,bJ,bK,bL,bM,bN,bO,bP,bQ,bR,bS,bT,bU,bV,bW,bX,bY,bZ,b_,b$,ca,cb,cc,cd,ce,cf,cg,ch,ci,cj,ck,cl,cm,cn,co,cp,cq,cr,cs,ct,cu,cv,cw,cx,cy,cz,cA,cB,cC,cD,cE,cF,cG,cH,cI,cJ,cK,cL,cM,cN,cO,cP,cQ,cR,cS,cT,cU,cV,cW,cX,cY,cZ,c_,c$,da,db,dc,dd,de,df,dg,dh,di,dj,dk,dl,dm,dn,do0,dp,dq,dr,ds,dt,du,dv,dw,dx,dy,dz,dA,dB,dC,dD,dE,dF,dG,dH,dI,dJ,dK,dL,dM,dN,dO,dP,dQ,dR,dS,dT,dU,dV,dW,dX,dY,dZ,d_,d$,ea,eb,ec,ed,ee,ef,eg,eh,ei,ej,ek,el,em,en,eo,ep,eq,er,es,et,eu,ev,ew,ex,ey,ez,eA,eB,eC,eD,eE,eF,eG,eH,eI,eJ,eK,eL,eM,eN,eO,eP,eQ,eR,eS,eT,eU,eV,eW,eX,eY,eZ,e_,e$,fa,fb,fc,fd,fe,ff,fg,fh,fi,fj,fk,fl,fm,fn,fo,fp,fq,fr,fs,ft,fu,fv,fw,fx,fy,fz,fA,fB,fC,fD,fE,fF,fG,fH,fI,fJ,fK,fL,fM,fN,fO,fP,fQ,fR,fS,fT,fU,fV,fW,fX,fY,fZ,f_,f$,ga,gb,gc,gd,ge,gf,gg,gh,gi,gj,gk,gl,gm,gn,go,gp,gq,gr,gs,gt,gu,gv,gw,gx,gy,gz,gA,gB,gC,gD,gE,
+
+External JS (35): /_nuxt/ce24b2f.modern.js, /_nuxt/layouts/default.247.0748c8a6551b56cde48e.js, /_nuxt/default vHeader.245.d7f139b0ffaada5877d7.js, /_nuxt/2.2.bc1c87df938e4e3fe97a.js, /_nuxt/default Icon.1.0b05ed29bde404e03b20.js, /_nuxt/18.18.cd5a97e316c1f75237e5.js, /_nuxt/389.389.95f6fc186d27a17ff031.js, /_nuxt/390.390.f30fd90bee45d772535d.js, /_nuxt/pages/catalog/_level_one/_level_two/_id.255.70f95deaaf4e570f6edc.js, /_nuxt/vendors/pages/catalog/_level_one/_level_two/_id/pages/pdf_katalogi.149.44fa71572a864d1b509e.js, /_nuxt/pages/about/pages/basket/pages/builders/pages/catalog/_level_one/_level_two/_id/pages/catalog/_level/dbe3a90d.4.9a96d05c71b1b1bf87b0.js, /_nuxt/154.154.7f396dc062c4a83f0d24.js, /_nuxt/5.5.c73fe05072dd6f1af1ab.js, /_nuxt/387.387.98f2eec78bb0e176b0da.js, /_nuxt/375.375.4c2004f03c1fb13ccac4.js
+
+--- IMG / A tags with /upload/ (with surrounding 220 chars) ---
+  [01] BEFORE: ve"><div class="product-detail-slider_preview"><div class="swiper-wrapper"><div class="swiper-slide"><picture>
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/287/9de5hg0nldmzjdr495rqdd035hikgoj6.webp" alt="Детальная карточка | Чебоксары" height="80">
+  [02] BEFORE: cordion--certificates"><div class="certificate-list" style="display:none;"><div class="certificate-list-item">
+       TAG:    <a href="https://admin.estetdveri.ru/upload/iblock/53a/dm6e4ln0ywa3g6ka6eshk5s8imq2ntvt.pdf" target="_blank">
+  [03] BEFORE: v class="name">ТУ 16.23.11-003-90960927-2025 (ООО ГК Эстет)</div></a></div><div class="certificate-list-item">
+       TAG:    <a href="https://admin.estetdveri.ru/upload/iblock/592/10tlat057hpt7joi4xlwl3rbnas11mrg.pdf" target="_blank">
+  [04] BEFORE:  class="benefits-card2__wrapper position-top"><picture class="benefits-card2__icon benefits-card2__icon--top">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/562/56288facf16b9bce7594b1a304300dec.svg" loading="lazy" height="64" class="benefits-card2__icon-image">
+  [05] BEFORE:  class="benefits-card2__wrapper position-top"><picture class="benefits-card2__icon benefits-card2__icon--top">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/2a0/2a058a2e4503fc370a6f026c19dff9ac.svg" loading="lazy" height="64" class="benefits-card2__icon-image">
+  [06] BEFORE:  class="benefits-card2__wrapper position-top"><picture class="benefits-card2__icon benefits-card2__icon--top">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/39b/39be6e71ddd91e94b0d466c2ac4ac295.svg" loading="lazy" height="64" class="benefits-card2__icon-image">
+  [07] BEFORE:  class="benefits-card2__wrapper position-top"><picture class="benefits-card2__icon benefits-card2__icon--top">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/faf/fafff0aef62bb09f36eb89d1e393f15f.svg" loading="lazy" height="64" class="benefits-card2__icon-image">
+  [08] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/e62/o11e5f76hph2oq3dhgujazw90cbqplpa.webp" alt="Алюминиевая дверь MINOLI 1 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [09] BEFORE: ="Алюминиевая дверь MINOLI 1"><div class="product-card__color-box nocolors"><span class="product-card__color">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/561/5611cb53e59fc5cebba61dbdbbc1e171.jpg" alt="Черный" title="Черный" loading="lazy">
+  [10] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/1be/oztsd8tfkn75sgsq56grlx307g3ieah7.webp" alt="Алюминиевая дверь MINOLI 7 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [11] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/0f6/2fg3aie9yueovytndpk09kz4luihs7d1.webp" alt="Алюминиевая дверь MINOLI 9 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [12] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/8e8/480osk949v92r9ou997q7nphk73odcco.webp" alt="Алюминиевая дверь MINOLI 4 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [13] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/608/ma65qm1tuz92zo3h75yy0mqic3mzs9fj.webp" alt="Алюминиевая дверь MINOLI 3 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [14] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/6b6/9il3u9ne3jy7ny8ajggwjl94mrnrjck1.webp" alt="Алюминиевая дверь MINOLI 6 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [15] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/6c4/peaixv58y6x4jx4uz5onhgl3xqwg0lnd.webp" alt="Алюминиевая дверь MINOLI 15 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [16] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/4a5/ig5hpy3ob8xb8xnnaao62f5qdbtf0g2v.webp" alt="Алюминиевая дверь MINOLI 11 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [17] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/ccb/gjw0ng2a0agmq0hywpznryihpd00ccus.webp" alt="Алюминиевая дверь MINOLI 14 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [18] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/ad1/mn0uv0uvgxk4m7rf1p5k6aj2bshu32m2.webp" alt="Алюминиевая дверь MINOLI 16 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [19] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/375/q3p0eixugce9d1uu2e71wiiwt40e2doj.webp" alt="Алюминиевая дверь MINOLI 21 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [20] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/831/oe19anftssd835lqh350y0c681eb3rjz.webp" alt="Алюминиевая дверь MINOLI 19 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [21] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/d36/kc01n2nvbfw3sk2f9628n1yqzxj9eycs.webp" alt="Алюминиевая дверь MINOLI 18 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [22] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/a6e/ss54cyzei2tk44i02mnyrh50ey52txf6.webp" alt="Алюминиевая дверь MINOLI 8 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [23] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/c4d/vcpoyz2ue9a5oye84cs2pxgnzgnkeo9l.webp" alt="Алюминиевая дверь MINOLI 12 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [24] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/dbf/stl1lye2num6t1neu2ld2velan1dh6kw.webp" alt="Алюминиевая дверь MINOLI 13 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+  [25] BEFORE: e"></i></div></div></div></div><div class="product-card__picture-wrap"><picture class="product-card__picture">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/790/zksb2ulugjya3o6ab6i59skkxph89bb7.webp" alt="Алюминиевая дверь MINOLI 10 | Чебоксары" loading="lazy" itemprop="image" class="product-card__image">
+
+--- Configurator data-* / select / input snippets ---
+
+AJAX/API paths (2): ['/api/site/1.0/', '/glass/']
+
+========================================================================
+PAGE [ESTET_GLASS]: https://estetdveri.ru/glass/
+========================================================================
+status=200, final=https://estetdveri.ru/glass/, len=156530
+TITLE: Виды стекла используемые при изготовлении дверей | ESTET дверные технологии Чебоксары
+H1:    Стекла
+
+Inline scripts total: 31
+
+--- SCRIPT #0 (len=284) ---
+(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+
+--- SCRIPT #1 (len=187) ---
+window.setTimeout(() => {
+	let newPhone = document.querySelector('.header_tel').textContent;
+	if (newPhone) {
+		window.$nuxt.$store.commit('app/setHeaderPhone', newPhone)
+	}
+}, 2000)
+
+--- SCRIPT #2 (len=668) ---
+window.roistatCookieDomain = '.estetdveri.ru';
+(function(w, d, s, h, id) {
+    w.roistatProjectId = id; w.roistatHost = h; w.roistatPage = d.location.href; w.roistatReferrer = d.referrer;
+    var p = d.location.protocol == "https:" ? "https://" : "http://";
+    var u = /^.*roistat_visit=[^;]+(.*)?$/.test(d.cookie) ? "/dist/module.js" : "/api/site/1.0/"+id+"/init?referrer="+encodeURIComponent(d.location.href);
+    var js = d.createElement(s); js.charset="UTF-8"; js.async = 1; js.src = p+h+u; var js2 = d.getElementsByTagName(s)[0]; js2.parentNode.insertBefore(js, js2);
+})(window, document, 'script', 'cloud.roistat.com', '80dd92cb90c9139a919cc1ea53898e9e');
+
+--- SCRIPT #3 (len=2437) ---
+// сообщение об использовании куки
+(function () {
+    const now = new Date();
+    let cookieLiveTime = now;
+    if(window.localStorage.getItem('applyCookiesLive')) {
+        cookieLiveTime = new Date(window.localStorage.getItem('applyCookiesLive'))
+    }
+    if(cookieLiveTime.getTime() <= now.getTime()) {
+        const cookiesStyle = document.createElement('style');
+        cookiesStyle.innerHTML = '.cookies_msg{position:fixed; left:12px; bottom: 30px; background: #fff; padding: 16px 20px; width: calc(100% - 25px); max-width:480px; border-radius: 15px; z-index: 100000; display: flex; flex-wrap:wrap; gap:15px; align-items:center; box-shadow: 0 12px 24px 0 rgba(38, 38, 38, .16); opacity: 0; animation:cookiePopup .4s ease-in-out forwards; animation-delay: 3s;}' +
+            '.cookies_msg.applyed{animation:cookiePopup .4s ease-in-out forwards; animation-delay: .5s; animation-direction: reverse;}' +
+            '.cookies_msg-text{font-size: 12px; flex:1 1 70%;}' +
+ '.cookies_msg-text a{color:#19743b;}' +
+            '.cookies_msg-btns{flex:0 0 100px;}' +
+            '.cookies_msg-btns .btn{padding:5px; font-size:13px; width: 100%; background: #19743b; color: #fff; border:
+
+--- SCRIPT #4 (len=972) ---
+(function(w,d,u){
+                var s=d.createElement('script');s.async=true;s.src=u+'?'+(Date.now()/60000|0);
+                var h=d.getElementsByTagName('script')[0];h.parentNode.insertBefore(s,h);
+        })(window,document,'https://cdn-ru.bitrix24.ru/b13850160/crm/site_button/loader_9_124cis.js');
+
+(function(w, d, s, h) {
+    w.roistatLanguage = '';
+    var p = d.location.protocol == "https:" ? "https://" : "http://";
+    var u = "/static/marketplace/Bitrix24Widget/script.js";
+    var js = d.createElement(s); js.async = 1; js.src = p+h+u; var js2 = d.getElementsByTagName(s)[0]; js2.parentNode.insertBefore(js, js2);
+    })(window, document, 'script', 'cloud.roistat.com');
+
+window.addEventListener('b24:form:init', function(event) { 
+let metrika_client_id = yaCounter90329385.getClientID();
+var form = event.detail.object; form.setProperty("metrika_client_id", metrika_client_id ); 
+console.log('metrika_client_id :', metrika_client_id );
+});
+
+--- SCRIPT #5 (len=117359) ---
+window.__NUXT__=(function(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z,A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,_,$,aa,ab,ac,ad,ae,af,ag,ah,ai,aj,ak,al,am,an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az,aA,aB,aC,aD,aE,aF,aG,aH,aI,aJ,aK,aL,aM,aN,aO,aP,aQ,aR,aS,aT,aU,aV,aW,aX,aY,aZ,a_,a$,ba,bb,bc,bd,be,bf,bg,bh,bi,bj,bk,bl,bm,bn,bo,bp,bq,br,bs,bt,bu,bv,bw,bx,by,bz,bA,bB,bC,bD,bE,bF,bG,bH,bI,bJ,bK,bL,bM,bN,bO,bP,bQ,bR,bS,bT,bU,bV,bW,bX,bY,bZ,b_,b$,ca,cb,cc,cd,ce,cf,cg,ch,ci,cj,ck,cl,cm,cn,co,cp,cq,cr,cs,ct,cu,cv,cw,cx,cy,cz,cA,cB,cC,cD,cE,cF,cG,cH,cI,cJ,cK,cL,cM,cN,cO,cP,cQ,cR,cS,cT,cU,cV,cW,cX,cY,cZ,c_,c$,da,db,dc,dd,de,df,dg,dh,di,dj,dk,dl,dm,dn,do0,dp,dq,dr,ds,dt,du,dv,dw,dx,dy,dz,dA,dB,dC,dD,dE,dF,dG,dH,dI,dJ,dK,dL,dM,dN,dO,dP,dQ,dR,dS,dT,dU,dV,dW,dX,dY,dZ,d_,d$,ea,eb,ec,ed,ee,ef,eg,eh,ei,ej,ek,el,em,en,eo,ep,eq,er,es,et,eu,ev,ew,ex,ey,ez,eA,eB,eC,eD,eE,eF,eG,eH,eI,eJ,eK,eL,eM,eN,eO,eP,eQ,eR,eS,eT,eU,eV,eW,eX,eY,eZ,e_,e$,fa,fb,fc,fd,fe,ff,fg,fh,fi,fj,fk,fl,fm,fn,fo,fp,fq,fr,fs,ft,fu,fv,fw,fx,fy,fz,fA,fB,fC,fD,fE,fF,fG,fH,fI,fJ,fK,fL,fM,fN,fO,fP,fQ,fR,fS,fT,fU,fV,fW,fX,fY,fZ,f_,f$,ga,gb,gc,gd,ge,gf,gg,gh,gi,gj,gk,gl,gm,gn,go,gp,gq,gr,gs,gt,gu,gv,gw,gx,gy,gz,gA,gB,gC,gD,gE,
+
+External JS (25): /_nuxt/ce24b2f.modern.js, /_nuxt/layouts/default.247.0748c8a6551b56cde48e.js, /_nuxt/default vHeader.245.d7f139b0ffaada5877d7.js, /_nuxt/2.2.bc1c87df938e4e3fe97a.js, /_nuxt/default Icon.1.0b05ed29bde404e03b20.js, /_nuxt/18.18.cd5a97e316c1f75237e5.js, /_nuxt/389.389.95f6fc186d27a17ff031.js, /_nuxt/390.390.f30fd90bee45d772535d.js, /_nuxt/pages/glass.275.fa32f45597d28ffe031d.js, /_nuxt/pages/about/pages/basket/pages/builders/pages/catalog/_level_one/_level_two/_id/pages/catalog/_level/dbe3a90d.4.9a96d05c71b1b1bf87b0.js, /_nuxt/23.23.8da684bb5b82ef6d9b1c.js, /_nuxt/5.5.c73fe05072dd6f1af1ab.js, /_nuxt/147.147.4a34f73cab6aab26790c.js, /_nuxt/126.126.a29a06edec7268777833.js, /_nuxt/339.339.e1e866d85c8e2e6a0509.js
+
+--- IMG / A tags with /upload/ (with surrounding 220 chars) ---
+  [01] BEFORE:  srcset="https://admin.estetdveri.ru/upload/iblock/43e/yo64fbbi72t6zgz1bz7yi5av4qgrldx5.webp" data-v-3241a811>
+       TAG:    <img src="https://admin.estetdveri.ru/upload/iblock/43e/yo64fbbi72t6zgz1bz7yi5av4qgrldx5.webp" width="375" height="270" alt="Стекла | Чебоксары" data-v-3241a811>
+  [02] BEFORE: v class="cover__content"><h4 class="cover__title">Дихроик</h4><!----></div><picture class="cover__image-wrap">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/1c1/lghlfyikhwdzxmew2wc4ro8m9ob0f2wf.webp" class="cover__image">
+  [03] BEFORE: ss="cover__content"><h4 class="cover__title">Кафедральное</h4><!----></div><picture class="cover__image-wrap">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/4ed/hwgktb5o9ee37p4i2syru2dc23zl8mio.webp" class="cover__image">
+  [04] BEFORE: _content"><h4 class="cover__title">Триплекс Etereo Glass </h4><!----></div><picture class="cover__image-wrap">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/91e/53258mfv3ec3a723gysw2w6cdq9yp5w9.webp" class="cover__image">
+  [05] BEFORE: _content"><h4 class="cover__title">Триплекс Dragon Glass </h4><!----></div><picture class="cover__image-wrap">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/532/q78o1wmejltc93jco4zt6ewmlswjr7an.webp" class="cover__image">
+  [06] BEFORE: s="cover__content"><h4 class="cover__title">Сатинат Белое</h4><!----></div><picture class="cover__image-wrap">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/21b/21bc6cd495908a2adc67845ae7ae88bc.jpg" class="cover__image">
+  [07] BEFORE: ="cover__content"><h4 class="cover__title">Сатинат Бронза</h4><!----></div><picture class="cover__image-wrap">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/223/2233fc9163d0636bb808961ae95c38c0.jpg" class="cover__image">
+  [08] BEFORE: ="cover__content"><h4 class="cover__title">Сатинат Графит</h4><!----></div><picture class="cover__image-wrap">
+       TAG:    <img src="https://admin.estetdveri.ru/upload/uf/92b/92bea9d0e72e55766f2db472403e0660.jpg" class="cover__image">
+
+--- Configurator data-* / select / input snippets ---
+
+AJAX/API paths (3): ['/_nuxt/pages/glass.275.fa32f45597d28ffe031d.js', '/api/site/1.0/', '/glass/']
