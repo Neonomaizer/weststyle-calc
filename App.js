@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.49';
+  const APP_VERSION = 'v3.50';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.50',
+      date: '23.12.2026',
+      items: [
+        'Раздел «WestStyle Алюминий»: если для выбранного исполнения или остекления ещё нет реального фото и готовой маски, вместо подстановки чужого фото или конструктора честно отображается заглушка «НЕТ ФОТО — НА ДАННЫЙ МОМЕНТ ИДЕТ РЕМОНТ».',
+        'Исправлено строгое разделение «Одностворчатая» и «Двухстворчатая» для Slim Door (а также полок, фрамуг и арок в Slim P&D): у двухстворчатых дверей больше не показывается одностворчатое фото и ложный тег [фото].',
+        'Исправлена ширина выпадающего списка «Цвет алюминиевого профиля» — текст больше не обрезается.'
+      ]
+    },
     {
       ver: 'v3.49',
       date: '23.12.2026',
@@ -12492,6 +12501,50 @@
         box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
         cursor: zoom-in;
       }
+      .alu-no-photo-box {
+        width: 100%;
+        max-width: 260px;
+        min-height: 320px;
+        padding: 24px 16px;
+        box-sizing: border-box;
+        border-radius: 12px;
+        border: 1.5px dashed rgba(148, 163, 184, 0.35);
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(11, 15, 21, 0.96) 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 10px;
+        box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.35);
+      }
+      .alu-no-photo-box.hidden { display: none !important; }
+      .alu-no-photo-icon {
+        font-size: 30px;
+        line-height: 1;
+        opacity: 0.9;
+      }
+      .alu-no-photo-title {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.8px;
+        color: #f8fafc;
+        text-transform: uppercase;
+      }
+      .alu-no-photo-sub {
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        color: #fbbf24;
+        line-height: 1.35;
+        text-transform: uppercase;
+      }
+      .alu-no-photo-meta {
+        font-size: 11px;
+        color: #94a3b8;
+        line-height: 1.35;
+        margin-top: 4px;
+      }
       .alu-hd-thumbs {
         display: flex;
         gap: 5px;
@@ -13625,6 +13678,7 @@
   };
 
   function aluGetCurrentExecId(sysKey = aluState.system) {
+    if (sysKey === 'slim_door') return aluState.sdLeafCount === 2 ? 'sd_2' : 'sd_1';
     if (sysKey === 'slim_pd') return aluState.pdExecId;
     if (sysKey === 'slim_split') return aluState.spExecId;
     if (sysKey === 'slim_book') return aluState.bkExecId;
@@ -13634,6 +13688,10 @@
   }
 
   function aluGetCurrentExecObj(sysKey = aluState.system) {
+    if (sysKey === 'slim_door') {
+      const isTwo = aluState.sdLeafCount === 2;
+      return { id: isTwo ? 'sd_2' : 'sd_1', name: isTwo ? 'Двухстворчатая' : 'Одностворчатая' };
+    }
     const db = DATABASES.weststyle_alu;
     const sys = db?.systems?.[sysKey];
     if (!sys || !Array.isArray(sys.executions)) return null;
@@ -13651,6 +13709,8 @@
       return `interiolin::${aluCanonicalExecId(sysKey, execId || aluGetCurrentExecId(sysKey))}`;
     }
     if (sysKey === 'slim_door') {
+      const ef = execId || (aluState.system === 'slim_door' ? aluGetCurrentExecId('slim_door') : 'sd_1');
+      if (ef === 'sd_2') return `slim_door::${Number(modelNum) || 1}::sd_2`;
       return `slim_door::${Number(modelNum) || 1}`;
     }
     return `${sysKey}::${Number(modelNum) || 1}::${execId || aluGetCurrentExecId(sysKey) || 'default'}`;
@@ -13689,10 +13749,37 @@
   function aluPhotoMatchesOpening(photoRec, execTitle, sysKey = aluState.system) {
     const oTxt = normToken(photoRec?.opening || '');
     const wantO = normToken(execTitle || '');
-    if (!wantO || sysKey === 'slim_door') {
-      return !oTxt || oTxt.includes('распаш') || oTxt.includes('1 ств') || oTxt.includes('двер');
+
+    if (sysKey === 'slim_door') {
+      const wantTwo = wantO.includes('двухств') || wantO.includes('2 ств') || (!wantO && aluState.sdLeafCount === 2);
+      const photoTwo = oTxt.includes('двухств') || oTxt.includes('2 ств');
+      if (wantTwo) return photoTwo;
+      if (photoTwo) return false;
+      return !oTxt || oTxt.includes('одноств') || oTxt.includes('распаш') || oTxt.includes('1 ств') || oTxt.includes('двер');
     }
+
+    if (!wantO) return true;
     if (!oTxt) return false;
+
+    if (sysKey === 'slim_pd') {
+      const pArch = oTxt.includes('ароч'), wArch = wantO.includes('ароч');
+      if (pArch !== wArch) return false;
+      const pStat = oTxt.includes('стационар') || oTxt.includes('неподв');
+      const wStat = wantO.includes('стационар') || wantO.includes('неподв');
+      if (pStat || wStat) return pStat && wStat;
+      const pTwo = oTxt.includes('двухств') || oTxt.includes('2 ств');
+      const wTwo = wantO.includes('двухств') || wantO.includes('2 ств');
+      if (pTwo !== wTwo) return false;
+      const pFram = oTxt.includes('фрамуг'), wFram = wantO.includes('фрамуг');
+      if (pFram !== wFram) return false;
+      const pShelf = oTxt.includes('полк'), wShelf = wantO.includes('полк');
+      if (pShelf !== wShelf) return false;
+      if (pShelf && wShelf) {
+        const pS2 = oTxt.includes('2 полк'), wS2 = wantO.includes('2 полк');
+        if (pS2 !== wS2) return false;
+      }
+      return true;
+    }
 
     const pHasSp4 = oTxt.includes('synchro pro 4');
     const wHasSp4 = wantO.includes('synchro pro 4');
@@ -13962,7 +14049,7 @@
     for (const rec of pool) {
       let sc = 0;
       if (aluPhotoMatchesOpening(rec, execTitle, sysKey)) sc += 300;
-      else if (sysKey === 'interiolin' || sysKey === 'interiolin_evo') continue;
+      else if (execTitle) continue;
 
       if (aluPhotoMatchesProfileColor(rec, preferredProfileId)) sc += 140;
       else if (aluPhotoMatchesProfileColor(rec, 'black')) sc += 25;
@@ -16027,6 +16114,7 @@
 
     // Обновляем превью: либо Студийный HD-конструктор, либо реальные HD-фото с weststyledoors.ru
     const mImg = document.getElementById('aluPreviewModelImg');
+    const noPhotoEl = document.getElementById('aluNoPhotoBox');
     const hdThumbsEl = document.getElementById('aluHdThumbs');
     const hdHintEl = document.getElementById('aluHdHint');
     const hdPhotos = getAluHdPhotosForCurrentSelection(res);
@@ -16081,74 +16169,96 @@
                 : (aluState.system === 'interiolin_evo' ? aluState.evoOptionId : 'none'))));
 
         const curProfSpec = resolveAluProfileSpec();
-        const useExactBound = Boolean(!aluState.hdManualPick && exactMatchInfo.exact && exactMatchInfo.isBound);
-        const useRealGlassRecolor = Boolean(
-          !aluState.hdManualPick &&
-          !exactMatchInfo.exact &&
-          exactMatchInfo.anyProfile &&
-          aluNeedProfileRecolor(exactMatchInfo.anyProfile, aluState.profileColor)
-        );
+        const execPhotos = hdPhotos.filter(p => aluPhotoMatchesOpening(p, curExecTitle, aluState.system));
+
+        const maskBaseRec = curMaskRec
+          ? (aluPickBestBasePhotoForMask({
+              aluSys: aluState.system,
+              aluModelNum: aluState.modelNum,
+              aluExecName: curExecTitle
+            }, aluState.profileColor) || (curMaskRec.imagePath ? { path: curMaskRec.imagePath, glass: '' } : null))
+          : null;
+
+        const useExactReal = Boolean(!aluState.hdManualPick && exactMatchInfo.exact);
+        const useRealGlassAnyProf = Boolean(!aluState.hdManualPick && !exactMatchInfo.exact && exactMatchInfo.anyProfile);
         const useMaskedOverlay = Boolean(
           !aluState.hdManualPick &&
-          !exactMatchInfo.exact &&
-          !useRealGlassRecolor &&
+          !useExactReal &&
+          !useRealGlassAnyProf &&
           curMaskRec &&
+          maskBaseRec &&
+          maskBaseRec.path &&
           res.glassObj
         );
+        const useManualPick = Boolean(aluState.hdManualPick && execPhotos.length > 0);
 
-        if (useExactBound) {
+        let hasRenderedPhoto = false;
+
+        if (useExactReal) {
+          hasRenderedPhoto = true;
+          if (noPhotoEl) noPhotoEl.classList.add('hidden');
           const bRec = exactMatchInfo.exact;
           if (aluNeedProfileRecolor(bRec, aluState.profileColor)) {
             if (!mImg.getAttribute('src')) { mImg.src = encodeURI(bRec.path); mImg.style.display = 'block'; }
             renderAluProfileRecoloredPhoto(mImg, bRec, curMaskRec, curProfSpec, renderSeq);
             if (hdHintEl) {
               hdHintEl.className = 'alu-hd-hint is-real';
-              hdHintEl.textContent = `🟢 Реальное стекло + профиль ${res.profLabel}: ${res.glassObj?.name || ''}`;
+              hdHintEl.textContent = `🎨 Реальное стекло + профиль ${res.profLabel}: ${res.glassObj?.name || ''}`;
             }
           } else {
             mImg.src = encodeURI(bRec.path);
             mImg.style.display = 'block';
             if (hdHintEl) {
+              const tags = [bRec.opening || curExecTitle, bRec.profileColor, bRec.glass || res.glassObj?.name, bRec.handle].filter(Boolean);
               hdHintEl.className = 'alu-hd-hint is-real';
-              hdHintEl.textContent = `🟢 Подобранное фото из папки: ${res.glassObj?.name || ''}`;
+              hdHintEl.textContent = exactMatchInfo.isBound
+                ? `🟢 Подобранное фото: ${res.glassObj?.name || ''}`
+                : `🟢 Реальное фото из архива: ${tags.join(' • ')}`;
             }
           }
-        } else if (useRealGlassRecolor) {
+        } else if (useRealGlassAnyProf) {
+          hasRenderedPhoto = true;
+          if (noPhotoEl) noPhotoEl.classList.add('hidden');
           const rgRec = exactMatchInfo.anyProfile;
-          if (!mImg.getAttribute('src')) { mImg.src = encodeURI(rgRec.path); mImg.style.display = 'block'; }
-          renderAluProfileRecoloredPhoto(mImg, rgRec, curMaskRec, curProfSpec, renderSeq);
-          if (hdHintEl) {
-            hdHintEl.className = 'alu-hd-hint is-real';
-            hdHintEl.textContent = `🎨 Реальное стекло + цвет профиля ${res.profLabel}: ${res.glassObj?.name || ''}`;
+          if (aluNeedProfileRecolor(rgRec, aluState.profileColor)) {
+            if (!mImg.getAttribute('src')) { mImg.src = encodeURI(rgRec.path); mImg.style.display = 'block'; }
+            renderAluProfileRecoloredPhoto(mImg, rgRec, curMaskRec, curProfSpec, renderSeq);
+            if (hdHintEl) {
+              hdHintEl.className = 'alu-hd-hint is-real';
+              hdHintEl.textContent = `🎨 Реальное стекло + профиль ${res.profLabel}: ${res.glassObj?.name || ''}`;
+            }
+          } else {
+            mImg.src = encodeURI(rgRec.path);
+            mImg.style.display = 'block';
+            if (hdHintEl) {
+              hdHintEl.className = 'alu-hd-hint is-real';
+              hdHintEl.textContent = `🟢 Реальное фото: ${res.glassObj?.name || ''}`;
+            }
           }
         } else if (useMaskedOverlay) {
-          const baseRec = aluPickBestBasePhotoForMask({
-            aluSys: aluState.system,
-            aluModelNum: aluState.modelNum,
-            aluExecName: curExecTitle
-          }, aluState.profileColor) || (curMaskRec.imagePath ? { path: curMaskRec.imagePath, glass: '' } : hdPhotos[0]);
-
-          if (baseRec && baseRec.path) {
-            if (!mImg.getAttribute('src')) {
-              mImg.src = encodeURI(baseRec.path);
-              mImg.style.display = 'block';
-            }
-            renderAluMaskedGlassOnPhoto(mImg, baseRec, curMaskRec, res, optionId, renderSeq).then((mRes) => {
-              if (renderSeq === ALU_RENDER_SEQ && hdHintEl && mRes?.ok) {
-                hdHintEl.className = 'alu-hd-hint is-masked';
-                const profTag = mRes.profileRecolored ? ` + профиль ${res.profLabel}` : '';
-                hdHintEl.textContent = `🪟 Стекло по маске (${mRes.sourceNote}${profTag}): ${res.glassObj.name}`;
-              }
-            });
-            if (hdHintEl) {
-              hdHintEl.className = 'alu-hd-hint is-masked';
-              hdHintEl.textContent = `🪟 Стекло по маске: ${res.glassObj.name}`;
-            }
+          hasRenderedPhoto = true;
+          if (noPhotoEl) noPhotoEl.classList.add('hidden');
+          if (!mImg.getAttribute('src')) {
+            mImg.src = encodeURI(maskBaseRec.path);
+            mImg.style.display = 'block';
           }
-        } else if (hdPhotos.length > 0) {
-          const idx = Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
+          renderAluMaskedGlassOnPhoto(mImg, maskBaseRec, curMaskRec, res, optionId, renderSeq).then((mRes) => {
+            if (renderSeq === ALU_RENDER_SEQ && hdHintEl && mRes?.ok) {
+              hdHintEl.className = 'alu-hd-hint is-masked';
+              const profTag = mRes.profileRecolored ? ` + профиль ${res.profLabel}` : '';
+              hdHintEl.textContent = `🪟 Стекло по маске (${mRes.sourceNote}${profTag}): ${res.glassObj.name}`;
+            }
+          });
+          if (hdHintEl) {
+            hdHintEl.className = 'alu-hd-hint is-masked';
+            hdHintEl.textContent = `🪟 Стекло по маске: ${res.glassObj.name}`;
+          }
+        } else if (useManualPick) {
+          hasRenderedPhoto = true;
+          if (noPhotoEl) noPhotoEl.classList.add('hidden');
+          const idx = Math.max(0, Math.min(execPhotos.length - 1, aluState.hdPhotoIdx || 0));
           aluState.hdPhotoIdx = idx;
-          const activeHd = hdPhotos[idx];
+          const activeHd = execPhotos[idx];
           const needProfOnActive = aluNeedProfileRecolor(activeHd, aluState.profileColor);
           if (needProfOnActive) {
             if (!mImg.getAttribute('src')) { mImg.src = encodeURI(activeHd.path); mImg.style.display = 'block'; }
@@ -16158,37 +16268,40 @@
             mImg.style.display = 'block';
           }
           if (hdHintEl) {
-            const isExactGlassCur = Boolean(
-              aluPhotoMatchesOpening(activeHd, curExecTitle, aluState.system) &&
-              aluPhotoMatchesGlassStrict(activeHd, res.glassObj?.name || '')
-            );
-            const isExactCur = isExactGlassCur && !needProfOnActive;
-            const tags = [activeHd.opening, needProfOnActive ? res.profLabel : activeHd.profileColor, activeHd.glass, activeHd.handle, activeHd.film].filter(Boolean);
-            hdHintEl.className = 'alu-hd-hint' + ((isExactCur || isExactGlassCur) ? ' is-real' : '');
-            if (isExactCur) {
-              hdHintEl.textContent = `🟢 Реальное фото из архива: ${tags.join(' • ')}`;
-            } else if (isExactGlassCur && needProfOnActive) {
-              hdHintEl.textContent = `🎨 Реальное стекло + профиль ${res.profLabel}: ${activeHd.glass || res.glassObj?.name || ''}`;
-            } else if (isDevModeActive()) {
-              hdHintEl.textContent = `Нет точного фото для этого стекла — подбери из папки или разметь маску`;
-            } else {
-              hdHintEl.textContent = tags.length ? `Образец модели: ${tags.join(' • ')}` : '';
-              if (!tags.length) hdHintEl.classList.add('hidden');
-            }
+            const tags = [activeHd.opening, needProfOnActive ? res.profLabel : activeHd.profileColor, activeHd.glass, activeHd.handle].filter(Boolean);
+            hdHintEl.className = 'alu-hd-hint';
+            hdHintEl.textContent = tags.length ? `Выбрано из галереи: ${tags.join(' • ')}` : '';
+            if (!tags.length) hdHintEl.classList.add('hidden');
           }
         } else {
-          // Нет HD-фото для этой модели/системы — бесшовно показываем HD-конструктор вместо пустого окна
-          renderAluStudioConstructor(mImg, res, curProfSpec, renderSeq);
+          // ЧЕСТНЫЙ РЕЖИМ: нет реального фото для этой конфигурации и нет маски -> пишем «НЕТ ФОТО — НА ДАННЫЙ МОМЕНТ ИДЕТ РЕМОНТ»
+          mImg.style.display = 'none';
+          mImg.removeAttribute('src');
+          if (noPhotoEl) {
+            const metaLine = [res.title, curExecTitle && !res.title.toLowerCase().includes(curExecTitle.toLowerCase()) ? curExecTitle : '', res.glassObj?.name || ''].filter(Boolean).join(' • ');
+            noPhotoEl.innerHTML = `
+              <div class="alu-no-photo-icon">🛠</div>
+              <div class="alu-no-photo-title">НЕТ ФОТО</div>
+              <div class="alu-no-photo-sub">НА ДАННЫЙ МОМЕНТ ИДЕТ РЕМОНТ</div>
+              <div class="alu-no-photo-meta">${escapeFsHtml(metaLine)}</div>
+            `;
+            noPhotoEl.classList.remove('hidden');
+          }
           if (hdHintEl) {
-            hdHintEl.className = 'alu-hd-hint';
-            hdHintEl.textContent = 'Показан студийный конструктор (для этой конфигурации пока нет HD-фото).';
+            hdHintEl.className = 'alu-hd-hint hidden';
+            hdHintEl.textContent = '';
           }
         }
 
         if (hdThumbsEl) {
-          if (hdPhotos.length > 1) {
-            const activeIdx = (useMaskedOverlay || useExactBound || useRealGlassRecolor) ? -1 : Math.max(0, Math.min(hdPhotos.length - 1, aluState.hdPhotoIdx || 0));
-            hdThumbsEl.innerHTML = hdPhotos.slice(0, 12).map((p, i) => `
+          const showThumbs = execPhotos.length > 1 && (hasRenderedPhoto || isDevModeActive());
+          if (showThumbs) {
+            const activePath = useExactReal ? exactMatchInfo.exact.path
+              : (useRealGlassAnyProf ? exactMatchInfo.anyProfile.path : '');
+            const activeIdx = useManualPick
+              ? Math.max(0, Math.min(execPhotos.length - 1, aluState.hdPhotoIdx || 0))
+              : (activePath ? execPhotos.findIndex(p => p.path === activePath) : -1);
+            hdThumbsEl.innerHTML = execPhotos.slice(0, 12).map((p, i) => `
               <img src="${encodeURI(p.path)}" class="alu-hd-thumb ${i === activeIdx ? 'active' : ''}" data-hdidx="${i}" title="${[p.opening, p.profileColor, p.glass, p.handle].filter(Boolean).join(' • ') || (p.path.split('/').pop() || ('HD ' + (i + 1)))}" alt="HD ${i + 1}" />
             `).join('');
             hdThumbsEl.classList.remove('hidden');
@@ -16198,17 +16311,20 @@
           }
         }
         if (maskBarEl) {
-          const untaggedCnt = hdPhotos.filter(p => !p.glass || normToken(p.glass) === 'none' || /GLASS_NONE/i.test(p.path || '')).length;
-          maskBarEl.classList.toggle('hidden', hdPhotos.length === 0 && !curMaskRec);
-          const bindBtnHtml = hdPhotos.length > 0
+          const untaggedCnt = execPhotos.filter(p => !p.glass || normToken(p.glass) === 'none' || /GLASS_NONE/i.test(p.path || '')).length;
+          maskBarEl.classList.toggle('hidden', execPhotos.length === 0 && !curMaskRec);
+          const bindBtnHtml = execPhotos.length > 0
             ? `<button type="button" id="btnAluOpenBindModal" class="alu-bind-btn${(!exactMatchInfo.exact && untaggedCnt > 0) ? ' has-untagged' : ''}">🖼 ${exactMatchInfo.isBound ? 'Изменить фото' : 'Подобрать фото из папки'}${untaggedCnt > 0 ? ` (${untaggedCnt})` : ''}</button>`
             : '';
-          const maskBtnHtml = curMaskRec
-            ? `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn">✓ Маска готова • ✏</button>`
-            : `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn needs-mask">🪟 Разметить маску</button>`;
+          const maskBtnHtml = (execPhotos.length > 0 || curMaskRec)
+            ? (curMaskRec
+                ? `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn">✓ Маска готова • ✏</button>`
+                : `<button type="button" id="btnAluOpenMaskEd" class="alu-mask-btn needs-mask">🪟 Разметить маску</button>`)
+            : '';
           maskBarEl.innerHTML = bindBtnHtml + maskBtnHtml;
         }
       } else {
+        if (noPhotoEl) noPhotoEl.classList.add('hidden');
         if (hdThumbsEl) { hdThumbsEl.innerHTML = ''; hdThumbsEl.classList.add('hidden'); }
         if (hdHintEl) { hdHintEl.className = 'alu-hd-hint hidden'; }
         if (maskBarEl) { maskBarEl.classList.add('hidden'); }
@@ -16300,17 +16416,25 @@
     // Execution dropdown for systems that have executions
     let execSelectHtml = '';
     if (aluState.system === 'slim_door') {
-      const sdHasHd = aluGetRawHdPool('slim_door', aluState.modelNum).length > 0;
-      const sdHasMk = Boolean(getAluGlassMask('slim_door', aluState.modelNum, ''));
-      const sdVisOk = sdHasHd || sdHasMk;
-      const sdTag = sdHasHd ? ' [фото]' : (sdHasMk ? ' [маска]' : '');
-      const sdOptStyle = sdVisOk ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+      const sd1HasHd = aluExecHasRealPhotos('slim_door', aluState.modelNum, 'Одностворчатая');
+      const sd1HasMk = Boolean(getAluGlassMask('slim_door', aluState.modelNum, 'sd_1'));
+      const sd1Ok = sd1HasHd || sd1HasMk;
+      const sd1Tag = sd1HasHd ? ' [фото]' : (sd1HasMk ? ' [маска]' : '');
+      const sd1St = sd1Ok ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+
+      const sd2HasHd = aluExecHasRealPhotos('slim_door', aluState.modelNum, 'Двухстворчатая');
+      const sd2HasMk = Boolean(getAluGlassMask('slim_door', aluState.modelNum, 'sd_2'));
+      const sd2Ok = sd2HasHd || sd2HasMk;
+      const sd2Tag = sd2HasHd ? ' [фото]' : (sd2HasMk ? ' [маска]' : '');
+      const sd2St = sd2Ok ? 'style="color:#86efac;background-color:#0f241d;"' : '';
+
+      const sdCurOk = aluState.sdLeafCount === 2 ? sd2Ok : sd1Ok;
       execSelectHtml = `
         <div class="alu-field">
           <label>Исполнение двери</label>
-          <select id="aluSdLeafCount" class="select-control ${sdVisOk ? 'has-visual-ok' : ''}">
-            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''} ${sdOptStyle}>Одностворчатая${sdTag}</option>
-            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''} ${sdOptStyle}>Двухстворчатая${sdTag}</option>
+          <select id="aluSdLeafCount" class="select-control ${sdCurOk ? 'has-visual-ok' : ''}">
+            <option value="1" ${aluState.sdLeafCount === 1 ? 'selected' : ''} ${sd1St}>Одностворчатая${sd1Tag}</option>
+            <option value="2" ${aluState.sdLeafCount === 2 ? 'selected' : ''} ${sd2St}>Двухстворчатая${sd2Tag}</option>
           </select>
         </div>`;
     } else if (Array.isArray(sys.executions)) {
@@ -16640,6 +16764,7 @@
               <button type="button" class="alu-mode-btn ${aluState.previewMode !== 'photo' ? 'active' : ''}" data-aluprev="studio">🎨 Конструктор</button>
             </div>
             <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
+            <div id="aluNoPhotoBox" class="alu-no-photo-box hidden"></div>
             <div id="aluHdThumbs" class="alu-hd-thumbs hidden"></div>
             <div id="aluHdHint" class="alu-hd-hint hidden"></div>
             <div id="aluMaskActionBar" class="alu-mask-bar hidden"></div>
@@ -16665,7 +16790,7 @@
                 const tagSuffix = m.exact ? ' [фото]' : (m.anyProfile ? ' [авто-подбор]' : (curMaskNow ? ' [маска]' : ''));
                 return `<option value="${g.id}" ${g.id === selGId ? 'selected' : ''} ${optStyle}>[${g.groupLabel}] ${g.name} (до ${g.maxHeight} мм)${tagSuffix}</option>`;
               }).join('');
-              const hasAnyHdForProfile = aluGetRawHdPool(aluState.system, aluState.modelNum).length > 0;
+              const hasAnyHdForProfile = aluExecHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow);
               const profOptsHtml = profColors.map(c => {
                 const hasP = aluProfileHasRealPhotos(aluState.system, aluState.modelNum, execTitleNow, c.id);
                 const canVis = hasP || hasAnyHdForProfile;
@@ -16686,7 +16811,7 @@
                 ${glassOptsHtml}
               </select>
             </div>
-            <div class="alu-grid-2">
+            <div class="${curProf?.customCode ? 'alu-grid-2' : ''}">
               <div class="alu-field">
                 <label>Цвет алюминиевого профиля</label>
                 <select id="aluProfileColor" class="select-control ${curProfHasPhoto ? 'has-visual-ok' : ''}">
@@ -16810,6 +16935,8 @@
     // Execution select
     document.getElementById('aluSdLeafCount')?.addEventListener('change', (e) => {
       aluState.sdLeafCount = Number(e.target.value) || 1;
+      aluState.hdPhotoIdx = 0;
+      aluState.hdManualPick = false;
       renderAluWorkspace();
     });
     document.getElementById('aluExecSelect')?.addEventListener('change', (e) => {
