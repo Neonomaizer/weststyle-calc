@@ -4,11 +4,12 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.59';
+  const APP_VERSION = 'v3.60';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
   const ALU_PHOTO_BINDINGS_STORAGE_KEY = 'weststyle_alu_bindings_v1';
+  const FILM_LOCKED_BLANKS_STORAGE_KEY = 'weststyle_fs_locked_blanks_v1';
   let GLASS_MASKS = {};
   let FILM_RECIPES = {};
   let ALU_PHOTO_BINDINGS = {};
@@ -193,6 +194,14 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.60',
+      date: '27.12.2026',
+      items: [
+        'Студия переноса плёнок: рядом с выбором базового фото (болванки) добавлена кнопка «📌 Запомнить» — выбранная болванка фиксируется для текущей модели (сохраняется в браузере) и не сбрасывается автовыбором при переключении на несохранённые плёнки.',
+        'По бокам от списка плёнок добавлены кнопки «◀» и «▶» для быстрого листания предыдущей/следующей плёнки в 1 клик (с подсказкой названия соседней плёнки при наведении).'
+      ]
+    },
     {
       ver: 'v3.59',
       date: '27.12.2026',
@@ -3502,6 +3511,54 @@
       .film-btn-secondary:hover {
         background: rgba(37, 99, 235, 0.32);
         color: #ffffff;
+      }
+      .fs-pin-btn {
+        flex: 0 0 auto;
+        padding: 0 8px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.14s ease;
+      }
+      .fs-pin-btn:hover {
+        border-color: #3b82f6;
+        color: #e2e8f0;
+      }
+      .fs-pin-btn.active {
+        background: rgba(16, 185, 129, 0.20);
+        border-color: #34d399;
+        color: #6ee7b7;
+      }
+      .fs-nav-btn {
+        flex: 0 0 auto;
+        min-width: 30px;
+        height: 34px;
+        padding: 0 7px;
+        border-radius: 8px;
+        border: 1px solid #30363d;
+        background: #0d1117;
+        color: #cbd5e1;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.14s ease;
+      }
+      .fs-nav-btn:hover:not(:disabled) {
+        border-color: #3b82f6;
+        background: #1e293b;
+        color: #ffffff;
+      }
+      .fs-nav-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
       }
       .film-readiness-pane {
         background: #12171f;
@@ -8409,6 +8466,7 @@
     readinessSearch: '',
     readinessSort: 'order',
     readinessJobId: 0,
+    lockedBlanksByModel: {},
     recipe: {
       targetPath: '',
       donorPath: '',
@@ -8426,6 +8484,79 @@
       excludeRects: []
     }
   };
+
+  function loadFsLockedBlanks() {
+    try {
+      const raw = localStorage.getItem(FILM_LOCKED_BLANKS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          const remapped = {};
+          for (const [k, v] of Object.entries(parsed)) {
+            if (typeof v === 'string' && v) remapped[k] = remapLegacyImgPath(v);
+          }
+          filmSt.lockedBlanksByModel = remapped;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveFsLockedBlanks() {
+    try {
+      localStorage.setItem(FILM_LOCKED_BLANKS_STORAGE_KEY, JSON.stringify(filmSt.lockedBlanksByModel || {}));
+    } catch (_) {}
+  }
+
+  function getFsBlankLockKey(model) {
+    if (!model || !model.id) return '';
+    return `${state.factory || 'weststyle'}::${model.id}`;
+  }
+
+  function getLockedBlankPathForCurrentModel() {
+    const curItem = filmSt.allModels[filmSt.modelIdx];
+    const lk = getFsBlankLockKey(curItem?.model);
+    if (!lk) return '';
+    const savedPath = filmSt.lockedBlanksByModel?.[lk] || '';
+    if (!savedPath) return '';
+    return filmSt.blankList.some(b => b.path === savedPath) ? savedPath : '';
+  }
+
+  function syncFsLockBlankBtn() {
+    const btn = document.getElementById('btnFsLockBlank');
+    if (!btn) return;
+    const lockedPath = getLockedBlankPathForCurrentModel();
+    const isLocked = Boolean(lockedPath);
+    btn.classList.toggle('active', isLocked);
+    btn.textContent = isLocked ? '📌 Запомнено' : '📌 Запомнить';
+    btn.title = isLocked
+      ? 'Выбор болванки запомнен для несохранённых плёнок этой модели (нажмите, чтобы вернуть автовыбор)'
+      : 'Запомнить выбранную болванку, чтобы автовыбор не менял её при переключении на несохранённые плёнки';
+  }
+
+  function syncFsFilmNavButtons() {
+    const prevBtn = document.getElementById('btnFsPrevFilm');
+    const nextBtn = document.getElementById('btnFsNextFilm');
+    const n = filmSt.filmList.length;
+    const disabled = n <= 1;
+    if (prevBtn) {
+      prevBtn.disabled = disabled;
+      if (!disabled) {
+        const pf = filmSt.filmList[(filmSt.filmIdx - 1 + n) % n];
+        prevBtn.title = `Предыдущая плёнка: ${pf?.color || ''}`;
+      } else {
+        prevBtn.title = 'Предыдущая плёнка';
+      }
+    }
+    if (nextBtn) {
+      nextBtn.disabled = disabled;
+      if (!disabled) {
+        const nf = filmSt.filmList[(filmSt.filmIdx + 1) % n];
+        nextBtn.title = `Следующая плёнка: ${nf?.color || ''}`;
+      } else {
+        nextBtn.title = 'Следующая плёнка';
+      }
+    }
+  }
 
   function getDefaultFilmRecipe(targetPath, donorPath) {
     return {
@@ -8878,12 +9009,15 @@
       filmSt.donorList = [];
       if (donorSel) donorSel.innerHTML = '<option>Нет недостающих плёнок</option>';
       if (donorCountEl) donorCountEl.textContent = '0';
+      syncFsFilmNavButtons();
+      syncFsLockBlankBtn();
       await loadFilmStudioDonor(0);
       return;
     }
 
     filmSt.filmIdx = Math.max(0, Math.min(filmSt.filmList.length - 1, idx));
     if (filmSel) filmSel.value = String(filmSt.filmIdx);
+    syncFsFilmNavButtons();
     const chosenFilm = filmSt.filmList[filmSt.filmIdx];
 
     // Заполняем список дверей-доноров с этой плёнкой
@@ -8912,7 +9046,8 @@
     const savedSwatch = getGlobalFilmSwatchForColor(chosenFilm.color, chosenFilm.series || '');
     const baseRec = savedModelRec || savedSwatch;
 
-    const defaultBlank = filmSt.blankList[0]?.path || '';
+    const lockedBlankPath = getLockedBlankPathForCurrentModel();
+    const defaultBlank = lockedBlankPath || filmSt.blankList[0]?.path || '';
     const defaultDonor = filmSt.donorList[0]?.path || '';
 
     if (baseRec) {
@@ -8935,6 +9070,7 @@
     if (dIdx < 0) dIdx = 0;
 
     syncFilmSlidersFromRecipe();
+    syncFsLockBlankBtn();
     await loadFilmStudioBlank(bIdx);
     await loadFilmStudioDonor(dIdx);
   }
@@ -9058,13 +9194,18 @@
                 <span>1. Целевая дверь (результат)</span>
                 <span style="font-size:11px;color:#93c5fd;">Без фото: <strong id="fsMissingCount">0</strong></span>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <div style="display:grid;grid-template-columns:minmax(105px, 0.78fr) minmax(0, 1.22fr);gap:6px;">
                 <select id="fsModelSelect" class="select-control" title="Целевая модель двери"></select>
-                <select id="fsBlankSelect" class="select-control" title="Фото-болванка (лучше светлая)"></select>
+                <div style="display:flex;gap:4px;align-items:stretch;min-width:0;">
+                  <select id="fsBlankSelect" class="select-control" style="flex:1;min-width:0;" title="Фото-болванка (лучше светлая)"></select>
+                  <button type="button" id="btnFsLockBlank" class="fs-pin-btn" title="Запомнить выбранную болванку, чтобы автовыбор не менял её при переключении на несохранённые плёнки">📌 Запомнить</button>
+                </div>
               </div>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <select id="fsFilmSelect" class="select-control" style="flex:1;" title="Разрешённые плёнки без фото"></select>
-                <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;white-space:nowrap;cursor:pointer;" title="Показать также плёнки, у которых уже есть фото">
+              <div style="display:flex;gap:4px;align-items:center;">
+                <button type="button" id="btnFsPrevFilm" class="fs-nav-btn" title="Предыдущая плёнка">◀</button>
+                <select id="fsFilmSelect" class="select-control" style="flex:1;min-width:0;" title="Разрешённые плёнки без фото"></select>
+                <button type="button" id="btnFsNextFilm" class="fs-nav-btn" title="Следующая плёнка">▶</button>
+                <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;white-space:nowrap;cursor:pointer;margin-left:2px;" title="Показать также плёнки, у которых уже есть фото">
                   <input type="checkbox" id="fsShowAllFilmsChk" /> Все
                 </label>
               </div>
@@ -9193,8 +9334,45 @@
 
     // Селекторы
     document.getElementById('fsModelSelect')?.addEventListener('change', (e) => loadFilmStudioModel(Number(e.target.value) || 0));
-    document.getElementById('fsBlankSelect')?.addEventListener('change', (e) => loadFilmStudioBlank(Number(e.target.value) || 0));
+    document.getElementById('fsBlankSelect')?.addEventListener('change', (e) => {
+      const idx = Number(e.target.value) || 0;
+      const curItem = filmSt.allModels[filmSt.modelIdx];
+      const lk = getFsBlankLockKey(curItem?.model);
+      if (lk && filmSt.lockedBlanksByModel[lk] && filmSt.blankList[idx]?.path) {
+        filmSt.lockedBlanksByModel[lk] = filmSt.blankList[idx].path;
+        saveFsLockedBlanks();
+        syncFsLockBlankBtn();
+      }
+      loadFilmStudioBlank(idx);
+    });
+    document.getElementById('btnFsLockBlank')?.addEventListener('click', () => {
+      const curItem = filmSt.allModels[filmSt.modelIdx];
+      const lk = getFsBlankLockKey(curItem?.model);
+      const fb = document.getElementById('fsFeedback');
+      if (!lk) return;
+      if (filmSt.lockedBlanksByModel[lk]) {
+        delete filmSt.lockedBlanksByModel[lk];
+        saveFsLockedBlanks();
+        syncFsLockBlankBtn();
+        if (fb) { fb.style.color = '#94a3b8'; fb.textContent = 'Автовыбор болванки снова включён.'; }
+      } else {
+        const curPath = filmSt.blankList[filmSt.blankIdx]?.path || filmSt.recipe.targetPath || '';
+        if (!curPath) return;
+        filmSt.lockedBlanksByModel[lk] = curPath;
+        saveFsLockedBlanks();
+        syncFsLockBlankBtn();
+        if (fb) { fb.style.color = '#34d399'; fb.textContent = '📌 Выбор болванки запомнен для несохранённых плёнок этой двери.'; }
+      }
+    });
     document.getElementById('fsFilmSelect')?.addEventListener('change', (e) => loadFilmStudioFilm(Number(e.target.value) || 0));
+    document.getElementById('btnFsPrevFilm')?.addEventListener('click', () => {
+      const n = filmSt.filmList.length;
+      if (n > 1) loadFilmStudioFilm((filmSt.filmIdx - 1 + n) % n);
+    });
+    document.getElementById('btnFsNextFilm')?.addEventListener('click', () => {
+      const n = filmSt.filmList.length;
+      if (n > 1) loadFilmStudioFilm((filmSt.filmIdx + 1) % n);
+    });
     document.getElementById('fsDonorSelect')?.addEventListener('change', (e) => loadFilmStudioDonor(Number(e.target.value) || 0));
     document.getElementById('fsShowAllFilmsChk')?.addEventListener('change', (e) => {
       filmSt.showAllFilms = Boolean(e.target.checked);
@@ -9458,6 +9636,7 @@
   async function openFilmStudioModal() {
     ensureDevHelpAndMaskEditorUi();
     ensureFilmStudioModalUi();
+    loadFsLockedBlanks();
 
     filmSt.allModels = [];
     (DB.collections || []).forEach((col, cIdx) => {
