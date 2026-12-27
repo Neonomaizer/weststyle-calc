@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.60';
+  const APP_VERSION = 'v3.61';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -194,6 +194,14 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.61',
+      date: '27.12.2026',
+      items: [
+        'Исправлена массовая обрезка наличников на светлых и тёмных дверях в detectDoorBoundsFromImage(): плотные вертикальные фото дверей (v0_base / photos / ESTET с пропорцией ≤ 0.58) больше не обрезаются по цвету углов, убрана безусловная отсечка белого (≥252) и чёрного (≤32).',
+        'Улучшена обрезка студийных полей на квадратных и широких фото (1:1 / 4:3, белый, светло-серый, тёмно-серый и чёрный фон): порог пустой строки повышен до 99.2% (защищает тонкие молдинги на белых дверях), добавлен симметричный стопор левого/правого отступа и минимальный порог пропорций (0.38).'
+      ]
+    },
     {
       ver: 'v3.60',
       date: '27.12.2026',
@@ -3764,6 +3772,7 @@
       const scale = Math.min(1, maxProbe / Math.max(nw, nh));
       const pw = Math.max(1, Math.round(nw * scale));
       const ph = Math.max(1, Math.round(nh * scale));
+      const origAspect = nw / Math.max(1, nh);
 
       const probe = document.createElement('canvas');
       probe.width = pw;
@@ -3773,54 +3782,62 @@
       pctx.drawImage(imgEl, 0, 0, pw, ph);
       const data = pctx.getImageData(0, 0, pw, ph).data;
 
-      // Определяем цвет фона по 4 углам (поддерживает прозрачный PNG, чисто-белый, светло-серый студийный и тёмный фон)
       const cornerCoords = [[0, 0], [pw - 1, 0], [0, ph - 1], [pw - 1, ph - 1]];
-      let bgR = 255, bgG = 255, bgB = 255, bgMode = 'light', bgSamples = 0;
-      let sumR = 0, sumG = 0, sumB = 0, transpCnt = 0;
+      let transpCnt = 0;
+      const cornerRgb = [];
       for (const [cx, cy] of cornerCoords) {
         const idx = (cy * pw + cx) * 4;
-        if (data[idx + 3] < 24) { transpCnt++; continue; }
-        sumR += data[idx]; sumG += data[idx + 1]; sumB += data[idx + 2];
-        bgSamples++;
+        if (data[idx + 3] < 24) {
+          transpCnt++;
+        } else {
+          cornerRgb.push([data[idx], data[idx + 1], data[idx + 2]]);
+        }
       }
+
+      let isBgPixel = null;
+
       if (transpCnt >= 3) {
-        bgMode = 'transparent';
-      } else if (bgSamples > 0) {
-        bgR = Math.round(sumR / bgSamples);
-        bgG = Math.round(sumG / bgSamples);
-        bgB = Math.round(sumB / bgSamples);
+        // 1. Прозрачный PNG: обрезаем строго прозрачные поля (не трогаем белые/чёрные наличники)
+        isBgPixel = (i) => data[i + 3] < 24;
+      } else {
+        // 2. Плотные вертикальные фото дверей (v0_base / photos / ESTET, пропорция <= 0.58) НЕ обрезаем по цвету углов!
+        if (origAspect <= 0.58 || cornerRgb.length < 4) return full;
+
+        let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+        let sumR = 0, sumG = 0, sumB = 0;
+        for (const [r, g, b] of cornerRgb) {
+          if (r < minR) minR = r; if (r > maxR) maxR = r;
+          if (g < minG) minG = g; if (g > maxG) maxG = g;
+          if (b < minB) minB = b; if (b > maxB) maxB = b;
+          sumR += r; sumG += g; sumB += b;
+        }
+        const spread = Math.max(maxR - minR, maxG - minG, maxB - minB);
+        if (spread > 18) return full;
+
+        const bgR = Math.round(sumR / 4);
+        const bgG = Math.round(sumG / 4);
+        const bgB = Math.round(sumB / 4);
         const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
         const bgSat = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
-        if (bgLum <= 40 && bgSat <= 18) bgMode = 'dark';
-        else if (bgLum >= 225 && bgSat <= 16) bgMode = 'light';
-        else bgMode = 'none';
+        if (bgSat > 18 || (bgLum > 72 && bgLum < 235)) return full;
+
+        const bgTol = bgLum <= 72 ? 12 : 9;
+        isBgPixel = (i) => {
+          if (data[i + 3] < 24) return true;
+          return Math.abs(data[i] - bgR) <= bgTol &&
+            Math.abs(data[i + 1] - bgG) <= bgTol &&
+            Math.abs(data[i + 2] - bgB) <= bgTol;
+        };
       }
 
-      const DARK_THR = 32;
-      const LIGHT_THR = 252;
-      const BG_TOL = bgMode === 'dark' ? 16 : 11;
-
-      const isBgPixel = (i) => {
-        const a = data[i + 3];
-        if (a < 24) return true;
-        const r = data[i], g = data[i + 1], b = data[i + 2];
-        if (r <= DARK_THR && g <= DARK_THR && b <= DARK_THR) return true;
-        if (r >= LIGHT_THR && g >= LIGHT_THR && b >= LIGHT_THR) return true;
-        if (bgMode === 'light' || bgMode === 'dark') {
-          if (Math.abs(r - bgR) <= BG_TOL && Math.abs(g - bgG) <= BG_TOL && Math.abs(b - bgB) <= BG_TOL) {
-            return true;
-          }
-        }
-        return false;
-      };
-
+      // Порог 99.2%: допускает до ~2 шумных пикселей WebP, но не съедает тонкие молдинги на белых дверях
       const rowIsBorder = (y) => {
         let bg = 0;
         const rowOff = y * pw * 4;
         for (let x = 0; x < pw; x++) {
           if (isBgPixel(rowOff + x * 4)) bg++;
         }
-        return (bg / pw) > 0.94;
+        return (bg / pw) > 0.992;
       };
 
       const colIsBorder = (x) => {
@@ -3828,7 +3845,7 @@
         for (let y = 0; y < ph; y++) {
           if (isBgPixel((y * pw + x) * 4)) bg++;
         }
-        return (bg / ph) > 0.94;
+        return (bg / ph) > 0.992;
       };
 
       let top = 0;
@@ -3840,10 +3857,22 @@
       let right = pw - 1;
       while (right > Math.floor(pw * 0.58) && colIsBorder(right)) right--;
 
+      // Симметричный стопор: если одна сторона ушла в белое/чёрное полотно глубже реального поля, берём меньший отступ
+      if (transpCnt < 3) {
+        const leftCut = left;
+        const rightCut = (pw - 1) - right;
+        if (Math.abs(leftCut - rightCut) > Math.max(4, pw * 0.08)) {
+          const symCut = Math.min(leftCut, rightCut);
+          left = symCut;
+          right = (pw - 1) - symCut;
+        }
+      }
+
       const contentW = right - left + 1;
       const contentH = bottom - top + 1;
-      if (contentW < pw * 0.22 || contentH < ph * 0.45) return full;
-      if (top < 1 && left < 1 && (ph - 1 - bottom) < 1 && (pw - 1 - right) < 1) return full;
+      const newAspect = contentW / Math.max(1, contentH);
+      if (contentW < pw * 0.25 || contentH < ph * 0.50 || newAspect < 0.38) return full;
+      if (top < 2 && left < 2 && (ph - 1 - bottom) < 2 && (pw - 1 - right) < 2) return full;
 
       const sx = Math.max(0, Math.floor(left / scale));
       const sy = Math.max(0, Math.floor(top / scale));
