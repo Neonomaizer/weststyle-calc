@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.53';
+  const APP_VERSION = 'v3.55';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,23 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.55',
+      date: '27.12.2026',
+      items: [
+        'Добавлена новая вкладка «Системы WEST» (прайс WestStyle РОЗ от 16.11.2026): расчёт всех 8 семейств систем открывания (Invisible, Roto / Double Roto, Compack New 180 / Double, Compack 180 / Double, Compack 90 / Double, Shift / Double Shift, BOOK / Double BOOK, Heft / Double Heft).',
+        'Встроена полная проверка совместимости полотен (258 моделей из прайса + миним. ширины), проверка совместимости покрытий (20 ограниченных плёнок Emlayer/Coverflex/Вудекс) и живой светофор проверки дверного проёма (Ш × В × толщина стены) с кнопками автоподбора.',
+        'Добавлены понятные пояснения простым языком («Как работает система», «Что завод сделает с полотном», «Требования к проёму» и описание каждой позиции комплектации), интерактивный CAD-чертёж с анимацией открывания и реальным фото выбранного полотна, копирование сметы и печать ценника.'
+      ]
+    },
+    {
+      ver: 'v3.54',
+      date: '23.12.2026',
+      items: [
+        'Исправлена визуализация способов крепления в «Slim (Split)» на схеме (вид сверху + фасад): при переключении «На стену» / «На стену под потолок» / «К потолку (в проём)» / «Под потолок (в пенал)» в реальном времени перестраиваются стены, кронштейны, положение трека, 1 или 2 карниза и полый карман-пенал в стене, внутрь которого заезжает створка при анимации.',
+        'Для «Под потолок (в пенал)» исправлен расчёт высоты полотна (проём − 67 мм вместо +10 мм), карточки 4 видов крепления выстроены в 1 ровный ряд с индивидуальными иконками-сечениями, а также убрано наложение размерных подписей на заголовки чертежа.'
+      ]
+    },
     {
       ver: 'v3.53',
       date: '23.12.2026',
@@ -682,6 +699,10 @@
     if (!devOn) ACTIVE_FIT_CTX.open = false;
     if (state.factory === 'weststyle_alu') {
       renderAluWorkspace();
+      return;
+    }
+    if (state.factory === 'weststyle_sys') {
+      wsSysRecalculate();
       return;
     }
     refreshMainMaskBadges();
@@ -2435,6 +2456,7 @@
       }
       .factory-switcher {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         margin: 10px 0 12px;
       }
@@ -5989,6 +6011,7 @@
     sw.className = 'factory-switcher';
     sw.innerHTML = `
       <button type="button" class="factory-btn active" data-factory="weststyle">WestStyle</button>
+      <button type="button" class="factory-btn" data-factory="weststyle_sys">Системы WEST</button>
       <button type="button" class="factory-btn" data-factory="weststyle_alu">WestStyle Алюминий</button>
       <button type="button" class="factory-btn" data-factory="doorline">Дверь Line</button>
     `;
@@ -6108,6 +6131,23 @@
   }
 
   function switchFactory(factoryKey) {
+    if (factoryKey === 'weststyle_sys') {
+      setAluWorkspaceVisible(false);
+      state.factory = 'weststyle_sys';
+      document.querySelectorAll('#factorySwitcher .factory-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.factory === 'weststyle_sys');
+      });
+      const metaEl = document.getElementById('priceMeta');
+      if (metaEl) {
+        metaEl.textContent = 'Системы открывания WestStyle (прайс РОЗ с 16.11.2026)';
+      }
+      setWsSysWorkspaceVisible(true);
+      renderWsSysWorkspace();
+      return;
+    }
+
+    setWsSysWorkspaceVisible(false);
+
     if (factoryKey === 'weststyle_alu') {
       if (!DATABASES.weststyle_alu) {
         ensureAluLoaded().then((aluDb) => {
@@ -11131,6 +11171,10 @@
       if (typeof aluRecalculate === 'function') aluRecalculate();
       return;
     }
+    if (state.factory === 'weststyle_sys') {
+      if (typeof wsSysRecalculate === 'function') wsSysRecalculate();
+      return;
+    }
     ensureControlsAndContainers();
     syncFactorySpecificOptions();
     syncSmartThresholdState();
@@ -13462,7 +13506,7 @@
     Array.from(container.children).forEach(ch => {
       if (ch === sw) { passedSw = true; return; }
       if (!passedSw) return;
-      if (ch.id === 'aluWorkspace' || ch.id === 'siteFooterActions') return;
+      if (ch.id === 'aluWorkspace' || ch.id === 'wsSysWorkspace' || ch.id === 'siteFooterActions') return;
       if (ch.classList.contains('modal') || ch.id === 'pinModal' || ch.id === 'lightboxModal' || ch.id === 'printTagModal') return;
       ch.classList.toggle('alu-hidden-sibling', visible);
     });
@@ -13872,7 +13916,7 @@
 
       const openW = Math.max(600, Number(aluState.spOpenW) || 1800);
       const openH = Math.max(1900, Number(aluState.spOpenH) || 2200);
-      const isCeil = aluState.spMountId === 'wall_ceil' || aluState.spMountId === 'ceil_open';
+      const isCeil = aluState.spMountId === 'wall_ceil' || aluState.spMountId === 'ceil_open' || aluState.spMountId === 'pocket';
       const leafH = isCeil ? (openH - 67) : (openH + 10);
       const leaves = exec.customLeaves ? Math.max(1, Number(aluState.spStaticLeaves) || 2) : exec.leaves;
       const moving = exec.customLeaves ? 0 : exec.moving;
@@ -16265,12 +16309,19 @@
 
   function aluGetMountDiagramSvg(mountId) {
     if (mountId === 'wall') {
-      return `<svg viewBox="0 0 88 64" width="82" height="60"><rect x="8" y="6" width="16" height="52" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="24" y="12" width="26" height="10" rx="2" fill="#38bdf8"/><rect x="33" y="22" width="8" height="36" fill="#cbd5e1" stroke="#475569"/><path d="M52 38 H74 M68 32 L74 38 L68 44" stroke="#34d399" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      // На стену: боковая стена + кронштейн + трек сбоку стены
+      return `<svg viewBox="0 0 92 64" width="84" height="60"><rect x="6" y="5" width="17" height="54" fill="#334155" stroke="#64748b" stroke-width="1.2"/><path d="M23 13 H38 V23 H32 V18 H23 Z" fill="#fbbf24"/><rect x="32" y="15" width="22" height="9" rx="1.5" fill="#38bdf8"/><rect x="39" y="24" width="8" height="35" fill="#cbd5e1" stroke="#475569"/><path d="M55 40 H78 M72 34 L78 40 L72 46" stroke="#34d399" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    if (mountId === 'wall_ceil') {
+      // На стену под потолок: потолок + стена + трек прижат к потолку перед стеной
+      return `<svg viewBox="0 0 92 64" width="84" height="60"><rect x="6" y="4" width="80" height="10" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="6" y="14" width="16" height="45" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="26" y="14" width="24" height="9" rx="1.5" fill="#38bdf8"/><rect x="46" y="14" width="4" height="11" fill="#fbbf24"/><rect x="34" y="23" width="8" height="36" fill="#cbd5e1" stroke="#475569"/><path d="M54 40 H76 M70 34 L76 40 L70 46" stroke="#34d399" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     }
     if (mountId === 'ceil_open') {
-      return `<svg viewBox="0 0 88 64" width="82" height="60"><rect x="6" y="4" width="76" height="11" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="28" y="15" width="32" height="9" rx="2" fill="#38bdf8"/><rect x="40" y="24" width="8" height="34" fill="#cbd5e1" stroke="#475569"/><path d="M16 40 H32 M56 40 H72" stroke="#34d399" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+      // К потолку (в проём): потолок + 2 карниза (спереди и сзади) + полотно строго в проёме
+      return `<svg viewBox="0 0 92 64" width="84" height="60"><rect x="6" y="4" width="80" height="10" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="29" y="14" width="34" height="9" rx="1.5" fill="#38bdf8"/><rect x="25" y="14" width="4" height="12" fill="#fbbf24"/><rect x="63" y="14" width="4" height="12" fill="#fbbf24"/><rect x="42" y="23" width="8" height="36" fill="#cbd5e1" stroke="#475569"/><path d="M12 40 H28 M64 40 H80" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="4 3"/></svg>`;
     }
-    return `<svg viewBox="0 0 88 64" width="82" height="60"><rect x="6" y="4" width="76" height="11" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="6" y="15" width="14" height="44" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="26" y="15" width="28" height="9" rx="2" fill="#38bdf8"/><rect x="36" y="24" width="8" height="34" fill="#cbd5e1" stroke="#475569"/><path d="M52 40 H72 M66 34 L72 40 L66 46" stroke="#34d399" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    // Под потолок (в пенал): потолок + двойная полая стена-пенал, куда заезжает полотно
+    return `<svg viewBox="0 0 92 64" width="84" height="60"><rect x="6" y="4" width="80" height="10" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="6" y="14" width="80" height="6" fill="#38bdf8" opacity="0.28"/><rect x="28" y="14" width="36" height="8" rx="1.5" fill="#38bdf8"/><rect x="26" y="23" width="10" height="36" fill="#1e293b" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 2"/><rect x="56" y="23" width="10" height="36" fill="#1e293b" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 2"/><rect x="42" y="22" width="8" height="37" fill="#cbd5e1" stroke="#475569"/><path d="M38 41 H54" stroke="#34d399" stroke-width="2" stroke-linecap="round"/></svg>`;
   }
 
   async function loadRecoloredHandleCutout(imgPath, colorSpec) {
@@ -16691,14 +16742,38 @@
     const isLeftOpen = (g.openingDir || 'Правое') === 'Левое';
 
     // === БЛОК А: ВИД СВЕРХУ ===
-    const wallY = 128;
-    const wallThick = 34;
+    const wallY = 156;
+    const wallThick = 42;
     const isSingleNarrow = (g.kind === 'slim_door' && g.leafCount === 1) || (g.kind === 'slim_pd' && g.leaves <= 1 && !g.shelves);
-    const openPxW = isSingleNarrow ? 340 : 560;
+    const openPxW = isSingleNarrow ? 340 : 520;
     const ox0 = Math.round((W - openPxW) / 2);
     const ox1 = ox0 + openPxW;
 
+    // Определяем реальный тип крепления раздвижной системы (Slim Split / InterioLin / Evo)
+    let effMount = '';
+    if (g.kind === 'slim_split') {
+      effMount = g.mountId || 'wall';
+    } else if (g.kind === 'interiolin' || g.kind === 'interiolin_evo') {
+      const en = normToken(g.execName || '');
+      if (en.includes('вдоль стены')) effMount = 'wall';
+      else effMount = 'ceil_open';
+    }
+    const isPocketMount = effMount === 'pocket';
+    const isInOpeningMount = effMount === 'ceil_open';
+    const isWallCeilMount = effMount === 'wall_ceil';
+    const isWallBracketMount = effMount === 'wall';
+
+    // Для «В пенал» определяем, в какую стену (правую или обе) заходит карман-пенал
+    const pocketBothSides = isPocketMount && (
+      (g.leaves === 2 && g.fixed === 0) ||
+      (g.leaves === 4 && g.fixed === 2) ||
+      g.leaves >= 5
+    );
+    const pocketLeft = pocketBothSides;
+    const pocketRight = isPocketMount && g.moving > 0;
+
     const drawWallSection = (wx, ww) => {
+      if (ww <= 2) return;
       ctx.save();
       ctx.fillStyle = '#182234';
       ctx.strokeStyle = '#64748b';
@@ -16718,8 +16793,74 @@
       }
       ctx.restore();
     };
-    drawWallSection(36, ox0 - 36);
-    drawWallSection(ox1, W - 36 - ox1);
+
+    const drawPocketWallSection = (wx, ww, openEdge) => {
+      // Двойная полая стена-пенал (карман ГКЛ с внутренней полостью для заезда створки)
+      const shellT = 9;
+      const pocketDepth = Math.min(ww - 18, Math.max(120, Math.round(openPxW / Math.max(1, g.leaves || 1) * 0.95)));
+      const pX = openEdge === 'right' ? (wx + ww - pocketDepth) : wx;
+      const solidX = openEdge === 'right' ? wx : (wx + pocketDepth);
+      const solidW = Math.max(0, ww - pocketDepth);
+
+      // Сплошная часть стены за пеналом
+      drawWallSection(solidX, solidW);
+
+      // Тёмная полость пенала внутри стены
+      ctx.save();
+      ctx.fillStyle = '#050912';
+      ctx.fillRect(pX, wallY + shellT, pocketDepth, wallThick - shellT * 2);
+
+      // Внешняя и внутренняя обшивки стены-пенала (ГКЛ)
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(pX, wallY, pocketDepth, shellT);
+      ctx.strokeRect(pX, wallY, pocketDepth, shellT);
+      ctx.fillRect(pX, wallY + wallThick - shellT, pocketDepth, shellT);
+      ctx.strokeRect(pX, wallY + wallThick - shellT, pocketDepth, shellT);
+
+      // Пунктирная подпись «ПЕНАЛ» сверху над карманом
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '800 13px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ПЕНАЛ (В СТЕНЕ)', pX + pocketDepth / 2, wallY - 10);
+      ctx.restore();
+    };
+
+    if (pocketLeft) drawPocketWallSection(36, ox0 - 36, 'right');
+    else drawWallSection(36, ox0 - 36);
+
+    if (pocketRight) drawPocketWallSection(ox1, W - 36 - ox1, 'left');
+    else drawWallSection(ox1, W - 36 - ox1);
+
+    // Плашка активного способа крепления в верхнем левом углу плана (чтобы сразу видеть переключение)
+    if (effMount) {
+      const mountLabels = {
+        wall: 'Крепление: НА СТЕНУ (кронштейны + лицевой карниз)',
+        wall_ceil: 'Крепление: НА СТЕНУ ПОД ПОТОЛОК (вдоль стены)',
+        ceil_open: 'Крепление: К ПОТОЛКУ В ПРОЁМ (внутри проёма • 2 карниза)',
+        pocket: 'Крепление: ПОД ПОТОЛОК В ПЕНАЛ (карман внутри стены)'
+      };
+      const mTxt = mountLabels[effMount] || g.mountName || '';
+      if (mTxt) {
+        ctx.save();
+        ctx.font = '700 14px sans-serif';
+        const mw = ctx.measureText(mTxt).width + 20;
+        ctx.fillStyle = isPocketMount ? 'rgba(245, 158, 11, 0.16)' : (isInOpeningMount ? 'rgba(16, 185, 129, 0.15)' : 'rgba(56, 189, 248, 0.14)');
+        ctx.strokeStyle = isPocketMount ? '#fbbf24' : (isInOpeningMount ? '#34d399' : '#38bdf8');
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(32, 56, mw, 26, 7);
+        else ctx.rect(32, 56, mw, 26);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isPocketMount ? '#fde68a' : (isInOpeningMount ? '#6ee7b7' : '#bae6fd');
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(mTxt, 42, 69);
+        ctx.restore();
+      }
+    }
 
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 1.4;
@@ -16966,25 +17107,97 @@
       curClearMm = Math.round(g.clearPassageW * t);
     } else {
       const trCnt = Math.max(1, Math.min(4, g.tracks || 1));
-      const railSpanExtra = (g.leaves === 1 || (g.fixed === 0 && g.moving === 2)) ? 140 : 22;
-      const trX0 = Math.max(42, ox0 - railSpanExtra);
-      const trX1 = Math.min(W - 42, ox1 + railSpanExtra);
-      const trackBaseY = wallY + wallThick + 22;
-      const trackGap = 24;
+      const cnt = Math.max(1, Math.min(6, g.leaves || 1));
+      const leafPx = openPxW / cnt;
+      const maxSlide = leafPx * 0.92;
+      const needsSideRun = (g.leaves === 1 || (g.fixed === 0 && g.moving === 2));
 
+      let trX0 = ox0;
+      let trX1 = ox1;
+      let trackBaseY = wallY + wallThick + 26;
+      let trackGap = 20;
+
+      if (isPocketMount) {
+        // В пенал: направляющая идёт по центру стены и заходит глубоко в карман(ы)
+        const pocketExt = Math.min(ox0 - 54, Math.max(125, Math.round(leafPx * 0.96)));
+        trX0 = pocketLeft ? (ox0 - pocketExt) : ox0;
+        trX1 = pocketRight ? (ox1 + pocketExt) : ox1;
+        trackGap = trCnt > 1 ? Math.min(12, Math.floor(18 / trCnt)) : 0;
+        trackBaseY = wallY + wallThick / 2 - ((trCnt - 1) * trackGap) / 2;
+      } else if (isInOpeningMount) {
+        // К потолку (в проём): трек и створки строго ВНУТРИ толщины проёма + 2 карниза (перед + тыл)
+        trX0 = ox0 + 2;
+        trX1 = ox1 - 2;
+        trackGap = trCnt > 1 ? Math.min(13, Math.floor(22 / trCnt)) : 0;
+        trackBaseY = wallY + wallThick / 2 - ((trCnt - 1) * trackGap) / 2;
+
+        // Двухсторонний карниз (спереди и сзади проёма)
+        ctx.save();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(trX0, wallY - 4, trX1 - trX0, 6);
+        ctx.strokeRect(trX0, wallY - 4, trX1 - trX0, 6);
+        ctx.fillRect(trX0, wallY + wallThick - 2, trX1 - trX0, 6);
+        ctx.strokeRect(trX0, wallY + wallThick - 2, trX1 - trX0, 6);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('2 карниза (внутри проёма)', (trX0 + trX1) / 2, wallY + wallThick + 22);
+        ctx.restore();
+      } else if (isWallCeilMount) {
+        // На стену под потолок: потолочный профиль вплотную к лицевой грани стены
+        const runExtra = needsSideRun ? Math.min(ox0 - 52, Math.round(leafPx * 0.96)) : 36;
+        trX0 = (cnt === 1) ? (ox0 - 14) : Math.max(46, ox0 - runExtra);
+        trX1 = Math.min(W - 46, ox1 + runExtra);
+        trackBaseY = wallY + wallThick + 14;
+        trackGap = 18;
+
+        // Потолочная подложка-закладная
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(trX0, wallY + wallThick + 2, trX1 - trX0, trCnt * trackGap + 12);
+        ctx.strokeRect(trX0, wallY + wallThick + 2, trX1 - trX0, trCnt * trackGap + 12);
+        ctx.setLineDash([]);
+        // Лицевой карниз 68 мм (1 шт.)
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(trX0, wallY + wallThick + trCnt * trackGap + 11, trX1 - trX0, 5);
+        ctx.restore();
+      } else {
+        // На стену: стеновые кронштейны А12 + трек вынесен перед стеной + лицевой карниз
+        const runExtra = needsSideRun ? Math.min(ox0 - 52, Math.round(leafPx * 0.96)) : 40;
+        trX0 = (cnt === 1) ? (ox0 - 14) : Math.max(46, ox0 - runExtra);
+        trX1 = Math.min(W - 46, ox1 + runExtra);
+        trackBaseY = wallY + wallThick + 26;
+        trackGap = 20;
+
+        // Стеновые кронштейны крепления (только там, где есть стена!)
+        ctx.save();
+        ctx.fillStyle = '#fbbf24';
+        for (let bx = trX0 + 18; bx < trX1 - 12; bx += 54) {
+          if (bx > ox0 - 4 && bx < ox1 + 4) continue; // в пустом проёме кронштейнов нет
+          ctx.fillRect(bx - 5, wallY + wallThick, 10, 24);
+        }
+        // Лицевой карниз 68 мм (1 шт.)
+        const cornY = trackBaseY + (trCnt - 1) * trackGap + 12;
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(trX0, cornY, trX1 - trX0, 5);
+        ctx.restore();
+      }
+
+      // Линии рельсов (треков)
       for (let ti = 0; ti < trCnt; ti++) {
         const ty = trackBaseY + ti * trackGap;
-        ctx.strokeStyle = g.kind === 'interiolin_evo' ? '#38bdf8' : '#64748b';
-        ctx.lineWidth = g.kind === 'interiolin_evo' ? 4 : 3;
+        ctx.strokeStyle = (g.kind === 'interiolin_evo' || isPocketMount) ? '#38bdf8' : '#94a3b8';
+        ctx.lineWidth = (g.kind === 'interiolin_evo' || isPocketMount) ? 3.5 : 2.8;
         ctx.beginPath();
         ctx.moveTo(trX0, ty);
         ctx.lineTo(trX1, ty);
         ctx.stroke();
       }
-
-      const cnt = Math.max(1, Math.min(6, g.leaves || 1));
-      const leafPx = openPxW / cnt;
-      const maxSlide = leafPx * 0.92;
 
       for (let i = 0; i < cnt; i++) {
         let isFix = false;
@@ -16995,14 +17208,16 @@
           isFix = true;
           trackRow = 0;
         } else if (cnt === 1) {
-          slideX = t * maxSlide;
+          // В проёме 1 створка без пенала может сдвинуться вправо только если есть вынос; в пенал/на стену — полностью уезжает
+          slideX = t * maxSlide * (isInOpeningMount ? 0.55 : 0.96);
           trackRow = 0;
         } else if (cnt === 2 && g.fixed === 1) {
           isFix = i === 1;
           slideX = i === 0 ? (t * maxSlide) : 0;
-          trackRow = i === 0 ? 1 : 0;
+          trackRow = trCnt >= 2 ? (i === 0 ? 1 : 0) : 0;
         } else if (cnt === 2 && g.fixed === 0) {
-          slideX = i === 0 ? (-t * maxSlide * 0.85) : (t * maxSlide * 0.85);
+          const kSlide = isInOpeningMount && trCnt === 1 ? 0.45 : 0.88;
+          slideX = i === 0 ? (-t * maxSlide * kSlide) : (t * maxSlide * kSlide);
           trackRow = trCnt >= 2 ? (i % 2) : 0;
         } else if (cnt === 3 && g.fixed === 2) {
           isFix = (i === 0 || i === 2);
@@ -17033,7 +17248,30 @@
 
         const lx = ox0 + i * leafPx + slideX;
         const ly = trackBaseY + Math.min(trCnt - 1, trackRow) * trackGap;
-        drawPlanLeaf(lx, ly, leafPx + 8, 0, 12, isFix);
+        drawPlanLeaf(lx, ly, leafPx + 6, 0, isInOpeningMount || isPocketMount ? 10 : 12, isFix);
+      }
+
+      // При креплении «В пенал» перерисовываем переднюю обшивку стены поверх уехавшей в пенал створки (эффект реального кармана!)
+      if (isPocketMount) {
+        const shellT = 9;
+        const pocketDepth = Math.min(ox0 - 54, Math.max(120, Math.round(leafPx * 0.95)));
+        ctx.save();
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.8;
+        if (pocketLeft) {
+          ctx.fillRect(ox0 - pocketDepth, wallY, pocketDepth, shellT);
+          ctx.strokeRect(ox0 - pocketDepth, wallY, pocketDepth, shellT);
+          ctx.fillRect(ox0 - pocketDepth, wallY + wallThick - shellT, pocketDepth, shellT);
+          ctx.strokeRect(ox0 - pocketDepth, wallY + wallThick - shellT, pocketDepth, shellT);
+        }
+        if (pocketRight) {
+          ctx.fillRect(ox1, wallY, pocketDepth, shellT);
+          ctx.strokeRect(ox1, wallY, pocketDepth, shellT);
+          ctx.fillRect(ox1, wallY + wallThick - shellT, pocketDepth, shellT);
+          ctx.strokeRect(ox1, wallY + wallThick - shellT, pocketDepth, shellT);
+        }
+        ctx.restore();
       }
 
       if (g.kind === 'interiolin_evo') {
@@ -17063,7 +17301,7 @@
     const openWLbl = g.kind === 'slim_door'
       ? `Проём: ${g.openMinW}–${g.openMaxW} мм`
       : `Проём W = ${g.openW} мм`;
-    aluDrawDimLine(ctx, ox0, 86, ox1, 86, openWLbl, '#7dd3fc', -20, [ox0, wallY], [ox1, wallY]);
+    aluDrawDimLine(ctx, ox0, 114, ox1, 114, openWLbl, '#7dd3fc', -18, [ox0, wallY], [ox1, wallY]);
 
     if (curClearMm > 0 && Math.abs(passArrowX1 - passArrowX0) > 65) {
       aluDrawDimLine(ctx, Math.min(passArrowX0, passArrowX1), passArrowY, Math.max(passArrowX0, passArrowX1), passArrowY, `Проход ${curClearMm} мм`, '#34d399', 22);
@@ -17078,7 +17316,7 @@
     ctx.fillText(passLbl, W / 2, planH - 22);
 
     // === БЛОК Б: ФАСАД ===
-    const elevTop = planH + 112;
+    const elevTop = planH + 124;
     const elevBot = H - 102;
     const maxElevH = elevBot - elevTop;
     const maxElevW = W - 260;
@@ -17424,22 +17662,63 @@
       aluDrawDimLine(ctx, ex0, elevBot + 48, ex0 + drawW, elevBot + 48, `Короб W = ${g.boxW} мм (вычет −4 мм)`, '#fbbf24', 20, [ex0, elevBot], [ex0 + drawW, elevBot]);
       aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, `${g.hingeType} (${g.hingesPerLeaf ? g.hingesPerLeaf * Math.max(1, g.leaves) + ' шт.' : 'стационар'})`, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
     } else {
-      const trPx = 36;
-      const trPad = 14;
+      const trPx = 34;
+      const cnt = Math.max(1, Math.min(6, g.leaves || 1));
+      const lw = drawW / cnt;
+      const isCeilingStyle = isWallCeilMount || isInOpeningMount || isPocketMount;
+
+      // Потолочная плита (для потолочных креплений) или перемычка стены (для «На стену»)
+      if (isCeilingStyle) {
+        ctx.save();
+        ctx.fillStyle = '#182234';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.fillRect(ex0 - 52, ey0 - 20, drawW + 104, 20);
+        ctx.strokeRect(ex0 - 52, ey0 - 20, drawW + 104, 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('ПОТОЛОК', ex0 + drawW + 46, ey0 - 6);
+        ctx.restore();
+      } else if (isWallBracketMount) {
+        // Пунктирный контур проёма в стене под навесным рельсом
+        ctx.save();
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([7, 5]);
+        ctx.strokeRect(ex0, ey0 + trPx + 10, drawW, drawH - trPx - 10);
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Боковые стены для «В проём»
+      if (isInOpeningMount) {
+        ctx.save();
+        ctx.fillStyle = '#182234';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(ex0 - 24, ey0, 22, drawH);
+        ctx.strokeRect(ex0 - 24, ey0, 22, drawH);
+        ctx.fillRect(ex0 + drawW + 2, ey0, 22, drawH);
+        ctx.strokeRect(ex0 + drawW + 2, ey0, 22, drawH);
+        ctx.restore();
+      }
+
+      // Верхний рельс / карниз (в проём — строго внутри ex0..ex0+drawW; на стену/в пенал — с выносом)
+      const trPadL = isInOpeningMount ? 0 : (pocketLeft ? Math.min(110, Math.round(lw * 0.9)) : 16);
+      const trPadR = isInOpeningMount ? 0 : (pocketRight ? Math.min(110, Math.round(lw * 0.9)) : 16);
       const trGrad = ctx.createLinearGradient(0, ey0, 0, ey0 + trPx);
       trGrad.addColorStop(0, profHi);
       trGrad.addColorStop(0.5, profHex);
       trGrad.addColorStop(1, profLo);
       ctx.fillStyle = trGrad;
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = isPocketMount ? '#38bdf8' : '#fbbf24';
       ctx.lineWidth = 2;
-      ctx.fillRect(ex0 - trPad, ey0, drawW + trPad * 2, trPx);
-      ctx.strokeRect(ex0 - trPad, ey0, drawW + trPad * 2, trPx);
+      ctx.fillRect(ex0 - trPadL, ey0, drawW + trPadL + trPadR, trPx);
+      ctx.strokeRect(ex0 - trPadL, ey0, drawW + trPadL + trPadR, trPx);
 
       const bodyY = ey0 + trPx + 4;
       const bodyH = drawH - trPx - 4;
-      const cnt = Math.max(1, Math.min(6, g.leaves || 1));
-      const lw = drawW / cnt;
 
       for (let i = 0; i < cnt; i++) {
         let isFix = false;
@@ -17495,8 +17774,31 @@
         }
       }
 
+      // При креплении «В пенал» рисуем полупрозрачную стену-пенал поверх зоны заезда створки на фасаде
+      if (isPocketMount) {
+        const pW = Math.min(112, Math.round(lw * 0.92));
+        const drawElevPocket = (px) => {
+          ctx.save();
+          ctx.fillStyle = 'rgba(24, 34, 52, 0.78)';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 5]);
+          ctx.fillRect(px, bodyY, pW, bodyH);
+          ctx.strokeRect(px, bodyY, pW, bodyH);
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '800 14px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('ПЕНАЛ', px + pW / 2, bodyY + bodyH / 2);
+          ctx.restore();
+        };
+        if (pocketLeft) drawElevPocket(ex0 - pW - 2);
+        if (pocketRight) drawElevPocket(ex0 + drawW + 2);
+      }
+
+      const mountShort = isPocketMount ? 'в пенал' : (isInOpeningMount ? 'в проём' : (isWallCeilMount ? 'под потолок' : 'на стену'));
       const trText = g.kind === 'slim_split'
-        ? `Рельс А12 (${g.railLen} мм × ${g.tracks} трек.)`
+        ? `Рельс А12 (${g.railLen} мм × ${g.tracks} тр. • ${mountShort})`
         : (g.kind === 'slim_book'
           ? `Направляющая АП-1 • ALDEGHI (${g.hingesTotal} шт.)`
           : (g.kind === 'interiolin_evo'
@@ -17506,7 +17808,8 @@
       aluDrawDimLine(ctx, ex0 - 52, ey0, ex0 - 52, elevBot, `Проём H = ${g.openH}`, '#7dd3fc', -20, [ex0, ey0], [ex0, elevBot]);
       aluDrawDimLine(ctx, ex0 + drawW + 52, bodyY, ex0 + drawW + 52, elevBot, `Створка ${g.leafH}`, '#34d399', 20, [ex0 + drawW, bodyY], [ex0 + drawW, elevBot]);
       aluDrawDimLine(ctx, ex0, elevBot + 48, ex0 + drawW, elevBot + 48, `Проём W = ${g.openW} мм${g.overlap ? ` (+${g.overlap})` : ''}`, '#7dd3fc', 20, [ex0, elevBot], [ex0 + drawW, elevBot]);
-      aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, trText, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
+      const topDimY = isCeilingStyle ? (ey0 - 52) : (ey0 - 38);
+      aluDrawDimLine(ctx, ex0, topDimY, ex0 + drawW, topDimY, trText, '#fbbf24', -18, [ex0, ey0], [ex0 + drawW, ey0]);
     }
 
     const pctEl = document.getElementById('aluAnimPctLbl');
@@ -18827,12 +19130,20 @@
           <div class="alu-card-title">2. Крепление трека, размеры проёма и механизмы (Slim Split)</div>
           <div class="alu-field">
             <label>Схема крепления направляющей А12 (${exec.tracks || 1} трек.)</label>
-            <div class="alu-hw-cards cols-3">
-              ${sys.mounts.map(m => `
+            <div class="alu-hw-cards cols-4">
+              ${sys.mounts.map(m => {
+                const subMap = {
+                  wall: 'Кронштейны на стену • H+10',
+                  wall_ceil: 'К потолку вдоль стены • H−67',
+                  ceil_open: 'Внутри проёма • 2 карниза',
+                  pocket: 'Скрытый карман в стене'
+                };
+                return `
                 <button type="button" class="alu-hw-card ${m.id === aluState.spMountId ? 'active' : ''}" data-aluspmount="${m.id}">
                   <span class="alu-hw-thumb-box dark">${aluGetMountDiagramSvg(m.id)}</span>
-                  <span class="alu-hw-card-txt"><span class="alu-hw-card-title">${escapeFsHtml(m.name)}</span><span class="alu-hw-card-sub">Рельс А12 + карниз 68</span></span>
-                </button>`).join('')}
+                  <span class="alu-hw-card-txt"><span class="alu-hw-card-title">${escapeFsHtml(m.name)}</span><span class="alu-hw-card-sub">${subMap[m.id] || 'Рельс А12 + карниз 68'}</span></span>
+                </button>`;
+              }).join('')}
             </div>
           </div>
           <div class="alu-grid-2" style="margin-top:10px;">
@@ -19376,6 +19687,2483 @@
 
     aluRecalculate();
   }
+
+
+  // ===========================================================================
+  // РАЗДЕЛ «СИСТЕМЫ WEST» (прайс WestStyle РОЗ от 16.11.2026 — Системы открывания)
+  // ===========================================================================
+  const WS_SYS_MODEL_COMPAT = {"an1":[1,0,0,0,1,0],"an2":[1,0,0,0,1,0],"an3":[1,0,0,0,1,0],"an4":[1,0,0,0,1,0],"an5":[1,0,0,0,1,0],"an6":[1,0,0,0,1,0],"an7":[1,0,0,0,1,0],"outline1":[1,0,0,0,1,0],"outline2":[1,0,0,0,1,0],"outline3":[1,0,0,0,1,0],"outline4":[1,0,0,0,1,0],"outline5":[1,0,0,0,1,0],"outline6":[1,0,0,0,1,0],"outline7":[1,0,0,0,1,0],"outline8":[1,0,0,0,1,0],"outline9":[1,0,0,0,1,0],"outline10":[1,0,0,0,1,0],"amare1":[0,0,1,0,1,0],"amare2":[1,1,1,0,1,0],"venezia1":[0,0,1,0,1,0],"venezia2":[0,0,0,0,1,0],"venezia3":[1,0,0,0,1,0],"venezia3fl":[1,0,0,0,1,0],"venezia4":[0,0,0,0,0,0],"venezia4fl":[0,0,0,0,0,0],"molis1соформлением":[1,0,0,0,0,1],"molis1":[1,0,0,0,0,1],"enigma1":[1,0,600,0,1,0],"enigma2":[1,0,600,0,1,0],"enigma3":[1,0,600,0,1,0],"enigma4":[1,0,600,0,1,0],"enigma5":[1,0,600,0,1,0],"enigma6":[1,0,0,0,1,0],"novva1":[1,800,800,0,1,1],"novva3":[1,800,800,0,1,1],"novva5":[1,800,800,0,1,1],"novva9":[1,0,800,0,1,1],"novva11":[1,0,800,0,1,1],"lvt1":[1,0,0,0,1,0],"lvt1fl":[1,0,0,0,1,0],"lvt3":[1,0,0,0,1,0],"lvt3fl":[1,0,0,0,1,0],"lvt5":[1,0,0,0,1,0],"demiss1":[1,0,0,0,1,0],"demiss2":[1,0,0,0,1,0],"demiss3":[1,0,0,0,1,0],"demiss4":[1,0,0,0,1,0],"mns1":[1,0,0,0,1,0],"mns2":[1,0,0,0,1,0],"mns3":[1,0,0,0,1,0],"mns4":[1,0,0,0,1,0],"enika1":[1,0,0,0,1,0],"enika2":[1,0,0,0,1,0],"enika3":[1,0,0,0,1,0],"enika4":[1,0,0,0,1,0],"enika5":[1,0,0,0,1,0],"enika6":[1,0,0,0,1,0],"raimond1":[1,0,0,0,1,0],"raimond2":[1,0,0,0,1,0],"raimond31":[1,0,0,0,1,0],"raimond41":[1,0,0,0,1,0],"брюгге1":[0,0,0,0,0,0],"брюгге2":[0,0,0,0,0,0],"брюгге3":[0,0,0,0,0,0],"брюгге4":[0,0,0,0,0,0],"брюгге1м":[0,0,0,0,0,0],"брюгге3м":[0,0,0,0,0,0],"брюгге4м":[0,0,0,0,0,0],"ob1":[0,0,0,0,0,0],"ob3":[0,0,0,0,0,0],"ob5":[0,0,0,0,0,0],"ob9":[0,0,0,0,0,0],"pl3f":[1,0,0,0,1,0],"pl4f":[1,0,0,0,1,0],"pl10f":[1,0,0,0,1,0],"pl11f":[1,0,0,0,1,0],"kb1":[0,0,0,0,0,0],"kb2":[0,0,0,0,0,0],"kb3":[0,0,0,0,0,0],"kb4":[0,0,0,0,0,0],"ch5":[1,0,0,0,1,0],"ch6":[1,0,0,0,1,0],"ch7":[1,0,0,0,1,0],"ch8":[1,0,0,0,1,0],"se1":[1,700,700,0,1,0],"se2":[1,700,700,0,1,0],"se3":[1,700,700,0,1,0],"se4":[1,700,700,0,1,0],"se5":[1,700,700,0,1,0],"se8":[1,700,700,0,1,0],"se14":[1,700,700,0,1,0],"se15":[1,700,700,0,1,0],"se16":[1,700,700,0,1,0],"se17":[1,700,700,0,1,0],"nr1":[1,800,0,0,1,0],"nr2":[1,0,0,0,1,0],"nr3":[1,800,0,0,1,0],"nr4":[1,800,0,0,1,0],"che5":[1,0,0,0,1,0],"che6":[1,0,0,0,1,0],"z1":[1,800,0,0,1,0],"z2":[1,0,0,0,1,0],"z4":[1,800,0,0,1,0],"z5":[1,0,0,0,1,0],"ze13":[1,0,0,0,1,0],"ze14":[1,0,0,0,1,0],"ze16":[1,0,0,0,1,0],"ze17":[1,0,0,0,1,0],"en1":[0,0,0,0,0,0],"en2":[0,0,0,0,0,0],"en5":[0,0,0,0,0,0],"en6":[0,0,0,0,0,0],"monte1":[1,800,800,0,1,1],"monte2":[1,800,0,0,0,0],"monte3":[1,800,800,0,1,1],"monte4":[1,800,0,0,0,0],"monte7":[1,0,800,0,1,1],"monte8":[1,800,0,0,0,0],"monte9":[1,0,0,0,1,0],"monte9fl":[1,0,0,0,1,0],"monte10":[0,0,0,0,0,0],"monte11":[0,0,0,0,0,0],"monte11fl":[0,0,0,0,0,0],"eliss1":[1,800,800,0,1,0],"eliss2":[1,800,0,0,1,0],"eliss3":[1,800,800,0,1,0],"eliss4":[1,800,0,0,1,0],"eliss5":[1,800,800,0,1,0],"eliss6":[1,800,0,0,1,0],"eliss7":[1,0,800,0,1,0],"eliss8":[1,800,0,0,1,0],"hr1":[1,0,0,0,1,0],"hr1f":[1,0,0,0,1,0],"hr2":[1,0,0,0,1,0],"hr3":[1,0,0,0,1,0],"hr3f":[1,0,0,0,1,0],"hr4":[1,0,0,0,1,0],"hr4f":[1,0,0,0,1,0],"hr5":[1,0,0,0,1,0],"hr5f":[1,0,0,0,1,0],"hr6":[1,0,0,0,1,0],"hr6f":[1,0,0,0,1,0],"prime1":[1,800,800,0,1,1],"prime2":[1,800,600,0,1,1],"prime5":[1,0,0,0,1,1],"in1":[1,0,0,0,750,1],"in2":[1,700,700,700,750,0],"in4fl":[0,0,0,0,1,0],"ins4":[0,0,0,0,0,0],"in9":[1,600,600,600,1,1],"in10":[1,600,600,600,1,1],"in13":[1,600,600,0,1,1],"in20":[1,600,600,600,1,1],"in26":[1,600,600,600,1,1],"in27":[1,600,600,600,1,1],"in36":[1,600,600,600,1,0],"in37":[1,700,700,700,1,0],"in38":[1,800,800,700,0,0],"in39":[1,600,600,600,1,1],"in40":[1,0,0,600,1,1],"in41":[1,0,0,600,1,0],"in42":[0,0,600,600,1,0],"in44":[0,0,0,0,1,0],"in45":[0,0,0,600,0,0],"in46":[0,0,0,600,0,0],"inm1":[1,0,0,600,1,0],"inm11":[1,0,0,600,750,0],"inm12":[1,600,600,600,0,0],"inm13":[0,600,0,600,1,0],"inm2":[0,600,0,0,0,0],"inm21":[0,600,0,0,0,0],"inm22":[1,0,0,0,0,0],"inm23":[0,0,0,600,1,0],"inm3":[0,0,0,0,0,0],"inmiavim":[0,0,0,0,750,1],"inflain1":[0,0,0,0,0,0],"inflain2":[0,0,0,0,0,0],"inflain3":[0,0,0,0,0,0],"inflain4":[0,0,0,0,0,0],"inflain5":[0,0,0,0,0,0],"inflain6":[0,0,0,0,0,0],"inflain7":[0,0,0,0,0,0],"f0":[1,"700*",0,0,0,0],"f0molto1":[1,0,0,0,0,0],"f0molto2":[1,0,0,0,0,0],"f0molto3":[1,0,0,0,0,0],"f0molto4":[1,0,0,0,0,0],"f0molto5":[1,0,0,0,0,0],"f0molto6":[1,0,0,0,0,0],"f28":[1,0,0,0,0,0],"f29":[1,0,0,0,0,0],"f30":[1,0,0,0,0,0],"f30f":[1,0,0,0,0,0],"cz2":[1,0,0,0,1,0],"cz7":[1,0,0,0,1,0],"v23":[1,700,700,0,0,0],"v24":[1,700,700,0,0,0],"v27":[1,700,700,0,0,0],"v28":[1,700,700,0,0,0],"rl1":[1,0,0,0,1,0],"rl4":[1,0,0,0,1,0],"rl5":[1,0,0,0,1,0],"е7":[0,0,0,0,0,0],"m39":[1,700,700,0,750,1],"m40":[1,700,700,700,750,1],"m41":[0,0,0,0,750,1],"m46":[0,0,0,600,0,0],"evo0":[1,700,600,700,750,1],"evo1":[1,700,700,700,750,1],"экзотика6e":[1,0,0,0,0,1],"экзотика10e":[1,700,700,700,750,1],"альфа":[1,700,700,700,750,1],"гладкое":[1,700,1,700,750,1],"стелла2":[1,700,700,700,750,1],"стелла3":[1,700,700,700,750,1],"стелла3ml":[1,700,700,700,750,1],"лайнинг1":[0,0,0,600,0,0],"лайнинг2":[0,0,0,0,0,0],"линиум8":[1,0,0,0,1,0],"линиум9":[1,0,0,0,1,0],"re1":[1,700,700,0,1,0],"re4":[1,700,700,0,1,0],"re6":[1,700,700,0,1,0],"re8":[1,700,700,0,1,0],"re9":[1,0,0,0,1,0],"re19":[1,700,700,0,1,0],"re20":[1,700,700,0,1,0],"re26":[1,0,0,0,1,0],"re37":[1,0,0,0,1,0],"re46":[1,0,0,0,1,0],"re49":[1,0,0,0,1,0],"re51":[1,700,700,0,1,0],"re58":[1,0,0,0,1,0],"re72":[1,0,0,0,1,0],"iflin1":[0,0,0,0,0,0],"iflin1nb":[0,0,0,0,0,0],"iflin2":[0,0,0,0,0,0],"iflin2nb":[0,0,0,0,0,0],"iflins4":[0,0,0,0,0,0],"iflins4nb":[0,0,0,0,0,0],"iflin9":[0,0,0,0,0,0],"iflin9nb":[0,0,0,0,0,0],"iflin10":[0,0,0,0,0,0],"iflin10nb":[0,0,0,0,0,0],"iflin36":[0,0,0,0,0,0],"iflin36nb":[0,0,0,0,0,0],"iflin37":[0,0,0,0,0,0],"iflin37nb":[0,0,0,0,0,0],"iflin38":[0,0,0,0,0,0],"iflin38nb":[0,0,0,0,0,0],"iflin45":[0,0,0,0,0,0],"iflin45nb":[0,0,0,0,0,0],"iflin46":[0,0,0,0,0,0],"iflin46nb":[0,0,0,0,0,0],"iflprime1":[0,0,0,0,0,0],"iflprime1nb":[0,0,0,0,0,0],"iflprime4":[0,0,0,0,0,0],"iflprime4nb":[0,0,0,0,0,0]};
+  const WS_SYS_COAT_RULES = {"скальный":"inv_only","emlayer:серый":"inv_only","emlayer:бежевый":"inv_only","emlayer:белый":"inv_only","песчаныйзамок":"inv_shift","тенибарханов":"inv_shift","кремнистыйутес":"inv_shift","белыйлотос":"inv_shift","скалистыйберег":"inv_shift","ветреныйхолм":"inv_shift","лиентабьянко":"inv_only","ленбелый":"inv_only","леноникс":"inv_only","ленсерый":"inv_only","горныйкамень":"none","нефритовыйсад":"inv_only","океанскаяволна":"inv_only","медноесолнце":"inv_shift","леснойкаштан":"inv_shift","шоколадныйтрюфель":"inv_shift"};
+
+  const WS_SYS_POGONAZH = {
+    casing2200: [380, 500, 600, 1030, 1130],
+    casing2500: [455, 595, 710, 1240, 1365],
+    ext90_2070: [310, 350, 425, 1150, 1265],
+    ext90_2400: [655, 710, 855, 1385, 1520],
+    ext130_2070: [345, 390, 470, 1260, 1385],
+    ext130_2400: [895, 960, 1150, 1520, 1675],
+    ext170_2070: [405, 460, 555, 1435, 1575],
+    ext170_2400: [1100, 1160, 1395, 1575, 1735],
+    extCustomM2: [4045, 4310, 5170, 6875, 7565],
+    boxNs2100: [655, 755, 910, 1265, 1390],
+    boxNs2400: [785, 875, 1050, 1640, 1805],
+    boxIn2100: [675, 755, 905, 1105, 1220],
+    boxIn2400: [805, 905, 1085, 1445, 1585]
+  };
+
+  const WS_SYSTEMS_CATALOG = [
+    {
+      id: 'invisible',
+      name: 'Invisible',
+      shortSub: 'Скрытое купе',
+      badge: 'Без видимой рельсы',
+      compatIdx: 5,
+      hasDouble: false,
+      tagline: 'Дверь-купе со скрытым интегрированным механизмом: направляющая спрятана с обратной стороны полотна — над проёмом нет рельс и карнизов.',
+      howItWorks: [
+        'Полотно плавно скользит вдоль стены на скрытых роликах, закреплённых внутри корпуса.',
+        'Никакого видимого верхнего трека или карниза — дверь буквально «парит» вдоль стены.',
+        'Можно установить как в чистый проём без наличников (минимализм), так и с телескопическим оформлением проёма.'
+      ],
+      leafChanges: [
+        'На заводе с обратной стороны полотна фрезеруется глубокий паз под скрытую направляющую механизма.',
+        'Врезаются 2 специальные ручки Invisible (матовый хром) с двух сторон.',
+        'Полотно заказывается БОЛЬШЕ проёма: +160 мм по ширине и +60 мм по высоте (без оформления) или +190 мм / +120 мм (с оформлением).',
+        'За ширину полотна от 1000 мм действует заводская наценка +50%.'
+      ],
+      wallReq: 'Рядом с проёмом нужна свободная ровная стена шириной не меньше ширины полотна, чтобы дверь полностью откатывалась. Пол должен быть ровным (нижний ролик крепится к полу).',
+      widths: [700, 750, 800, 850, 900, 950, 1000, 1050, 1100],
+      heights: [1650, 1700, 1750, 1800, 1850, 1900, 1950, 2000, 2050, 2100, 2150, 2200, 2250, 2300, 2350]
+    },
+    {
+      id: 'roto',
+      name: 'Roto',
+      shortSub: 'Роторная (в обе стороны)',
+      badge: 'Открывание 2 стороны',
+      compatIdx: 4,
+      hasDouble: true,
+      tagline: 'Поворотно-сдвижная роторная дверь: открывается лёгким толчком и «на себя», и «от себя», экономя до 50% пространства.',
+      howItWorks: [
+        'Внутри верхнего короба спрятана направляющая с поворотной осью — при открывании полотно поворачивается и одновременно сдвигается к краю проёма.',
+        'Открывается в обе стороны (удобно в узких коридорах, когда заняты руки).',
+        'По периметру ставятся щёточные уплотнители (щётки) для мягкого бесшумного примыкания и шумоизоляции.'
+      ],
+      leafChanges: [
+        'Заводская фрезеровка полотна под поворотную ось, верхний ролик и магнитный замок (Morelli или Touch).',
+        'В Double Roto замок врезается в активное полотно (2 щётки), а на ответном — 4 щётки и опциональный верхний ригель.',
+        'Обязательно указывать сторонность (правое/левое) и на каком полотне врезается замок.',
+        'За ширину полотна 1000 мм (при спецзаказе) применяется наценка +50%.'
+      ],
+      wallReq: 'Толщина стены 75–95 мм: короб Roto со смещением оси + плоский наличник с пазом. Стена 100–160 мм: короб Roto по центру в размер стены (шаг 10 мм). Стена >160 мм: короб Roto 100 + телескопические доборы.',
+      widths: [600, 650, 700, 750, 800, 850, 900, 950],
+      heights: [1800, 1850, 1900, 1950, 2000, 2050, 2100, 2150, 2200, 2250, 2300]
+    },
+    {
+      id: 'compack_new_180',
+      name: 'Compack New 180',
+      shortSub: 'Складная на стену (New)',
+      badge: 'Хит • Выгоднее в 2.5×',
+      compatIdx: 2,
+      hasDouble: true,
+      tagline: 'Современная складная система: две половинки складываются пополам и плавно ложатся на стену на 180° — на базе стандартного телескопического короба.',
+      howItWorks: [
+        'Полотно состоит из двух створок, соединённых скрытыми петлями, которые складываются и поворачиваются на 180° вдоль стены.',
+        'В отличие от классического Compack 180, используется доступный телескопический короб NS (38 мм) или Industrial (42 мм) с заводской зарезкой под 45°.',
+        'Радиус открывания в 2 раза меньше обычной распашной двери — идеальна для узких коридоров и гардеробных.'
+      ],
+      leafChanges: [
+        'Дверное полотно изготавливается в виде 2 отдельных створок (например 800 = 400+400 или 750 = 400+350), но считается по цене 1 полотна.',
+        'На заводе выполняется полная врезка под механизм Compack New 180, замок (Compack или Touch) и ручку.',
+        'В заказе всегда указывается сначала «петлевая» створка, затем «замковая».',
+        'Полотна с системами Compack изготавливаются БЕЗ опции «КП» (кромка по периметру).'
+      ],
+      wallReq: 'Рядом с проёмом нужна свободная стена шириной не меньше половины полотна (~350–500 мм), чтобы сложенные створки легли на неё на 180°. Высота проёма строго: полотно + 50…70 мм.',
+      widths: [600, 650, 700, 750, 800, 850, 900],
+      heights: [1800, 1850, 1900, 1950, 2000, 2050, 2100, 2150, 2200, 2250, 2300]
+    },
+    {
+      id: 'compack_180',
+      name: 'Compack 180',
+      shortSub: 'Италия • На стену 180°',
+      badge: 'Короб Compack 42',
+      compatIdx: 2,
+      hasDouble: true,
+      tagline: 'Оригинальная итальянская система складывания двери на 180° параллельно стене на усиленном коробе Compack 42 мм (поддерживает ширину до 1000 мм).',
+      howItWorks: [
+        'Две створки складываются «книжкой» и разворачиваются на 180°, прилегая к стене сбоку от проёма.',
+        'Максимальный световой проход без выпирания створки в коридор.',
+        'Внимание: ширины 700 мм и 800 мм доступны только для механизма в цвете «Матовый хром».'
+      ],
+      leafChanges: [
+        'Полотно делится на 2 створки (+6 мм технологический запас на каждую: например 800 = 406+406 мм), считается как 1 полотно.',
+        'Заводская врезка под итальянский механизм Compack 180, замок (Compack / Touch) и ручку.',
+        'На ширину 1000 мм применяется наценка +50% к цене полотна. Изготавливается без опции «КП».'
+      ],
+      wallReq: 'Свободный участок стены сбоку от проёма от 350 до 550 мм для укладки створок на 180°. Проём шире полотна на 90–150 мм (Single) или 110–170 мм (Double).',
+      widths: [600, 650, 700, 750, 800, 850, 900, 950, 1000],
+      heights: [1900, 1950, 2000, 2050, 2100, 2150, 2200]
+    },
+    {
+      id: 'compack_90',
+      name: 'Compack 90',
+      shortSub: 'Италия • Складывание 90°',
+      badge: 'Вплотную к стене/углу',
+      compatIdx: 2,
+      hasDouble: true,
+      tagline: 'Складная дверь с открыванием на 90°: створки складываются пополам перпендикулярно проёму — не требует свободной стены сбоку.',
+      howItWorks: [
+        'Отличное решение, если проём находится прямо в углу комнаты или рядом стоит шкаф и места на стене для разворота на 180° нет.',
+        'Сложенная дверь выступает в комнату всего на половину ширины обычного полотна.',
+        'Поддерживает установку как 1 полотна, так и двупольной версии Double Compack 90 (а также комбинацию 180+90).'
+      ],
+      leafChanges: [
+        'Полотно делится на 2 симметричные створки (например 800 = 406+406 мм), рассчитывается как 1 полотно.',
+        'Заводская врезка под механизм Compack 90, замок и ручку.',
+        'На ширину 1000 мм действует наценка +50%. Изготавливается без опции «КП».'
+      ],
+      wallReq: 'Свободная стена сбоку НЕ требуется. Ширина проёма: полотно + 90…150 мм (Single) или + 110…170 мм (Double). Высота проёма: полотно + 60…100 мм.',
+      widths: [600, 700, 800, 900, 1000],
+      heights: [1900, 1950, 2000, 2050, 2100, 2150, 2200]
+    },
+    {
+      id: 'shift',
+      name: 'Shift',
+      shortSub: 'Классическое купе',
+      badge: 'Самая доступная',
+      compatIdx: 0,
+      hasDouble: true,
+      tagline: 'Надёжная и доступная раздвижная дверь-купе вдоль стены. Можно дополнить доводчиком, упорной стойкой и синхронизатором для Double.',
+      howItWorks: [
+        'Полотно подвешивается на роликах к верхней алюминиевой направляющей, закреплённой на монтажном брусе над проёмом.',
+        'Сверху механизм аккуратно закрывается декоративной купейной планкой в цвет двери.',
+        'Для Double Shift можно добавить синхронизатор — тянете за одну створку, и вторая открывается сама одновременно!'
+      ],
+      leafChanges: [
+        'В нижнем торце полотна фрезеруется паз под направляющий поводок (чтобы дверь не качалась). Для коллекции Element нижняя направляющая накладывается и обязательна к заказу.',
+        'Выполняется врезка под утопленные ручки-купе Shift или замок-купе с 2 ручками.',
+        'При заказе упорной стойки максимальная высота полотна составляет 2250 мм.'
+      ],
+      wallReq: 'Сбоку от проёма нужна свободная стена шириной не меньше ширины створки. Ширина монтажного бруса выбирается автоматически: 52/62 мм для дверей 38 мм и 57/67 мм для Industrial (42 мм) — без оформления / с наличником 10 мм.',
+      widths: [600, 650, 700, 750, 800, 850, 900, 950],
+      heights: [1900, 1950, 2000, 2050, 2100, 2150, 2200, 2250, 2300]
+    },
+    {
+      id: 'book',
+      name: 'BOOK (Книжка)',
+      shortSub: 'Складная 50 / 50',
+      badge: 'ДК38 или ДК42 + Kubica',
+      compatIdx: 1,
+      hasDouble: true,
+      tagline: 'Классическая дверь-книжка с симметричным складыванием (50/50) внутри проёма — доступное решение для экономии места.',
+      howItWorks: [
+        'Полотно состоит из 2 равных половинок, соединённых петлями. Верхний ролик катится внутри скрытого Добора П.',
+        'При открывании створки складываются гармошкой и остаются внутри проёма на 90° — свободная стена рядом не нужна.',
+        'Важно: сложенная створка забирает ~80–100 мм от чистого светового прохода.'
+      ],
+      leafChanges: [
+        'Полотно изготавливается в виде 2 равных створок (например 800 = 400+400 мм), считается как 1 полотно (на 1000 мм наценка +50%).',
+        'Врезка под 4 утопленные ручки Book (8 шт. для Double).',
+        'Для механизма ДК42 (обязателен для Industrial и Fenton, доступен и для 38 мм) применяется врезка Исп. 13.2 (2 скрытые петли Kubica 2760 при H до 2100) или Исп. 13.3 (3 петли при H 2150–2300).'
+      ],
+      wallReq: 'Ширина проёма: полотно + 80…130 мм. Внимание к высоте проёма: требуется +100…110 мм к высоте полотна (из-за верхнего Добора П и трека).',
+      widths: [600, 700, 800, 900, 1000],
+      heights: [1900, 1950, 2000, 2050, 2100, 2150, 2200]
+    },
+    {
+      id: 'heft',
+      name: 'Heft',
+      shortSub: 'Асимметричная 2/3 + 1/3',
+      badge: 'С обычной ручкой и замком',
+      compatIdx: 3,
+      hasDouble: true,
+      tagline: 'Складная дверь с асимметричным делением (2/3 + 1/3) — выглядит почти как обычная дверь и комплектуется полноценным магнитным замком Morelli!',
+      howItWorks: [
+        'Полотно делится не пополам, а в пропорции 2/3 и 1/3 (например 800 = 533 + 266 мм).',
+        'Благодаря широкой основной створке на дверь ставится полноценный магнитный замок Morelli с привычной нажимной ручкой (в отличие от Book).',
+        'Складывается компактно и работает на надёжной итальянской системе ДК38 (накладные петли) или ДК42 (скрытые петли Kubica 2760).'
+      ],
+      leafChanges: [
+        'Полотно делится на 2 неравные створки 2/3 + 1/3 (600 = 400+200, 700 = 466+233, 800 = 533+266, 900 = 600+300, 1000 = 666+333), считается как 1 полотно (+50% на 1000 мм).',
+        'Заводская врезка под магнитный замок Morelli.',
+        'Для ДК42 применяется врезка Исп. 13.2 (2 петли Kubica 2760 при H ≤2100) или Исп. 13.3 (3 петли при H 2150–2300).'
+      ],
+      wallReq: 'Ширина проёма: полотно + 80…130 мм. Высота проёма: полотно + 100…110 мм. Стена сбоку для отката не требуется.',
+      widths: [600, 700, 800, 900, 1000],
+      heights: [1900, 1950, 2000, 2050, 2100, 2150, 2200]
+    }
+  ];
+
+  const wsSysState = {
+    sysId: 'compack_new_180',
+    isDouble: false,
+    onlyCompat: true,
+    colIdx: 0,
+    modelId: '',
+    variantIdx: 0,
+    coatingType: 'type1',
+    coatingId: '',
+    enamelTier: 'std', // std | alt (7044, 7016, Черный 9005 и др.)
+    leafW: 800,
+    leafH: 2000,
+    openW: 900,
+    openH: 2060,
+    wallThick: 120,
+    openingDir: 'Правое',
+    previewTab: 'scheme', // scheme | photo
+    animPct: 0,
+    animPlaying: false,
+    // Опции оформления и фурнитуры
+    withFraming: true,       // оформление проёма (наличники/доборы)
+    casingQty: 5,
+    extWidth: 'auto',        // 'none' | 'auto' | '90' | '130' | '170' | 'custom'
+    extQty: 3,
+    lockType: 'std',         // std | touch | shift_handles | shift_lock
+    rotoAxis: 'auto',        // auto | std | reg
+    rotoCloser: false,
+    rotoBrushes: true,
+    doubleBolt: false,       // ригель для Double Roto/Compack
+    shiftCloser: false,      // ролики с доводчиком EST 5669S
+    shiftStopPost: false,    // упорная стойка + брус (Single Shift)
+    shiftSynchro: false,     // синхронизатор (Double Shift)
+    shiftBottomRail: false,  // нижняя направляющая (авто для Element)
+    bookMech: 'auto',        // auto | dk38 | dk42
+    kubicaFinish: 'std',     // std (хром/чёрный/белый 2395) | gold (золото/никель 3060)
+    bookRepairKit: false,
+    setsQty: 1
+  };
+
+  let wsSysAnimRaf = null;
+  let wsSysLastCalc = null;
+
+  function wsSysGetSys(id) {
+    return WS_SYSTEMS_CATALOG.find(s => s.id === (id || wsSysState.sysId)) || WS_SYSTEMS_CATALOG[0];
+  }
+
+  function wsSysNormModelKey(code) {
+    const base = String(code || '')
+      .replace(/\s+ст\.?\s*\d+.*$/i, '')
+      .replace(/\s+(?:etereo\s*glass|dragon\s*glass|фацет(?:\s+сатинат|\s+зеркальный)?|рифл[её]н[а-я]*|рефл[её]н[а-я]*|стекло\b.*|зеркало\b.*)$/i, '')
+      .trim();
+    return base.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
+  }
+
+  function wsSysCheckModelCompat(col, model, sysObj, leafW) {
+    if (!model || !sysObj) return { ok: false, reason: 'Модель не выбрана', minW: 0, dk42Only: false };
+    const colLow = String(col?.name || '').toLowerCase();
+    if (colLow.includes('inferrable') || /^ifl/i.test(model.code || '')) {
+      return { ok: false, reason: 'Серия Inferrable Doors (58 мм) не устанавливается на системы открывания.', minW: 0, dk42Only: false };
+    }
+    const k = wsSysNormModelKey(model.code || '');
+    const vec = WS_SYS_MODEL_COMPAT[k];
+    if (!vec) {
+      // Если модель не найдена явно — пробуем без суффикса F/FL
+      const kNoFl = k.replace(/(?:fl|f)$/, '');
+      const vec2 = WS_SYS_MODEL_COMPAT[kNoFl];
+      if (!vec2) return { ok: false, reason: `Нет допуска в матрице прайса для модели ${model.code} на «${sysObj.name}».`, minW: 0, dk42Only: false };
+      return wsSysEvalCompatCell(vec2[sysObj.compatIdx], model, sysObj, leafW);
+    }
+    return wsSysEvalCompatCell(vec[sysObj.compatIdx], model, sysObj, leafW);
+  }
+
+  function wsSysEvalCompatCell(cell, model, sysObj, leafW) {
+    if (!cell || cell === 0) {
+      return {
+        ok: false,
+        reason: `Модель «${model.code}» не совместима с системой «${sysObj.name}» по тех. таблице завода.`,
+        minW: 0,
+        dk42Only: false
+      };
+    }
+    const str = String(cell);
+    const dk42Only = str.includes('*');
+    const num = parseInt(str, 10) || 0;
+    const minW = num >= 400 ? num : 0;
+    if (leafW && minW > 0 && leafW < minW) {
+      return {
+        ok: false,
+        widthTooSmall: true,
+        minW,
+        dk42Only,
+        reason: `Модель «${model.code}» для «${sysObj.name}» изготавливается только шириной от ${minW} мм (сейчас ${leafW} мм).`
+      };
+    }
+    return { ok: true, minW, dk42Only, reason: '' };
+  }
+
+  function wsSysCheckCoatingCompat(coatingObj, sysObj) {
+    if (!coatingObj || !sysObj) return { ok: true, reason: '' };
+    if (coatingObj.price_key === 'grunt') {
+      return { ok: false, reason: 'Покрытие «Грунт» не применяется для оформления систем (выберите Тип 1–3 или Эмаль).' };
+    }
+    const cleanName = String(coatingObj.color || '').replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').replace(/\(.*?\)/g, '').trim();
+    const ck = cleanName.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
+    const serK = String(coatingObj.series || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
+    const rule = WS_SYS_COAT_RULES[`${serK}:${ck}`] || WS_SYS_COAT_RULES[ck] || 'all';
+
+    if (rule === 'none') {
+      return { ok: false, reason: `Покрытие «${coatingObj.color}» не применяется ни на одной системе открывания.` };
+    }
+    if (rule === 'inv_only' && sysObj.id !== 'invisible') {
+      return {
+        ok: false,
+        reason: `Покрытие «${coatingObj.series} ${coatingObj.color}» допускается только на системе Invisible (для «${sysObj.name}» выберите другое покрытие, напр. Emlayer CV).`
+      };
+    }
+    if (rule === 'inv_shift' && sysObj.id !== 'invisible' && sysObj.id !== 'shift') {
+      return {
+        ok: false,
+        reason: `Покрытие «${coatingObj.color}» допускается только для систем Invisible и Shift.`
+      };
+    }
+    return { ok: true, reason: '' };
+  }
+
+  function wsSysGetOpeningReq(sysObj, isDouble, leafW, leafH, withFraming) {
+    const id = sysObj.id;
+    let minW, maxW, minH, maxH, clearW, clearH, splitDesc = '';
+
+    if (id === 'invisible') {
+      const addW = withFraming ? 190 : 160;
+      const addH = withFraming ? 120 : 60;
+      const recW = leafW - addW;
+      const recH = leafH - addH;
+      minW = Math.max(withFraming ? 510 : 540, recW - 20);
+      maxW = Math.min(withFraming ? 910 : 940, recW + 20);
+      minH = Math.max(withFraming ? 1530 : 1590, recH - 20);
+      maxH = Math.min(withFraming ? 2230 : 2290, recH + 20);
+      clearW = Math.max(400, recW - (withFraming ? 30 : 0));
+      clearH = Math.max(1500, recH - (withFraming ? 20 : 0));
+      splitDesc = `1 цельное полотно ${leafW}×${leafH} мм (перекрытие проёма +${addW} мм по ширине, +${addH} мм по высоте)`;
+    } else if (id === 'roto') {
+      if (isDouble) {
+        minW = leafW * 2 + 130; maxW = leafW * 2 + 170;
+        clearW = leafW * 2 - 110;
+        splitDesc = `2 цельных полотна ${leafW}+${leafW} мм`;
+      } else {
+        minW = leafW + 120; maxW = leafW + 160;
+        clearW = leafW - 60;
+        splitDesc = `1 цельное полотно ${leafW}×${leafH} мм`;
+      }
+      minH = leafH + 70; maxH = leafH + 100;
+      clearH = leafH - 10;
+    } else if (id === 'compack_new_180') {
+      const halfA = Math.ceil((leafW / 2) / 50) * 50;
+      const halfB = leafW - halfA;
+      if (isDouble) {
+        minW = leafW * 2 + 80; maxW = leafW * 2 + 120;
+        clearW = leafW * 2 - 140;
+        splitDesc = `4 створки: (${halfA}+${halfB}) + (${halfA}+${halfB}) мм (= 2 полотна)`;
+      } else {
+        minW = leafW + 80; maxW = leafW + 120;
+        clearW = leafW - 70;
+        splitDesc = `2 створки: петлевая ${halfA} + замковая ${halfB} мм (= 1 полотно)`;
+      }
+      minH = leafH + 50; maxH = leafH + 70;
+      clearH = leafH - 10;
+    } else if (id === 'compack_180' || id === 'compack_90') {
+      const isOdd = (leafW % 100) === 50;
+      const stA = isOdd ? Math.floor(leafW / 2 / 50) * 50 + 6 : (leafW / 2 + 6);
+      const stB = isOdd ? (leafW - (stA - 6) + 6) : stA;
+      if (isDouble) {
+        minW = leafW * 2 + 110; maxW = leafW * 2 + 170;
+        clearW = id === 'compack_180' ? (leafW * 2 - 130) : (leafW * 2 - 220);
+        splitDesc = `4 створки: (${stB}+${stA}) + (${stB}+${stA}) мм (= 2 полотна)`;
+      } else {
+        minW = leafW + 90; maxW = leafW + 150;
+        clearW = id === 'compack_180' ? (leafW - 65) : (leafW - 110);
+        splitDesc = `2 створки: ${stA}+${stB} мм (= 1 полотно)`;
+      }
+      minH = leafH + 60; maxH = leafH === 2200 ? 2310 : (leafH + 100);
+      clearH = leafH - 10;
+    } else if (id === 'shift') {
+      if (isDouble) {
+        minW = leafW * 2 - 50; maxW = leafW * 2 + 40;
+        clearW = leafW * 2 - 60;
+        splitDesc = `2 цельных полотна ${leafW}+${leafW} мм`;
+      } else {
+        minW = leafW; maxW = leafW + 40;
+        clearW = leafW - 40;
+        splitDesc = `1 цельное полотно ${leafW}×${leafH} мм`;
+      }
+      minH = leafH - 20; maxH = leafH + 20;
+      clearH = leafH - 15;
+    } else if (id === 'book') {
+      const hW = Math.round(leafW / 2);
+      if (isDouble) {
+        minW = leafW * 2 + 80; maxW = leafW * 2 + 130;
+        clearW = leafW * 2 - 210;
+        splitDesc = `4 створки 50/50: (${hW}+${hW}) + (${hW}+${hW}) мм (= 2 полотна)`;
+      } else {
+        minW = leafW + 80; maxW = leafW + 130;
+        clearW = leafW - 105;
+        splitDesc = `2 равные створки: ${hW}+${hW} мм (= 1 полотно)`;
+      }
+      minH = leafH + 100; maxH = leafH + 110;
+      clearH = leafH - 15;
+    } else {
+      // heft (2/3 + 1/3)
+      const mapSplit = { 600: [400, 200], 700: [466, 233], 800: [533, 266], 900: [600, 300], 1000: [666, 333] };
+      const [big, sml] = mapSplit[leafW] || [Math.round(leafW * 2 / 3), Math.round(leafW / 3)];
+      if (isDouble) {
+        minW = leafW * 2 + 80; maxW = leafW * 2 + 130;
+        clearW = leafW * 2 - 210;
+        splitDesc = `4 створки 2/3+1/3: (${big}+${sml}) + (${big}+${sml}) мм (= 2 полотна)`;
+      } else {
+        minW = leafW + 80; maxW = leafW + 130;
+        clearW = leafW - 105;
+        splitDesc = `2 асимметричные створки: ${big}+${sml} мм (= 1 полотно)`;
+      }
+      minH = leafH + 100; maxH = leafH + 110;
+      clearH = leafH - 15;
+    }
+    return {
+      minW, maxW, minH, maxH,
+      recW: Math.round((minW + maxW) / 2),
+      recH: Math.round((minH + maxH) / 2),
+      clearW: Math.max(350, clearW),
+      clearH: Math.max(1500, clearH),
+      splitDesc
+    };
+  }
+
+  function wsSysGetTierIdx() {
+    if (wsSysState.coatingType === 'type1') return 0;
+    if (wsSysState.coatingType === 'type2') return 1;
+    if (wsSysState.coatingType === 'type3') return 2;
+    return wsSysState.enamelTier === 'alt' ? 4 : 3;
+  }
+
+  function wsSysPickTier(arr) {
+    if (!Array.isArray(arr)) return Number(arr) || 0;
+    const i = wsSysGetTierIdx();
+    return Number(arr[Math.min(i, arr.length - 1)] ?? arr[0]) || 0;
+  }
+
+  function wsSysGetWsDb() {
+    return DATABASES.weststyle || FALLBACK_DB;
+  }
+
+  function wsSysGetCurrentDoor() {
+    const db = wsSysGetWsDb();
+    const cols = db.collections || [];
+    const col = cols[wsSysState.colIdx] || cols[0];
+    if (!col) return { col: null, model: null, variant: null, coating: null };
+    const model = (col.models || []).find(m => m.id === wsSysState.modelId) || (col.models || [])[0] || null;
+    if (model) wsSysState.modelId = model.id;
+    const variant = (model?.variants || [])[wsSysState.variantIdx] || (model?.variants || [])[0] || null;
+    const coats = wsSysGetCoatingsForType(wsSysState.coatingType, col, model);
+    let coating = coats.find(c => c.id === wsSysState.coatingId) || coats[0] || null;
+    if (coating) wsSysState.coatingId = coating.id;
+    return { col, model, variant, coating };
+  }
+
+  function wsSysGetCoatingsForType(tKey, col, model) {
+    const db = wsSysGetWsDb();
+    const isEn = (c) => c && (c.price_key === 'enamel' || /эмаль|ral/i.test(`${c.type || ''} ${c.series || ''} ${c.color || ''}`));
+    let list = (db.coatings || []).filter(c => {
+      if (tKey === 'enamel') return isEn(c);
+      return c.price_key === tKey && !isEn(c) && c.price_key !== 'grunt';
+    });
+    if (!list.length) {
+      list = (db.coatings || []).filter(c => c.price_key !== 'grunt');
+    }
+    return list;
+  }
+
+  function wsSysAutoPickCompatibleDoor(sysObj) {
+    const db = wsSysGetWsDb();
+    const cols = db.collections || [];
+    const cur = wsSysGetCurrentDoor();
+    if (cur.col && cur.model && wsSysCheckModelCompat(cur.col, cur.model, sysObj, 0).ok) {
+      return;
+    }
+    // Сначала ищем в Industrial (IN9 / IN40 — популярные), затем в остальных коллекциях
+    const order = [...cols.map((c, i) => ({ c, i }))].sort((a, b) => {
+      const aInd = a.c.name.toLowerCase() === 'industrial' ? -2 : (a.c.name.toLowerCase() === 'moderno' ? -1 : 0);
+      const bInd = b.c.name.toLowerCase() === 'industrial' ? -2 : (b.c.name.toLowerCase() === 'moderno' ? -1 : 0);
+      return aInd - bInd;
+    });
+    for (const { c, i } of order) {
+      for (const m of (c.models || [])) {
+        if (wsSysCheckModelCompat(c, m, sysObj, 0).ok) {
+          wsSysState.colIdx = i;
+          wsSysState.modelId = m.id;
+          wsSysState.variantIdx = 0;
+          return;
+        }
+      }
+    }
+  }
+
+  function wsSysCompute() {
+    const sysObj = wsSysGetSys();
+    const isDouble = Boolean(sysObj.hasDouble && wsSysState.isDouble);
+    if (!sysObj.hasDouble) wsSysState.isDouble = false;
+
+    if (!sysObj.widths.includes(wsSysState.leafW)) {
+      wsSysState.leafW = sysObj.widths.includes(800) ? 800 : sysObj.widths[Math.floor(sysObj.widths.length / 2)];
+    }
+    if (!sysObj.heights.includes(wsSysState.leafH)) {
+      wsSysState.leafH = sysObj.heights.includes(2000) ? 2000 : sysObj.heights[0];
+    }
+
+    const { col, model, variant, coating } = wsSysGetCurrentDoor();
+    const isIndustrial = Boolean(col && col.name.toLowerCase() === 'industrial');
+    const isFenton = Boolean(col && col.name.toLowerCase() === 'fenton');
+    const isElement = Boolean(col && col.name.toLowerCase() === 'element');
+    const leafCount = isDouble ? 2 : 1;
+    const mult = 1 + (Number(state.markupPct) || 0) / 100;
+
+    // 1. Проверки совместимости и размеров проёма
+    const modelCheck = wsSysCheckModelCompat(col, model, sysObj, wsSysState.leafW);
+    const coatCheck = wsSysCheckCoatingCompat(coating, sysObj);
+    const req = wsSysGetOpeningReq(sysObj, isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+    const oW = Math.max(400, Number(wsSysState.openW) || req.recW);
+    const oH = Math.max(1400, Number(wsSysState.openH) || req.recH);
+    const wTh = Math.max(50, Number(wsSysState.wallThick) || 120);
+
+    const openWOk = oW >= req.minW && oW <= req.maxW;
+    const openHOk = oH >= req.minH && oH <= req.maxH;
+    const shiftStopTooHigh = (sysObj.id === 'shift' && !isDouble && wsSysState.shiftStopPost && wsSysState.leafH > 2250);
+
+    const checks = [
+      {
+        title: 'Совместимость полотна',
+        status: modelCheck.ok ? 'ok' : 'err',
+        text: modelCheck.ok
+          ? `Модель ${model?.code || ''} (${col?.name || ''}) допущена для «${sysObj.name}»${modelCheck.minW ? ` (от ${modelCheck.minW} мм)` : ''}.`
+          : modelCheck.reason
+      },
+      {
+        title: 'Совместимость покрытия',
+        status: coatCheck.ok ? 'ok' : 'err',
+        text: coatCheck.ok
+          ? `Покрытие «${coating?.color || wsSysState.coatingType}» подходит для системы.`
+          : coatCheck.reason
+      },
+      {
+        title: 'Ширина проёма',
+        status: openWOk ? 'ok' : 'err',
+        text: openWOk
+          ? `Проём ${oW} мм идеально попадает в допуск ${req.minW}–${req.maxW} мм.`
+          : `Ваш проём ${oW} мм вне допуска! Для полотна ${isDouble ? wsSysState.leafW + '+' + wsSysState.leafW : wsSysState.leafW} мм нужен проём ${req.minW}–${req.maxW} мм.`
+      },
+      {
+        title: 'Высота проёма',
+        status: (openHOk && !shiftStopTooHigh) ? 'ok' : 'err',
+        text: shiftStopTooHigh
+          ? `С упорной стойкой макс. высота полотна Shift — 2250 мм (сейчас ${wsSysState.leafH} мм)!`
+          : (openHOk
+            ? `Высота проёма ${oH} мм попадает в допуск ${req.minH}–${req.maxH} мм.`
+            : `Ваша высота ${oH} мм вне допуска! Для полотна ${wsSysState.leafH} мм нужен проём ${req.minH}–${req.maxH} мм.`)
+      }
+    ];
+
+    // 2. Авто-рекомендация по толщине стены
+    let wallNote = '';
+    if (sysObj.id === 'roto') {
+      if (wTh < 75) {
+        checks.push({ title: 'Толщина стены', status: 'err', text: `Стена ${wTh} мм слишком тонкая! Минимум для короба Roto — 75 мм.` });
+      } else if (wTh <= 95) {
+        wallNote = `Стена ${wTh} мм (75–95 мм): заказывается короб Roto со смещением оси (шаг 5 мм) + плоский наличник с монтажным пазом.`;
+        checks.push({ title: 'Толщина стены', status: 'warn', text: wallNote });
+      } else if (wTh <= 160) {
+        wallNote = `Стена ${wTh} мм (100–160 мм): короб Roto изготавливается точно в размер стены с осью по центру — доборы не нужны!`;
+        checks.push({ title: 'Толщина стены', status: 'ok', text: wallNote });
+      } else {
+        wallNote = `Стена ${wTh} мм (>160 мм): заказывается короб Roto 100 мм + телескопические доборы на остаток ${wTh - 100} мм.`;
+        checks.push({ title: 'Толщина стены', status: 'warn', text: wallNote });
+      }
+    } else if (sysObj.id === 'shift') {
+      const bW = isIndustrial ? (wsSysState.withFraming ? 67 : 57) : (wsSysState.withFraming ? 62 : 52);
+      wallNote = `Автоподбор монтажного бруса: 48×${bW} мм (${isIndustrial ? 'Industrial 42 мм' : 'стандарт 38 мм'}, ${wsSysState.withFraming ? 'с наличником 10 мм' : 'без оформления'}).`;
+      checks.push({ title: 'Толщина стены и брус', status: 'ok', text: wallNote });
+    } else {
+      const boxDepth = isIndustrial ? 85 : 75;
+      const needExtMm = Math.max(0, wTh - boxDepth);
+      if (wsSysState.withFraming && needExtMm > 10) {
+        wallNote = `Стена ${wTh} мм толще короба (${boxDepth} мм) на ~${needExtMm} мм — автоматически подобран телескопический добор.`;
+        checks.push({ title: 'Толщина стены', status: 'ok', text: wallNote });
+      } else {
+        wallNote = `Стена ${wTh} мм — стандартное оформление проёма (доборы не требуются).`;
+        checks.push({ title: 'Толщина стены', status: 'ok', text: wallNote });
+      }
+    }
+
+    // 3. Расчёт стоимости (по прайсу Системы РОЗ от 16.11.2026)
+    const lines = [];
+    const addLine = (name, factoryPrice, qtyLabel, explain) => {
+      const fp = Math.round(Number(factoryPrice) || 0);
+      lines.push({ name, factory: fp, retail: Math.round(fp * mult), qtyLabel, explain });
+    };
+
+    // 3.1 Полотно(а)
+    const pr = variant?.prices || {};
+    const pKey = wsSysState.coatingType === 'enamel' ? 'enamel' : wsSysState.coatingType;
+    let baseLeaf1 = pr[pKey] ?? pr.type1 ?? pr.type2 ?? pr.type3 ?? pr.enamel ?? 12000;
+    let leafExtraNote = [];
+    let leafUnitFactory = baseLeaf1;
+
+    // Наценка +50% за ширину >= 1000 мм (из таблиц Системы РОЗ)
+    if (wsSysState.leafW >= 1000) {
+      leafUnitFactory += Math.round(baseLeaf1 * 0.50);
+      leafExtraNote.push('ширина ≥1000 мм (+50%)');
+    } else if (col && typeof calcSizeSurcharge === 'function') {
+      const bounds = typeof getCollectionSizeBounds === 'function'
+        ? getCollectionSizeBounds(col, model)
+        : { minW: 400, maxW: 950, minH: 1800, maxH: 2500 };
+      const sz = calcSizeSurcharge(col, baseLeaf1, wsSysState.leafW, wsSysState.leafH, bounds, model);
+      if (sz && sz.amount > 0) {
+        leafUnitFactory += Math.round(sz.amount);
+        leafExtraNote.push(sz.desc);
+      }
+    } else if (wsSysState.leafH > 2000) {
+      const hPct = wsSysState.leafH <= 2100 ? 10 : (wsSysState.leafH <= 2200 ? 20 : 25);
+      leafUnitFactory += Math.round(baseLeaf1 * hPct / 100);
+      leafExtraNote.push(`высота ${wsSysState.leafH} мм (+${hPct}%)`);
+    }
+
+    if (wsSysState.coatingType === 'enamel' && wsSysState.enamelTier === 'alt') {
+      leafUnitFactory += Math.round(baseLeaf1 * 0.10);
+      leafExtraNote.push('доп. цвет эмали (+10%)');
+    }
+
+    const leafTotalFactory = leafUnitFactory * leafCount;
+    const leafExplain = `Выбранная дверь ${col?.name || ''} ${model?.code || ''} (${req.splitDesc})${leafExtraNote.length ? ' • ' + leafExtraNote.join(', ') : ''}.`;
+    addLine(
+      `Дверное полотно ${model?.code || ''} (${wsSysState.leafW}×${wsSysState.leafH} мм)`,
+      leafTotalFactory,
+      `${leafCount} шт.`,
+      leafExplain
+    );
+
+    const isTallBox = wsSysState.leafH > 2000;
+    const isTallCasing = wsSysState.leafH > 2050;
+
+    // 3.2 Специфика каждой системы (механизм + спецкороба + замки + петли + ручки)
+    if (sysObj.id === 'invisible') {
+      addLine(
+        'Механизм сдвижной системы Invisible + заводская врезка (Италия)',
+        48870,
+        '1 комп.',
+        'Скрытый рельс, каретки, нижний направляющий ролик и фрезеровка паза с обратной стороны полотна.'
+      );
+      addLine(
+        'Ручки Invisible (Матовый хром)',
+        810 * 2,
+        '2 шт.',
+        'Комплект врезных ручек-купе с двух сторон полотна.'
+      );
+    } else if (sysObj.id === 'roto') {
+      const needReg = wsSysState.rotoAxis === 'reg' || (wsSysState.rotoAxis === 'auto' && wsSysState.leafH !== 2000 && wsSysState.leafH !== 2100);
+      const mechUnit = needReg ? 57425 : 56200;
+      addLine(
+        needReg
+          ? 'Механизм Roto с регулируемой осью (1800–2300 мм) + врезка (Италия)'
+          : 'Механизм Roto (направляющая + ось) + заводская врезка (Италия)',
+        mechUnit * leafCount,
+        `${leafCount} комп.`,
+        'Поворотно-сдвижной механизм, позволяющий двери открываться в обе стороны и экономить 50% места.'
+      );
+      const boxPrices = isDouble
+        ? (isTallBox ? [5570, 6240, 7285, 9770, 10850] : [5080, 5730, 6705, 8970, 9970])
+        : (isTallBox ? [4285, 4800, 5590, 7515, 8345] : [3945, 4420, 5150, 6910, 7675]);
+      const rotoWallLabel = wTh <= 95 ? `${wTh} мм (со смещением)` : (wTh <= 160 ? `${wTh} мм (по центру)` : '100 мм + доборы');
+      addLine(
+        `Короб ${isDouble ? 'Double ' : ''}Roto до ${isTallBox ? '2400' : '2100'} мм (${rotoWallLabel})`,
+        wsSysPickTier(boxPrices),
+        '1 комп.',
+        'Специальный декоративный короб-добор с пазом под телескопический наличник — полностью скрывает механизм.'
+      );
+      if (wTh <= 95) {
+        const flatCasPr = isDouble ? [545, 610, 745, 1200, 1315] : [335, 395, 430, 975, 1095];
+        addLine(
+          `Наличник плоский с монтажным пазом (${isDouble ? '8×80×2200' : '8×80×1035'} мм)`,
+          wsSysPickTier(flatCasPr),
+          '1 шт.',
+          'Обязателен для тонкой стены 75–95 мм, где ось Roto смещена к краю.'
+        );
+      }
+      if (!isDouble && wsSysState.lockType === 'touch') {
+        addLine('Магнитный замок Touch (Белый / Чёрный / Мат. хром)', 6535, '1 шт.', 'Бесшумный магнитный замок премиум-класса (на выбор вместо стандартного).');
+      } else {
+        addLine('Магнитный замок Morelli (Мат. хром / Чёрный)', 775, '1 шт.', 'Штатный итальянский магнитный замок с мягким закрыванием.');
+      }
+      if (wsSysState.rotoBrushes) {
+        const brQty = isDouble ? 6 : 4;
+        const brUnit = isIndustrial ? 110 : 680;
+        addLine(
+          isIndustrial ? 'Щётки 2150 самоклеящиеся для Industrial (Белые / Чёрные)' : 'Щёточные уплотнители Roto (Белые / Чёрные)',
+          brUnit * brQty,
+          `${brQty} шт.`,
+          'Закрывают технологические зазоры вокруг поворотного полотна — улучшают шумоизоляцию и защищают от сквозняков.'
+        );
+      }
+      if (wsSysState.rotoCloser) {
+        addLine('Доводчик Roto (опция)', 10275 * leafCount, `${leafCount} шт.`, 'Плавно доводит полотно в закрытое положение без хлопков.');
+      }
+      if (isDouble && wsSysState.doubleBolt) {
+        addLine('Ригель с заводской врезкой (в верх ответного полотна)', 585, '1 шт.', 'Фиксирует вторую створку в закрытом положении.');
+      }
+    } else if (sysObj.id === 'compack_new_180') {
+      const mechSize = wsSysState.leafW <= 600 ? 600 : (wsSysState.leafW <= 700 ? 700 : (wsSysState.leafW <= 800 ? 800 : 900));
+      addLine(
+        `Механизм Compack New 180 (размер ${mechSize}, ${wsSysState.openingDir})`,
+        16440 * leafCount,
+        `${leafCount} комп.`,
+        'Верхняя направляющая, каретка, скрытые межосевые петли и рычаг складывания на 180°.'
+      );
+      const topBoxPr = isDouble ? [2120, 2175, 2315, 3020, 3190] : [1380, 1440, 1570, 2000, 2130];
+      const sideBoxPr = isTallBox ? WS_SYS_POGONAZH.boxNs2400 : WS_SYS_POGONAZH.boxNs2100;
+      const boxSeries = isIndustrial ? 'Industrial 42' : 'NS';
+      addLine(
+        `Верхний короб телескоп. ${boxSeries} с врезкой Compack New 180 (45°)`,
+        wsSysPickTier(topBoxPr),
+        '1 шт.',
+        'Изготавливается в размер ширины проёма, внутри скрыт трек механизма.'
+      );
+      addLine(
+        `Вертикальный короб телескоп. ${boxSeries} ${isTallBox ? '2400' : '2100'} мм (45°)`,
+        wsSysPickTier(sideBoxPr) * 2,
+        '2 шт.',
+        'Боковые стойки дверной коробки с заводской зарезкой под 45°.'
+      );
+      if (wsSysState.lockType === 'touch') {
+        addLine('Магнитный замок Touch (Белый / Чёрный / Мат. хром)', 6535, '1 шт.', 'Премиальный магнитный замок с плавным притягиванием.');
+      } else {
+        addLine('Замок Compack (Мат. хром / Чёрный / Белый)', 1230, '1 шт.', 'Специальный замок с уменьшенным бэксетом для складных створок Compack.');
+      }
+      addLine(
+        'Комплект завёрток Compack (ручка-завёртка)',
+        5145 * leafCount,
+        `${leafCount} комп.`,
+        'Специальный комплект фурнитуры Compack для запирания и фиксации.'
+      );
+      if (isDouble && wsSysState.doubleBolt) {
+        addLine('Ригель с заводской врезкой (в ответную створку)', 585, '1 шт.', 'Фиксирует вторую пару створок сверху.');
+      }
+    } else if (sysObj.id === 'compack_180' || sysObj.id === 'compack_90') {
+      const labelAng = sysObj.id === 'compack_180' ? '180' : '90';
+      addLine(
+        `Механизм Compack ${labelAng} (Италия, ${wsSysState.openingDir})`,
+        46425 * leafCount,
+        `${leafCount} комп.`,
+        `Оригинальный итальянский механизм складывания полотна на ${labelAng}°. Надёжная работа без нижнего порога.`
+      );
+      const topBoxPr = isDouble ? [2490, 2990, 3225, 4340, 4810] : [1250, 1500, 1620, 2180, 2410];
+      const sideBoxPr = isTallBox ? [1245, 1490, 1620, 2160, 2400] : [1075, 1295, 1405, 1885, 2100];
+      addLine(
+        `Верхний короб ${isDouble ? 'Double ' : ''}Compack 42 мм`,
+        wsSysPickTier(topBoxPr),
+        '1 шт.',
+        'Усиленная верхняя балка коробки Compack 42 мм с пазом под механизм.'
+      );
+      addLine(
+        `Вертикальный короб Compack 42×${isTallBox ? '2400' : '2100'} мм`,
+        wsSysPickTier(sideBoxPr) * 2,
+        '2 шт.',
+        'Две боковые стойки спецкороба Compack 42 мм с пазом под телескопический наличник.'
+      );
+      if (!isDouble && wsSysState.lockType === 'touch') {
+        addLine('Магнитный замок Touch (Белый / Чёрный / Мат. хром)', 6535, '1 шт.', 'Премиальный магнитный замок.');
+      } else {
+        addLine('Замок Compack (Мат. хром / Чёрный / Белый)', 1230, '1 шт.', 'Фирменный замок Compack для складного полотна.');
+      }
+      addLine(
+        'Комплект завёрток Compack',
+        5145 * leafCount,
+        `${leafCount} комп.`,
+        'Обязательный комплект фурнитуры Compack.'
+      );
+      if (isDouble && wsSysState.doubleBolt) {
+        addLine('Ригель с заводской врезкой (в ответную створку)', 585, '1 шт.', 'Фиксирует ответное полотно сверху.');
+      }
+    } else if (sysObj.id === 'shift') {
+      if (wsSysState.shiftCloser) {
+        addLine(
+          'Комплект роликов с доводчиком «EST 5669S Shift»',
+          16280 * leafCount,
+          `${leafCount} комп.`,
+          'Плавное автоматическое торможение и доводка створки в крайних точках (заменяет базовый комплект роликов).'
+        );
+      } else {
+        addLine(
+          'Комплект роликов «Shift» (ролики, стопоры, держатели, поводок)',
+          4730 * leafCount,
+          `${leafCount} комп.`,
+          'Базовая итальянская каретка мягкого хода с ограничителями и нижним поводком.'
+        );
+      }
+      const topRailM = Math.max(2 * leafCount, Math.ceil((wsSysState.leafW * 2 * leafCount) / 1000));
+      addLine(
+        'Верхняя алюминиевая направляющая Shift',
+        1315 * topRailM,
+        `${topRailM} пог. м`,
+        'Несущий алюминиевый рельс, по которому ездят верхние ролики (длина в 2× ширины полотна).'
+      );
+      const needBotRail = isElement || wsSysState.shiftBottomRail;
+      if (needBotRail) {
+        const botRailM = leafCount;
+        addLine(
+          `Нижняя алюминиевая направляющая${isElement ? ' (обязательно для Element)' : ''}`,
+          890 * botRailM,
+          `${botRailM} пог. м`,
+          isElement ? 'Для коллекции Element накладывается снизу на полотно и обязательна к заказу.' : 'Устанавливается в нижний паз полотна для идеального скольжения поводка.'
+        );
+      }
+      const beamW = isIndustrial ? (wsSysState.withFraming ? 67 : 57) : (wsSysState.withFraming ? 62 : 52);
+      const longBeam = wsSysState.leafW > 950;
+      const beamPr = longBeam ? [1465, 1610, 1865, 2670, 2910] : [1320, 1475, 1700, 2435, 2650];
+      addLine(
+        `Монтажный брус 48×${beamW}×${longBeam ? '2400' : '2070'} мм`,
+        wsSysPickTier(beamPr) * leafCount,
+        `${leafCount} шт.`,
+        'Крепится к стене над проёмом и выносит рельс на нужное расстояние от стены/наличника.'
+      );
+      const plankPr = longBeam ? [710, 810, 970, 2005, 2205] : [590, 675, 810, 1655, 1820];
+      addLine(
+        `Купейная планка декоративная 16×120×${longBeam ? '2400' : '2070'} мм`,
+        wsSysPickTier(plankPr) * leafCount,
+        `${leafCount} шт.`,
+        'Декоративный короб в цвет двери, полностью закрывающий верхний рельс и ролики.'
+      );
+      const clipQty = isDouble ? 6 : 4;
+      addLine('Крепление купейной планки', 120 * clipQty, `${clipQty} шт.`, 'Скрытые клипсы для фиксации купейной планки на монтажном брусе.');
+      if (!isDouble && wsSysState.shiftStopPost) {
+        const longStop = wsSysState.leafH > 2050;
+        const stopPr = longStop ? [2580, 2975, 3355, 4390, 4695] : [2145, 2475, 2795, 3795, 3990];
+        addLine(`Упорная стойка 40×80×${longStop ? '2400' : '2200'} мм`, wsSysPickTier(stopPr), '1 шт.', 'Вертикальный притвор сбоку, в который заходит дверь при закрывании (доп. звукоизоляция и ответка под замок).');
+        addLine(`Брус упорной стойки 20×28×${longStop ? '2400' : '2200'} мм`, longStop ? 545 : 440, '1 шт.', 'Монтажный брус внутри упорной стойки.');
+      }
+      if (isDouble && wsSysState.shiftSynchro) {
+        addLine('Синхронизатор открывания (трос, ролики, натяжитель)', 5120, '1 комп.', 'Позволяет открывать обе створки одновременно одним движением руки.');
+      }
+      if (wsSysState.lockType === 'shift_lock') {
+        addLine('Замок Shift в комплекте с 2 ручками (Мат. хром)', 1600, '1 комп.', 'Купейный замок-крючок с запиранием + 2 встроенные ручки.');
+        if (isDouble) {
+          addLine('Дополнительные ручки Shift (для 2-й створки Double)', 680 * 2, '2 шт.', 'По прайсу при заказе Double Shift с замком нужны 2 доп. ручки на второе полотно.');
+        }
+      } else {
+        const hQty = isDouble ? 4 : 2;
+        addLine('Ручки-купе Shift (Мат. хром / Чёрный / Белый)', 680 * hQty, `${hQty} шт.`, 'Врезные ручки-лодочки с обеих сторон полотна (без запирания).');
+      }
+    } else if (sysObj.id === 'book' || sysObj.id === 'heft') {
+      const mustDk42 = isIndustrial || isFenton || modelCheck.dk42Only;
+      const useDk42 = mustDk42 || wsSysState.bookMech === 'dk42';
+      const mechLabel = useDk42 ? (isDouble ? 'Double ДК42' : 'ДК42') : (isDouble ? 'Double ДК38' : 'ДК38');
+      const mechPrice = useDk42 ? (isDouble ? 26055 : 13035) : (isDouble ? 31820 : 15910);
+      addLine(
+        `Механизм «${mechLabel}» (${useDk42 ? 'направляющая + ролики, Италия' : 'направляющая + ролики + накладные петли, Италия'})`,
+        mechPrice,
+        '1 комп.',
+        useDk42
+          ? 'Усиленная система под скрытые петли Kubica 2760 (обязательна для Industrial 42 мм и Fenton; доступна и для 38 мм).'
+          : 'Классический механизм для полотен 38 мм с большими накладными петлями в комплекте.'
+      );
+      const doborPPr = useDk42
+        ? (isDouble ? [2300, 2475, 2810, 4280, 4770] : [1150, 1250, 1405, 2140, 2395])
+        : (isDouble ? [2005, 2415, 2625, 3975, 4410] : [1015, 1220, 1320, 1995, 2210]);
+      addLine(
+        `${isDouble ? 'Double ' : ''}Добор П-${useDk42 ? '42' : '38'}×${isDouble ? '2200' : '1200'} мм (верхняя перекладина с пазом)`,
+        wsSysPickTier(doborPPr),
+        '1 шт.',
+        'Специальный П-образный верхний элемент проёма, внутри которого прячется рельс книжки.'
+      );
+      const sideBoxPr = useDk42
+        ? (isTallBox ? WS_SYS_POGONAZH.boxIn2400 : WS_SYS_POGONAZH.boxIn2100)
+        : (isTallBox ? WS_SYS_POGONAZH.boxNs2400 : WS_SYS_POGONAZH.boxNs2100);
+      addLine(
+        `Короб телескопический ${useDk42 ? 'Industrial' : 'NS'} ${isTallBox ? '2400' : '2100'} мм (стойки)`,
+        wsSysPickTier(sideBoxPr) * 2,
+        '2 шт.',
+        'Две вертикальные стойки дверной коробки по бокам проёма.'
+      );
+      if (useDk42) {
+        const hingesPerSide = wsSysState.leafH >= 2150 ? 3 : 2;
+        const hingesTotal = hingesPerSide * leafCount;
+        const hUnit = wsSysState.kubicaFinish === 'gold' ? 3060 : 2395;
+        const execCode = hingesPerSide === 3 ? 'Исп. 13.3 (3 петли)' : 'Исп. 13.2 (2 петли)';
+        addLine(
+          `Скрытые петли Kubica 2760 (${wsSysState.kubicaFinish === 'gold' ? 'Золото / Никель' : 'Хром / Чёрный / Белый'})`,
+          hUnit * hingesTotal,
+          `${hingesTotal} шт.`,
+          `Итальянские скрытые петли для механизма ДК42. Врезка на заводе: ${execCode}.`
+        );
+      }
+      if (sysObj.id === 'book') {
+        const hQty = isDouble ? 8 : 4;
+        addLine('Ручки Book (Хром матовый)', 805 * hQty, `${hQty} шт.`, 'Врезные ручки для удобного складывания симметричных створок с двух сторон.');
+      } else {
+        addLine('Магнитный замок Morelli (Мат. хром / Чёрный)', 775, '1 шт.', 'Полноценный итальянский магнитный замок на широкую створку Heft (под обычную дверную ручку).');
+      }
+      if (wsSysState.bookRepairKit) {
+        addLine('Ремкомплект для ДК38/ДК42 (ролик + скоба)', 1440, '1 комп.', 'Запасной ролик и скоба на будущее (опция).');
+      }
+    }
+
+    // 3.3 Оформление проёма (телескопические наличники и доборы)
+    if (wsSysState.withFraming) {
+      const casQty = Math.max(0, Number(wsSysState.casingQty) || 0);
+      if (casQty > 0) {
+        const casPr = isTallCasing ? WS_SYS_POGONAZH.casing2500 : WS_SYS_POGONAZH.casing2200;
+        addLine(
+          `Наличник телескопический 10×80×${isTallCasing ? '2500' : '2200'} мм`,
+          wsSysPickTier(casPr) * casQty,
+          `${casQty} шт.`,
+          'Закрывает стык между коробом/добором и стеной с обеих сторон проёма (обычно 5 шт. на Single, 5–6 шт. на Double).'
+        );
+      }
+
+      // Авто-выбор добора по толщине стены
+      let effExt = wsSysState.extWidth;
+      if (effExt === 'auto') {
+        if (sysObj.id === 'roto') {
+          if (wTh <= 160) effExt = 'none';
+          else effExt = (wTh - 100) <= 90 ? '90' : ((wTh - 100) <= 130 ? '130' : ((wTh - 100) <= 170 ? '170' : 'custom'));
+        } else if (sysObj.id === 'invisible' || sysObj.id === 'shift') {
+          effExt = wTh <= 90 ? '90' : (wTh <= 130 ? '130' : (wTh <= 170 ? '170' : 'custom'));
+        } else {
+          const boxD = isIndustrial ? 85 : 75;
+          const diff = wTh - boxD;
+          if (diff <= 10) effExt = 'none';
+          else effExt = diff <= 90 ? '90' : (diff <= 130 ? '130' : (diff <= 170 ? '170' : 'custom'));
+        }
+      }
+
+      const eQty = Math.max(0, Number(wsSysState.extQty) || 0);
+      if (effExt !== 'none' && eQty > 0) {
+        const tallExt = wsSysState.leafH > 2050;
+        if (effExt === 'custom') {
+          const needWmm = sysObj.id === 'roto' ? Math.max(180, wTh - 100) : Math.max(180, wTh - (sysObj.id === 'invisible' || sysObj.id === 'shift' ? 0 : (isIndustrial ? 85 : 75)));
+          const areaM2 = (needWmm / 1000) * (tallExt ? 2.4 : 2.07) * eQty;
+          addLine(
+            `Добор телескопический нестандартный ${needWmm} мм (${areaM2.toFixed(2)} м²)`,
+            Math.round(wsSysPickTier(WS_SYS_POGONAZH.extCustomM2) * areaM2),
+            `${eQty} шт.`,
+            'Расширительная планка в цвет двери для толстой стены >170 мм (макс. высота 2400 мм).'
+          );
+        } else {
+          const keyMap = {
+            '90': tallExt ? WS_SYS_POGONAZH.ext90_2400 : WS_SYS_POGONAZH.ext90_2070,
+            '130': tallExt ? WS_SYS_POGONAZH.ext130_2400 : WS_SYS_POGONAZH.ext130_2070,
+            '170': tallExt ? WS_SYS_POGONAZH.ext170_2400 : WS_SYS_POGONAZH.ext170_2070
+          };
+          addLine(
+            `Добор телескопический 10×${effExt}×${tallExt ? '2400' : '2070'} мм`,
+            wsSysPickTier(keyMap[effExt]) * eQty,
+            `${eQty} шт.`,
+            'Оформляет толщину откоса стены, чтобы телескопический наличник встал красиво с обеих сторон.'
+          );
+        }
+      }
+    }
+
+    const factoryUnit = lines.reduce((s, l) => s + l.factory, 0);
+    const retailUnit = lines.reduce((s, l) => s + l.retail, 0);
+    const setsQty = Math.max(1, Number(wsSysState.setsQty) || 1);
+    const factoryOrder = factoryUnit * setsQty;
+    const retailOrder = retailUnit * setsQty;
+
+    // Разрешаем фото выбранной двери WestStyle
+    let doorImgPath = '';
+    if (col && model) {
+      const pool = getPhotoPoolForModel(col, model);
+      if (pool && pool.length && coating) {
+        const hit = pool.find(r => matchPhotoToCoating(r, coating.color || '', coating.series || '').matched);
+        doorImgPath = hit?.path || pool[0]?.path || resolveModelImage(col, model);
+      } else {
+        doorImgPath = resolveModelImage(col, model);
+      }
+    }
+
+    const allOk = checks.every(c => c.status !== 'err');
+    const title = `${isDouble ? 'Double ' : ''}${sysObj.name} • ${col?.name || ''} ${model?.code || ''}`;
+    return {
+      sysObj, isDouble, col, model, variant, coating, isIndustrial, isFenton, isElement,
+      leafCount, leafW: wsSysState.leafW, leafH: wsSysState.leafH, openW: oW, openH: oH, wallThick: wTh,
+      req, checks, allOk, lines, factoryUnit, retailUnit, setsQty, factoryOrder, retailOrder,
+      doorImgPath, title
+    };
+  }
+
+  function ensureWsSysStyles() {
+    if (document.getElementById('wsSysWorkspaceStyle')) return;
+    const st = document.createElement('style');
+    st.id = 'wsSysWorkspaceStyle';
+    st.textContent = `
+      .wssys-hidden-sibling { display: none !important; }
+      body.wssys-mode-on .app {
+        max-width: 1260px !important;
+        transition: max-width 0.2s ease;
+      }
+      #wsSysWorkspace {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 4px;
+      }
+      #wsSysWorkspace.hidden { display: none !important; }
+
+      .wssys-top-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      @media (max-width: 900px) {
+        .wssys-top-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      .wssys-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1.5px solid #28303d;
+        background: linear-gradient(180deg, #171d27 0%, #121720 100%);
+        color: #cbd5e1;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.16s ease;
+      }
+      .wssys-tab:hover { border-color: #3b82f6; background: #1a2332; color: #fff; transform: translateY(-1px); }
+      .wssys-tab.active {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.30) 0%, rgba(29, 78, 216, 0.16) 100%);
+        border-color: #3b82f6;
+        color: #ffffff;
+        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.28);
+      }
+      .wssys-tab-head {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .wssys-tab strong { font-size: 13.5px; font-weight: 800; line-height: 1.2; }
+      .wssys-tab-badge {
+        padding: 2px 6px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 700;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #7dd3fc;
+        white-space: nowrap;
+      }
+      .wssys-tab span.sub { font-size: 11px; color: #8b949e; }
+      .wssys-tab.active span.sub { color: #bfdbfe; }
+
+      .wssys-split {
+        display: grid;
+        grid-template-columns: minmax(410px, 475px) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      @media (max-width: 980px) {
+        .wssys-split { grid-template-columns: 1fr; }
+      }
+      .wssys-left-stage {
+        position: sticky;
+        top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      @media (max-width: 980px) {
+        .wssys-left-stage { position: static; }
+      }
+      .wssys-right-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .wssys-card {
+        background: linear-gradient(180deg, #161c26 0%, #121720 100%);
+        border: 1px solid #2b3442;
+        border-radius: 15px;
+        padding: 16px 18px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+      }
+      .wssys-card-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #93c5fd;
+        margin: 0 0 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      }
+      #wsSysCanvas {
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        border: 1px solid #2d3b50;
+        background: #0a101b;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        cursor: zoom-in;
+        display: block;
+      }
+      .wssys-photo-stage {
+        width: 100%;
+        min-height: 360px;
+        max-height: 520px;
+        border-radius: 12px;
+        border: 1px solid #2d3b50;
+        background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b111c 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        gap: 10px;
+        box-sizing: border-box;
+      }
+      .wssys-photo-stage.hidden { display: none !important; }
+      .wssys-photo-stage img {
+        max-height: 410px;
+        max-width: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+        cursor: zoom-in;
+        box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      }
+      .wssys-checks-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      @media (max-width: 640px) {
+        .wssys-checks-grid { grid-template-columns: 1fr; }
+      }
+      .wssys-check-box {
+        padding: 9px 11px;
+        border-radius: 10px;
+        border: 1px solid #2b3442;
+        background: #0d121a;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .wssys-check-box.ok { border-color: rgba(52, 211, 153, 0.4); background: rgba(16, 185, 129, 0.08); }
+      .wssys-check-box.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(245, 158, 11, 0.10); }
+      .wssys-check-box.err { border-color: rgba(248, 113, 113, 0.55); background: rgba(239, 68, 68, 0.12); }
+      .wssys-check-head { font-size: 11.5px; font-weight: 800; color: #f8fafc; }
+      .wssys-check-box.ok .wssys-check-head { color: #6ee7b7; }
+      .wssys-check-box.warn .wssys-check-head { color: #fde68a; }
+      .wssys-check-box.err .wssys-check-head { color: #fca5a5; }
+      .wssys-check-txt { font-size: 11.5px; color: #cbd5e1; line-height: 1.35; }
+
+      .wssys-guide-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 8px;
+      }
+      @media (max-width: 700px) {
+        .wssys-guide-grid { grid-template-columns: 1fr; }
+      }
+      .wssys-guide-box {
+        padding: 11px 13px;
+        border-radius: 11px;
+        border: 1px solid #263142;
+        background: #0c111a;
+      }
+      .wssys-guide-box h4 {
+        margin: 0 0 7px;
+        font-size: 12px;
+        font-weight: 800;
+        color: #7dd3fc;
+      }
+      .wssys-guide-box ul {
+        margin: 0;
+        padding-left: 16px;
+        font-size: 12px;
+        color: #cbd5e1;
+        line-height: 1.45;
+      }
+      .wssys-guide-box li { margin-bottom: 4px; }
+
+      .wssys-part-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.18);
+      }
+      .wssys-part-row:last-child { border-bottom: none; }
+      .wssys-part-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+      .wssys-part-name { font-size: 13px; font-weight: 700; color: #f1f5f9; }
+      .wssys-part-exp { font-size: 11.5px; color: #94a3b8; line-height: 1.3; }
+      .wssys-part-price {
+        text-align: right;
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #e2e8f0;
+      }
+      .wssys-part-qty { display: block; font-size: 11px; font-weight: 600; color: #7dd3fc; }
+      .wssys-quick-btn {
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #161f2e;
+        color: #93c5fd;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.14s ease;
+      }
+      .wssys-quick-btn:hover { border-color: #60a5fa; color: #fff; background: #1e2d45; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function setWsSysWorkspaceVisible(visible) {
+    if (!visible) wsSysStopAnimation();
+    document.body?.classList.toggle('wssys-mode-on', Boolean(visible));
+    ensureAluStyles();
+    ensureWsSysStyles();
+    const sw = document.getElementById('factorySwitcher');
+    if (!sw || !sw.parentNode) return;
+    const container = sw.parentNode;
+
+    let wsEl = document.getElementById('wsSysWorkspace');
+    if (!wsEl) {
+      wsEl = document.createElement('div');
+      wsEl.id = 'wsSysWorkspace';
+      wsEl.className = 'hidden';
+      sw.parentNode.insertBefore(wsEl, sw.nextSibling);
+    }
+
+    let passedSw = false;
+    Array.from(container.children).forEach(ch => {
+      if (ch === sw) { passedSw = true; return; }
+      if (!passedSw) return;
+      if (ch.id === 'wsSysWorkspace' || ch.id === 'aluWorkspace' || ch.id === 'siteFooterActions') return;
+      if (ch.classList.contains('modal') || ch.id === 'pinModal' || ch.id === 'lightboxModal' || ch.id === 'printTagModal') return;
+      ch.classList.toggle('wssys-hidden-sibling', visible);
+    });
+
+    wsEl.classList.toggle('hidden', !visible);
+  }
+
+  function wsSysStopAnimation() {
+    if (wsSysAnimRaf) {
+      cancelAnimationFrame(wsSysAnimRaf);
+      wsSysAnimRaf = null;
+    }
+    wsSysState.animPlaying = false;
+  }
+
+  function wsSysToggleAnimation() {
+    if (wsSysState.animPlaying) {
+      wsSysStopAnimation();
+      const b = document.getElementById('btnWsSysAnimPlay');
+      if (b) b.textContent = wsSysState.animPct >= 50 ? '◀ Закрыть' : '▶ Открыть';
+      return;
+    }
+    const target = wsSysState.animPct >= 50 ? 0 : 100;
+    const startVal = wsSysState.animPct;
+    const startTime = performance.now();
+    const dur = 1150;
+    wsSysState.animPlaying = true;
+
+    const step = (now) => {
+      if (!wsSysState.animPlaying) return;
+      const p = Math.min(1, (now - startTime) / dur);
+      const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      wsSysState.animPct = Math.round(startVal + (target - startVal) * ease);
+      const sl = document.getElementById('wsSysAnimSlider');
+      if (sl) sl.value = String(wsSysState.animPct);
+      if (wsSysLastCalc) renderWsSysSchematic(wsSysLastCalc);
+      if (p < 1) {
+        wsSysAnimRaf = requestAnimationFrame(step);
+      } else {
+        wsSysAnimRaf = null;
+        wsSysState.animPlaying = false;
+        const b = document.getElementById('btnWsSysAnimPlay');
+        if (b) b.textContent = wsSysState.animPct >= 50 ? '◀ Закрыть' : '▶ Открыть';
+      }
+    };
+    const b = document.getElementById('btnWsSysAnimPlay');
+    if (b) b.textContent = '⏸ Стоп';
+    wsSysAnimRaf = requestAnimationFrame(step);
+  }
+
+  // Загрузка картинки выбранного полотна для фасада CAD-чертежа
+  const WS_SYS_IMG_CACHE = new Map();
+  function wsSysLoadDoorThumb(path, onReady) {
+    if (!path) return null;
+    if (WS_SYS_IMG_CACHE.has(path)) return WS_SYS_IMG_CACHE.get(path);
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    WS_SYS_IMG_CACHE.set(path, im);
+    im.onload = () => { if (onReady) onReady(); };
+    im.src = encodeURI(path);
+    return im;
+  }
+
+  function renderWsSysSchematic(res) {
+    const can = document.getElementById('wsSysCanvas');
+    if (!can || !res) return;
+    const ctx = can.getContext('2d');
+    const W = can.width;  // 1000
+    const H = can.height; // 1260
+    const t = Math.max(0, Math.min(1, (Number(wsSysState.animPct) || 0) / 100));
+    const sysId = res.sysObj.id;
+    const isDouble = res.isDouble;
+    const isLeft = wsSysState.openingDir === 'Левое';
+
+    // 1. Чертёжный фон + двойная сетка
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#0a111e');
+    bgGrad.addColorStop(1, '#0d1626');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = 0; gx < W; gx += 25) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (let gy = 0; gy < H; gy += 25) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.085)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let gx = 0; gx < W; gx += 100) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (let gy = 0; gy < H; gy += 100) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(14, 14, W - 28, H - 28);
+
+    const planH = 440;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.moveTo(24, planH); ctx.lineTo(W - 24, planH); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '800 18px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`ВИД СВЕРХУ • КИНЕМАТИКА «${(isDouble ? 'DOUBLE ' : '') + res.sysObj.name.toUpperCase()}»`, 32, 46);
+    ctx.fillText('ФАСАД • ПОЛОТНО, КОРОБ И РАЗМЕРЫ (мм)', 32, planH + 34);
+
+    // Статусная плашка в правом верхнем углу
+    const statusCol = res.allOk ? '#34d399' : '#f87171';
+    const statusTxt = res.allOk ? '✓ ПРОЁМ И ПОЛОТНО СОВМЕСТИМЫ' : '✕ ЕСТЬ ЗАМЕЧАНИЯ ПО ПРОЁМУ / МОДЕЛИ';
+    ctx.save();
+    ctx.font = '800 13px sans-serif';
+    const stW = ctx.measureText(statusTxt).width + 20;
+    ctx.fillStyle = res.allOk ? 'rgba(16, 185, 129, 0.16)' : 'rgba(239, 68, 68, 0.18)';
+    ctx.strokeStyle = statusCol;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(W - stW - 32, 26, stW, 26, 7);
+    else ctx.rect(W - stW - 32, 26, stW, 26);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = statusCol;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(statusTxt, W - stW / 2 - 32, 39);
+    ctx.restore();
+
+    // =========================================================================
+    // БЛОК А: ВИД СВЕРХУ (ТОЧНАЯ КИНЕМАТИКА КАЖДОЙ ИЗ 8 СИСТЕМ WESTSTYLE)
+    // =========================================================================
+    const wallY = 186;
+    const wallThick = Math.max(30, Math.min(54, Math.round((res.wallThick || 120) * 0.30)));
+    const openPxW = isDouble ? 460 : 280;
+    const ox0 = Math.round((W - openPxW) / 2);
+    const ox1 = ox0 + openPxW;
+
+    const drawWall = (wx, ww) => {
+      if (ww <= 2) return;
+      ctx.save();
+      ctx.fillStyle = '#182234';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.2;
+      ctx.fillRect(wx, wallY, ww, wallThick);
+      ctx.strokeRect(wx, wallY, ww, wallThick);
+      ctx.beginPath(); ctx.rect(wx, wallY, ww, wallThick); ctx.clip();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1.5;
+      for (let sx = wx - wallThick; sx < wx + ww + wallThick; sx += 14) {
+        ctx.beginPath(); ctx.moveTo(sx, wallY + wallThick); ctx.lineTo(sx + wallThick, wallY); ctx.stroke();
+      }
+      ctx.restore();
+    };
+    drawWall(36, ox0 - 36);
+    drawWall(ox1, W - 36 - ox1);
+
+    // Ось проёма
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.moveTo(ox0, wallY + wallThick / 2); ctx.lineTo(ox1, wallY + wallThick / 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const drawLeafBar = (x1, y1, x2, y2, thick = 14, colFill = '#e2e8f0', colStroke = '#38bdf8') => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(ang);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = colFill;
+      ctx.strokeStyle = colStroke;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(0, -thick / 2, len, thick, 3);
+      else ctx.rect(0, -thick / 2, len, thick);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawPin = (px, py, col = '#fbbf24') => {
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawJambBox = (x, w, col = '#fbbf24') => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(x, wallY - 2, w, wallThick + 4);
+      ctx.strokeRect(x, wallY - 2, w, wallThick + 4);
+      ctx.restore();
+    };
+
+    let curClearMm = 0;
+
+    if (sysId === 'invisible' || sysId === 'shift') {
+      const isInv = sysId === 'invisible';
+      const leafPx = isInv ? (openPxW + 66) : (isDouble ? (openPxW / 2 + 12) : (openPxW + 24));
+      const leafY = wallY + wallThick + (isInv ? 18 : 26);
+
+      if (!isInv) {
+        // Монтажный брус + направляющая Shift
+        const railSpan = isDouble ? (openPxW + leafPx * 2) : (openPxW + leafPx + 20);
+        const rx0 = isDouble ? Math.max(46, ox0 - leafPx) : (isLeft ? Math.max(46, ox0 - leafPx) : ox0 - 14);
+        const rx1 = isDouble ? Math.min(W - 46, ox1 + leafPx) : (isLeft ? ox1 + 14 : Math.min(W - 46, ox1 + leafPx));
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(rx0, wallY + wallThick, rx1 - rx0, 12);
+        ctx.strokeRect(rx0, wallY + wallThick, rx1 - rx0, 12);
+        // Упорная стойка (если включена)
+        if (!isDouble && wsSysState.shiftStopPost) {
+          const sx = isLeft ? (ox1 + 2) : (ox0 - 16);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(sx, wallY + wallThick + 12, 14, 24);
+        }
+      } else {
+        // Скрытый рельс ВНУТРИ тыльной стороны полотна
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ox0 - 30, leafY - 7); ctx.lineTo(ox1 + 30, leafY - 7); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (isDouble) {
+        const slide = t * (openPxW / 2 - 4);
+        drawLeafBar(ox0 - 8 - slide, leafY, ox0 + openPxW / 2 + 4 - slide, leafY, 14, '#cbd5e1', '#38bdf8');
+        drawLeafBar(ox0 + openPxW / 2 - 4 + slide, leafY, ox1 + 8 + slide, leafY, 14, '#cbd5e1', '#38bdf8');
+        if (wsSysState.shiftSynchro) {
+          ctx.fillStyle = '#34d399';
+          ctx.font = '700 13px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('⇄ СИНХРОНИЗАТОР', W / 2, leafY + 34);
+        }
+      } else {
+        const dir = isLeft ? -1 : 1;
+        const startX = (ox0 + ox1) / 2 - leafPx / 2;
+        const shift = dir * t * (openPxW + 18);
+        drawLeafBar(startX + shift, leafY, startX + leafPx + shift, leafY, 15, '#cbd5e1', isInv ? '#34d399' : '#38bdf8');
+        if (isInv) {
+          // Скрытый верхний ролик (неподвижен на стене)
+          drawPin(isLeft ? ox0 + 18 : ox1 - 18, wallY + wallThick + 6, '#34d399');
+        }
+      }
+      curClearMm = Math.round(res.req.clearW * t);
+    } else if (sysId === 'roto') {
+      // Короб Roto с обеих сторон
+      drawJambBox(ox0, 14);
+      drawJambBox(ox1 - 14, 14);
+      const innerX0 = ox0 + 14, innerX1 = ox1 - 14, innerW = innerX1 - innerX0;
+      const midY = wallY + wallThick / 2;
+      const ang = t * (Math.PI / 2);
+
+      const drawRotoSingle = (xStart, len, pivotAtLeft) => {
+        // Ось скользит от центра к краю, одновременно полотно поворачивается на 90° (вылет 50/50 в обе стороны!)
+        const pivStart = xStart + len * 0.5;
+        const pivEnd = pivotAtLeft ? (xStart + 18) : (xStart + len - 18);
+        const px = pivStart + (pivEnd - pivStart) * t;
+        const dir = pivotAtLeft ? 1 : -1;
+        const a = pivotAtLeft ? ang : (Math.PI - ang);
+        const xA = px - Math.cos(a) * (len / 2);
+        const yA = midY - Math.sin(a) * (len / 2);
+        const xB = px + Math.cos(a) * (len / 2);
+        const yB = midY + Math.sin(a) * (len / 2);
+
+        // Пунктирные зоны открывания в обе стороны
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(pivEnd, midY, len / 2, -Math.PI / 2, Math.PI / 2, !pivotAtLeft); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        drawLeafBar(xA, yA, xB, yB, 14, '#cbd5e1', '#38bdf8');
+        drawPin(px, midY, '#fbbf24');
+      };
+
+      if (isDouble) {
+        const half = innerW / 2 - 2;
+        drawRotoSingle(innerX0, half, true);
+        drawRotoSingle(innerX0 + half + 4, half, false);
+      } else {
+        drawRotoSingle(innerX0, innerW, isLeft);
+      }
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '700 13px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('⇕ ОТКРЫВАЕТСЯ В ОБЕ СТОРОНЫ', W / 2, wallY + wallThick + 122);
+      curClearMm = Math.round(res.req.clearW * Math.sin(ang));
+    } else if (sysId === 'compack_180' || sysId === 'compack_new_180' || sysId === 'compack_90') {
+      drawJambBox(ox0, 12);
+      drawJambBox(ox1 - 12, 12);
+      const innerX0 = ox0 + 12, innerX1 = ox1 - 12, innerW = innerX1 - innerX0;
+      const boxY = wallY + wallThick - 2;
+      const is180 = sysId !== 'compack_90';
+
+      const drawCompackUnit = (xLeft, span, foldToLeft) => {
+        const l1 = span / 2;
+        const l2 = span / 2;
+        const pivX = foldToLeft ? xLeft : (xLeft + span);
+        const dir = foldToLeft ? 1 : -1;
+
+        if (is180) {
+          // Фаза 1 (t 0..0.55): складывание 0->90°; Фаза 2 (t 0.55..1): разворот сложенной пары 90°->180° на стену!
+          let pMidX, pMidY, pEndX, pEndY;
+          if (t <= 0.55) {
+            const p = t / 0.55;
+            const foldA = p * (Math.PI * 0.48);
+            pMidX = pivX + dir * Math.cos(foldA) * l1;
+            pMidY = boxY + Math.sin(foldA) * l1;
+            pEndX = pivX + dir * Math.cos(foldA) * span;
+            pEndY = boxY;
+          } else {
+            const p = (t - 0.55) / 0.45;
+            const swingA = Math.PI / 2 + p * (Math.PI / 2); // 90 -> 180 deg onto wall
+            pMidX = pivX + dir * Math.cos(swingA) * l1;
+            pMidY = boxY + Math.sin(swingA) * l1 + 14 * p;
+            pEndX = pivX + dir * Math.cos(swingA) * 18;
+            pEndY = boxY + 14 * p;
+          }
+          // Пунктирная дуга укладки на стену
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(pivX, boxY + 8, l1, 0, Math.PI, false);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          drawLeafBar(pivX, boxY + (t > 0.55 ? 8 * ((t - 0.55) / 0.45) : 0), pMidX, pMidY, 13, '#cbd5e1', '#38bdf8');
+          drawLeafBar(pMidX, pMidY, pEndX, pEndY, 13, '#94a3b8', '#34d399');
+          drawPin(pivX, boxY + (t > 0.55 ? 8 * ((t - 0.55) / 0.45) : 0));
+          drawPin(pMidX, pMidY);
+          drawPin(pEndX, pEndY, '#38bdf8');
+        } else {
+          // Compack 90: складывание до 90° перпендикулярно проёму
+          const foldA = t * (Math.PI * 0.46);
+          const pMidX = pivX + dir * Math.cos(foldA) * l1;
+          const pMidY = boxY + Math.sin(foldA) * l1;
+          const pEndX = pivX + dir * Math.cos(foldA) * span;
+          const pEndY = boxY;
+          drawLeafBar(pivX, boxY, pMidX, pMidY, 13, '#cbd5e1', '#38bdf8');
+          drawLeafBar(pMidX, pMidY, pEndX, pEndY, 13, '#94a3b8', '#34d399');
+          drawPin(pivX, boxY);
+          drawPin(pMidX, pMidY);
+          drawPin(pEndX, pEndY, '#38bdf8');
+        }
+      };
+
+      if (isDouble) {
+        drawCompackUnit(innerX0, innerW / 2 - 2, true);
+        drawCompackUnit(innerX0 + innerW / 2 + 2, innerW / 2 - 2, false);
+      } else {
+        drawCompackUnit(innerX0, innerW, isLeft);
+      }
+      curClearMm = Math.round(res.req.clearW * Math.min(1, t * 1.15));
+    } else {
+      // BOOK (50/50) и HEFT (2/3 + 1/3)
+      drawJambBox(ox0, 12);
+      drawJambBox(ox1 - 12, 12);
+      const innerX0 = ox0 + 12, innerX1 = ox1 - 12, innerW = innerX1 - innerX0;
+      const trackY = wallY + wallThick / 2;
+
+      // Верхний рельс ДК38/ДК42 внутри Добора П
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(innerX0, trackY); ctx.lineTo(innerX1, trackY); ctx.stroke();
+
+      const ratio1 = sysId === 'heft' ? (1 / 3) : 0.5; // петлевая 1/3 для Heft, замковая 2/3 (или 50/50 для Book)
+      const drawFoldPair = (xLeft, span, foldToLeft) => {
+        const l1 = span * ratio1;
+        const l2 = span - l1;
+        const pivX = foldToLeft ? xLeft : (xLeft + span);
+        const dir = foldToLeft ? 1 : -1;
+        const ang1 = t * (Math.PI * 0.45);
+        const midX = pivX + dir * Math.cos(ang1) * l1;
+        const midY = trackY + Math.sin(ang1) * l1;
+        const dx2 = Math.sqrt(Math.max(16, l2 * l2 - Math.pow(midY - trackY, 2)));
+        const endX = midX + dir * dx2;
+        const endY = trackY;
+
+        drawLeafBar(pivX, trackY, midX, midY, 13, '#cbd5e1', '#38bdf8');
+        drawLeafBar(midX, midY, endX, endY, 13, '#94a3b8', '#34d399');
+        drawPin(pivX, trackY);
+        drawPin(midX, midY);
+        drawPin(endX, endY, '#38bdf8');
+      };
+
+      if (isDouble) {
+        drawFoldPair(innerX0, innerW / 2 - 2, true);
+        drawFoldPair(innerX0 + innerW / 2 + 2, innerW / 2 - 2, false);
+      } else {
+        drawFoldPair(innerX0, innerW, isLeft);
+      }
+      curClearMm = Math.round(res.req.clearW * t);
+    }
+
+    // Размерная линия ширины проёма + толщины стены на виде сверху
+    aluDrawDimLine(ctx, ox0, 126, ox1, 126, `Проём: ${res.openW} мм (норма ${res.req.minW}–${res.req.maxW})`, res.openW >= res.req.minW && res.openW <= res.req.maxW ? '#7dd3fc' : '#f87171', -18, [ox0, wallY], [ox1, wallY]);
+    aluDrawDimLine(ctx, 72, wallY, 72, wallY + wallThick, `Стена ${res.wallThick}`, '#fbbf24', -20, [36, wallY], [36, wallY + wallThick]);
+
+    const passTxt = curClearMm > 0
+      ? `Текущий световой проход: ${curClearMm} мм (макс. ${res.req.clearW} мм)`
+      : `Макс. световой проход: ${res.req.clearW} мм • Нажмите «▶ Открыть» для анимации`;
+    ctx.fillStyle = curClearMm > 0 ? '#34d399' : '#94a3b8';
+    ctx.font = '700 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(passTxt, W / 2, planH - 20);
+
+    // =========================================================================
+    // БЛОК Б: ФАСАД (РЕАЛЬНОЕ ФОТО ВЫБРАННОЙ ДВЕРИ + УЗЛЫ СИСТЕМЫ + РАЗМЕРЫ)
+    // =========================================================================
+    const elevTop = planH + 115;
+    const elevBot = H - 102;
+    const maxElevH = elevBot - elevTop;
+    const maxElevW = W - 260;
+
+    const realW = isDouble ? (res.leafW * 2 + 120) : (res.leafW + 140);
+    const realH = res.leafH + 100;
+    const sc = Math.min(maxElevW / Math.max(500, realW), maxElevH / Math.max(1500, realH));
+    const drawW = Math.max(210, Math.round(realW * sc));
+    const drawH = Math.max(360, Math.round(realH * sc));
+    const ex0 = Math.round((W - drawW) / 2);
+    const ey0 = elevBot - drawH;
+
+    // Пол
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(46, elevBot); ctx.lineTo(W - 46, elevBot); ctx.stroke();
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+    ctx.lineWidth = 1.4;
+    for (let fx = 56; fx < W - 56; fx += 22) {
+      ctx.beginPath(); ctx.moveTo(fx, elevBot); ctx.lineTo(fx - 10, elevBot + 11); ctx.stroke();
+    }
+
+    const doorImg = wsSysLoadDoorThumb(res.doorImgPath, () => {
+      if (wsSysLastCalc) renderWsSysSchematic(wsSysLastCalc);
+    });
+    const hasImg = Boolean(doorImg && doorImg.complete && doorImg.naturalWidth > 20);
+
+    const casW = wsSysState.withFraming ? 24 : 0;
+    const bx = ex0 + casW;
+    const by = ey0 + (sysId === 'shift' ? 38 : casW + 10);
+    const bw = drawW - casW * 2;
+    const bh = elevBot - by;
+
+    // Оформление проёма / карниз на фасаде
+    if (sysId === 'shift') {
+      // Купейная планка сверху шире проёма
+      const pad = isDouble ? 60 : 54;
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ex0 - pad, ey0, drawW + pad * 2, 34);
+      ctx.strokeRect(ex0 - pad, ey0, drawW + pad * 2, 34);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 13px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('КУПЕЙНАЯ ПЛАНКА 16×120 (СКРЫВАЕТ РЕЛЬС)', ex0 + drawW / 2, ey0 + 21);
+    } else if (wsSysState.withFraming) {
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ex0, ey0, drawW, drawH);
+      ctx.strokeRect(ex0, ey0, drawW, drawH);
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(bx, by, bw, bh);
+      // Запил наличников 45°
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(ex0, ey0); ctx.lineTo(bx, by);
+      ctx.moveTo(ex0 + drawW, ey0); ctx.lineTo(bx + bw, by);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+      ctx.setLineDash([6, 5]);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.setLineDash([]);
+    }
+
+    // Отрисовка 1 или 2 дверных полотен с реальным фото + линиями распила для складных систем!
+    const drawFacadeDoor = (dx, dy, dw, dh, splitRatio, sideIdx) => {
+      ctx.save();
+      // Вычисляем анимационное смещение/сжатие на фасаде
+      let fx = dx, fw = dw;
+      if (sysId === 'invisible' || sysId === 'shift') {
+        const dir = isDouble ? (sideIdx === 0 ? -1 : 1) : (isLeft ? -1 : 1);
+        fx = dx + dir * t * dw * 0.85;
+      } else if (sysId === 'roto') {
+        const cSc = Math.max(0.14, Math.cos(t * Math.PI * 0.45));
+        fw = Math.round(dw * cSc);
+        const anchorLeft = isDouble ? (sideIdx === 0) : isLeft;
+        fx = anchorLeft ? dx : (dx + dw - fw);
+      } else {
+        // Compack / Book / Heft
+        const cSc = Math.max(0.16, Math.cos(t * Math.PI * 0.44));
+        fw = Math.round(dw * cSc);
+        const anchorLeft = isDouble ? (sideIdx === 0) : isLeft;
+        fx = anchorLeft ? dx : (dx + dw - fw);
+      }
+
+      if (hasImg) {
+        const bb = DOOR_BOUNDS_CACHE.get(res.doorImgPath) || detectDoorBoundsFromImage(doorImg);
+        DOOR_BOUNDS_CACHE.set(res.doorImgPath, bb);
+        // Берём внутреннее полотно без боковых наличников исходного фото (по 11% с боков)
+        const sPadX = Math.round(bb.cw * 0.11);
+        const sPadY = Math.round(bb.ch * 0.05);
+        ctx.drawImage(
+          doorImg,
+          bb.sx + sPadX, bb.sy + sPadY, Math.max(10, bb.cw - sPadX * 2), Math.max(10, bb.ch - sPadY),
+          fx, dy, fw, dh
+        );
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(fx, dy, fw, dh);
+      }
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fx, dy, fw, dh);
+
+      // Линия разделения створок для Book / Heft / Compack!
+      if (splitRatio > 0 && fw > 45) {
+        const sx = fx + Math.round(fw * splitRatio);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath(); ctx.moveTo(sx, dy + 2); ctx.lineTo(sx, dy + dh - 2); ctx.stroke();
+        ctx.setLineDash([]);
+        // Петли на стыке створок
+        const hCnt = (sysId === 'book' || sysId === 'heft') && res.leafH >= 2150 ? 3 : 2;
+        for (let hi = 0; hi < hCnt; hi++) {
+          const hy = dy + Math.round(dh * (hCnt === 2 ? (hi === 0 ? 0.16 : 0.84) : (0.14 + hi * 0.36)));
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(sx - 5, hy - 10, 10, 20);
+        }
+      }
+
+      // Ручка на высоте 1000 мм
+      if (fw > 34) {
+        const ry = dy + dh - Math.round(dh * (1000 / Math.max(1500, res.leafH)));
+        const hRight = isDouble ? (sideIdx === 0) : isLeft;
+        const rx = hRight ? (fx + fw - 18) : (fx + 18);
+        ctx.fillStyle = '#34d399';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        if (sysId === 'invisible' || sysId === 'shift' || sysId === 'book') {
+          ctx.fillRect(rx - 5, ry - 20, 10, 40);
+          ctx.strokeRect(rx - 5, ry - 20, 10, 40);
+        } else {
+          ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + (hRight ? -20 : 20), ry); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    };
+
+    const splitR = (sysId === 'book' || sysId.startsWith('compack')) ? 0.5 : (sysId === 'heft' ? (isLeft ? 1 / 3 : 2 / 3) : 0);
+    if (isDouble) {
+      const lw = Math.round(bw / 2) - 2;
+      drawFacadeDoor(bx, by, lw, bh, sysId === 'heft' ? 1 / 3 : splitR, 0);
+      drawFacadeDoor(bx + lw + 4, by, bw - lw - 4, bh, sysId === 'heft' ? 2 / 3 : splitR, 1);
+    } else {
+      drawFacadeDoor(bx, by, bw, bh, splitR, 0);
+    }
+
+    // Размерные линии на фасаде
+    aluDrawDimLine(ctx, ex0 - 52, ey0, ex0 - 52, elevBot, `Проём H ${res.openH} (${res.req.minH}–${res.req.maxH})`, res.openH >= res.req.minH && res.openH <= res.req.maxH ? '#7dd3fc' : '#f87171', -20, [ex0, ey0], [ex0, elevBot]);
+    aluDrawDimLine(ctx, ex0 + drawW + 52, by, ex0 + drawW + 52, elevBot, `Полотно ${res.leafH} мм`, '#34d399', 20, [bx + bw, by], [bx + bw, elevBot]);
+    aluDrawDimLine(ctx, bx, elevBot + 48, bx + bw, elevBot + 48, `Полотно W = ${isDouble ? res.leafW + '+' + res.leafW : res.leafW} мм`, '#34d399', 20, [bx, elevBot], [bx + bw, elevBot]);
+    aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, `${isDouble ? 'Double ' : ''}${res.sysObj.name} • ${res.model?.code || ''}`, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
+
+    const pctEl = document.getElementById('wsSysAnimPctLbl');
+    if (pctEl) pctEl.textContent = `${Math.round(t * 100)}%`;
+    const passEl = document.getElementById('wsSysAnimPassLbl');
+    if (passEl) {
+      passEl.innerHTML = curClearMm > 0
+        ? `Световой проход: <strong>${curClearMm} мм</strong>`
+        : `Макс. проход: <strong>${res.req.clearW} мм</strong>`;
+    }
+    can.dataset.lbCap = `Чертёж системы: ${res.title}`;
+  }
+
+  function wsSysRecalculate() {
+    const res = wsSysCompute();
+    wsSysLastCalc = res;
+
+    // 1. Чек-лист светофор
+    const chkEl = document.getElementById('wsSysChecksGrid');
+    if (chkEl) {
+      chkEl.innerHTML = res.checks.map(c => {
+        const ico = c.status === 'ok' ? '✅' : (c.status === 'warn' ? '⚠️' : '❌');
+        return `<div class="wssys-check-box ${c.status}">
+          <div class="wssys-check-head">${ico} ${escapeFsHtml(c.title)}</div>
+          <div class="wssys-check-txt">${escapeFsHtml(c.text)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    // 2. Разделка комплектации (с объяснением что за что отвечает!)
+    const brEl = document.getElementById('wsSysBreakdownList');
+    if (brEl) {
+      brEl.innerHTML = res.lines.map(l => `
+        <div class="wssys-part-row">
+          <div class="wssys-part-main">
+            <span class="wssys-part-name">${escapeFsHtml(l.name)}</span>
+            <span class="wssys-part-exp">${escapeFsHtml(l.explain)}</span>
+          </div>
+          <div class="wssys-part-price">
+            ${fmtRub(l.retail)}
+            <span class="wssys-part-qty">${escapeFsHtml(l.qtyLabel)}${state.showFactoryPrice ? ` • зак. ${fmtRub(l.factory)}` : ''}</span>
+          </div>
+        </div>`).join('');
+    }
+
+    const totText = res.setsQty > 1 ? `${fmtRub(res.retailOrder)} (${res.setsQty} шт.)` : fmtRub(res.retailUnit);
+    const totEl = document.getElementById('wsSysRetailTotal');
+    if (totEl) totEl.textContent = totText;
+    const qTotEl = document.getElementById('wsSysQuickRetailVal');
+    if (qTotEl) qTotEl.textContent = totText;
+    const qTitleEl = document.getElementById('wsSysQuickTitleLbl');
+    if (qTitleEl) qTitleEl.textContent = res.title;
+
+    const facEl = document.getElementById('wsSysFactoryBox');
+    if (facEl) {
+      if (state.showFactoryPrice) {
+        facEl.textContent = `Закупка по прайсу (16.11.2026): ${fmtRub(res.factoryUnit)}/компл.${res.setsQty > 1 ? ` • Итого: ${fmtRub(res.factoryOrder)}` : ''} (наценка +${state.markupPct}%)`;
+        facEl.classList.remove('hidden');
+      } else {
+        facEl.classList.add('hidden');
+      }
+    }
+
+    // 3. Обновляем фото полотна и CAD-чертёж
+    const pImg = document.getElementById('wsSysDoorPhotoImg');
+    if (pImg) {
+      if (res.doorImgPath) {
+        pImg.src = encodeURI(res.doorImgPath);
+        pImg.style.display = 'block';
+      } else {
+        pImg.style.display = 'none';
+      }
+    }
+    const pCap = document.getElementById('wsSysDoorPhotoCap');
+    if (pCap) {
+      pCap.textContent = `${res.col?.name || ''} ${res.model?.code || ''} • ${res.req.splitDesc}`;
+    }
+
+    renderWsSysSchematic(res);
+  }
+
+  function renderWsSysWorkspace() {
+    const wsEl = document.getElementById('wsSysWorkspace');
+    if (!wsEl) return;
+    ensureAluStyles();
+    ensureWsSysStyles();
+
+    const sysObj = wsSysGetSys();
+    if (!sysObj.hasDouble) wsSysState.isDouble = false;
+    wsSysAutoPickCompatibleDoor(sysObj);
+    const isDouble = Boolean(sysObj.hasDouble && wsSysState.isDouble);
+    const db = wsSysGetWsDb();
+    const cols = db.collections || [];
+    const { col, model, variant, coating } = wsSysGetCurrentDoor();
+    const isIndustrial = Boolean(col && col.name.toLowerCase() === 'industrial');
+    const isFenton = Boolean(col && col.name.toLowerCase() === 'fenton');
+    const modelCheck = wsSysCheckModelCompat(col, model, sysObj, wsSysState.leafW);
+    const req = wsSysGetOpeningReq(sysObj, isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+
+    // 1. Вкладки 8 систем
+    const sysTabsHtml = WS_SYSTEMS_CATALOG.map(s => `
+      <button type="button" class="wssys-tab ${s.id === sysObj.id ? 'active' : ''}" data-wssys="${s.id}">
+        <div class="wssys-tab-head">
+          <strong>${escapeFsHtml(s.name)}</strong>
+          <span class="wssys-tab-badge">${escapeFsHtml(s.badge)}</span>
+        </div>
+        <span class="sub">${escapeFsHtml(s.shortSub)}${s.hasDouble ? ' • 1 / 2 пол.' : ''}</span>
+      </button>`).join('');
+
+    // 2. Список коллекций и моделей (с фильтром совместимости)
+    const colOptsHtml = cols.map((c, idx) => {
+      const compatCnt = (c.models || []).filter(m => wsSysCheckModelCompat(c, m, sysObj, 0).ok).length;
+      if (wsSysState.onlyCompat && compatCnt === 0 && idx !== wsSysState.colIdx) return '';
+      const tag = compatCnt > 0 ? ` (${compatCnt} совм.)` : ' (нет совм.)';
+      return `<option value="${idx}" ${idx === wsSysState.colIdx ? 'selected' : ''}>${escapeFsHtml(c.name)}${tag}</option>`;
+    }).join('');
+
+    const modOptsHtml = (col?.models || []).map(m => {
+      const mc = wsSysCheckModelCompat(col, m, sysObj, 0);
+      if (wsSysState.onlyCompat && !mc.ok && m.id !== model?.id) return '';
+      const tag = mc.ok ? (mc.minW ? ` ✅ от ${mc.minW} мм` : ' ✅') : ' ❌ не подходит';
+      return `<option value="${escapeFsHtml(m.id)}" ${m.id === model?.id ? 'selected' : ''}>${escapeFsHtml(m.code)}${tag}</option>`;
+    }).join('');
+
+    const varOptsHtml = (model?.variants || []).map((v, idx) =>
+      `<option value="${idx}" ${idx === wsSysState.variantIdx ? 'selected' : ''}>${escapeFsHtml(v.label || v.full_name)}</option>`
+    ).join('');
+
+    const coats = wsSysGetCoatingsForType(wsSysState.coatingType, col, model);
+    const coatOptsHtml = coats.map(c => {
+      const cc = wsSysCheckCoatingCompat(c, sysObj);
+      const tag = cc.ok ? ' ✅' : ' ❌ не подходит';
+      return `<option value="${escapeFsHtml(c.id)}" ${c.id === coating?.id ? 'selected' : ''}>[${escapeFsHtml(c.series || c.type)}] ${escapeFsHtml(c.color)}${tag}</option>`;
+    }).join('');
+
+    // 3. Специфичные опции комплектации системы (понятным языком!)
+    let sysOptsHtml = '';
+    if (sysObj.id === 'roto') {
+      sysOptsHtml = `
+        <div class="alu-grid-2">
+          <div class="alu-field">
+            <label>Ось механизма Roto</label>
+            <select id="wsSysRotoAxis" class="select-control">
+              <option value="auto" ${wsSysState.rotoAxis === 'auto' ? 'selected' : ''}>Автоподбор по высоте полотна</option>
+              <option value="std" ${wsSysState.rotoAxis === 'std' ? 'selected' : ''}>Стандартная ось 2000/2100 мм (56 200 ₽)</option>
+              <option value="reg" ${wsSysState.rotoAxis === 'reg' ? 'selected' : ''}>Регулируемая ось 1800–2300 мм (57 425 ₽)</option>
+            </select>
+          </div>
+          ${!isDouble ? `
+          <div class="alu-field">
+            <label>Выбор магнитного замка</label>
+            <select id="wsSysLockType" class="select-control">
+              <option value="std" ${wsSysState.lockType !== 'touch' ? 'selected' : ''}>Магнитный замок Morelli (775 ₽)</option>
+              <option value="touch" ${wsSysState.lockType === 'touch' ? 'selected' : ''}>Магнитный замок Touch премиум (6 535 ₽)</option>
+            </select>
+          </div>` : '<div></div>'}
+        </div>
+        <div class="alu-grid-2" style="margin-top:8px;">
+          <label class="alu-check-pill"><input type="checkbox" id="wsSysRotoBrushes" ${wsSysState.rotoBrushes ? 'checked' : ''} /><span>Щёточные уплотнители (${isDouble ? '6' : '4'} шт.)</span></label>
+          <label class="alu-check-pill"><input type="checkbox" id="wsSysRotoCloser" ${wsSysState.rotoCloser ? 'checked' : ''} /><span>Доводчик Roto (+${fmtRub(10275 * (isDouble ? 2 : 1))})</span></label>
+        </div>
+        ${isDouble ? `<label class="alu-check-pill" style="margin-top:8px;"><input type="checkbox" id="wsSysDoubleBolt" ${wsSysState.doubleBolt ? 'checked' : ''} /><span>Ригель с врезкой в верх ответного полотна (+585 ₽)</span></label>` : ''}
+      `;
+    } else if (sysObj.id.startsWith('compack')) {
+      sysOptsHtml = `
+        <div class="alu-grid-2">
+          ${(!isDouble || sysObj.id === 'compack_new_180') ? `
+          <div class="alu-field">
+            <label>Замок Compack</label>
+            <select id="wsSysLockType" class="select-control">
+              <option value="std" ${wsSysState.lockType !== 'touch' ? 'selected' : ''}>Замок Compack (1 230 ₽)</option>
+              <option value="touch" ${wsSysState.lockType === 'touch' ? 'selected' : ''}>Магнитный замок Touch (6 535 ₽)</option>
+            </select>
+          </div>` : '<div></div>'}
+          ${isDouble ? `<label class="alu-check-pill" style="align-self:end;"><input type="checkbox" id="wsSysDoubleBolt" ${wsSysState.doubleBolt ? 'checked' : ''} /><span>Ригель в ответную створку (+585 ₽)</span></label>` : '<div></div>'}
+        </div>`;
+    } else if (sysObj.id === 'shift') {
+      sysOptsHtml = `
+        <div class="alu-grid-2">
+          <div class="alu-field">
+            <label>Ручки или замок Shift</label>
+            <select id="wsSysLockType" class="select-control">
+              <option value="shift_handles" ${wsSysState.lockType !== 'shift_lock' ? 'selected' : ''}>Ручки-купе без замка (${isDouble ? '4' : '2'} шт.)</option>
+              <option value="shift_lock" ${wsSysState.lockType === 'shift_lock' ? 'selected' : ''}>Замок-купе Shift с запиранием + ручки</option>
+            </select>
+          </div>
+          <label class="alu-check-pill" style="align-self:end;"><input type="checkbox" id="wsSysShiftCloser" ${wsSysState.shiftCloser ? 'checked' : ''} /><span>Ролики с доводчиком EST 5669S</span></label>
+        </div>
+        <div class="alu-grid-2" style="margin-top:8px;">
+          ${!isDouble
+            ? `<label class="alu-check-pill"><input type="checkbox" id="wsSysShiftStop" ${wsSysState.shiftStopPost ? 'checked' : ''} /><span>Упорная стойка + брус (макс. H 2250 мм)</span></label>`
+            : `<label class="alu-check-pill"><input type="checkbox" id="wsSysShiftSynchro" ${wsSysState.shiftSynchro ? 'checked' : ''} /><span>Синхронизатор открывания (+5 120 ₽)</span></label>`}
+          <label class="alu-check-pill"><input type="checkbox" id="wsSysShiftBotRail" ${(wsSysState.shiftBottomRail || (col && col.name.toLowerCase() === 'element')) ? 'checked' : ''} /><span>Нижняя направляющая (+890 ₽/м)</span></label>
+        </div>`;
+    } else if (sysObj.id === 'book' || sysObj.id === 'heft') {
+      const mustDk42 = isIndustrial || isFenton || modelCheck.dk42Only;
+      const useDk42 = mustDk42 || wsSysState.bookMech === 'dk42';
+      sysOptsHtml = `
+        <div class="alu-grid-2">
+          <div class="alu-field">
+            <label>Тип механизма и петель</label>
+            <select id="wsSysBookMech" class="select-control">
+              ${!mustDk42 ? `<option value="dk38" ${!useDk42 ? 'selected' : ''}>ДК38 — с накладными петлями (38 мм)</option>` : ''}
+              <option value="dk42" ${useDk42 ? 'selected' : ''}>ДК42 — со скрытыми петлями Kubica 2760${mustDk42 ? ' (обязательно)' : ''}</option>
+            </select>
+          </div>
+          ${useDk42 ? `
+          <div class="alu-field">
+            <label>Цвет скрытых петель Kubica 2760</label>
+            <select id="wsSysKubicaFinish" class="select-control">
+              <option value="std" ${wsSysState.kubicaFinish === 'std' ? 'selected' : ''}>Хром матовый / Чёрный / Белый (2 395 ₽/шт.)</option>
+              <option value="gold" ${wsSysState.kubicaFinish === 'gold' ? 'selected' : ''}>Золото / Мат. золото / Никель (3 060 ₽/шт.)</option>
+            </select>
+          </div>` : '<div></div>'}
+        </div>
+        <label class="alu-check-pill" style="margin-top:8px;"><input type="checkbox" id="wsSysBookRepair" ${wsSysState.bookRepairKit ? 'checked' : ''} /><span>Добавить ремкомплект ДК38/ДК42 (ролик + скоба, +1 440 ₽)</span></label>`;
+    }
+
+    wsEl.innerHTML = `
+      <div class="wssys-top-grid">${sysTabsHtml}</div>
+
+      <div class="wssys-split">
+        <div class="wssys-left-stage">
+          <div class="alu-preview-card">
+            <div class="alu-mode-switch" style="grid-template-columns:1fr 1fr;">
+              <button type="button" class="alu-mode-btn ${wsSysState.previewTab === 'scheme' ? 'active' : ''}" data-wssysview="scheme">📐 Чертёж и анимация</button>
+              <button type="button" class="alu-mode-btn ${wsSysState.previewTab === 'photo' ? 'active' : ''}" data-wssysview="photo">🚪 Фото выбранной двери</button>
+            </div>
+
+            <div id="wsSysSchemeWrap" class="alu-scheme-panel ${wsSysState.previewTab !== 'scheme' ? 'hidden' : ''}">
+              <canvas id="wsSysCanvas" width="1000" height="1260" title="Клик — открыть чертёж на весь экран"></canvas>
+              <div class="alu-anim-bar">
+                <div class="alu-anim-top">
+                  <button type="button" id="btnWsSysAnimPlay" class="alu-anim-play-btn">${wsSysState.animPct >= 50 ? '◀ Закрыть' : '▶ Открыть'}</button>
+                  <input type="range" id="wsSysAnimSlider" class="alu-anim-slider" min="0" max="100" step="1" value="${wsSysState.animPct}" />
+                  <span id="wsSysAnimPctLbl" class="alu-anim-pct">${wsSysState.animPct}%</span>
+                </div>
+                <div class="alu-anim-meta">
+                  <span id="wsSysAnimPassLbl"></span>
+                  <div class="alu-anim-mini-btns">
+                    ${!isDouble ? `<button type="button" id="btnWsSysFlipDir" class="alu-anim-mini-btn">⇄ ${wsSysState.openingDir}</button>` : ''}
+                    <button type="button" id="btnWsSysZoom" class="alu-anim-mini-btn">⛶ На весь экран</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="wsSysPhotoWrap" class="wssys-photo-stage ${wsSysState.previewTab !== 'photo' ? 'hidden' : ''}">
+              <img id="wsSysDoorPhotoImg" src="" alt="Выбранная дверь" />
+              <div id="wsSysDoorPhotoCap" style="font-size:12px;color:#93c5fd;text-align:center;font-weight:700;"></div>
+            </div>
+
+            <div class="alu-quick-price-bar">
+              <div class="alu-quick-price-lbl">
+                <span>Итого за комплект (розница)</span>
+                <strong id="wsSysQuickTitleLbl">${escapeFsHtml(sysObj.name)}</strong>
+              </div>
+              <div id="wsSysQuickRetailVal" class="alu-quick-price-val">0 ₽</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wssys-right-stack">
+          <div class="wssys-card">
+            <div class="wssys-card-title">
+              <span>1. О системе «${escapeFsHtml((isDouble ? 'Double ' : '') + sysObj.name)}» — простым языком</span>
+              ${sysObj.hasDouble ? `
+              <div class="alu-hfilter-pills">
+                <button type="button" class="alu-hfilter-btn ${!isDouble ? 'active' : ''}" data-wssysdbl="0">1 полотно</button>
+                <button type="button" class="alu-hfilter-btn ${isDouble ? 'active' : ''}" data-wssysdbl="1">Double (2 полотна)</button>
+              </div>` : ''}
+            </div>
+            <div style="font-size:13px;color:#e2e8f0;line-height:1.45;margin-bottom:8px;">${escapeFsHtml(sysObj.tagline)}</div>
+            <div class="wssys-guide-grid">
+              <div class="wssys-guide-box">
+                <h4>⚙ Как работает система</h4>
+                <ul>${sysObj.howItWorks.map(x => `<li>${escapeFsHtml(x)}</li>`).join('')}</ul>
+              </div>
+              <div class="wssys-guide-box">
+                <h4>🪚 Что завод сделает с полотном</h4>
+                <ul>${sysObj.leafChanges.map(x => `<li>${escapeFsHtml(x)}</li>`).join('')}</ul>
+              </div>
+            </div>
+            <div class="alu-info-banner" style="margin-top:10px;">
+              <strong>🧱 Требования к проёму и стене:</strong> ${escapeFsHtml(sysObj.wallReq)}<br/>
+              <span style="color:#fde68a;">⚠ ВАЖНО: Дверные полотна на системы без приобретения механизма на заводе не изготавливаются!</span>
+            </div>
+          </div>
+
+          <div class="wssys-card">
+            <div class="wssys-card-title">
+              <span>2. Выбор двери WestStyle и покрытия</span>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;text-transform:none;letter-spacing:0;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="wsSysOnlyCompat" ${wsSysState.onlyCompat ? 'checked' : ''} />
+                <span>Только совместимые с «${escapeFsHtml(sysObj.name)}»</span>
+              </label>
+            </div>
+            <div class="alu-grid-3">
+              <div class="alu-field">
+                <label>Коллекция</label>
+                <select id="wsSysColSelect" class="select-control">${colOptsHtml}</select>
+              </div>
+              <div class="alu-field">
+                <label>Модель полотна</label>
+                <select id="wsSysModelSelect" class="select-control">${modOptsHtml}</select>
+              </div>
+              <div class="alu-field">
+                <label>Исполнение / Остекление</label>
+                <select id="wsSysVariantSelect" class="select-control">${varOptsHtml}</select>
+              </div>
+            </div>
+            <div class="alu-grid-3" style="margin-top:10px;">
+              <div class="alu-field">
+                <label>Тип покрытия</label>
+                <select id="wsSysCoatType" class="select-control">
+                  <option value="type1" ${wsSysState.coatingType === 'type1' ? 'selected' : ''}>Тип 1</option>
+                  <option value="type2" ${wsSysState.coatingType === 'type2' ? 'selected' : ''}>Тип 2</option>
+                  <option value="type3" ${wsSysState.coatingType === 'type3' ? 'selected' : ''}>Тип 3</option>
+                  <option value="enamel" ${wsSysState.coatingType === 'enamel' ? 'selected' : ''}>Эмаль / RAL</option>
+                </select>
+              </div>
+              <div class="alu-field">
+                <label>Цвет покрытия</label>
+                <select id="wsSysCoatSelect" class="select-control">${coatOptsHtml}</select>
+              </div>
+              ${wsSysState.coatingType === 'enamel' ? `
+              <div class="alu-field">
+                <label>Категория эмали (для погонажа)</label>
+                <select id="wsSysEnamelTier" class="select-control">
+                  <option value="std" ${wsSysState.enamelTier === 'std' ? 'selected' : ''}>Базовая (Белый, RAL 9010, Агат)</option>
+                  <option value="alt" ${wsSysState.enamelTier === 'alt' ? 'selected' : ''}>Доп. цвета (7044, 7016, 9005 и др.)</option>
+                </select>
+              </div>` : `
+              <div class="alu-field">
+                <label>Сторона открывания</label>
+                <div class="alu-dir-row">
+                  <button type="button" class="alu-dir-btn ${wsSysState.openingDir === 'Левое' ? 'active' : ''}" data-wssysdir="Левое">◧ Левое</button>
+                  <button type="button" class="alu-dir-btn ${wsSysState.openingDir !== 'Левое' ? 'active' : ''}" data-wssysdir="Правое">Правое ◨</button>
+                </div>
+              </div>`}
+            </div>
+          </div>
+
+          <div class="wssys-card">
+            <div class="wssys-card-title">
+              <span>3. Размеры полотна и проверка вашего проёма</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="btnWsSysFitOpening" class="wssys-quick-btn" title="Подставить идеальный проём под выбранное полотно">✨ Подставить идеальный проём</button>
+                <button type="button" id="btnWsSysFitLeaf" class="wssys-quick-btn" title="Подобрать полотно под введённый проём">🎯 Подобрать полотно под мой проём</button>
+              </div>
+            </div>
+            <div class="alu-grid-2">
+              <div class="alu-field">
+                <label>Ширина 1 полотна, мм ${isDouble ? '(×2 полотна)' : ''}</label>
+                <select id="wsSysLeafW" class="select-control">
+                  ${sysObj.widths.map(w => `<option value="${w}" ${w === wsSysState.leafW ? 'selected' : ''}>${isDouble ? `${w}+${w} мм` : `${w} мм`}${w >= 1000 ? ' (+50% к полотну)' : ''}</option>`).join('')}
+                </select>
+              </div>
+              <div class="alu-field">
+                <label>Высота полотна, мм</label>
+                <select id="wsSysLeafH" class="select-control">
+                  ${sysObj.heights.map(h => `<option value="${h}" ${h === wsSysState.leafH ? 'selected' : ''}>${h} мм</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="alu-grid-3" style="margin-top:10px;">
+              <div class="alu-field">
+                <label>Ваш проём: Ширина, мм (допуск ${req.minW}–${req.maxW})</label>
+                <input type="number" id="wsSysOpenW" class="input-control" min="450" max="2600" step="10" value="${wsSysState.openW}" />
+              </div>
+              <div class="alu-field">
+                <label>Ваш проём: Высота, мм (допуск ${req.minH}–${req.maxH})</label>
+                <input type="number" id="wsSysOpenH" class="input-control" min="1450" max="2600" step="10" value="${wsSysState.openH}" />
+              </div>
+              <div class="alu-field">
+                <label>Толщина стены, мм</label>
+                <input type="number" id="wsSysWallThick" class="input-control" min="60" max="450" step="5" value="${wsSysState.wallThick}" />
+              </div>
+            </div>
+            <div id="wsSysChecksGrid" class="wssys-checks-grid" style="margin-top:12px;"></div>
+          </div>
+
+          <div class="wssys-card">
+            <div class="wssys-card-title">4. Комплектация: замок, петли, наличники и доборы</div>
+            ${sysOptsHtml}
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.55);">
+              <label class="alu-check-pill" style="margin-bottom:10px;">
+                <input type="checkbox" id="wsSysWithFraming" ${wsSysState.withFraming ? 'checked' : ''} />
+                <span>Оформить проём телескопическими наличниками и доборами</span>
+              </label>
+              ${wsSysState.withFraming ? `
+              <div class="alu-grid-3">
+                <div class="alu-field">
+                  <label>Наличники телескоп., шт.</label>
+                  <input type="number" id="wsSysCasingQty" class="input-control" min="0" max="12" step="1" value="${wsSysState.casingQty}" />
+                </div>
+                <div class="alu-field">
+                  <label>Добор на толщину стены</label>
+                  <select id="wsSysExtWidth" class="select-control">
+                    <option value="auto" ${wsSysState.extWidth === 'auto' ? 'selected' : ''}>Автоподбор по стене (${wsSysState.wallThick} мм)</option>
+                    <option value="none" ${wsSysState.extWidth === 'none' ? 'selected' : ''}>Без доборов</option>
+                    <option value="90" ${wsSysState.extWidth === '90' ? 'selected' : ''}>Добор 90 мм</option>
+                    <option value="130" ${wsSysState.extWidth === '130' ? 'selected' : ''}>Добор 130 мм</option>
+                    <option value="170" ${wsSysState.extWidth === '170' ? 'selected' : ''}>Добор 170 мм</option>
+                    <option value="custom" ${wsSysState.extWidth === 'custom' ? 'selected' : ''}>Нестандарт >170 мм (за м²)</option>
+                  </select>
+                </div>
+                <div class="alu-field">
+                  <label>Кол-во доборов, шт.</label>
+                  <input type="number" id="wsSysExtQty" class="input-control" min="0" max="10" step="1" value="${wsSysState.extQty}" />
+                </div>
+              </div>` : ''}
+            </div>
+            <div class="alu-field" style="margin-top:10px;max-width:200px;">
+              <label>Количество комплектов, шт.</label>
+              <input type="number" id="wsSysSetsQty" class="input-control" min="1" max="50" step="1" value="${wsSysState.setsQty}" />
+            </div>
+          </div>
+
+          <div class="alu-summary-card">
+            <div class="alu-card-title" style="color:#ffffff;">5. Подробная смета: что входит и за что отвечает каждая деталь</div>
+            <div id="wsSysBreakdownList"></div>
+            <div class="alu-total-bar">
+              <span style="font-size:15px;font-weight:700;color:#e2e8f0;">Итого за систему (розница):</span>
+              <span id="wsSysRetailTotal" class="alu-total-val">0 ₽</span>
+            </div>
+            <div id="wsSysFactoryBox" class="alu-factory-pill hidden"></div>
+            <div class="alu-actions-row">
+              <button type="button" id="btnWsSysCopyQuote" class="btn-primary" style="flex:1;min-width:160px;">📋 Скопировать расчёт</button>
+              <button type="button" id="btnWsSysPrintTag" class="btn-primary" style="flex:1;min-width:160px;background:#1f2937;border:1px solid #475569;">🏷 Печать ценника</button>
+            </div>
+            <div id="wsSysCopyFb" class="hidden" style="margin-top:8px;font-size:12px;color:#34d399;font-weight:600;">✓ Расчёт скопирован в буфер обмена</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Привязка событий внутри #wsSysWorkspace
+    wsEl.onclick = (e) => {
+      const sBtn = e.target.closest('[data-wssys]');
+      if (sBtn) {
+        wsSysStopAnimation();
+        wsSysState.sysId = sBtn.dataset.wssys;
+        wsSysState.animPct = 0;
+        const nSys = wsSysGetSys();
+        if (!nSys.hasDouble) wsSysState.isDouble = false;
+        if (!nSys.widths.includes(wsSysState.leafW)) wsSysState.leafW = nSys.widths.includes(800) ? 800 : nSys.widths[0];
+        if (!nSys.heights.includes(wsSysState.leafH)) wsSysState.leafH = nSys.heights.includes(2000) ? 2000 : nSys.heights[0];
+        const rNew = wsSysGetOpeningReq(nSys, wsSysState.isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+        wsSysState.openW = rNew.recW;
+        wsSysState.openH = rNew.recH;
+        renderWsSysWorkspace();
+        return;
+      }
+      const dBtn = e.target.closest('[data-wssysdbl]');
+      if (dBtn) {
+        wsSysStopAnimation();
+        wsSysState.isDouble = dBtn.dataset.wssysdbl === '1';
+        const rNew = wsSysGetOpeningReq(wsSysGetSys(), wsSysState.isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+        wsSysState.openW = rNew.recW;
+        wsSysState.openH = rNew.recH;
+        wsSysState.casingQty = wsSysState.isDouble ? 6 : 5;
+        renderWsSysWorkspace();
+        return;
+      }
+      const vBtn = e.target.closest('[data-wssysview]');
+      if (vBtn) {
+        wsSysState.previewTab = vBtn.dataset.wssysview;
+        renderWsSysWorkspace();
+        return;
+      }
+      const dirBtn = e.target.closest('[data-wssysdir]');
+      if (dirBtn) {
+        wsSysState.openingDir = dirBtn.dataset.wssysdir;
+        renderWsSysWorkspace();
+        return;
+      }
+      if (e.target.closest('#btnWsSysFlipDir')) {
+        wsSysState.openingDir = wsSysState.openingDir === 'Левое' ? 'Правое' : 'Левое';
+        renderWsSysWorkspace();
+        return;
+      }
+      if (e.target.closest('#btnWsSysAnimPlay')) {
+        wsSysToggleAnimation();
+        return;
+      }
+      if (e.target.closest('#btnWsSysZoom') || e.target.id === 'wsSysCanvas') {
+        const sc = document.getElementById('wsSysCanvas');
+        if (sc) {
+          try { aluOpenLightboxImage(sc.toDataURL('image/png'), sc.dataset.lbCap || sysObj.name); } catch (_) {}
+        }
+        return;
+      }
+      if (e.target.id === 'wsSysDoorPhotoImg') {
+        const im = document.getElementById('wsSysDoorPhotoImg');
+        if (im?.src) aluOpenLightboxImage(im.src, document.getElementById('wsSysDoorPhotoCap')?.textContent || '');
+        return;
+      }
+      if (e.target.closest('#btnWsSysFitOpening')) {
+        const rNow = wsSysGetOpeningReq(wsSysGetSys(), wsSysState.isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+        wsSysState.openW = rNow.recW;
+        wsSysState.openH = rNow.recH;
+        renderWsSysWorkspace();
+        return;
+      }
+      if (e.target.closest('#btnWsSysFitLeaf')) {
+        const s = wsSysGetSys();
+        let bestW = s.widths[0], bestDistW = 1e9;
+        for (const w of s.widths) {
+          const rTest = wsSysGetOpeningReq(s, wsSysState.isDouble, w, wsSysState.leafH, wsSysState.withFraming);
+          const dist = Math.abs(rTest.recW - (Number(wsSysState.openW) || 900));
+          if (dist < bestDistW) { bestDistW = dist; bestW = w; }
+        }
+        let bestH = s.heights[0], bestDistH = 1e9;
+        for (const h of s.heights) {
+          const rTest = wsSysGetOpeningReq(s, wsSysState.isDouble, bestW, h, wsSysState.withFraming);
+          const dist = Math.abs(rTest.recH - (Number(wsSysState.openH) || 2060));
+          if (dist < bestDistH) { bestDistH = dist; bestH = h; }
+        }
+        wsSysState.leafW = bestW;
+        wsSysState.leafH = bestH;
+        renderWsSysWorkspace();
+        return;
+      }
+      if (e.target.closest('#btnWsSysCopyQuote')) {
+        if (!wsSysLastCalc) return;
+        const r = wsSysLastCalc;
+        const txtLines = [
+          `РАСЧЁТ СИСТЕМЫ WESTSTYLE: ${r.title}`,
+          `Полотно: ${r.leafW}×${r.leafH} мм (${r.req.splitDesc})`,
+          `Покрытие: ${r.coating?.series || ''} ${r.coating?.color || r.coatingType || ''}`.trim(),
+          `Проём: ${r.openW}×${r.openH} мм, стена ${r.wallThick} мм (треб. ${r.req.minW}–${r.req.maxW} × ${r.req.minH}–${r.req.maxH} мм)`,
+          `Световой проход: ~${r.req.clearW}×${r.req.clearH} мм`,
+          '--- Комплектация ---',
+          ...r.lines.map(l => `• ${l.name} (${l.qtyLabel}): ${fmtRub(l.retail)}`),
+          '--------------------',
+          `ИТОГО (розница): ${r.setsQty > 1 ? `${fmtRub(r.retailOrder)} (${r.setsQty} компл.)` : fmtRub(r.retailUnit)}`
+        ];
+        navigator.clipboard?.writeText(txtLines.join('\n')).catch(() => {});
+        const fb = document.getElementById('wsSysCopyFb');
+        if (fb) {
+          fb.classList.remove('hidden');
+          setTimeout(() => fb.classList.add('hidden'), 2600);
+        }
+        return;
+      }
+      if (e.target.closest('#btnWsSysPrintTag')) {
+        if (!wsSysLastCalc) return;
+        const r = wsSysLastCalc;
+        const leafLine = r.lines[0];
+        const sysSum = r.retailUnit - (leafLine?.retail || 0);
+        window.__LAST_TAG_DATA = {
+          factory: 'weststyle',
+          setsQty: r.setsQty,
+          modelName: `${r.isDouble ? 'Double ' : ''}${r.sysObj.name} • ${r.model?.code || ''}`,
+          colorName: r.coating?.color || wsSysState.coatingType,
+          coatingDesc: `${r.col?.name || ''} • ${r.leafW}×${r.leafH} мм`,
+          leafPriceStr: fmtRub(leafLine?.retail || 0),
+          boxPriceStr: `Механизм и фурн.: ${fmtRub(sysSum)}`,
+          casingPriceStr: wsSysState.withFraming ? 'С оформлением проёма' : 'Без оформления проёма',
+          setPriceStr: fmtRub(r.retailUnit)
+        };
+        renderAndOpenPrintTags();
+        return;
+      }
+    };
+
+    const onCh = (id, fn) => document.getElementById(id)?.addEventListener('change', fn);
+    const onIn = (id, fn) => document.getElementById(id)?.addEventListener('input', fn);
+
+    onIn('wsSysAnimSlider', (e) => {
+      wsSysStopAnimation();
+      wsSysState.animPct = Number(e.target.value) || 0;
+      const b = document.getElementById('btnWsSysAnimPlay');
+      if (b) b.textContent = wsSysState.animPct >= 50 ? '◀ Закрыть' : '▶ Открыть';
+      if (wsSysLastCalc) renderWsSysSchematic(wsSysLastCalc);
+    });
+
+    onCh('wsSysOnlyCompat', (e) => { wsSysState.onlyCompat = e.target.checked; renderWsSysWorkspace(); });
+    onCh('wsSysColSelect', (e) => { wsSysState.colIdx = Number(e.target.value) || 0; wsSysState.modelId = ''; wsSysState.variantIdx = 0; renderWsSysWorkspace(); });
+    onCh('wsSysModelSelect', (e) => { wsSysState.modelId = e.target.value; wsSysState.variantIdx = 0; renderWsSysWorkspace(); });
+    onCh('wsSysVariantSelect', (e) => { wsSysState.variantIdx = Number(e.target.value) || 0; wsSysRecalculate(); });
+    onCh('wsSysCoatType', (e) => { wsSysState.coatingType = e.target.value; wsSysState.coatingId = ''; renderWsSysWorkspace(); });
+    onCh('wsSysCoatSelect', (e) => { wsSysState.coatingId = e.target.value; wsSysRecalculate(); });
+    onCh('wsSysEnamelTier', (e) => { wsSysState.enamelTier = e.target.value; wsSysRecalculate(); });
+
+    onCh('wsSysLeafW', (e) => {
+      wsSysState.leafW = Number(e.target.value) || 800;
+      const rNow = wsSysGetOpeningReq(wsSysGetSys(), wsSysState.isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+      wsSysState.openW = rNow.recW;
+      renderWsSysWorkspace();
+    });
+    onCh('wsSysLeafH', (e) => {
+      wsSysState.leafH = Number(e.target.value) || 2000;
+      const rNow = wsSysGetOpeningReq(wsSysGetSys(), wsSysState.isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+      wsSysState.openH = rNow.recH;
+      renderWsSysWorkspace();
+    });
+
+    onIn('wsSysOpenW', (e) => { wsSysState.openW = Number(e.target.value) || 900; wsSysRecalculate(); });
+    onIn('wsSysOpenH', (e) => { wsSysState.openH = Number(e.target.value) || 2060; wsSysRecalculate(); });
+    onIn('wsSysWallThick', (e) => { wsSysState.wallThick = Number(e.target.value) || 120; wsSysRecalculate(); });
+
+    onCh('wsSysWithFraming', (e) => { wsSysState.withFraming = e.target.checked; renderWsSysWorkspace(); });
+    onIn('wsSysCasingQty', (e) => { wsSysState.casingQty = Number(e.target.value) || 0; wsSysRecalculate(); });
+    onCh('wsSysExtWidth', (e) => { wsSysState.extWidth = e.target.value; wsSysRecalculate(); });
+    onIn('wsSysExtQty', (e) => { wsSysState.extQty = Number(e.target.value) || 0; wsSysRecalculate(); });
+    onIn('wsSysSetsQty', (e) => { wsSysState.setsQty = Math.max(1, Number(e.target.value) || 1); wsSysRecalculate(); });
+
+    onCh('wsSysRotoAxis', (e) => { wsSysState.rotoAxis = e.target.value; wsSysRecalculate(); });
+    onCh('wsSysLockType', (e) => { wsSysState.lockType = e.target.value; wsSysRecalculate(); });
+    onCh('wsSysRotoBrushes', (e) => { wsSysState.rotoBrushes = e.target.checked; wsSysRecalculate(); });
+    onCh('wsSysRotoCloser', (e) => { wsSysState.rotoCloser = e.target.checked; wsSysRecalculate(); });
+    onCh('wsSysDoubleBolt', (e) => { wsSysState.doubleBolt = e.target.checked; wsSysRecalculate(); });
+    onCh('wsSysShiftCloser', (e) => { wsSysState.shiftCloser = e.target.checked; wsSysRecalculate(); });
+    onCh('wsSysShiftStop', (e) => { wsSysState.shiftStopPost = e.target.checked; wsSysRecalculate(); });
+    onCh('wsSysShiftSynchro', (e) => { wsSysState.shiftSynchro = e.target.checked; wsSysRecalculate(); });
+    onCh('wsSysShiftBotRail', (e) => { wsSysState.shiftBottomRail = e.target.checked; wsSysRecalculate(); });
+    onCh('wsSysBookMech', (e) => { wsSysState.bookMech = e.target.value; renderWsSysWorkspace(); });
+    onCh('wsSysKubicaFinish', (e) => { wsSysState.kubicaFinish = e.target.value; wsSysRecalculate(); });
+    onCh('wsSysBookRepair', (e) => { wsSysState.bookRepairKit = e.target.checked; wsSysRecalculate(); });
+
+    wsSysRecalculate();
+  }
+
 
   async function boot() {
     ensureSmPreloaderMounted();
