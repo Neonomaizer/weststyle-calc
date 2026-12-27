@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.57';
+  const APP_VERSION = 'v3.58';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.58',
+      date: '27.12.2026',
+      items: [
+        'Исправлены расчётные ошибки во вкладке «Системы WEST»: наценка за нестандартную высоту при ширине ≥1000 мм теперь честно сравнивается с +50% по правилу завода (берётся наибольшая из Ш/В), исправлена пропавшая подпись наценки (sz.desc → sz.label), добавлена проверка ограничений коллекций на покрытия (isCoatingAllowedForModel) и явное предупреждение в светофоре при отсутствии цены выбранного покрытия в прайсе.',
+        'В «Системы WEST» исправлен пересчёт рекомендуемого проёма для Invisible при переключении галочки оформления проёма, исправлена опечатка поля coatingType при копировании расчёта, а облачная синхронизация (syncCloudMasksInBackground) теперь корректно обновляет активную вкладку «Системы WEST».',
+        'Унифицирована проверка показа закупочных цен (state.unlocked && state.showFactoryPrice) во всех разделах (WestStyle, Алюминий, Системы WEST), устранён DOM-thrashing (14× innerHTML += в recalculate), а в index.html обновлены заголовок, версионирование ?v=v3.58, preload прайса и базовая наценка 60%.'
+      ]
+    },
     {
       ver: 'v3.57',
       date: '27.12.2026',
@@ -6528,6 +6537,8 @@
         ALU_RENDER_CACHE.clear();
         if (state.factory === 'weststyle_alu') {
           renderAluWorkspace();
+        } else if (state.factory === 'weststyle_sys') {
+          wsSysRecalculate();
         } else {
           refreshMainMaskBadges();
           renderColorsForType();
@@ -11480,18 +11491,16 @@
       if (showFactory) {
         const fListEl = document.getElementById('factoryBreakdownList');
         if (fListEl) {
-          fListEl.innerHTML = '';
-          leafSubLines.forEach(item => {
-            fListEl.innerHTML += `<div class="breakdown-row"><span>${item.name}</span><span>${fmtRub(item.val)}</span></div>`;
-          });
-          if (factorySmart > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${smartLabel} (завод):</span><span>${fmtRub(factorySmart)}</span></div>`;
-          if (factoryFramuga > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>Фрамуга: ${framugaLabel} (завод):</span><span>${fmtRub(factoryFramuga)}</span></div>`;
-          if (factoryHw > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>Врезка и фурнитура (${hwCleanName}) (завод):</span><span>${fmtRub(factoryHw)}</span></div>`;
+          const fRows = leafSubLines.map(item => `<div class="breakdown-row"><span>${item.name}</span><span>${fmtRub(item.val)}</span></div>`);
+          if (factorySmart > 0) fRows.push(`<div class="breakdown-row"><span>${smartLabel} (завод):</span><span>${fmtRub(factorySmart)}</span></div>`);
+          if (factoryFramuga > 0) fRows.push(`<div class="breakdown-row"><span>Фрамуга: ${framugaLabel} (завод):</span><span>${fmtRub(factoryFramuga)}</span></div>`);
+          if (factoryHw > 0) fRows.push(`<div class="breakdown-row"><span>Врезка и фурнитура (${hwCleanName}) (завод):</span><span>${fmtRub(factoryHw)}</span></div>`);
           if (isSet) {
-            if (factoryBox > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${boxLabel} (завод):</span><span>${fmtRub(factoryBox)}</span></div>`;
-            if (factoryCasings > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${casingsLabel} (завод):</span><span>${fmtRub(factoryCasings)}</span></div>`;
-            if (factoryExt > 0) fListEl.innerHTML += `<div class="breakdown-row"><span>${extLabel} (завод):</span><span>${fmtRub(factoryExt)}</span></div>`;
+            if (factoryBox > 0) fRows.push(`<div class="breakdown-row"><span>${boxLabel} (завод):</span><span>${fmtRub(factoryBox)}</span></div>`);
+            if (factoryCasings > 0) fRows.push(`<div class="breakdown-row"><span>${casingsLabel} (завод):</span><span>${fmtRub(factoryCasings)}</span></div>`);
+            if (factoryExt > 0) fRows.push(`<div class="breakdown-row"><span>${extLabel} (завод):</span><span>${fmtRub(factoryExt)}</span></div>`);
           }
+          fListEl.innerHTML = fRows.join('');
         }
         const fTotalEl = document.getElementById('factoryUnitTotal');
         if (fTotalEl) fTotalEl.textContent = fmtRub(factoryUnit);
@@ -11500,17 +11509,17 @@
 
     const rListEl = document.getElementById('retailBreakdownList');
     if (rListEl) {
-      rListEl.innerHTML = '';
       const suffix = showFactory ? ` (+${pct}%)` : '';
-      rListEl.innerHTML += `<div class="breakdown-row"><span>Полотно (${variant.full_name})${suffix}</span><span>${fmtRub(retailLeaf)}</span></div>`;
-      if (factorySmart > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${smartLabel}${suffix}</span><span>${fmtRub(factorySmart * multiplier)}</span></div>`;
-      if (factoryFramuga > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>Фрамуга: ${framugaLabel}${suffix}</span><span>${fmtRub(factoryFramuga * multiplier)}</span></div>`;
-      if (factoryHw > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>Врезка и фурнитура (${hwCleanName})${suffix}</span><span>${fmtRub(retailHw)}</span></div>`;
+      const rRows = [`<div class="breakdown-row"><span>Полотно (${variant.full_name})${suffix}</span><span>${fmtRub(retailLeaf)}</span></div>`];
+      if (factorySmart > 0) rRows.push(`<div class="breakdown-row"><span>${smartLabel}${suffix}</span><span>${fmtRub(factorySmart * multiplier)}</span></div>`);
+      if (factoryFramuga > 0) rRows.push(`<div class="breakdown-row"><span>Фрамуга: ${framugaLabel}${suffix}</span><span>${fmtRub(factoryFramuga * multiplier)}</span></div>`);
+      if (factoryHw > 0) rRows.push(`<div class="breakdown-row"><span>Врезка и фурнитура (${hwCleanName})${suffix}</span><span>${fmtRub(retailHw)}</span></div>`);
       if (isSet) {
-        if (factoryBox > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${boxLabel}${suffix}</span><span>${fmtRub(retailBox)}</span></div>`;
-        if (factoryCasings > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${casingsLabel}${suffix}</span><span>${fmtRub(retailCasings)}</span></div>`;
-        if (factoryExt > 0) rListEl.innerHTML += `<div class="breakdown-row"><span>${extLabel}${suffix}</span><span>${fmtRub(retailExt)}</span></div>`;
+        if (factoryBox > 0) rRows.push(`<div class="breakdown-row"><span>${boxLabel}${suffix}</span><span>${fmtRub(retailBox)}</span></div>`);
+        if (factoryCasings > 0) rRows.push(`<div class="breakdown-row"><span>${casingsLabel}${suffix}</span><span>${fmtRub(retailCasings)}</span></div>`);
+        if (factoryExt > 0) rRows.push(`<div class="breakdown-row"><span>${extLabel}${suffix}</span><span>${fmtRub(retailExt)}</span></div>`);
       }
+      rListEl.innerHTML = rRows.join('');
     }
 
     const rLeafEl = document.getElementById('retailLeafPrice');
@@ -18432,12 +18441,13 @@
       infoEl.classList.toggle('hidden', res.infoLines.length === 0);
     }
 
+    const showFactory = Boolean(state.unlocked && state.showFactoryPrice);
     const listEl = document.getElementById('aluBreakdownList');
     if (listEl) {
       listEl.innerHTML = res.lines.map(l => `
         <div class="alu-breakdown-row">
           <span>${l.name}</span>
-          <strong>${fmtRub(l.retail)}${state.showFactoryPrice ? ` <span style="font-size:11px;color:#fbbf24;font-weight:600;">(закуп: ${fmtRub(l.factory)})</span>` : ''}</strong>
+          <strong>${fmtRub(l.retail)}${showFactory ? ` <span style="font-size:11px;color:#fbbf24;font-weight:600;">(закуп: ${fmtRub(l.factory)})</span>` : ''}</strong>
         </div>
       `).join('');
     }
@@ -18450,7 +18460,7 @@
     if (qTitleEl) qTitleEl.textContent = res.title;
     const facBox = document.getElementById('aluFactoryBox');
     if (facBox) {
-      facBox.classList.toggle('hidden', !state.showFactoryPrice);
+      facBox.classList.toggle('hidden', !showFactory);
       facBox.innerHTML = `Закупка по прайсу (без наценки): <strong>${fmtRub(res.setsQty > 1 ? res.factoryOrder : res.factoryUnit)}</strong> • Текущая наценка: <strong>+${state.markupPct}%</strong>`;
     }
 
@@ -20008,10 +20018,19 @@
     return { ok: true, minW, dk42Only, reason: '' };
   }
 
-  function wsSysCheckCoatingCompat(coatingObj, sysObj) {
+  function wsSysCheckCoatingCompat(coatingObj, sysObj, col, model) {
     if (!coatingObj || !sysObj) return { ok: true, reason: '' };
     if (coatingObj.price_key === 'grunt') {
       return { ok: false, reason: 'Покрытие «Грунт» не применяется для оформления систем (выберите Тип 1–3 или Эмаль).' };
+    }
+    if (col && model && typeof isCoatingAllowedForModel === 'function') {
+      const colRule = isCoatingAllowedForModel(coatingObj, col, model);
+      if (colRule && colRule.allowed === false) {
+        return {
+          ok: false,
+          reason: `Покрытие «${coatingObj.color}» не применяется для модели ${model.code} (${colRule.reason || 'ограничение прайса'}).`
+        };
+      }
     }
     const cleanName = String(coatingObj.color || '').replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').replace(/\(.*?\)/g, '').trim();
     const ck = cleanName.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
@@ -20234,7 +20253,7 @@
 
     // 1. Проверки совместимости и размеров проёма
     const modelCheck = wsSysCheckModelCompat(col, model, sysObj, wsSysState.leafW);
-    const coatCheck = wsSysCheckCoatingCompat(coating, sysObj);
+    const coatCheck = wsSysCheckCoatingCompat(coating, sysObj, col, model);
     const req = wsSysGetOpeningReq(sysObj, isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
     const oW = Math.max(400, Number(wsSysState.openW) || req.recW);
     const oH = Math.max(1400, Number(wsSysState.openH) || req.recH);
@@ -20318,25 +20337,58 @@
     // 3.1 Полотно(а)
     const pr = variant?.prices || {};
     const pKey = wsSysState.coatingType === 'enamel' ? 'enamel' : wsSysState.coatingType;
-    let baseLeaf1 = pr[pKey] ?? pr.type1 ?? pr.type2 ?? pr.type3 ?? pr.enamel ?? 12000;
+    const pKeyLabels = { type1: 'Тип 1', type2: 'Тип 2', type3: 'Тип 3', enamel: 'Эмаль' };
+    const hasExactPrice = typeof pr[pKey] === 'number' && pr[pKey] > 0;
+    const fallbackPriceKey = ['type1', 'type2', 'type3', 'enamel'].find(k => typeof pr[k] === 'number' && pr[k] > 0);
+    let baseLeaf1 = hasExactPrice ? pr[pKey] : (fallbackPriceKey ? pr[fallbackPriceKey] : 0);
+    if (!hasExactPrice) {
+      checks.push({
+        title: 'Цена полотна в прайсе',
+        status: 'err',
+        text: fallbackPriceKey
+          ? `У модели ${model?.code || ''} нет цены для покрытия «${pKeyLabels[pKey] || pKey}» в прайсе — для ориентира временно взята база «${pKeyLabels[fallbackPriceKey]}» (${fmtRub(baseLeaf1)}). Выберите доступный тип покрытия.`
+          : `У модели ${model?.code || ''} не найдена базовая цена в прайсе для выбранного исполнения.`
+      });
+    }
     let leafExtraNote = [];
     let leafUnitFactory = baseLeaf1;
 
-    // Наценка +50% за ширину >= 1000 мм (из таблиц Системы РОЗ)
+    // Расчёт наценки за нестандартные Ш/В (по правилу завода WestStyle: применяется одна наибольшая наценка из Ш и В)
+    const bounds = (col && typeof getCollectionSizeBounds === 'function')
+      ? getCollectionSizeBounds(col, model)
+      : { minW: 400, maxW: 950, minH: 1800, maxH: 2500 };
+
     if (wsSysState.leafW >= 1000) {
-      leafUnitFactory += Math.round(baseLeaf1 * 0.50);
-      leafExtraNote.push('ширина ≥1000 мм (+50%)');
+      const w50 = Math.round(baseLeaf1 * 0.50);
+      let hAmt = 0;
+      let hLbl = '';
+      if (col && typeof calcSizeSurcharge === 'function') {
+        const stdRefW = (col.std_sizes?.widths && col.std_sizes.widths.includes(800)) ? 800 : (col.std_sizes?.widths?.[0] || 800);
+        const hSz = calcSizeSurcharge(col, baseLeaf1, stdRefW, wsSysState.leafH, bounds, model);
+        if (hSz && hSz.amount > 0) {
+          hAmt = Math.round(hSz.amount);
+          hLbl = hSz.label || '';
+        }
+      } else if (wsSysState.leafH !== 2000) {
+        const hPct = wsSysState.leafH <= 2100 ? 10 : (wsSysState.leafH <= 2200 ? 20 : (wsSysState.leafH <= 2300 ? 25 : 30));
+        hAmt = Math.round(baseLeaf1 * hPct / 100);
+        hLbl = `высота ${wsSysState.leafH} мм (+${hPct}%)`;
+      }
+      if (hAmt > w50) {
+        leafUnitFactory += hAmt;
+        leafExtraNote.push(hLbl || `нестандарт ${wsSysState.leafW}×${wsSysState.leafH} мм`);
+      } else {
+        leafUnitFactory += w50;
+        leafExtraNote.push(hAmt > 0 ? 'ширина ≥1000 мм (+50%, макс. из Ш/В)' : 'ширина ≥1000 мм (+50%)');
+      }
     } else if (col && typeof calcSizeSurcharge === 'function') {
-      const bounds = typeof getCollectionSizeBounds === 'function'
-        ? getCollectionSizeBounds(col, model)
-        : { minW: 400, maxW: 950, minH: 1800, maxH: 2500 };
       const sz = calcSizeSurcharge(col, baseLeaf1, wsSysState.leafW, wsSysState.leafH, bounds, model);
       if (sz && sz.amount > 0) {
         leafUnitFactory += Math.round(sz.amount);
-        leafExtraNote.push(sz.desc);
+        if (sz.label) leafExtraNote.push(sz.label);
       }
-    } else if (wsSysState.leafH > 2000) {
-      const hPct = wsSysState.leafH <= 2100 ? 10 : (wsSysState.leafH <= 2200 ? 20 : 25);
+    } else if (wsSysState.leafH !== 2000) {
+      const hPct = wsSysState.leafH <= 2100 ? 10 : (wsSysState.leafH <= 2200 ? 20 : (wsSysState.leafH <= 2300 ? 25 : 30));
       leafUnitFactory += Math.round(baseLeaf1 * hPct / 100);
       leafExtraNote.push(`высота ${wsSysState.leafH} мм (+${hPct}%)`);
     }
@@ -20704,7 +20756,7 @@
     const doorTitle = (colNm && modCd.toLowerCase().startsWith(colNm.toLowerCase())) ? modCd : `${colNm} ${modCd}`.trim();
     const title = `${isDouble ? 'Double ' : ''}${sysObj.name} • ${doorTitle}`;
     return {
-      sysObj, isDouble, col, model, variant, coating, isIndustrial, isFenton, isElement,
+      sysObj, isDouble, col, model, variant, coating, coatingType: wsSysState.coatingType, isIndustrial, isFenton, isElement,
       leafCount, leafW: wsSysState.leafW, leafH: wsSysState.leafH, openW: oW, openH: oH, wallThick: wTh,
       req, checks, allOk, lines, factoryUnit, retailUnit, setsQty, factoryOrder, retailOrder,
       doorImgPath, doorFallbackPath, title
@@ -21948,6 +22000,7 @@
       }).join('');
     }
 
+    const showFactory = Boolean(state.unlocked && state.showFactoryPrice);
     // 2. Разделка комплектации (с объяснением что за что отвечает!)
     const brEl = document.getElementById('wsSysBreakdownList');
     if (brEl) {
@@ -21959,7 +22012,7 @@
           </div>
           <div class="wssys-part-price">
             ${fmtRub(l.retail)}
-            <span class="wssys-part-qty">${escapeFsHtml(l.qtyLabel)}${state.showFactoryPrice ? ` • зак. ${fmtRub(l.factory)}` : ''}</span>
+            <span class="wssys-part-qty">${escapeFsHtml(l.qtyLabel)}${showFactory ? ` • зак. ${fmtRub(l.factory)}` : ''}</span>
           </div>
         </div>`).join('');
     }
@@ -21974,7 +22027,7 @@
 
     const facEl = document.getElementById('wsSysFactoryBox');
     if (facEl) {
-      if (state.showFactoryPrice) {
+      if (showFactory) {
         facEl.textContent = `Закупка по прайсу (16.11.2026): ${fmtRub(res.factoryUnit)}/компл.${res.setsQty > 1 ? ` • Итого: ${fmtRub(res.factoryOrder)}` : ''} (наценка +${state.markupPct}%)`;
         facEl.classList.remove('hidden');
       } else {
@@ -22056,7 +22109,7 @@
 
     const coats = wsSysGetCoatingsForType(wsSysState.coatingType, col, model);
     const coatOptsHtml = coats.map(c => {
-      const cc = wsSysCheckCoatingCompat(c, sysObj);
+      const cc = wsSysCheckCoatingCompat(c, sysObj, col, model);
       const tag = cc.ok ? ' ✅' : ' ❌ не подходит';
       return `<option value="${escapeFsHtml(c.id)}" ${c.id === coating?.id ? 'selected' : ''}>[${escapeFsHtml(c.series || c.type)}] ${escapeFsHtml(c.color)}${tag}</option>`;
     }).join('');
@@ -22457,7 +22510,7 @@
         const txtLines = [
           `РАСЧЁТ СИСТЕМЫ WESTSTYLE: ${r.title}`,
           `Полотно: ${r.leafW}×${r.leafH} мм (${r.req.splitDesc})`,
-          `Покрытие: ${r.coating?.series || ''} ${r.coating?.color || r.coatingType || ''}`.trim(),
+          `Покрытие: ${r.coating?.series || ''} ${r.coating?.color || r.coatingType || wsSysState.coatingType || ''}`.trim(),
           `Проём: ${r.openW}×${r.openH} мм, стена ${r.wallThick} мм (треб. ${r.req.minW}–${r.req.maxW} × ${r.req.minH}–${r.req.maxH} мм)`,
           `Световой проход: ~${r.req.clearW}×${r.req.clearH} мм`,
           '--- Комплектация ---',
@@ -22530,7 +22583,16 @@
     onIn('wsSysOpenH', (e) => { wsSysState.openH = Number(e.target.value) || 2060; wsSysRecalculate(); });
     onIn('wsSysWallThick', (e) => { wsSysState.wallThick = Number(e.target.value) || 120; wsSysRecalculate(); });
 
-    onCh('wsSysWithFraming', (e) => { wsSysState.withFraming = e.target.checked; renderWsSysWorkspace(); });
+    onCh('wsSysWithFraming', (e) => {
+      wsSysState.withFraming = e.target.checked;
+      const sCur = wsSysGetSys();
+      if (sCur.id === 'invisible') {
+        const rNew = wsSysGetOpeningReq(sCur, wsSysState.isDouble, wsSysState.leafW, wsSysState.leafH, wsSysState.withFraming);
+        wsSysState.openW = rNew.recW;
+        wsSysState.openH = rNew.recH;
+      }
+      renderWsSysWorkspace();
+    });
     onIn('wsSysCasingQty', (e) => { wsSysState.casingQty = Number(e.target.value) || 0; wsSysRecalculate(); });
     onCh('wsSysExtWidth', (e) => { wsSysState.extWidth = e.target.value; wsSysRecalculate(); });
     onIn('wsSysExtQty', (e) => { wsSysState.extQty = Number(e.target.value) || 0; wsSysRecalculate(); });
