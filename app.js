@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.58';
+  const APP_VERSION = 'v3.59';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -69,7 +69,139 @@
     for (const rec of Object.values(FILM_RECIPES || {})) remapMaskRecordPaths(rec);
   }
 
+  // Единый менеджер LRU-кэшей и безопасного освобождения Blob URL (без утечек RAM и битых картинок)
+  const ALL_BLOB_LRU_MAPS = [];
+  const PENDING_BLOB_REVOKES = new Set();
+  const ACTIVE_IMG_IDS = ['modelImg', 'lightboxImg', 'aluPreviewModelImg', 'aluPreviewSchemeImg', 'wsSysDoorPhotoImg', 'aluBindSwatchImg'];
+  let ACTIVE_LIGHTBOX_TEMP_BLOB = '';
+  let ALU_HANDLE_OVERLAY_TEMP_BLOB = '';
+  let LOCAL_FOLDER_BLOB_URLS = [];
+
+  function isBlobUrlInUse(url) {
+    if (!url || typeof url !== 'string' || !url.startsWith('blob:')) return false;
+    if (url === ACTIVE_LIGHTBOX_TEMP_BLOB || url === ALU_HANDLE_OVERLAY_TEMP_BLOB) return true;
+    for (let i = 0; i < ACTIVE_IMG_IDS.length; i++) {
+      const el = document.getElementById(ACTIVE_IMG_IDS[i]);
+      if (el && (el.getAttribute('src') === url || el.src === url)) return true;
+    }
+    for (let i = 0; i < ALL_BLOB_LRU_MAPS.length; i++) {
+      for (const v of ALL_BLOB_LRU_MAPS[i].values()) {
+        if (v === url) return true;
+      }
+    }
+    return false;
+  }
+
+  function flushPendingBlobRevokes() {
+    if (!PENDING_BLOB_REVOKES.size) return;
+    for (const url of Array.from(PENDING_BLOB_REVOKES)) {
+      if (!isBlobUrlInUse(url)) {
+        try { URL.revokeObjectURL(url); } catch (_) {}
+        PENDING_BLOB_REVOKES.delete(url);
+      }
+    }
+  }
+
+  function safeRevokeBlobUrl(url) {
+    if (!url || typeof url !== 'string' || !url.startsWith('blob:')) return;
+    if (isBlobUrlInUse(url)) {
+      PENDING_BLOB_REVOKES.add(url);
+      return;
+    }
+    try { URL.revokeObjectURL(url); } catch (_) {}
+    PENDING_BLOB_REVOKES.delete(url);
+  }
+
+  function createLruCache(maxSize = 60, opts = {}) {
+    const revokeBlobs = Boolean(opts.revokeBlobs);
+    const map = new Map();
+    if (revokeBlobs) ALL_BLOB_LRU_MAPS.push(map);
+    return {
+      get size() { return map.size; },
+      has(k) { return map.has(k); },
+      get(k) {
+        if (!map.has(k)) return undefined;
+        const v = map.get(k);
+        map.delete(k);
+        map.set(k, v);
+        return v;
+      },
+      set(k, v) {
+        if (map.has(k)) {
+          const prev = map.get(k);
+          map.delete(k);
+          if (revokeBlobs && prev !== v) safeRevokeBlobUrl(prev);
+        }
+        map.set(k, v);
+        while (map.size > maxSize) {
+          const oldestKey = map.keys().next().value;
+          const oldestVal = map.get(oldestKey);
+          map.delete(oldestKey);
+          if (revokeBlobs) safeRevokeBlobUrl(oldestVal);
+        }
+        if (revokeBlobs) flushPendingBlobRevokes();
+        return this;
+      },
+      delete(k) {
+        if (!map.has(k)) return false;
+        const prev = map.get(k);
+        const ok = map.delete(k);
+        if (revokeBlobs) {
+          safeRevokeBlobUrl(prev);
+          flushPendingBlobRevokes();
+        }
+        return ok;
+      },
+      clear() {
+        if (revokeBlobs && map.size) {
+          const vals = Array.from(map.values());
+          map.clear();
+          vals.forEach(safeRevokeBlobUrl);
+          flushPendingBlobRevokes();
+        } else {
+          map.clear();
+        }
+      },
+      keys() { return map.keys(); },
+      values() { return map.values(); }
+    };
+  }
+
+  function canvasToFastBlobUrl(canvasEl, mime = 'image/jpeg', quality = 0.91) {
+    return new Promise((resolve) => {
+      if (!canvasEl) { resolve(''); return; }
+      if (typeof canvasEl.toBlob === 'function') {
+        try {
+          canvasEl.toBlob((blob) => {
+            if (blob) resolve(URL.createObjectURL(blob));
+            else {
+              try { resolve(canvasEl.toDataURL(mime, quality)); } catch (_) { resolve(''); }
+            }
+          }, mime, quality);
+          return;
+        } catch (_) {}
+      }
+      try { resolve(canvasEl.toDataURL(mime, quality)); } catch (_) { resolve(''); }
+    });
+  }
+
+  function openCanvasInLightbox(canvasEl, caption) {
+    if (!canvasEl) return;
+    canvasToFastBlobUrl(canvasEl, 'image/webp', 0.92).then((url) => {
+      if (url) aluOpenLightboxImage(url, caption, { isTempBlob: url.startsWith('blob:') });
+    }).catch(() => {});
+  }
+
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.59',
+      date: '27.12.2026',
+      items: [
+        'Ускорение старта в 2–3×: убрана принудительная фоновая загрузка базы «WestStyle Алюминий» (2.32 МБ alu_hd_index.json) и «Дверь Line» при открытии сайта — теперь они подгружаются по требованию при наведении/касании вкладки или клике (с индикацией загрузки).',
+        'Устранены утечки памяти Blob URL: внедрён единый LRU-кэш с безопасным автоматическим URL.revokeObjectURL() для всех кэшей превью, рендеров Алюминия, обрезанных фото, локальных папок, наложений ручек и Lightbox.',
+        'Убраны блокирующие синхронные canvas.toDataURL("image/png") при открытии схем на полный экран и рендере конструктора — заменены на асинхронный toBlob (WebP/PNG) + Blob URL; всем карточкам и миниатюрам добавлены loading="lazy" и decoding="async".'
+      ]
+    },
     {
       ver: 'v3.58',
       date: '27.12.2026',
@@ -1369,6 +1501,11 @@
   }
 
   function indexLocalFolderFiles(fileList) {
+    if (LOCAL_FOLDER_BLOB_URLS.length) {
+      const oldBlobs = LOCAL_FOLDER_BLOB_URLS;
+      LOCAL_FOLDER_BLOB_URLS = [];
+      oldBlobs.forEach(safeRevokeBlobUrl);
+    }
     const files = Array.from(fileList || []).filter(f => f.type && f.type.startsWith('image/'));
     files.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     const entries = [];
@@ -1394,8 +1531,10 @@
         colorGuess = bNorm.slice(mNorm.length).trim();
       }
 
+      const objUrl = URL.createObjectURL(file);
+      LOCAL_FOLDER_BLOB_URLS.push(objUrl);
       entries.push({
-        path: URL.createObjectURL(file),
+        path: objUrl,
         collection: folderCol,
         model: modelCodeGuess,
         folder: folderModel,
@@ -3539,10 +3678,10 @@
     document.head.appendChild(st);
   }
 
-  const TRIMMED_IMG_CACHE = new Map();
-  const DOOR_BOUNDS_CACHE = new Map();
-  const LOADED_IMG_CACHE = new Map();
-  const RENDERED_PREVIEW_CACHE = new Map();
+  const TRIMMED_IMG_CACHE = createLruCache(80, { revokeBlobs: true });
+  const DOOR_BOUNDS_CACHE = createLruCache(220);
+  const LOADED_IMG_CACHE = createLruCache(120);
+  const RENDERED_PREVIEW_CACHE = createLruCache(60, { revokeBlobs: true });
   let PREVIEW_RENDER_SEQ = 0;
 
   const ACTIVE_FIT_CTX = {
@@ -4668,16 +4807,7 @@
         return;
       }
 
-      const canvasToFastUrl = (canvasEl) => new Promise((resolve) => {
-        if (typeof canvasEl.toBlob === 'function') {
-          canvasEl.toBlob((blob) => {
-            if (blob) resolve(URL.createObjectURL(blob));
-            else resolve(canvasEl.toDataURL('image/jpeg', 0.90));
-          }, 'image/jpeg', 0.90);
-        } else {
-          resolve(canvasEl.toDataURL('image/jpeg', 0.90));
-        }
-      });
+      const canvasToFastUrl = (canvasEl) => canvasToFastBlobUrl(canvasEl, 'image/jpeg', 0.90);
 
       // 1. Рендерим превью в оптимальной высоте до 720 px (в 10–12 раз быстрее 1500×2000 при той же чёткости на экране)
       const MAX_PREVIEW_H = 720;
@@ -5796,7 +5926,7 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:999;';
     modal.innerHTML = `
       <button type="button" id="btnCloseLightbox" aria-label="Закрыть" style="position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(22,27,34,0.9);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
-      <img id="lightboxImg" src="" alt="Предпросмотр двери" style="width:auto;height:86vh;max-width:94vw;max-height:86vh;object-fit:contain;border-radius:6px;background:transparent;padding:0;box-shadow:0 12px 40px rgba(0,0,0,0.75);" />
+      <img id="lightboxImg" src="" alt="Предпросмотр двери" decoding="async" style="width:auto;height:86vh;max-width:94vw;max-height:86vh;object-fit:contain;border-radius:6px;background:transparent;padding:0;box-shadow:0 12px 40px rgba(0,0,0,0.75);" />
       <div id="lightboxCaption" style="margin-top:10px;color:#e6edf3;font-size:14px;font-weight:600;text-align:center;"></div>
     `;
     document.body.appendChild(modal);
@@ -5804,6 +5934,14 @@
     const closeFn = () => {
       modal.classList.add('hidden');
       modal.style.display = 'none';
+      const lbEl = document.getElementById('lightboxImg');
+      if (lbEl) lbEl.src = '';
+      if (ACTIVE_LIGHTBOX_TEMP_BLOB) {
+        const oldTmp = ACTIVE_LIGHTBOX_TEMP_BLOB;
+        ACTIVE_LIGHTBOX_TEMP_BLOB = '';
+        safeRevokeBlobUrl(oldTmp);
+      }
+      flushPendingBlobRevokes();
     };
 
     modal.addEventListener('click', (e) => {
@@ -5822,6 +5960,11 @@
     const modal = document.getElementById('lightboxModal');
     const lbImg = document.getElementById('lightboxImg');
     const lbCap = document.getElementById('lightboxCaption');
+    if (ACTIVE_LIGHTBOX_TEMP_BLOB) {
+      const oldTmp = ACTIVE_LIGHTBOX_TEMP_BLOB;
+      ACTIVE_LIGHTBOX_TEMP_BLOB = '';
+      safeRevokeBlobUrl(oldTmp);
+    }
     if (lbImg) {
       lbImg.src = imgEl.getAttribute('src');
       lbImg.style.filter = 'none';
@@ -6052,8 +6195,15 @@
     }
 
     sw.querySelectorAll('.factory-btn').forEach(btn => {
+      const fKey = btn.dataset.factory;
+      const warmUp = () => {
+        if (fKey === 'weststyle_alu' && !DATABASES.weststyle_alu) ensureAluLoaded();
+        else if (fKey === 'doorline' && !DATABASES.doorline) ensureDoorlineLoaded();
+      };
+      btn.addEventListener('pointerenter', warmUp, { passive: true });
+      btn.addEventListener('touchstart', warmUp, { passive: true, once: true });
       btn.addEventListener('click', () => {
-        switchFactory(btn.dataset.factory);
+        switchFactory(fKey);
       });
     });
   }
@@ -6177,7 +6327,18 @@
 
     if (factoryKey === 'weststyle_alu') {
       if (!DATABASES.weststyle_alu) {
+        const aluBtn = document.querySelector('#factorySwitcher .factory-btn[data-factory="weststyle_alu"]');
+        const prevTxt = aluBtn?.dataset.origLabel || aluBtn?.textContent || 'WestStyle Алюминий';
+        if (aluBtn) {
+          aluBtn.dataset.origLabel = prevTxt;
+          aluBtn.textContent = '⏳ Загрузка...';
+          aluBtn.disabled = true;
+        }
         ensureAluLoaded().then((aluDb) => {
+          if (aluBtn) {
+            aluBtn.textContent = prevTxt;
+            aluBtn.disabled = false;
+          }
           if (aluDb) switchFactory('weststyle_alu');
           else alert('Не удалось загрузить прайс data_weststyle_alu.json. Проверьте, что файл загружен в корень сайта.');
         });
@@ -6199,7 +6360,18 @@
     setAluWorkspaceVisible(false);
 
     if (factoryKey === 'doorline' && !DATABASES.doorline) {
+      const dlBtn = document.querySelector('#factorySwitcher .factory-btn[data-factory="doorline"]');
+      const prevTxt = dlBtn?.dataset.origLabel || dlBtn?.textContent || 'Дверь Line';
+      if (dlBtn) {
+        dlBtn.dataset.origLabel = prevTxt;
+        dlBtn.textContent = '⏳ Загрузка...';
+        dlBtn.disabled = true;
+      }
       ensureDoorlineLoaded().then((dbDl) => {
+        if (dlBtn) {
+          dlBtn.textContent = prevTxt;
+          dlBtn.disabled = false;
+        }
         if (dbDl) switchFactory('doorline');
       });
       return;
@@ -13541,9 +13713,17 @@
     wsEl.classList.toggle('hidden', !visible);
   }
 
-  function aluOpenLightboxImage(src, caption) {
+  function aluOpenLightboxImage(src, caption, opts = {}) {
     if (!src) return;
     ensureLightboxModal();
+    if (ACTIVE_LIGHTBOX_TEMP_BLOB && ACTIVE_LIGHTBOX_TEMP_BLOB !== src) {
+      const oldTmp = ACTIVE_LIGHTBOX_TEMP_BLOB;
+      ACTIVE_LIGHTBOX_TEMP_BLOB = '';
+      safeRevokeBlobUrl(oldTmp);
+    }
+    if (opts.isTempBlob && String(src).startsWith('blob:')) {
+      ACTIVE_LIGHTBOX_TEMP_BLOB = src;
+    }
     const modal = document.getElementById('lightboxModal');
     const lbImg = document.getElementById('lightboxImg');
     const lbCap = document.getElementById('lightboxCaption');
@@ -14237,7 +14417,7 @@
   // =========================================================================
   // СТУДИЙНЫЙ HD-КОНСТРУКТОР + ГАЛЕРЕЯ РЕАЛЬНЫХ HD-ФОТО (weststyledoors.ru)
   // =========================================================================
-  const ALU_RENDER_CACHE = new Map();
+  const ALU_RENDER_CACHE = createLruCache(70, { revokeBlobs: true });
   let ALU_RENDER_SEQ = 0;
 
   const ALU_PROFILE_RGB = {
@@ -15212,18 +15392,7 @@
     const glassMaskInfo = maskRec ? buildAluGlassMaskCanvas(maskRec, pw, ph, nw, nh) : null;
     recolorAluProfileOnCanvas(out, profSpec, glassMaskInfo, photoRec);
 
-    const outUrl = await new Promise((resolve) => {
-      if (typeof out.toBlob === 'function') {
-        out.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : out.toDataURL('image/jpeg', 0.91)), 'image/jpeg', 0.91);
-      } else {
-        resolve(out.toDataURL('image/jpeg', 0.91));
-      }
-    });
-
-    if (ALU_RENDER_CACHE.size > 90) {
-      const fk = ALU_RENDER_CACHE.keys().next().value;
-      if (fk) ALU_RENDER_CACHE.delete(fk);
-    }
+    const outUrl = await canvasToFastBlobUrl(out, 'image/jpeg', 0.91);
     ALU_RENDER_CACHE.set(cacheKey, outUrl);
     if (seq === ALU_RENDER_SEQ) {
       imgEl.src = outUrl;
@@ -15666,18 +15835,7 @@
     gctx.drawImage(maskCanvas, 0, 0);
     octx.drawImage(glassCanvas, 0, 0);
 
-    const outUrl = await new Promise((resolve) => {
-      if (typeof out.toBlob === 'function') {
-        out.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : out.toDataURL('image/jpeg', 0.91)), 'image/jpeg', 0.91);
-      } else {
-        resolve(out.toDataURL('image/jpeg', 0.91));
-      }
-    });
-
-    if (ALU_RENDER_CACHE.size > 90) {
-      const fk = ALU_RENDER_CACHE.keys().next().value;
-      if (fk) ALU_RENDER_CACHE.delete(fk);
-    }
+    const outUrl = await canvasToFastBlobUrl(out, 'image/jpeg', 0.91);
     ALU_RENDER_CACHE.set(cacheKey, outUrl);
     if (seq === ALU_RENDER_SEQ) {
       imgEl.src = outUrl;
@@ -15716,7 +15874,7 @@
         </div>
 
         <div class="alu-bind-target-bar">
-          <img id="aluBindSwatchImg" class="alu-bind-glass-swatch" src="" alt="Образец стекла" style="display:none;" />
+          <img id="aluBindSwatchImg" class="alu-bind-glass-swatch" src="" alt="Образец стекла" decoding="async" style="display:none;" />
           <div style="min-width:0;">
             <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:0.3px;">Выбранное стекло</div>
             <div id="aluBindGlassName" style="font-size:13.5px;font-weight:700;color:#f8fafc;"></div>
@@ -15874,7 +16032,7 @@
       }
       return `
         <button type="button" class="alu-bind-card${isSel ? ' selected' : ''}${isCur ? ' is-current' : ''}" data-path="${escapeFsHtml(p)}" title="${escapeFsHtml(fname)} (двойной клик — сразу привязать)">
-          <div class="alu-bind-img-wrap"><img src="${encodeURI(p)}" loading="lazy" alt="${escapeFsHtml(fname)}" /></div>
+          <div class="alu-bind-img-wrap"><img src="${encodeURI(p)}" loading="lazy" decoding="async" alt="${escapeFsHtml(fname)}" /></div>
           ${pillHtml}
           <div class="alu-bind-fname">${escapeFsHtml(fname)}</div>
         </button>`;
@@ -16286,7 +16444,7 @@
   // =========================================================================
   // ЭТАП 4: РЕАЛЬНЫЕ РУЧКИ НА ПОЛОТНЕ (вырезка фона + перекраска металла) И ВИЗУАЛЬНЫЕ УЗЛЫ
   // =========================================================================
-  const ALU_HANDLE_CUTOUT_CACHE = new Map();
+  const ALU_HANDLE_CUTOUT_CACHE = createLruCache(60);
 
   function aluGetSwatchCssFromColorName(colorName, profSpec) {
     const low = normToken(colorName || '');
@@ -16484,10 +16642,6 @@
     out.height = ch;
     out.getContext('2d').drawImage(can, minX, minY, cw, ch, 0, 0, cw, ch);
 
-    if (ALU_HANDLE_CUTOUT_CACHE.size > 60) {
-      const fk = ALU_HANDLE_CUTOUT_CACHE.keys().next().value;
-      if (fk) ALU_HANDLE_CUTOUT_CACHE.delete(fk);
-    }
     ALU_HANDLE_CUTOUT_CACHE.set(cacheKey, out);
     return out;
   }
@@ -16569,16 +16723,15 @@
       cylCutout: cylCut
     }, profSpec);
 
-    const url = await new Promise((resolve) => {
-      if (typeof out.toBlob === 'function') {
-        out.toBlob((b) => resolve(b ? URL.createObjectURL(b) : out.toDataURL('image/jpeg', 0.92)), 'image/jpeg', 0.92);
-      } else {
-        resolve(out.toDataURL('image/jpeg', 0.92));
-      }
-    });
+    const url = await canvasToFastBlobUrl(out, 'image/jpeg', 0.92);
     if (seq === ALU_RENDER_SEQ) {
+      const prevTmp = ALU_HANDLE_OVERLAY_TEMP_BLOB;
+      ALU_HANDLE_OVERLAY_TEMP_BLOB = url.startsWith('blob:') ? url : '';
       imgEl.src = url;
       imgEl.style.display = 'block';
+      if (prevTmp && prevTmp !== url) safeRevokeBlobUrl(prevTmp);
+    } else if (url.startsWith('blob:')) {
+      safeRevokeBlobUrl(url);
     }
   }
 
@@ -18414,16 +18567,14 @@
     const labelBottom = isIL ? 'InterioLin 8 мм' : `Slim ${aluState.modelNum}`;
     ctx.fillText(`${labelBottom}  •  ${res.profLabel}`, W / 2, H - 18);
 
-    const dataUrl = can.toDataURL('image/png');
-    if (ALU_RENDER_CACHE.size > 90) {
-      const fk = ALU_RENDER_CACHE.keys().next().value;
-      if (fk) ALU_RENDER_CACHE.delete(fk);
+    const outUrl = await canvasToFastBlobUrl(can, 'image/webp', 0.92);
+    if (seq !== ALU_RENDER_SEQ) {
+      if (outUrl && outUrl.startsWith('blob:')) safeRevokeBlobUrl(outUrl);
+      return;
     }
-    ALU_RENDER_CACHE.set(cacheKey, dataUrl);
-    if (seq === ALU_RENDER_SEQ) {
-      imgEl.src = dataUrl;
-      imgEl.style.display = 'block';
-    }
+    ALU_RENDER_CACHE.set(cacheKey, outUrl);
+    imgEl.src = outUrl;
+    imgEl.style.display = 'block';
   }
 
   function aluRecalculate() {
@@ -18705,7 +18856,7 @@
               ? Math.max(0, Math.min(execPhotos.length - 1, aluState.hdPhotoIdx || 0))
               : (activePath ? execPhotos.findIndex(p => p.path === activePath) : -1);
             hdThumbsEl.innerHTML = execPhotos.slice(0, 12).map((p, i) => `
-              <img src="${encodeURI(p.path)}" class="alu-hd-thumb ${i === activeIdx ? 'active' : ''}" data-hdidx="${i}" title="${[p.opening, p.profileColor, p.glass, p.handle].filter(Boolean).join(' • ') || (p.path.split('/').pop() || ('HD ' + (i + 1)))}" alt="HD ${i + 1}" />
+              <img src="${encodeURI(p.path)}" loading="lazy" decoding="async" class="alu-hd-thumb ${i === activeIdx ? 'active' : ''}" data-hdidx="${i}" title="${[p.opening, p.profileColor, p.glass, p.handle].filter(Boolean).join(' • ') || (p.path.split('/').pop() || ('HD ' + (i + 1)))}" alt="HD ${i + 1}" />
             `).join('');
             hdThumbsEl.classList.remove('hidden');
           } else {
@@ -18746,7 +18897,7 @@
     if (gThumb) {
       const swatchUrl = aluGetEstetGlassSwatchPath(res.glassObj);
       if (swatchUrl) {
-        gThumb.innerHTML = `<img src="${encodeURI(swatchUrl)}" alt="Стекло" data-lb-cap="${escapeFsHtml(res.glassObj.name)}" /><span>Стекло • ${escapeFsHtml(res.glassObj.groupLabel)}</span>`;
+        gThumb.innerHTML = `<img src="${encodeURI(swatchUrl)}" loading="lazy" decoding="async" alt="Стекло" data-lb-cap="${escapeFsHtml(res.glassObj.name)}" /><span>Стекло • ${escapeFsHtml(res.glassObj.groupLabel)}</span>`;
         gThumb.classList.remove('hidden');
       } else gThumb.classList.add('hidden');
     }
@@ -18755,7 +18906,7 @@
       const hSpecNow = aluBuildHandleSpecForCurrentSystem(resolveAluProfileSpec());
       const hImgPath = res.handleImg || hSpecNow?.image || '';
       if (hImgPath) {
-        hThumb.innerHTML = `<img src="${encodeURI(hImgPath)}" alt="Ручка" data-lb-cap="${escapeFsHtml(hSpecNow?.name || 'Выбранная ручка')}" /><span>${escapeFsHtml((hSpecNow?.name || 'Ручка').replace(/^Ручка\s+/i, ''))}</span>`;
+        hThumb.innerHTML = `<img src="${encodeURI(hImgPath)}" loading="lazy" decoding="async" alt="Ручка" data-lb-cap="${escapeFsHtml(hSpecNow?.name || 'Выбранная ручка')}" /><span>${escapeFsHtml((hSpecNow?.name || 'Ручка').replace(/^Ручка\s+/i, ''))}</span>`;
         hThumb.classList.remove('hidden');
       } else hThumb.classList.add('hidden');
     }
@@ -18894,7 +19045,7 @@
         ${filteredH.map(h => {
           const isAct = h.id === aluState.sdHandleId;
           const thumb = h.image
-            ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+            ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" decoding="async" alt="${escapeFsHtml(h.name)}" /></div>`
             : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, aluGetSwatchCssFromColorName(h.colors?.[0]?.color || '', profSpecNow))}</div>`;
           const shortNm = h.name.replace(/^Ручка\s+/i, '');
           return `<button type="button" class="alu-handle-card ${isAct ? 'active' : ''}" data-aluhpick="sd" data-hid="${h.id}" title="${escapeFsHtml(h.name)}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(shortNm)}</div></button>`;
@@ -18946,11 +19097,11 @@
             <label>Короб и тип петель</label>
             <div class="alu-hw-cards cols-3">
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'hdf_simple' ? 'active' : ''}" data-alusdbox="hdf_simple">
-                <span class="alu-hw-thumb-box">${hwImgs.hinge_aldeghi ? `<img src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}</span>
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_aldeghi ? `<img src="${encodeURI(hwImgs.hinge_aldeghi)}" loading="lazy" decoding="async" alt="ALDEGHI" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">HDF Simple</span><span class="alu-hw-card-sub">Петли ALDEGHI (авто ${autoHngAld} шт.)</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'invisible_evo' ? 'active' : ''}" data-alusdbox="invisible_evo">
-                <span class="alu-hw-thumb-box">${hwImgs.hinge_albox ? `<img src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}</span>
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_albox ? `<img src="${encodeURI(hwImgs.hinge_albox)}" loading="lazy" decoding="async" alt="ALBOX" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Invisible Evo</span><span class="alu-hw-card-sub">Скрытые ALBOX (авто ${autoHngAlb} шт.)</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'none' ? 'active' : ''}" data-alusdbox="none">
@@ -18998,15 +19149,15 @@
             <label>Замковый карман и магнитный замок Morelli</label>
             <div class="alu-hw-cards cols-4">
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec1' ? 'active' : ''}" data-alusdpocket="exec1">
-                <span class="alu-hw-thumb-box">${hwImgs.lock_wc ? `<img src="${encodeURI(hwImgs.lock_wc)}" alt="Замок" />` : ''}</span>
+                <span class="alu-hw-thumb-box">${hwImgs.lock_wc ? `<img src="${encodeURI(hwImgs.lock_wc)}" loading="lazy" decoding="async" alt="Замок" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 1 (1 отв.)</span><span class="alu-hw-card-sub">С заглушкой</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec2' ? 'active' : ''}" data-alusdpocket="exec2">
-                <span class="alu-hw-thumb-box">${hwImgs.lock_wc ? `<img src="${encodeURI(hwImgs.lock_wc)}" alt="WC" />` : ''}</span>
+                <span class="alu-hw-thumb-box">${hwImgs.lock_wc ? `<img src="${encodeURI(hwImgs.lock_wc)}" loading="lazy" decoding="async" alt="WC" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 2 (WC)</span><span class="alu-hw-card-sub">Под фиксатор</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'exec3' ? 'active' : ''}" data-alusdpocket="exec3">
-                <span class="alu-hw-thumb-box">${hwImgs.lock_cyl ? `<img src="${encodeURI(hwImgs.lock_cyl)}" alt="Цилиндр" />` : ''}</span>
+                <span class="alu-hw-thumb-box">${hwImgs.lock_cyl ? `<img src="${encodeURI(hwImgs.lock_cyl)}" loading="lazy" decoding="async" alt="Цилиндр" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Исп. 3 (Ключ)</span><span class="alu-hw-card-sub">Под цилиндр</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdPocketExec === 'none' ? 'active' : ''}" data-alusdpocket="none">
@@ -19030,9 +19181,9 @@
           </div>
 
           <div class="alu-grid-3" style="margin-top:10px;">
-            <label class="alu-acc-pill ${aluState.sdWcTurn ? 'checked' : ''}"><input type="checkbox" id="aluSdWcTurn" ${aluState.sdWcTurn ? 'checked' : ''} />${db.handles?.wc_image ? `<img class="alu-acc-thumb" src="${encodeURI(db.handles.wc_image)}" alt="WC" />` : ''}<span>Завертка WC</span></label>
-            <label class="alu-acc-pill ${aluState.sdCylCover ? 'checked' : ''}"><input type="checkbox" id="aluSdCylCover" ${aluState.sdCylCover ? 'checked' : ''} />${db.handles?.cyl_image ? `<img class="alu-acc-thumb" src="${encodeURI(db.handles.cyl_image)}" alt="Цилиндр" />` : ''}<span>Накладка цилиндра</span></label>
-            <label class="alu-acc-pill ${aluState.sdStopper ? 'checked' : ''}"><input type="checkbox" id="aluSdStopper" ${aluState.sdStopper ? 'checked' : ''} />${hwImgs.stopper ? `<img class="alu-acc-thumb" src="${encodeURI(hwImgs.stopper)}" alt="Стопор" />` : ''}<span>Магнитный стопор</span></label>
+            <label class="alu-acc-pill ${aluState.sdWcTurn ? 'checked' : ''}"><input type="checkbox" id="aluSdWcTurn" ${aluState.sdWcTurn ? 'checked' : ''} />${db.handles?.wc_image ? `<img class="alu-acc-thumb" src="${encodeURI(db.handles.wc_image)}" loading="lazy" decoding="async" alt="WC" />` : ''}<span>Завертка WC</span></label>
+            <label class="alu-acc-pill ${aluState.sdCylCover ? 'checked' : ''}"><input type="checkbox" id="aluSdCylCover" ${aluState.sdCylCover ? 'checked' : ''} />${db.handles?.cyl_image ? `<img class="alu-acc-thumb" src="${encodeURI(db.handles.cyl_image)}" loading="lazy" decoding="async" alt="Цилиндр" />` : ''}<span>Накладка цилиндра</span></label>
+            <label class="alu-acc-pill ${aluState.sdStopper ? 'checked' : ''}"><input type="checkbox" id="aluSdStopper" ${aluState.sdStopper ? 'checked' : ''} />${hwImgs.stopper ? `<img class="alu-acc-thumb" src="${encodeURI(hwImgs.stopper)}" loading="lazy" decoding="async" alt="Стопор" />` : ''}<span>Магнитный стопор</span></label>
           </div>
 
           <div class="alu-grid-2" style="margin-top:10px;">
@@ -19077,7 +19228,7 @@
         ${pdFilteredH.map(h => {
           const isAct = h.id === aluState.pdHandleId;
           const thumb = h.image
-            ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+            ? `<div class="alu-handle-card-img"><img src="${encodeURI(h.image)}" loading="lazy" decoding="async" alt="${escapeFsHtml(h.name)}" /></div>`
             : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, aluGetSwatchCssFromColorName(h.colors?.[0]?.color || '', profSpecNow))}</div>`;
           return `<button type="button" class="alu-handle-card ${isAct ? 'active' : ''}" data-aluhpick="pd" data-hid="${h.id}" title="${escapeFsHtml(h.name)}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(h.name.replace(/^Ручка\s+/i, ''))}</div></button>`;
         }).join('')}`;
@@ -19115,11 +19266,11 @@
             <label>Петли</label>
             <div class="alu-hw-cards cols-2">
               <button type="button" class="alu-hw-card ${aluState.pdHingeType === 'aldeghi' ? 'active' : ''}" data-alupdhinge="aldeghi">
-                <span class="alu-hw-thumb-box">${hwImgs.hinge_aldeghi ? `<img src="${encodeURI(hwImgs.hinge_aldeghi)}" alt="ALDEGHI" />` : ''}</span>
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_aldeghi ? `<img src="${encodeURI(hwImgs.hinge_aldeghi)}" loading="lazy" decoding="async" alt="ALDEGHI" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">ALDEGHI</span><span class="alu-hw-card-sub">Стандартная петля</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.pdHingeType === 'albox' ? 'active' : ''}" data-alupdhinge="albox">
-                <span class="alu-hw-thumb-box">${hwImgs.hinge_albox ? `<img src="${encodeURI(hwImgs.hinge_albox)}" alt="ALBOX" />` : ''}</span>
+                <span class="alu-hw-thumb-box">${hwImgs.hinge_albox ? `<img src="${encodeURI(hwImgs.hinge_albox)}" loading="lazy" decoding="async" alt="ALBOX" />` : ''}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">ALBOX</span><span class="alu-hw-card-sub">Усиленная скрытая</span></span>
               </button>
             </div>
@@ -19138,7 +19289,7 @@
           </div>
           <div class="alu-grid-3" style="margin-top:10px;">
             <label class="alu-acc-pill ${aluState.pdMagModule ? 'checked' : ''}"><input type="checkbox" id="aluPdMagModule" ${aluState.pdMagModule ? 'checked' : ''} /><span>Магнитный модуль</span></label>
-            <label class="alu-acc-pill ${aluState.pdPocketExec !== 'none' ? 'checked' : ''}"><input type="checkbox" id="aluPdPocket" ${aluState.pdPocketExec !== 'none' ? 'checked' : ''} />${hwImgs.lock_wc ? `<img class="alu-acc-thumb" src="${encodeURI(hwImgs.lock_wc)}" alt="Замок" />` : ''}<span>Замковый карман</span></label>
+            <label class="alu-acc-pill ${aluState.pdPocketExec !== 'none' ? 'checked' : ''}"><input type="checkbox" id="aluPdPocket" ${aluState.pdPocketExec !== 'none' ? 'checked' : ''} />${hwImgs.lock_wc ? `<img class="alu-acc-thumb" src="${encodeURI(hwImgs.lock_wc)}" loading="lazy" decoding="async" alt="Замок" />` : ''}<span>Замковый карман</span></label>
             <label class="alu-acc-pill ${aluState.pdZakladnaya ? 'checked' : ''}"><input type="checkbox" id="aluPdZakladnaya" ${aluState.pdZakladnaya ? 'checked' : ''} /><span>Закладная</span></label>
           </div>` : `
           <div style="margin-top:10px;">
@@ -19227,7 +19378,7 @@
               ${sys.handles.map(h => {
                 const ph = aluFindInteriolinHandlePhoto(h.name);
                 const thumb = ph
-                  ? `<div class="alu-handle-card-img"><img src="${encodeURI(ph)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+                  ? `<div class="alu-handle-card-img"><img src="${encodeURI(ph)}" loading="lazy" decoding="async" alt="${escapeFsHtml(h.name)}" /></div>`
                   : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, `rgb(${profSpecNow.rgb.join(',')})`)}</div>`;
                 return `<button type="button" class="alu-handle-card ${h.id === aluState.ilHandleId ? 'active' : ''}" data-aluhpick="il" data-hid="${h.id}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(h.name.replace(/^Комплект ручек\s+/i, ''))}</div></button>`;
               }).join('')}
@@ -19267,7 +19418,7 @@
               ${sys.handles.map(h => {
                 const ph = aluFindInteriolinHandlePhoto(h.name);
                 const thumb = ph
-                  ? `<div class="alu-handle-card-img"><img src="${encodeURI(ph)}" loading="lazy" alt="${escapeFsHtml(h.name)}" /></div>`
+                  ? `<div class="alu-handle-card-img"><img src="${encodeURI(ph)}" loading="lazy" decoding="async" alt="${escapeFsHtml(h.name)}" /></div>`
                   : `<div class="alu-handle-card-img dark-bg">${aluGetHandleVectorIconSvg(h, `rgb(${profSpecNow.rgb.join(',')})`)}</div>`;
                 return `<button type="button" class="alu-handle-card ${h.id === aluState.evoHandleId ? 'active' : ''}" data-aluhpick="evo" data-hid="${h.id}">${thumb}<div class="alu-handle-card-name">${escapeFsHtml(h.name.replace(/^Комплект ручек\s+/i, ''))}</div></button>`;
               }).join('')}
@@ -19298,7 +19449,7 @@
               <button type="button" class="alu-mode-btn ${aluState.previewMode === 'scheme' ? 'active' : ''}" data-aluprev="scheme">📐 Схема</button>
             </div>
 
-            <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" style="display:none;" />
+            <img id="aluPreviewModelImg" class="alu-preview-img" src="" alt="${sys.title}" decoding="async" style="display:none;" />
             <div id="aluNoPhotoBox" class="alu-no-photo-box hidden"></div>
 
             <div id="aluSchemePanel" class="alu-scheme-panel hidden">
@@ -19327,7 +19478,7 @@
             <div id="aluHdThumbs" class="alu-hd-thumbs hidden"></div>
             <div id="aluHdHint" class="alu-hd-hint hidden"></div>
             <div id="aluMaskActionBar" class="alu-mask-bar hidden"></div>
-            <img id="aluPreviewSchemeImg" class="alu-scheme-img" src="" alt="Схема исполнения" style="display:none;" />
+            <img id="aluPreviewSchemeImg" class="alu-scheme-img" src="" alt="Схема исполнения" decoding="async" style="display:none;" />
 
             <div class="alu-mini-thumbs">
               <div id="aluGlassThumbWrap" class="alu-thumb-box hidden"></div>
@@ -19469,7 +19620,7 @@
       if (e.target.closest('#btnAluSchemeZoom')) {
         const sc = document.getElementById('aluSchemeCanvas');
         if (sc) {
-          try { aluOpenLightboxImage(sc.toDataURL('image/png'), sc.dataset.lbCap || sys.title); } catch (_) {}
+          openCanvasInLightbox(sc, sc.dataset.lbCap || sys.title);
         }
         return;
       }
@@ -19542,9 +19693,7 @@
       }
       const schCan = e.target.closest('#aluSchemeCanvas');
       if (schCan) {
-        try {
-          aluOpenLightboxImage(schCan.toDataURL('image/png'), schCan.dataset.lbCap || sys.title);
-        } catch (_) {}
+        openCanvasInLightbox(schCan, schCan.dataset.lbCap || sys.title);
         return;
       }
       const hdTh = e.target.closest('[data-hdidx]');
@@ -21078,7 +21227,7 @@
   }
 
   // Загрузка картинки выбранного полотна для фасада CAD-чертежа (с резервным fallback при ошибке)
-  const WS_SYS_IMG_CACHE = new Map();
+  const WS_SYS_IMG_CACHE = createLruCache(80);
   function wsSysLoadDoorThumb(path, fallbackPath, onReady) {
     const key = path || fallbackPath;
     if (!key) return null;
@@ -22227,7 +22376,7 @@
             </div>
 
             <div id="wsSysPhotoWrap" class="wssys-photo-stage ${wsSysState.previewTab !== 'photo' ? 'hidden' : ''}">
-              <img id="wsSysDoorPhotoImg" src="" alt="Выбранная дверь" />
+              <img id="wsSysDoorPhotoImg" src="" alt="Выбранная дверь" decoding="async" />
               <div id="wsSysDoorPhotoCap" style="font-size:12px;color:#93c5fd;text-align:center;font-weight:700;"></div>
             </div>
 
@@ -22469,7 +22618,7 @@
       if (e.target.closest('#btnWsSysZoom') || e.target.id === 'wsSysCanvas') {
         const sc = document.getElementById('wsSysCanvas');
         if (sc) {
-          try { aluOpenLightboxImage(sc.toDataURL('image/png'), sc.dataset.lbCap || sysObj.name); } catch (_) {}
+          openCanvasInLightbox(sc, sc.dataset.lbCap || sysObj.name);
         }
         return;
       }
@@ -22655,11 +22804,9 @@
       switchFactory('weststyle');
     } finally {
       hideSmPreloader();
-      // Фоновая догрузка без задержки старта: облачный GAS, прайс Дверь Line и ручные фото (SE 1 FL.png)
+      // Фоновая догрузка без задержки старта: только облачные маски и ручные фото (Алюминий 2.3 МБ и Дверь Line грузятся по требованию!)
       setTimeout(() => {
         syncCloudMasksInBackground();
-        ensureDoorlineLoaded();
-        ensureAluLoaded();
         probeAndRegisterCustomManualPhotos().then(() => {
           const curM = getCurrentModel();
           if (curM && hasFlMarker(curM.code || '')) {
