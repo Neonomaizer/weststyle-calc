@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.55';
+  const APP_VERSION = 'v3.56';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -70,6 +70,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.56',
+      date: '27.12.2026',
+      items: [
+        'Вкладка «Системы WEST»: полностью переработана физика анимации для всех систем (Compack 180 / New 180 / 90, BOOK, Heft, Roto, Shift, Invisible + Double) — устранены рывки, наложения и уход створок друг в друга; в Compack 180 сложенная пара плавно и без наложений разворачивается на 180° на стену рядом с проёмом, а в Heft реализована реальная кинематика 1/3 + 2/3.',
+        'На фасаде для складных систем (Compack, BOOK, Heft) добавлен реальный физический разрыв полотна на 2 (или 4 в Double) независимые створки с зазором, петлями, подписями ширины створок и 3D-перспективой складывания, синхронизированной 1-в-1 с видом сверху.',
+        'Исправлено отображение сторон открывания «Левое / Правое» (включая режим Эмаль, где переключатель раньше скрывался): добавлены понятные подписи «петли слева / петли справа» (и «откат влево / вправо» для купе), а на чертеже отображаются маркеры стороны петель и ручки.'
+      ]
+    },
     {
       ver: 'v3.55',
       date: '27.12.2026',
@@ -20677,7 +20686,10 @@
     }
 
     const allOk = checks.every(c => c.status !== 'err');
-    const title = `${isDouble ? 'Double ' : ''}${sysObj.name} • ${col?.name || ''} ${model?.code || ''}`;
+    const colNm = String(col?.name || '').trim();
+    const modCd = String(model?.code || '').trim();
+    const doorTitle = (colNm && modCd.toLowerCase().startsWith(colNm.toLowerCase())) ? modCd : `${colNm} ${modCd}`.trim();
+    const title = `${isDouble ? 'Double ' : ''}${sysObj.name} • ${doorTitle}`;
     return {
       sysObj, isDouble, col, model, variant, coating, isIndustrial, isFenton, isElement,
       leafCount, leafW: wsSysState.leafW, leafH: wsSysState.leafH, openW: oW, openH: oH, wallThick: wTh,
@@ -21013,6 +21025,142 @@
     return im;
   }
 
+  function wsSysDrawPerspLeaf(ctx, doorImg, bb, srcF0, srcF1, x0, x1, z0, z1, dy, dh, opts = {}) {
+    // Отрисовывает отдельную створку (или разрезанную половинку полотна) на фасаде с 3D-перспективой по координатам вида сверху
+    const { flipH = false, shade = 0, edgeCol = '#38bdf8', showHandle = false, handleAtEnd = 1, isRecessedHandle = false, leafH = 2000, dimLabel = '' } = opts;
+    const minX = Math.min(x0, x1);
+    const maxX = Math.max(x0, x1);
+    const visW = maxX - minX;
+    const pop0 = Math.max(-10, Math.min(18, z0 * 16));
+    const pop1 = Math.max(-10, Math.min(18, z1 * 16));
+
+    // Порядок левой и правой вертикальных кромок на экране
+    const leftPop = x0 <= x1 ? pop0 : pop1;
+    const rightPop = x0 <= x1 ? pop1 : pop0;
+
+    ctx.save();
+    if (visW < 9) {
+      // Створка повёрнута почти ребром к зрителю (~90°) — рисуем реалистичный объёмный торец полотна!
+      const cx = (x0 + x1) / 2;
+      const eW = Math.max(8, visW);
+      const topY = dy - Math.max(leftPop, rightPop);
+      const botY = dy + dh + Math.max(leftPop, rightPop);
+      const eGrad = ctx.createLinearGradient(cx - eW / 2, 0, cx + eW / 2, 0);
+      eGrad.addColorStop(0, '#475569');
+      eGrad.addColorStop(0.5, '#cbd5e1');
+      eGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = eGrad;
+      ctx.fillRect(cx - eW / 2, topY, eW, botY - topY);
+      ctx.strokeStyle = edgeCol;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(cx - eW / 2, topY, eW, botY - topY);
+      ctx.restore();
+      return;
+    }
+
+    // Трапеция 3D-перспективы створки
+    ctx.beginPath();
+    ctx.moveTo(minX, dy - leftPop);
+    ctx.lineTo(maxX, dy - rightPop);
+    ctx.lineTo(maxX, dy + dh + rightPop);
+    ctx.lineTo(minX, dy + dh + leftPop);
+    ctx.closePath();
+
+    ctx.save();
+    ctx.clip();
+
+    const drawTop = dy - Math.max(leftPop, rightPop) - 2;
+    const drawH = dh + Math.max(leftPop, rightPop) * 2 + 4;
+
+    if (doorImg && doorImg.complete && doorImg.naturalWidth > 20 && bb) {
+      const sPadX = Math.round(bb.cw * 0.11);
+      const sPadY = Math.round(bb.ch * 0.05);
+      const innerImgW = Math.max(10, bb.cw - sPadX * 2);
+      const innerImgH = Math.max(10, bb.ch - sPadY);
+      const sx = bb.sx + sPadX + Math.round(innerImgW * srcF0);
+      const sw = Math.max(4, Math.round(innerImgW * Math.max(0.02, srcF1 - srcF0)));
+
+      if (flipH) {
+        ctx.save();
+        ctx.translate(minX + visW, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(doorImg, sx, bb.sy + sPadY, sw, innerImgH, 0, drawTop, visW, drawH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(doorImg, sx, bb.sy + sPadY, sw, innerImgH, minX, drawTop, visW, drawH);
+      }
+    } else {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(minX, drawTop, visW, drawH);
+    }
+
+    // Объёмное освещение / тень складывания (чтобы сгиб был мгновенно виден глазами!)
+    if (Math.abs(shade) > 0.01) {
+      ctx.fillStyle = shade > 0
+        ? `rgba(0, 0, 0, ${Math.min(0.42, shade).toFixed(3)})`
+        : `rgba(255, 255, 255, ${Math.min(0.14, -shade).toFixed(3)})`;
+      ctx.fillRect(minX, drawTop, visW, drawH);
+    }
+
+    // Ручка на высоте h = 1000 мм (привязана к реальному замковому краю этой створки!)
+    if (showHandle && visW > 20) {
+      const hFrac = 1000 / Math.max(1500, leafH);
+      const endX = handleAtEnd === 1 ? x1 : x0;
+      const otherX = handleAtEnd === 1 ? x0 : x1;
+      const dirIn = Math.sign(otherX - endX) || 1;
+      const inset = Math.min(18, visW * 0.24);
+      const rx = endX + dirIn * inset;
+      const tX = (rx - minX) / Math.max(1, visW);
+      const popHere = leftPop + (rightPop - leftPop) * tX;
+      const localTop = dy - popHere;
+      const localH = dh + popHere * 2;
+      const ry = localTop + localH - Math.round(localH * hFrac);
+
+      ctx.fillStyle = '#34d399';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      if (isRecessedHandle) {
+        ctx.fillRect(rx - 4, ry - 18, 8, 36);
+        ctx.strokeRect(rx - 4, ry - 18, 8, 36);
+      } else {
+        ctx.beginPath(); ctx.arc(rx, ry, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + dirIn * Math.min(20, visW * 0.35), ry); ctx.stroke();
+      }
+    }
+
+    // Подпись ширины конкретной половинки створки внизу
+    if (dimLabel && visW > 56) {
+      ctx.font = '800 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      const tw = ctx.measureText(dimLabel).width + 12;
+      const mx = (minX + maxX) / 2;
+      const my = dy + dh - 24;
+      ctx.fillStyle = 'rgba(10, 16, 27, 0.84)';
+      ctx.fillRect(mx - tw / 2, my - 11, tw, 22);
+      ctx.fillStyle = '#fde68a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(dimLabel, mx, my);
+    }
+
+    ctx.restore();
+
+    // Чёткий контур каждой отдельной створки
+    ctx.strokeStyle = edgeCol;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(minX, dy - leftPop);
+    ctx.lineTo(maxX, dy - rightPop);
+    ctx.lineTo(maxX, dy + dh + rightPop);
+    ctx.lineTo(minX, dy + dh + leftPop);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function renderWsSysSchematic(res) {
     const can = document.getElementById('wsSysCanvas');
     if (!can || !res) return;
@@ -21023,6 +21171,7 @@
     const sysId = res.sysObj.id;
     const isDouble = res.isDouble;
     const isLeft = wsSysState.openingDir === 'Левое';
+    const isSliding = sysId === 'invisible' || sysId === 'shift';
 
     // 1. Чертёжный фон + двойная сетка
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -21049,7 +21198,7 @@
     ctx.lineWidth = 1.5;
     ctx.strokeRect(14, 14, W - 28, H - 28);
 
-    const planH = 440;
+    const planH = 448;
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 1.6;
     ctx.setLineDash([10, 7]);
@@ -21059,12 +21208,34 @@
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '800 18px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`ВИД СВЕРХУ • КИНЕМАТИКА «${(isDouble ? 'DOUBLE ' : '') + res.sysObj.name.toUpperCase()}»`, 32, 46);
-    ctx.fillText('ФАСАД • ПОЛОТНО, КОРОБ И РАЗМЕРЫ (мм)', 32, planH + 34);
+    ctx.fillText(`ВИД СВЕРХУ • КИНЕМАТИКА «${(isDouble ? 'DOUBLE ' : '') + res.sysObj.name.toUpperCase()}»`, 32, 44);
+    ctx.fillText('ФАСАД • ПОЛОТНО, РАЗРЕЗ СТВОРОК И РАЗМЕРЫ (мм)', 32, planH + 34);
+
+    // Плашка направления открывания (чтобы Левое / Правое читалось с первого взгляда)
+    const dirExplain = isDouble
+      ? 'Двупольная: створки расходятся симметрично влево и вправо'
+      : (isSliding
+        ? (isLeft ? 'Левое: полотно откатывается ВЛЕВО на левую стену' : 'Правое: полотно откатывается ВПРАВО на правую стену')
+        : (isLeft ? 'Левое: петли СЛЕВА • ручка СПРАВА • складывается влево' : 'Правое: петли СПРАВА • ручка СЛЕВА • складывается вправо'));
+    ctx.save();
+    ctx.font = '700 13.5px sans-serif';
+    const dwPill = ctx.measureText(dirExplain).width + 20;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(32, 54, dwPill, 25, 6);
+    else ctx.rect(32, 54, dwPill, 25);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#bae6fd';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(dirExplain, 42, 66.5);
+    ctx.restore();
 
     // Статусная плашка в правом верхнем углу
     const statusCol = res.allOk ? '#34d399' : '#f87171';
-    const statusTxt = res.allOk ? '✓ ПРОЁМ И ПОЛОТНО СОВМЕСТИМЫ' : '✕ ЕСТЬ ЗАМЕЧАНИЯ ПО ПРОЁМУ / МОДЕЛИ';
+    const statusTxt = res.allOk ? '✓ ПРОЁМ И ПОЛОТНО СОВМЕСТИМЫ' : '✕ ЕСТЬ ЗАМЕЧАНИЯ';
     ctx.save();
     ctx.font = '800 13px sans-serif';
     const stW = ctx.measureText(statusTxt).width + 20;
@@ -21072,21 +21243,21 @@
     ctx.strokeStyle = statusCol;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') ctx.roundRect(W - stW - 32, 26, stW, 26, 7);
-    else ctx.rect(W - stW - 32, 26, stW, 26);
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(W - stW - 32, 24, stW, 26, 7);
+    else ctx.rect(W - stW - 32, 24, stW, 26);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = statusCol;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(statusTxt, W - stW / 2 - 32, 39);
+    ctx.fillText(statusTxt, W - stW / 2 - 32, 37);
     ctx.restore();
 
     // =========================================================================
-    // БЛОК А: ВИД СВЕРХУ (ТОЧНАЯ КИНЕМАТИКА КАЖДОЙ ИЗ 8 СИСТЕМ WESTSTYLE)
+    // БЛОК А: ВИД СВЕРХУ (ЕДИНАЯ ТОЧНАЯ МАТЕМАТИКА ДЛЯ ВИДА СВЕРХУ И ФАСАДА)
     // =========================================================================
     const wallY = 186;
-    const wallThick = Math.max(30, Math.min(54, Math.round((res.wallThick || 120) * 0.30)));
-    const openPxW = isDouble ? 460 : 280;
+    const wallThick = Math.max(32, Math.min(54, Math.round((res.wallThick || 120) * 0.30)));
+    const openPxW = isDouble ? 440 : 280;
     const ox0 = Math.round((W - openPxW) / 2);
     const ox1 = ox0 + openPxW;
 
@@ -21110,23 +21281,24 @@
     drawWall(ox1, W - 36 - ox1);
 
     // Ось проёма
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
     ctx.lineWidth = 1.4;
     ctx.setLineDash([7, 6]);
     ctx.beginPath(); ctx.moveTo(ox0, wallY + wallThick / 2); ctx.lineTo(ox1, wallY + wallThick / 2); ctx.stroke();
     ctx.setLineDash([]);
 
-    const drawLeafBar = (x1, y1, x2, y2, thick = 14, colFill = '#e2e8f0', colStroke = '#38bdf8') => {
+    const drawLeafBar = (x1, y1, x2, y2, thick = 12, colFill = '#e2e8f0', colStroke = '#38bdf8') => {
       const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 2) return;
       const ang = Math.atan2(y2 - y1, x2 - x1);
       ctx.save();
       ctx.translate(x1, y1);
       ctx.rotate(ang);
       ctx.shadowColor = 'rgba(0,0,0,0.45)';
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 7;
       ctx.fillStyle = colFill;
       ctx.strokeStyle = colStroke;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') ctx.roundRect(0, -thick / 2, len, thick, 3);
       else ctx.rect(0, -thick / 2, len, thick);
@@ -21134,12 +21306,12 @@
       ctx.restore();
     };
 
-    const drawPin = (px, py, col = '#fbbf24') => {
+    const drawPin = (px, py, col = '#fbbf24', r = 5.5) => {
       ctx.save();
       ctx.fillStyle = col;
       ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     };
 
@@ -21153,16 +21325,17 @@
       ctx.restore();
     };
 
+    // Массив вычисленных в нормированных координатах [0..1] по ширине проёма створок для 1-в-1 проекции на фасад!
+    // Каждый элемент: { u0, u1, z0, z1, srcF0, srcF1, flipH, shade, isLockLeaf, handleAtEnd, dimLabel, hingeU, isHingeLeaf }
+    const facadeLeaves = [];
     let curClearMm = 0;
 
-    if (sysId === 'invisible' || sysId === 'shift') {
+    if (isSliding) {
       const isInv = sysId === 'invisible';
-      const leafPx = isInv ? (openPxW + 66) : (isDouble ? (openPxW / 2 + 12) : (openPxW + 24));
+      const leafPx = isInv ? (openPxW + 64) : (isDouble ? (openPxW / 2 + 12) : (openPxW + 22));
       const leafY = wallY + wallThick + (isInv ? 18 : 26);
 
       if (!isInv) {
-        // Монтажный брус + направляющая Shift
-        const railSpan = isDouble ? (openPxW + leafPx * 2) : (openPxW + leafPx + 20);
         const rx0 = isDouble ? Math.max(46, ox0 - leafPx) : (isLeft ? Math.max(46, ox0 - leafPx) : ox0 - 14);
         const rx1 = isDouble ? Math.min(W - 46, ox1 + leafPx) : (isLeft ? ox1 + 14 : Math.min(W - 46, ox1 + leafPx));
         ctx.fillStyle = '#334155';
@@ -21170,15 +21343,13 @@
         ctx.lineWidth = 1.6;
         ctx.fillRect(rx0, wallY + wallThick, rx1 - rx0, 12);
         ctx.strokeRect(rx0, wallY + wallThick, rx1 - rx0, 12);
-        // Упорная стойка (если включена)
         if (!isDouble && wsSysState.shiftStopPost) {
           const sx = isLeft ? (ox1 + 2) : (ox0 - 16);
           ctx.fillStyle = '#f59e0b';
           ctx.fillRect(sx, wallY + wallThick + 12, 14, 24);
         }
       } else {
-        // Скрытый рельс ВНУТРИ тыльной стороны полотна
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
         ctx.setLineDash([5, 4]);
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(ox0 - 30, leafY - 7); ctx.lineTo(ox1 + 30, leafY - 7); ctx.stroke();
@@ -21187,8 +21358,14 @@
 
       if (isDouble) {
         const slide = t * (openPxW / 2 - 4);
-        drawLeafBar(ox0 - 8 - slide, leafY, ox0 + openPxW / 2 + 4 - slide, leafY, 14, '#cbd5e1', '#38bdf8');
-        drawLeafBar(ox0 + openPxW / 2 - 4 + slide, leafY, ox1 + 8 + slide, leafY, 14, '#cbd5e1', '#38bdf8');
+        const lA0 = ox0 - 6 - slide, lA1 = ox0 + openPxW / 2 - 2 - slide;
+        const lB0 = ox0 + openPxW / 2 + 2 + slide, lB1 = ox1 + 6 + slide;
+        drawLeafBar(lA0, leafY, lA1, leafY, 13, '#cbd5e1', '#38bdf8');
+        drawLeafBar(lB0, leafY, lB1, leafY, 13, '#cbd5e1', '#38bdf8');
+        facadeLeaves.push(
+          { u0: (lA0 - ox0) / openPxW, u1: (lA1 - ox0) / openPxW, z0: 0.25, z1: 0.25, srcF0: 0, srcF1: 1, flipH: false, shade: 0, isLockLeaf: true, handleAtEnd: 1, dimLabel: `${res.leafW}` },
+          { u0: (lB0 - ox0) / openPxW, u1: (lB1 - ox0) / openPxW, z0: 0.25, z1: 0.25, srcF0: 0, srcF1: 1, flipH: false, shade: 0, isLockLeaf: true, handleAtEnd: 0, dimLabel: `${res.leafW}` }
+        );
         if (wsSysState.shiftSynchro) {
           ctx.fillStyle = '#34d399';
           ctx.font = '700 13px ui-monospace, monospace';
@@ -21199,34 +21376,45 @@
         const dir = isLeft ? -1 : 1;
         const startX = (ox0 + ox1) / 2 - leafPx / 2;
         const shift = dir * t * (openPxW + 18);
-        drawLeafBar(startX + shift, leafY, startX + leafPx + shift, leafY, 15, '#cbd5e1', isInv ? '#34d399' : '#38bdf8');
-        if (isInv) {
-          // Скрытый верхний ролик (неподвижен на стене)
-          drawPin(isLeft ? ox0 + 18 : ox1 - 18, wallY + wallThick + 6, '#34d399');
-        }
+        const xA = startX + shift, xB = startX + leafPx + shift;
+        drawLeafBar(xA, leafY, xB, leafY, 14, '#cbd5e1', isInv ? '#34d399' : '#38bdf8');
+        if (isInv) drawPin(isLeft ? ox0 + 18 : ox1 - 18, wallY + wallThick + 6, '#34d399');
+        // Стрелка направления отката
+        ctx.save();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.2;
+        const arrY = leafY + 28;
+        const ax0 = W / 2 - dir * 42, ax1 = W / 2 + dir * 42;
+        ctx.beginPath(); ctx.moveTo(ax0, arrY); ctx.lineTo(ax1, arrY);
+        ctx.moveTo(ax1 - dir * 10, arrY - 6); ctx.lineTo(ax1, arrY); ctx.lineTo(ax1 - dir * 10, arrY + 6);
+        ctx.stroke();
+        ctx.restore();
+
+        facadeLeaves.push({
+          u0: (xA - ox0) / openPxW, u1: (xB - ox0) / openPxW,
+          z0: 0.25, z1: 0.25, srcF0: 0, srcF1: 1, flipH: false, shade: 0,
+          isLockLeaf: true, handleAtEnd: isLeft ? 1 : 0, dimLabel: `${res.leafW}`
+        });
       }
       curClearMm = Math.round(res.req.clearW * t);
     } else if (sysId === 'roto') {
-      // Короб Roto с обеих сторон
       drawJambBox(ox0, 14);
       drawJambBox(ox1 - 14, 14);
       const innerX0 = ox0 + 14, innerX1 = ox1 - 14, innerW = innerX1 - innerX0;
       const midY = wallY + wallThick / 2;
       const ang = t * (Math.PI / 2);
 
-      const drawRotoSingle = (xStart, len, pivotAtLeft) => {
-        // Ось скользит от центра к краю, одновременно полотно поворачивается на 90° (вылет 50/50 в обе стороны!)
+      const drawRotoUnit = (xStart, len, pivotAtLeft, slotU0, slotSpanU) => {
         const pivStart = xStart + len * 0.5;
-        const pivEnd = pivotAtLeft ? (xStart + 18) : (xStart + len - 18);
+        const pivEnd = pivotAtLeft ? (xStart + 14) : (xStart + len - 14);
         const px = pivStart + (pivEnd - pivStart) * t;
         const dir = pivotAtLeft ? 1 : -1;
-        const a = pivotAtLeft ? ang : (Math.PI - ang);
-        const xA = px - Math.cos(a) * (len / 2);
-        const yA = midY - Math.sin(a) * (len / 2);
-        const xB = px + Math.cos(a) * (len / 2);
-        const yB = midY + Math.sin(a) * (len / 2);
+        // В закрытом виде (ang=0): hinge-край у pivot-косяка, handle-край у противоположного
+        const xHinge = px - dir * Math.cos(ang) * (len / 2);
+        const yHinge = midY - Math.sin(ang) * (len / 2);
+        const xLock  = px + dir * Math.cos(ang) * (len / 2);
+        const yLock  = midY + Math.sin(ang) * (len / 2);
 
-        // Пунктирные зоны открывания в обе стороны
         ctx.save();
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
         ctx.setLineDash([6, 5]);
@@ -21235,27 +21423,42 @@
         ctx.setLineDash([]);
         ctx.restore();
 
-        drawLeafBar(xA, yA, xB, yB, 14, '#cbd5e1', '#38bdf8');
-        drawPin(px, midY, '#fbbf24');
+        drawLeafBar(xHinge, yHinge, xLock, yLock, 14, '#cbd5e1', '#38bdf8');
+        drawPin(px, midY, '#fbbf24', 6.5);
+
+        const uHinge = (xHinge - innerX0) / innerW;
+        const uLock = (xLock - innerX0) / innerW;
+        facadeLeaves.push({
+          u0: pivotAtLeft ? uHinge : uLock,
+          u1: pivotAtLeft ? uLock : uHinge,
+          z0: pivotAtLeft ? (-Math.sin(ang) * 0.55) : (Math.sin(ang) * 0.65),
+          z1: pivotAtLeft ? (Math.sin(ang) * 0.65) : (-Math.sin(ang) * 0.55),
+          srcF0: 0, srcF1: 1, flipH: false,
+          shade: Math.sin(ang) * 0.22,
+          isLockLeaf: true, handleAtEnd: pivotAtLeft ? 1 : 0,
+          dimLabel: `${res.leafW}`
+        });
       };
 
       if (isDouble) {
         const half = innerW / 2 - 2;
-        drawRotoSingle(innerX0, half, true);
-        drawRotoSingle(innerX0 + half + 4, half, false);
+        drawRotoUnit(innerX0, half, true, 0, 0.5);
+        drawRotoUnit(innerX0 + half + 4, half, false, 0.5, 0.5);
       } else {
-        drawRotoSingle(innerX0, innerW, isLeft);
+        drawRotoUnit(innerX0, innerW, isLeft, 0, 1);
       }
       ctx.fillStyle = '#7dd3fc';
       ctx.font = '700 13px ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('⇕ ОТКРЫВАЕТСЯ В ОБЕ СТОРОНЫ', W / 2, wallY + wallThick + 122);
+      ctx.fillText('⇕ ОТКРЫВАЕТСЯ В ОБЕ СТОРОНЫ', W / 2, wallY + wallThick + 124);
       curClearMm = Math.round(res.req.clearW * Math.sin(ang));
     } else if (sysId === 'compack_180' || sysId === 'compack_new_180' || sysId === 'compack_90') {
       drawJambBox(ox0, 12);
       drawJambBox(ox1 - 12, 12);
       const innerX0 = ox0 + 12, innerX1 = ox1 - 12, innerW = innerX1 - innerX0;
-      const boxY = wallY + wallThick - 2;
+      const leafT = 12;
+      const pivY = wallY + wallThick + leafT / 2; // наружная плоскость стены — чтобы при 180° створки не врезались в стену!
+      const dSep = leafT + 2; // точная толщина сложенной створки без наложений
       const is180 = sysId !== 'compack_90';
 
       const drawCompackUnit = (xLeft, span, foldToLeft) => {
@@ -21263,53 +21466,112 @@
         const l2 = span / 2;
         const pivX = foldToLeft ? xLeft : (xLeft + span);
         const dir = foldToLeft ? 1 : -1;
+        const alphaMax = Math.acos(Math.min(0.9, (dSep / 2) / Math.max(20, l1)));
+
+        let p0x, p0y, pMidX, pMidY, pEndX, pEndY, phase2Q = 0;
 
         if (is180) {
-          // Фаза 1 (t 0..0.55): складывание 0->90°; Фаза 2 (t 0.55..1): разворот сложенной пары 90°->180° на стену!
-          let pMidX, pMidY, pEndX, pEndY;
-          if (t <= 0.55) {
-            const p = t / 0.55;
-            const foldA = p * (Math.PI * 0.48);
-            pMidX = pivX + dir * Math.cos(foldA) * l1;
-            pMidY = boxY + Math.sin(foldA) * l1;
-            pEndX = pivX + dir * Math.cos(foldA) * span;
-            pEndY = boxY;
-          } else {
-            const p = (t - 0.55) / 0.45;
-            const swingA = Math.PI / 2 + p * (Math.PI / 2); // 90 -> 180 deg onto wall
-            pMidX = pivX + dir * Math.cos(swingA) * l1;
-            pMidY = boxY + Math.sin(swingA) * l1 + 14 * p;
-            pEndX = pivX + dir * Math.cos(swingA) * 18;
-            pEndY = boxY + 14 * p;
-          }
-          // Пунктирная дуга укладки на стену
+          // Пунктирная дуга укладки 180° от проёма на стену
           ctx.save();
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
           ctx.setLineDash([6, 5]);
           ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(pivX, boxY + 8, l1, 0, Math.PI, false);
+          ctx.arc(pivX, pivY, l1, 0, Math.PI, false);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
 
-          drawLeafBar(pivX, boxY + (t > 0.55 ? 8 * ((t - 0.55) / 0.45) : 0), pMidX, pMidY, 13, '#cbd5e1', '#38bdf8');
-          drawLeafBar(pMidX, pMidY, pEndX, pEndY, 13, '#94a3b8', '#34d399');
-          drawPin(pivX, boxY + (t > 0.55 ? 8 * ((t - 0.55) / 0.45) : 0));
-          drawPin(pMidX, pMidY);
-          drawPin(pEndX, pEndY, '#38bdf8');
+          if (t <= 0.55) {
+            // Фаза 1: плавное складывание пополам (0° -> ~84°), замочный край скользит к петлям
+            const p = t / 0.55;
+            const a = p * alphaMax;
+            p0x = pivX; p0y = pivY;
+            pMidX = pivX + dir * l1 * Math.cos(a);
+            pMidY = pivY + l1 * Math.sin(a);
+            pEndX = pivX + dir * (2 * l1 * Math.cos(a));
+            pEndY = pivY;
+          } else {
+            // Фаза 2: жёсткий разворот сложенного сэндвича (90° -> 180°) параллельно стене!
+            phase2Q = (t - 0.55) / 0.45;
+            const beta = phase2Q * (Math.PI / 2);
+            const rotPt = (lx, ly) => {
+              const rx = lx * Math.cos(beta) - ly * Math.sin(beta);
+              const ry = lx * Math.sin(beta) + ly * Math.cos(beta);
+              return [pivX + dir * rx, pivY + ry];
+            };
+            const midLx = l1 * Math.cos(alphaMax);
+            const midLy = l1 * Math.sin(alphaMax);
+            const endLx = dSep;
+            const endLy = 0;
+            p0x = pivX; p0y = pivY;
+            [pMidX, pMidY] = rotPt(midLx, midLy);
+            [pEndX, pEndY] = rotPt(endLx, endLy);
+          }
         } else {
-          // Compack 90: складывание до 90° перпендикулярно проёму
-          const foldA = t * (Math.PI * 0.46);
-          const pMidX = pivX + dir * Math.cos(foldA) * l1;
-          const pMidY = boxY + Math.sin(foldA) * l1;
-          const pEndX = pivX + dir * Math.cos(foldA) * span;
-          const pEndY = boxY;
-          drawLeafBar(pivX, boxY, pMidX, pMidY, 13, '#cbd5e1', '#38bdf8');
-          drawLeafBar(pMidX, pMidY, pEndX, pEndY, 13, '#94a3b8', '#34d399');
-          drawPin(pivX, boxY);
-          drawPin(pMidX, pMidY);
-          drawPin(pEndX, pEndY, '#38bdf8');
+          // Compack 90: складывание на 90° перпендикулярно проёму без выхода на стену
+          const a = t * alphaMax;
+          p0x = pivX; p0y = pivY;
+          pMidX = pivX + dir * l1 * Math.cos(a);
+          pMidY = pivY + l1 * Math.sin(a);
+          pEndX = pivX + dir * (2 * l1 * Math.cos(a));
+          pEndY = pivY;
+        }
+
+        // Рисуем 2 раздельные створки на виде сверху (синяя — петлевая, зелёная — замковая)
+        drawLeafBar(p0x, p0y, pMidX, pMidY, leafT, '#cbd5e1', '#38bdf8');
+        drawLeafBar(pMidX, pMidY, pEndX, pEndY, leafT, '#94a3b8', '#34d399');
+        drawPin(p0x, p0y, '#fbbf24', 5.5);     // петля на коробе
+        drawPin(pMidX, pMidY, '#fbbf24', 5.5); // межосевые петли на разрезе
+        drawPin(pEndX, pEndY, '#34d399', 5.0); // замковая сторона / ручка
+
+        // Проекция ДВУХ ОТДЕЛЬНЫХ РАЗРЕЗАННЫХ ПОЛОВИНОК на фасад (с реальным зазором 4 px!)
+        const u0 = (p0x - innerX0) / innerW;
+        const uMid = (pMidX - innerX0) / innerW;
+        const uEnd = (pEndX - innerX0) / innerW;
+        const z0 = (p0y - pivY) / Math.max(40, l1);
+        const zMid = (pMidY - pivY) / Math.max(40, l1);
+        const zEnd = (pEndY - pivY) / Math.max(40, l1);
+
+        const halfMm = Math.round(res.leafW / 2);
+        // При закрытой двери (t=0) даём явный технологический зазор 1.2% между половинками, чтобы разрез был виден всегда!
+        const gapU = (1 - Math.min(1, t * 4)) * 0.008 * (isDouble ? 0.5 : 1);
+
+        const hingeLeaf = {
+          u0: foldToLeft ? u0 : (uMid + gapU),
+          u1: foldToLeft ? (uMid - gapU) : u0,
+          z0: foldToLeft ? z0 : zMid,
+          z1: foldToLeft ? zMid : z0,
+          srcF0: foldToLeft ? 0.0 : 0.51,
+          srcF1: foldToLeft ? 0.49 : 1.0,
+          flipH: phase2Q > 0.05,
+          shade: phase2Q > 0.05 ? 0.14 : (foldToLeft ? -0.05 * zMid : 0.20 * zMid),
+          isLockLeaf: false,
+          isHingeLeaf: true,
+          dimLabel: `${halfMm}`,
+          hingeU: uMid,
+          depthSort: (z0 + zMid) / 2
+        };
+        const lockLeaf = {
+          u0: foldToLeft ? (uMid + gapU) : uEnd,
+          u1: foldToLeft ? uEnd : (uMid - gapU),
+          z0: foldToLeft ? zMid : zEnd,
+          z1: foldToLeft ? zEnd : zMid,
+          srcF0: foldToLeft ? 0.51 : 0.0,
+          srcF1: foldToLeft ? 1.0 : 0.49,
+          flipH: phase2Q > 0.05,
+          shade: phase2Q > 0.05 ? -0.04 : (foldToLeft ? 0.24 * zMid : -0.05 * zMid),
+          isLockLeaf: true,
+          handleAtEnd: foldToLeft ? 1 : 0,
+          dimLabel: `${halfMm}`,
+          hingeU: uMid,
+          depthSort: (zMid + zEnd) / 2 + (phase2Q > 0.05 ? 0.2 : 0) // в фазе 2 замковая створка ближе к зрителю!
+        };
+        // В зависимости от глубины сначала рисуем заднюю створку, потом переднюю
+        if (hingeLeaf.depthSort <= lockLeaf.depthSort) {
+          facadeLeaves.push(hingeLeaf, lockLeaf);
+        } else {
+          facadeLeaves.push(lockLeaf, hingeLeaf);
         }
       };
 
@@ -21319,46 +21581,109 @@
       } else {
         drawCompackUnit(innerX0, innerW, isLeft);
       }
-      curClearMm = Math.round(res.req.clearW * Math.min(1, t * 1.15));
+      curClearMm = Math.round(res.req.clearW * Math.min(1, is180 ? (t / 0.65) : t));
     } else {
-      // BOOK (50/50) и HEFT (2/3 + 1/3)
+      // BOOK (50/50) и HEFT (1/3 петлевая + 2/3 замковая с проходом через ролик)
       drawJambBox(ox0, 12);
       drawJambBox(ox1 - 12, 12);
       const innerX0 = ox0 + 12, innerX1 = ox1 - 12, innerW = innerX1 - innerX0;
       const trackY = wallY + wallThick / 2;
+      const leafT = 12;
+      const dSep = leafT + 2;
 
-      // Верхний рельс ДК38/ДК42 внутри Добора П
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(innerX0, trackY); ctx.lineTo(innerX1, trackY); ctx.stroke();
 
-      const ratio1 = sysId === 'heft' ? (1 / 3) : 0.5; // петлевая 1/3 для Heft, замковая 2/3 (или 50/50 для Book)
-      const drawFoldPair = (xLeft, span, foldToLeft) => {
-        const l1 = span * ratio1;
-        const l2 = span - l1;
+      const isHeft = sysId === 'heft';
+      const drawBookOrHeft = (xLeft, span, foldToLeft) => {
+        const l1 = isHeft ? (span / 3) : (span / 2);
         const pivX = foldToLeft ? xLeft : (xLeft + span);
         const dir = foldToLeft ? 1 : -1;
-        const ang1 = t * (Math.PI * 0.45);
-        const midX = pivX + dir * Math.cos(ang1) * l1;
-        const midY = trackY + Math.sin(ang1) * l1;
-        const dx2 = Math.sqrt(Math.max(16, l2 * l2 - Math.pow(midY - trackY, 2)));
-        const endX = midX + dir * dx2;
-        const endY = trackY;
+        const alphaMax = Math.acos(Math.min(0.9, (dSep / 2) / Math.max(18, l1)));
+        const a = t * alphaMax;
 
-        drawLeafBar(pivX, trackY, midX, midY, 13, '#cbd5e1', '#38bdf8');
-        drawLeafBar(midX, midY, endX, endY, 13, '#94a3b8', '#34d399');
-        drawPin(pivX, trackY);
-        drawPin(midX, midY);
-        drawPin(endX, endY, '#38bdf8');
+        const pMidX = pivX + dir * l1 * Math.cos(a);
+        const pMidY = trackY + l1 * Math.sin(a);
+        const rollerX = pivX + dir * (2 * l1 * Math.cos(a));
+        const rollerY = trackY;
+        // Для BOOK (50/50) конец створки 2 = ролик; для HEFT (1/3 + 2/3) створка 2 продолжается за ролик на ещё 1/3 вглубь!
+        const pEndX = isHeft ? (pivX + dir * (3 * l1 * Math.cos(a))) : rollerX;
+        const pEndY = isHeft ? (trackY - l1 * Math.sin(a)) : rollerY;
+
+        drawLeafBar(pivX, trackY, pMidX, pMidY, leafT, '#cbd5e1', '#38bdf8');
+        drawLeafBar(pMidX, pMidY, pEndX, pEndY, leafT, '#94a3b8', '#34d399');
+        drawPin(pivX, trackY, '#fbbf24', 5.5);
+        drawPin(pMidX, pMidY, '#fbbf24', 5.5);
+        drawPin(rollerX, rollerY, '#38bdf8', 5.5);
+        if (isHeft) drawPin(pEndX, pEndY, '#34d399', 4.5);
+
+        const u0 = (pivX - innerX0) / innerW;
+        const uMid = (pMidX - innerX0) / innerW;
+        const uEnd = (pEndX - innerX0) / innerW;
+        const zMid = (pMidY - trackY) / Math.max(36, span * 0.5);
+        const zEnd = (pEndY - trackY) / Math.max(36, span * 0.5);
+        const gapU = (1 - Math.min(1, t * 4)) * 0.008 * (isDouble ? 0.5 : 1);
+
+        const splitFrac = isHeft ? (1 / 3) : 0.5;
+        const mapHeft = { 600: [200, 400], 700: [233, 466], 800: [266, 533], 900: [300, 600], 1000: [333, 666] };
+        const [mm1, mm2] = isHeft ? (mapHeft[res.leafW] || [Math.round(res.leafW / 3), Math.round(res.leafW * 2 / 3)]) : [Math.round(res.leafW / 2), Math.round(res.leafW / 2)];
+
+        const hingeLeaf = {
+          u0: foldToLeft ? u0 : (uMid + gapU),
+          u1: foldToLeft ? (uMid - gapU) : u0,
+          z0: foldToLeft ? 0 : zMid,
+          z1: foldToLeft ? zMid : 0,
+          srcF0: foldToLeft ? 0.0 : (1 - splitFrac + 0.01),
+          srcF1: foldToLeft ? (splitFrac - 0.01) : 1.0,
+          flipH: false,
+          shade: foldToLeft ? -0.05 * zMid : 0.22 * zMid,
+          isLockLeaf: false,
+          isHingeLeaf: true,
+          dimLabel: `${mm1}`,
+          hingeU: uMid
+        };
+        const lockLeaf = {
+          u0: foldToLeft ? (uMid + gapU) : uEnd,
+          u1: foldToLeft ? uEnd : (uMid - gapU),
+          z0: foldToLeft ? zMid : zEnd,
+          z1: foldToLeft ? zEnd : zMid,
+          srcF0: foldToLeft ? (splitFrac + 0.01) : 0.0,
+          srcF1: foldToLeft ? 1.0 : (1 - splitFrac - 0.01),
+          flipH: false,
+          shade: foldToLeft ? 0.24 * zMid : -0.05 * zMid,
+          isLockLeaf: true,
+          handleAtEnd: foldToLeft ? 1 : 0,
+          dimLabel: `${mm2}`,
+          hingeU: uMid
+        };
+        facadeLeaves.push(hingeLeaf, lockLeaf);
       };
 
       if (isDouble) {
-        drawFoldPair(innerX0, innerW / 2 - 2, true);
-        drawFoldPair(innerX0 + innerW / 2 + 2, innerW / 2 - 2, false);
+        drawBookOrHeft(innerX0, innerW / 2 - 2, true);
+        drawBookOrHeft(innerX0 + innerW / 2 + 2, innerW / 2 - 2, false);
       } else {
-        drawFoldPair(innerX0, innerW, isLeft);
+        drawBookOrHeft(innerX0, innerW, isLeft);
       }
       curClearMm = Math.round(res.req.clearW * t);
+    }
+
+    // Маркеры «ПЕТЛИ» и «РУЧКА» на плане сверху (для одиночной двери, чтобы сразу было видно Левое / Правое!)
+    if (!isDouble) {
+      ctx.save();
+      ctx.font = '800 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      if (isSliding) {
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(isLeft ? '◀ ОТКАТ ВЛЕВО' : 'ОТКАТ ВПРАВО ▶', isLeft ? (ox0 - 74) : (ox1 + 74), wallY - 10);
+      } else {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('ПЕТЛИ', isLeft ? ox0 : ox1, wallY - 10);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('ЗАМОК', isLeft ? ox1 : ox0, wallY - 10);
+      }
+      ctx.restore();
     }
 
     // Размерная линия ширины проёма + толщины стены на виде сверху
@@ -21371,15 +21696,15 @@
     ctx.fillStyle = curClearMm > 0 ? '#34d399' : '#94a3b8';
     ctx.font = '700 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(passTxt, W / 2, planH - 20);
+    ctx.fillText(passTxt, W / 2, planH - 18);
 
     // =========================================================================
-    // БЛОК Б: ФАСАД (РЕАЛЬНОЕ ФОТО ВЫБРАННОЙ ДВЕРИ + УЗЛЫ СИСТЕМЫ + РАЗМЕРЫ)
+    // БЛОК Б: ФАСАД (РЕАЛЬНОЕ ФОТО, РАЗРЕЗ ПОПОЛАМ И 3D-ПРОЕКЦИЯ ИЗ ВИДА СВЕРХУ)
     // =========================================================================
-    const elevTop = planH + 115;
+    const elevTop = planH + 116;
     const elevBot = H - 102;
     const maxElevH = elevBot - elevTop;
-    const maxElevW = W - 260;
+    const maxElevW = W - 290; // запас по бокам, чтобы при Compack 180 / Shift полотно красиво выходило на стену!
 
     const realW = isDouble ? (res.leafW * 2 + 120) : (res.leafW + 140);
     const realH = res.leafH + 100;
@@ -21403,6 +21728,8 @@
       if (wsSysLastCalc) renderWsSysSchematic(wsSysLastCalc);
     });
     const hasImg = Boolean(doorImg && doorImg.complete && doorImg.naturalWidth > 20);
+    const bb = hasImg ? (DOOR_BOUNDS_CACHE.get(res.doorImgPath) || detectDoorBoundsFromImage(doorImg)) : null;
+    if (hasImg && bb) DOOR_BOUNDS_CACHE.set(res.doorImgPath, bb);
 
     const casW = wsSysState.withFraming ? 24 : 0;
     const bx = ex0 + casW;
@@ -21410,19 +21737,26 @@
     const bw = drawW - casW * 2;
     const bh = elevBot - by;
 
-    // Оформление проёма / карниз на фасаде
+    // Оформление проёма / купейная планка на фасаде
     if (sysId === 'shift') {
-      // Купейная планка сверху шире проёма
-      const pad = isDouble ? 60 : 54;
+      const padL = isDouble ? 110 : (isLeft ? Math.round(bw * 0.92) : 20);
+      const padR = isDouble ? 110 : (isLeft ? 20 : Math.round(bw * 0.92));
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(bx, by, bw, bh);
+      if (wsSysState.withFraming) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ex0, by - 14, drawW, elevBot - (by - 14));
+      }
       ctx.fillStyle = '#1e293b';
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
-      ctx.fillRect(ex0 - pad, ey0, drawW + pad * 2, 34);
-      ctx.strokeRect(ex0 - pad, ey0, drawW + pad * 2, 34);
+      ctx.fillRect(ex0 - padL, ey0, drawW + padL + padR, 34);
+      ctx.strokeRect(ex0 - padL, ey0, drawW + padL + padR, 34);
       ctx.fillStyle = '#fde68a';
       ctx.font = '700 13px ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('КУПЕЙНАЯ ПЛАНКА 16×120 (СКРЫВАЕТ РЕЛЬС)', ex0 + drawW / 2, ey0 + 21);
+      ctx.fillText('КУПЕЙНАЯ ПЛАНКА 16×120', ex0 - padL + (drawW + padL + padR) / 2, ey0 + 21);
     } else if (wsSysState.withFraming) {
       ctx.fillStyle = '#1e293b';
       ctx.strokeStyle = '#fbbf24';
@@ -21431,7 +21765,6 @@
       ctx.strokeRect(ex0, ey0, drawW, drawH);
       ctx.fillStyle = '#070b14';
       ctx.fillRect(bx, by, bw, bh);
-      // Запил наличников 45°
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
@@ -21447,99 +21780,50 @@
       ctx.setLineDash([]);
     }
 
-    // Отрисовка 1 или 2 дверных полотен с реальным фото + линиями распила для складных систем!
-    const drawFacadeDoor = (dx, dy, dw, dh, splitRatio, sideIdx) => {
-      ctx.save();
-      // Вычисляем анимационное смещение/сжатие на фасаде
-      let fx = dx, fw = dw;
-      if (sysId === 'invisible' || sysId === 'shift') {
-        const dir = isDouble ? (sideIdx === 0 ? -1 : 1) : (isLeft ? -1 : 1);
-        fx = dx + dir * t * dw * 0.85;
-      } else if (sysId === 'roto') {
-        const cSc = Math.max(0.14, Math.cos(t * Math.PI * 0.45));
-        fw = Math.round(dw * cSc);
-        const anchorLeft = isDouble ? (sideIdx === 0) : isLeft;
-        fx = anchorLeft ? dx : (dx + dw - fw);
-      } else {
-        // Compack / Book / Heft
-        const cSc = Math.max(0.16, Math.cos(t * Math.PI * 0.44));
-        fw = Math.round(dw * cSc);
-        const anchorLeft = isDouble ? (sideIdx === 0) : isLeft;
-        fx = anchorLeft ? dx : (dx + dw - fw);
-      }
+    // Отрисовка каждой створки / половинки полотна строго по вычисленной геометрии!
+    const isRecessed = (sysId === 'invisible' || sysId === 'shift' || sysId === 'book');
+    for (const lf of facadeLeaves) {
+      const fx0 = bx + lf.u0 * bw;
+      const fx1 = bx + lf.u1 * bw;
+      wsSysDrawPerspLeaf(ctx, doorImg, bb, lf.srcF0, lf.srcF1, fx0, fx1, lf.z0, lf.z1, by, bh, {
+        flipH: Boolean(lf.flipH),
+        shade: lf.shade || 0,
+        edgeCol: lf.isLockLeaf ? '#34d399' : '#38bdf8',
+        showHandle: Boolean(lf.isLockLeaf),
+        handleAtEnd: lf.handleAtEnd ?? 1,
+        isRecessedHandle: isRecessed,
+        leafH: res.leafH,
+        dimLabel: lf.dimLabel || ''
+      });
+    }
 
-      if (hasImg) {
-        const bb = DOOR_BOUNDS_CACHE.get(res.doorImgPath) || detectDoorBoundsFromImage(doorImg);
-        DOOR_BOUNDS_CACHE.set(res.doorImgPath, bb);
-        // Берём внутреннее полотно без боковых наличников исходного фото (по 11% с боков)
-        const sPadX = Math.round(bb.cw * 0.11);
-        const sPadY = Math.round(bb.ch * 0.05);
-        ctx.drawImage(
-          doorImg,
-          bb.sx + sPadX, bb.sy + sPadY, Math.max(10, bb.cw - sPadX * 2), Math.max(10, bb.ch - sPadY),
-          fx, dy, fw, dh
-        );
-      } else {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(fx, dy, fw, dh);
-      }
-
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(fx, dy, fw, dh);
-
-      // Линия разделения створок для Book / Heft / Compack!
-      if (splitRatio > 0 && fw > 45) {
-        const sx = fx + Math.round(fw * splitRatio);
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2.4;
-        ctx.setLineDash([8, 5]);
-        ctx.beginPath(); ctx.moveTo(sx, dy + 2); ctx.lineTo(sx, dy + dh - 2); ctx.stroke();
-        ctx.setLineDash([]);
-        // Петли на стыке створок
-        const hCnt = (sysId === 'book' || sysId === 'heft') && res.leafH >= 2150 ? 3 : 2;
+    // На складных системах при t < 0.85 рисуем жёлтые межосевые петли прямо на линии разреза створок!
+    const isFoldingSys = sysId.startsWith('compack') || sysId === 'book' || sysId === 'heft';
+    if (isFoldingSys) {
+      const drawnHinges = new Set();
+      const hCnt = (sysId === 'book' || sysId === 'heft') && res.leafH >= 2150 ? 3 : 2;
+      for (const lf of facadeLeaves) {
+        if (lf.hingeU == null) continue;
+        const hk = lf.hingeU.toFixed(3);
+        if (drawnHinges.has(hk)) continue;
+        drawnHinges.add(hk);
+        const hx = bx + lf.hingeU * bw;
         for (let hi = 0; hi < hCnt; hi++) {
-          const hy = dy + Math.round(dh * (hCnt === 2 ? (hi === 0 ? 0.16 : 0.84) : (0.14 + hi * 0.36)));
+          const hy = by + Math.round(bh * (hCnt === 2 ? (hi === 0 ? 0.16 : 0.84) : (0.14 + hi * 0.36)));
           ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(sx - 5, hy - 10, 10, 20);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.4;
+          ctx.fillRect(hx - 4.5, hy - 11, 9, 22);
+          ctx.strokeRect(hx - 4.5, hy - 11, 9, 22);
         }
       }
-
-      // Ручка на высоте 1000 мм
-      if (fw > 34) {
-        const ry = dy + dh - Math.round(dh * (1000 / Math.max(1500, res.leafH)));
-        const hRight = isDouble ? (sideIdx === 0) : isLeft;
-        const rx = hRight ? (fx + fw - 18) : (fx + 18);
-        ctx.fillStyle = '#34d399';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.6;
-        if (sysId === 'invisible' || sysId === 'shift' || sysId === 'book') {
-          ctx.fillRect(rx - 5, ry - 20, 10, 40);
-          ctx.strokeRect(rx - 5, ry - 20, 10, 40);
-        } else {
-          ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = '#34d399';
-          ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + (hRight ? -20 : 20), ry); ctx.stroke();
-        }
-      }
-      ctx.restore();
-    };
-
-    const splitR = (sysId === 'book' || sysId.startsWith('compack')) ? 0.5 : (sysId === 'heft' ? (isLeft ? 1 / 3 : 2 / 3) : 0);
-    if (isDouble) {
-      const lw = Math.round(bw / 2) - 2;
-      drawFacadeDoor(bx, by, lw, bh, sysId === 'heft' ? 1 / 3 : splitR, 0);
-      drawFacadeDoor(bx + lw + 4, by, bw - lw - 4, bh, sysId === 'heft' ? 2 / 3 : splitR, 1);
-    } else {
-      drawFacadeDoor(bx, by, bw, bh, splitR, 0);
     }
 
     // Размерные линии на фасаде
     aluDrawDimLine(ctx, ex0 - 52, ey0, ex0 - 52, elevBot, `Проём H ${res.openH} (${res.req.minH}–${res.req.maxH})`, res.openH >= res.req.minH && res.openH <= res.req.maxH ? '#7dd3fc' : '#f87171', -20, [ex0, ey0], [ex0, elevBot]);
     aluDrawDimLine(ctx, ex0 + drawW + 52, by, ex0 + drawW + 52, elevBot, `Полотно ${res.leafH} мм`, '#34d399', 20, [bx + bw, by], [bx + bw, elevBot]);
     aluDrawDimLine(ctx, bx, elevBot + 48, bx + bw, elevBot + 48, `Полотно W = ${isDouble ? res.leafW + '+' + res.leafW : res.leafW} мм`, '#34d399', 20, [bx, elevBot], [bx + bw, elevBot]);
-    aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, `${isDouble ? 'Double ' : ''}${res.sysObj.name} • ${res.model?.code || ''}`, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
+    aluDrawDimLine(ctx, ex0, ey0 - 38, ex0 + drawW, ey0 - 38, res.title, '#fbbf24', -20, [ex0, ey0], [ex0 + drawW, ey0]);
 
     const pctEl = document.getElementById('wsSysAnimPctLbl');
     if (pctEl) pctEl.textContent = `${Math.round(t * 100)}%`;
@@ -21871,15 +22155,16 @@
                   <option value="std" ${wsSysState.enamelTier === 'std' ? 'selected' : ''}>Базовая (Белый, RAL 9010, Агат)</option>
                   <option value="alt" ${wsSysState.enamelTier === 'alt' ? 'selected' : ''}>Доп. цвета (7044, 7016, 9005 и др.)</option>
                 </select>
-              </div>` : `
-              <div class="alu-field">
-                <label>Сторона открывания</label>
-                <div class="alu-dir-row">
-                  <button type="button" class="alu-dir-btn ${wsSysState.openingDir === 'Левое' ? 'active' : ''}" data-wssysdir="Левое">◧ Левое</button>
-                  <button type="button" class="alu-dir-btn ${wsSysState.openingDir !== 'Левое' ? 'active' : ''}" data-wssysdir="Правое">Правое ◨</button>
-                </div>
-              </div>`}
+              </div>` : '<div></div>'}
             </div>
+            ${!isDouble ? `
+            <div class="alu-field" style="margin-top:10px;">
+              <label>${(sysObj.id === 'shift' || sysObj.id === 'invisible') ? 'Направление отката полотна' : 'Сторона открывания (где находятся петли / ось)'}</label>
+              <div class="alu-dir-row">
+                <button type="button" class="alu-dir-btn ${wsSysState.openingDir === 'Левое' ? 'active' : ''}" data-wssysdir="Левое">${(sysObj.id === 'shift' || sysObj.id === 'invisible') ? '◧ Влево (откат на левую стену)' : '◧ Левое (петли слева, ручка справа)'}</button>
+                <button type="button" class="alu-dir-btn ${wsSysState.openingDir !== 'Левое' ? 'active' : ''}" data-wssysdir="Правое">${(sysObj.id === 'shift' || sysObj.id === 'invisible') ? 'Вправо (откат на правую стену) ◨' : 'Правое (петли справа, ручка слева) ◨'}</button>
+              </div>
+            </div>` : ''}
           </div>
 
           <div class="wssys-card">
