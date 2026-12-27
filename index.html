@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Best Style • Конфигуратор</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Калькулятор заказных позиций по прайсам WestStyle и DoorLine</title>
+  <link rel="preload" href="data.json?v=v3.58" as="fetch" crossorigin />
+  <link rel="stylesheet" href="style.css?v=v3.58" />
 </head>
 <body>
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-title" id="brandTitle" title="Дважды кликните для настройки наценки">Best Style • Конфигуратор</div>
+        <div class="brand-title" id="brandTitle" title="Дважды кликните для настройки наценки">Калькулятор заказных позиций по прайсам WestStyle и DoorLine</div>
         <div class="brand-sub" id="priceMeta">Загрузка прайса...</div>
       </div>
     </header>
@@ -33,7 +34,7 @@
       <section class="card model-hero" id="modelHeroCard">
         <div class="hero-grid">
           <div class="hero-img-box">
-            <img id="modelImg" src="" alt="Фото полотна" />
+            <img id="modelImg" src="" alt="Фото полотна" decoding="async" fetchpriority="high" />
           </div>
           <div class="hero-info">
             <div class="badge-col" id="modelCollection">Коллекция</div>
@@ -228,7 +229,7 @@
       <div id="settingsStep" class="hidden">
         <div class="field-row">
           <label class="field-label">Наценка (логистика и розница), %</label>
-          <input type="number" id="markupInput" class="input-control" step="1" min="0" max="500" value="70" />
+          <input type="number" id="markupInput" class="input-control" step="1" min="0" max="500" value="60" />
         </div>
         <label class="check-row">
           <input type="checkbox" id="showFactoryChk" checked />
@@ -239,6 +240,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=v3.58"></script>
 </body>
 </html>
