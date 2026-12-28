@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.61';
+  const APP_VERSION = 'v3.62';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -194,6 +194,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.62',
+      date: '28.12.2026',
+      items: [
+        'Вкладка «Системы WEST» → BOOK (Книжка): добавлен выбор направления складывания («Наружу» / «Во внутрь») и варианта размещения коробки по глубине стены («По краю внутрь» / «По центру проёма» / «По краю наружу») — работает для 1 и 2 полотен (Double).',
+        'На CAD-чертеже (вид сверху + 3D-фасад) в реальном времени перестраиваются положение короба, добора и трека в стене, сторона складывания створок, подписи сторон «▲ ВНУТРЬ / ▼ НАРУЖУ» и автоматический расчёт вылета сложенных створок за край стены (в мм).',
+        'Быстрые кнопки переключения открытия и размещения вынесены прямо под чертёж (удобно на телефоне) и продублированы в настройках с передачей в текст сметы.'
+      ]
+    },
     {
       ver: 'v3.61',
       date: '27.12.2026',
@@ -13338,6 +13347,35 @@
         grid-template-columns: 1fr 1fr;
         gap: 6px;
       }
+      .alu-dir-row.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .wssys-book-quick-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 6px;
+        border-top: 1px dashed rgba(56, 189, 248, 0.22);
+      }
+      .wssys-book-quick-grp {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .wssys-book-quick-lbl {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #94a3b8;
+        margin-right: 2px;
+      }
+      .alu-anim-mini-btn.active {
+        background: rgba(37, 99, 235, 0.34);
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
       .alu-dir-btn {
         padding: 9px 10px;
         border-radius: 9px;
@@ -20314,6 +20352,8 @@
     bookMech: 'auto',        // auto | dk38 | dk42
     kubicaFinish: 'std',     // std (хром/чёрный/белый 2395) | gold (золото/никель 3060)
     bookRepairKit: false,
+    bookOpenSide: 'out',     // out (наружу) | in (во внутрь)
+    bookMount: 'center',     // edge_in (по краю внутрь) | center (по центру проёма) | edge_out (по краю наружу)
     setsQty: 1
   };
 
@@ -20322,6 +20362,26 @@
 
   function wsSysGetSys(id) {
     return WS_SYSTEMS_CATALOG.find(s => s.id === (id || wsSysState.sysId)) || WS_SYSTEMS_CATALOG[0];
+  }
+
+  function wsSysGetBookPlacementMeta(leafW, wallThickMm) {
+    const openSide = wsSysState.bookOpenSide === 'in' ? 'in' : 'out';
+    const mount = (wsSysState.bookMount === 'edge_in' || wsSysState.bookMount === 'edge_out') ? wsSysState.bookMount : 'center';
+    const halfLeafMm = Math.round((Number(leafW) || 800) / 2);
+    const wMm = Math.max(60, Number(wallThickMm) || 120);
+    const boxDepthMm = 74;
+    let distToFaceMm = wMm / 2;
+    if ((mount === 'edge_in' && openSide === 'in') || (mount === 'edge_out' && openSide === 'out')) {
+      distToFaceMm = Math.min(wMm / 2, boxDepthMm / 2);
+    } else if ((mount === 'edge_in' && openSide === 'out') || (mount === 'edge_out' && openSide === 'in')) {
+      distToFaceMm = Math.max(wMm / 2, wMm - boxDepthMm / 2);
+    }
+    const protrusionMm = Math.max(0, Math.round(halfLeafMm - distToFaceMm));
+    const openLabel = openSide === 'in' ? 'во внутрь' : 'наружу';
+    const mountLabel = mount === 'edge_in'
+      ? 'по краю внутрь'
+      : (mount === 'edge_out' ? 'по краю наружу' : 'по центру проёма');
+    return { openSide, mount, isIn: openSide === 'in', protrusionMm, openLabel, mountLabel };
   }
 
   function wsSysNormModelKey(code) {
@@ -21652,12 +21712,20 @@
     ctx.fillText(`ВИД СВЕРХУ • КИНЕМАТИКА «${(isDouble ? 'DOUBLE ' : '') + res.sysObj.name.toUpperCase()}»`, 32, 44);
     ctx.fillText('ФАСАД • ПОЛОТНО, РАЗРЕЗ СТВОРОК И РАЗМЕРЫ (мм)', 32, planH + 34);
 
+    const isBookSys = sysId === 'book';
+    const bookMeta = isBookSys ? wsSysGetBookPlacementMeta(res.leafW, res.wallThick) : null;
+    const isBookIn = Boolean(bookMeta && bookMeta.isIn);
+
     // Плашка направления открывания
-    const dirExplain = isDouble
+    let dirExplain = isDouble
       ? 'Двупольная: створки расходятся симметрично влево и вправо'
       : (isSliding
         ? (isLeft ? 'Левое: полотно откатывается ВЛЕВО на левую стену' : 'Правое: полотно откатывается ВПРАВО на правую стену')
         : (isLeft ? 'Левое: петли СЛЕВА • ручка СПРАВА • открывается влево' : 'Правое: петли СПРАВА • ручка СЛЕВА • открывается вправо'));
+    if (isBookSys && bookMeta) {
+      const sidePart = isDouble ? 'Двупольная' : (isLeft ? 'Левое (петли слева)' : 'Правое (петли справа)');
+      dirExplain = `${sidePart} • складывание: ${bookMeta.openLabel.toUpperCase()} • ${bookMeta.mountLabel}`;
+    }
     ctx.save();
     ctx.font = '700 13.5px sans-serif';
     const dwPill = ctx.measureText(dirExplain).width + 20;
@@ -21696,8 +21764,12 @@
     // =========================================================================
     // БЛОК А: ВИД СВЕРХУ (ТОЧНАЯ КИНЕМАТИКА ВСЕХ 8 СИСТЕМ — SINGLE И DOUBLE)
     // =========================================================================
-    const wallY = 186;
-    const wallThick = Math.max(32, Math.min(54, Math.round((res.wallThick || 120) * 0.30)));
+    const wallThick = isBookSys
+      ? Math.max(46, Math.min(78, Math.round((res.wallThick || 120) * 0.42)))
+      : Math.max(32, Math.min(54, Math.round((res.wallThick || 120) * 0.30)));
+    const wallY = isBookSys
+      ? (isBookIn ? Math.round(274 - wallThick / 2) : Math.round(184 - (wallThick - 36) * 0.25))
+      : 186;
     const openPxW = isDouble ? 430 : 270;
     const ox0 = Math.round((W - openPxW) / 2);
     const ox1 = ox0 + openPxW;
@@ -22035,19 +22107,64 @@
       }
       curClearMm = Math.round(res.req.clearW * Math.min(1, is180 ? (t / 0.65) : t));
     } else {
-      // BOOK (50/50) и HEFT (1/3 петлевая + 2/3 замковая с проходом через ролик)
-      drawJambBox(ox0, 12);
-      drawJambBox(ox1 - 12, 12);
+      // BOOK (50/50 — с выбором размещения в проёме и открытия наружу/во внутрь) и HEFT (1/3 + 2/3)
+      const isHeft = sysId === 'heft';
       const innerX0 = ox0 + 12, innerX1 = ox1 - 12, innerW = innerX1 - innerX0;
-      const trackY = wallY + wallThick / 2;
+      let trackY = wallY + wallThick / 2;
+
+      if (isBookSys && bookMeta) {
+        const boxH = Math.min(wallThick, 22);
+        let boxY = wallY + Math.round((wallThick - boxH) / 2);
+        if (bookMeta.mount === 'edge_in') boxY = wallY - 1;
+        else if (bookMeta.mount === 'edge_out') boxY = wallY + wallThick - boxH + 1;
+        trackY = boxY + boxH / 2;
+
+        // Если стена толще короба, показываем добор пунктиром на оставшуюся глубину стены
+        if (wsSysState.withFraming && wallThick > boxH + 4) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 3]);
+          ctx.fillRect(ox0, wallY - 1, 12, wallThick + 2);
+          ctx.strokeRect(ox0, wallY - 1, 12, wallThick + 2);
+          ctx.fillRect(ox1 - 12, wallY - 1, 12, wallThick + 2);
+          ctx.strokeRect(ox1 - 12, wallY - 1, 12, wallThick + 2);
+          ctx.restore();
+        }
+        // Сам короб в выбранной позиции (край внутрь / по центру / край наружу)
+        ctx.save();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.30)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.0;
+        ctx.fillRect(ox0, boxY, 12, boxH);
+        ctx.strokeRect(ox0, boxY, 12, boxH);
+        ctx.fillRect(ox1 - 12, boxY, 12, boxH);
+        ctx.strokeRect(ox1 - 12, boxY, 12, boxH);
+        ctx.restore();
+
+        // Подписи сторон стены: ВНУТРЬ (верх) и НАРУЖУ (низ)
+        ctx.save();
+        ctx.font = '800 12px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = isBookIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+        ctx.fillText('▲ ВНУТРЬ (комната)', W - 46, wallY - 10);
+        ctx.fillStyle = !isBookIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+        ctx.fillText('▼ НАРУЖУ (коридор)', W - 46, wallY + wallThick + 18);
+        ctx.restore();
+      } else {
+        drawJambBox(ox0, 12);
+        drawJambBox(ox1 - 12, 12);
+      }
+
       const leafT = 12;
       const dSep = leafT + 2;
+      const foldSign = (isBookSys && isBookIn) ? -1 : 1;
 
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(innerX0, trackY); ctx.lineTo(innerX1, trackY); ctx.stroke();
 
-      const isHeft = sysId === 'heft';
       const drawBookOrHeft = (xLeft, span, foldToLeft) => {
         const l1 = isHeft ? (span / 3) : (span / 2);
         const pivX = foldToLeft ? xLeft : (xLeft + span);
@@ -22056,7 +22173,7 @@
         const a = t * alphaMax;
 
         const pMidX = pivX + dir * l1 * Math.cos(a);
-        const pMidY = trackY + l1 * Math.sin(a);
+        const pMidY = trackY + foldSign * l1 * Math.sin(a);
         const rollerX = pivX + dir * (2 * l1 * Math.cos(a));
         const rollerY = trackY;
         const pEndX = isHeft ? (pivX + dir * (3 * l1 * Math.cos(a))) : rollerX;
@@ -22074,11 +22191,19 @@
         const uEnd = (pEndX - innerX0) / innerW;
         const zMid = (pMidY - trackY) / Math.max(36, span * 0.5);
         const zEnd = (pEndY - trackY) / Math.max(36, span * 0.5);
+        const zAbs = Math.abs(zMid);
         const gapU = (1 - Math.min(1, t * 4)) * 0.008 * (isDouble ? 0.5 : 1);
 
         const splitFrac = isHeft ? (1 / 3) : 0.5;
         const mapHeft = { 600: [200, 400], 700: [233, 466], 800: [266, 533], 900: [300, 600], 1000: [333, 666] };
         const [mm1, mm2] = isHeft ? (mapHeft[res.leafW] || [Math.round(res.leafW / 3), Math.round(res.leafW * 2 / 3)]) : [Math.round(res.leafW / 2), Math.round(res.leafW / 2)];
+
+        const hingeShade = (foldSign < 0)
+          ? (foldToLeft ? 0.14 * zAbs : 0.34 * zAbs)
+          : (foldToLeft ? -0.05 * zAbs : 0.22 * zAbs);
+        const lockShade = (foldSign < 0)
+          ? (foldToLeft ? 0.34 * zAbs : 0.14 * zAbs)
+          : (foldToLeft ? 0.24 * zAbs : -0.05 * zAbs);
 
         const hingeLeaf = {
           u0: foldToLeft ? u0 : (uMid + gapU),
@@ -22089,7 +22214,7 @@
           srcF1: foldToLeft ? (splitFrac - 0.01) : 1.0,
           mirrorPhoto: foldToLeft,
           flip3D: false,
-          shade: foldToLeft ? -0.05 * zMid : 0.22 * zMid,
+          shade: hingeShade,
           isLockLeaf: false,
           isHingeLeaf: true,
           dimLabel: `${mm1}`,
@@ -22104,7 +22229,7 @@
           srcF1: foldToLeft ? 1.0 : (1 - splitFrac - 0.01),
           mirrorPhoto: foldToLeft,
           flip3D: false,
-          shade: foldToLeft ? 0.24 * zMid : -0.05 * zMid,
+          shade: lockShade,
           isLockLeaf: true,
           handleAtEnd: foldToLeft ? 1 : 0,
           dimLabel: `${mm2}`,
@@ -22131,20 +22256,27 @@
         ctx.fillStyle = '#34d399';
         ctx.fillText(isLeft ? '◀ ОТКАТ ВЛЕВО' : 'ОТКАТ ВПРАВО ▶', isLeft ? (ox0 - 74) : (ox1 + 74), wallY - 10);
       } else {
+        const markerY = (isBookSys && isBookIn) ? (wallY + wallThick + 18) : (wallY - 10);
         ctx.fillStyle = '#fbbf24';
-        ctx.fillText('ПЕТЛИ', isLeft ? ox0 : ox1, wallY - 10);
+        ctx.fillText('ПЕТЛИ', isLeft ? ox0 : ox1, markerY);
         ctx.fillStyle = '#34d399';
-        ctx.fillText('ЗАМОК', isLeft ? ox1 : ox0, wallY - 10);
+        ctx.fillText('ЗАМОК', isLeft ? ox1 : ox0, markerY);
       }
       ctx.restore();
     }
 
-    aluDrawDimLine(ctx, ox0, 126, ox1, 126, `Проём: ${res.openW} мм (норма ${res.req.minW}–${res.req.maxW})`, res.openW >= res.req.minW && res.openW <= res.req.maxW ? '#7dd3fc' : '#f87171', -18, [ox0, wallY], [ox1, wallY]);
+    if (isBookSys && isBookIn) {
+      const dimY = wallY + wallThick + 62;
+      aluDrawDimLine(ctx, ox0, dimY, ox1, dimY, `Проём: ${res.openW} мм (норма ${res.req.minW}–${res.req.maxW})`, res.openW >= res.req.minW && res.openW <= res.req.maxW ? '#7dd3fc' : '#f87171', 18, [ox0, wallY + wallThick], [ox1, wallY + wallThick]);
+    } else {
+      aluDrawDimLine(ctx, ox0, 126, ox1, 126, `Проём: ${res.openW} мм (норма ${res.req.minW}–${res.req.maxW})`, res.openW >= res.req.minW && res.openW <= res.req.maxW ? '#7dd3fc' : '#f87171', -18, [ox0, wallY], [ox1, wallY]);
+    }
     aluDrawDimLine(ctx, 72, wallY, 72, wallY + wallThick, `Стена ${res.wallThick}`, '#fbbf24', -20, [36, wallY], [36, wallY + wallThick]);
 
+    const bookOutInfo = (isBookSys && bookMeta) ? ` • Вылет за стену: ~${bookMeta.protrusionMm} мм` : '';
     const passTxt = curClearMm > 0
-      ? `Текущий световой проход: ${curClearMm} мм (макс. ${res.req.clearW} мм)`
-      : `Макс. световой проход: ${res.req.clearW} мм • Нажмите «▶ Открыть» для анимации`;
+      ? `Текущий световой проход: ${curClearMm} мм (макс. ${res.req.clearW} мм)${bookOutInfo}`
+      : `Макс. световой проход: ${res.req.clearW} мм${bookOutInfo} • «▶ Открыть» для анимации`;
     ctx.fillStyle = curClearMm > 0 ? '#34d399' : '#94a3b8';
     ctx.font = '700 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.textAlign = 'center';
@@ -22414,6 +22546,12 @@
       pCap.textContent = `${res.col?.name || ''} ${res.model?.code || ''} • ${res.req.splitDesc}`;
     }
 
+    const bmHintEl = document.getElementById('wsSysBookMountHint');
+    if (bmHintEl && res.sysObj.id === 'book') {
+      const bm = wsSysGetBookPlacementMeta(res.leafW, res.wallThick);
+      bmHintEl.innerHTML = `Короб: <strong>${bm.mountLabel}</strong> • Складывание: <strong>${bm.openLabel}</strong> • Вылет сложенных створок за край стены: <strong>~${bm.protrusionMm} мм</strong> (при стене ${res.wallThick} мм).`;
+    }
+
     renderWsSysSchematic(res);
   }
 
@@ -22580,6 +22718,20 @@
                     <button type="button" id="btnWsSysZoom" class="alu-anim-mini-btn">⛶ На весь экран</button>
                   </div>
                 </div>
+                ${sysObj.id === 'book' ? `
+                <div class="wssys-book-quick-bar">
+                  <div class="wssys-book-quick-grp">
+                    <span class="wssys-book-quick-lbl">Открытие:</span>
+                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookOpenSide !== 'in' ? 'active' : ''}" data-wssysbookopen="out">▼ Наружу</button>
+                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookOpenSide === 'in' ? 'active' : ''}" data-wssysbookopen="in">▲ Во внутрь</button>
+                  </div>
+                  <div class="wssys-book-quick-grp">
+                    <span class="wssys-book-quick-lbl">В стене:</span>
+                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookMount === 'edge_in' ? 'active' : ''}" data-wssysbookmount="edge_in">Край внутрь</button>
+                    <button type="button" class="alu-anim-mini-btn ${(wsSysState.bookMount !== 'edge_in' && wsSysState.bookMount !== 'edge_out') ? 'active' : ''}" data-wssysbookmount="center">По центру</button>
+                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookMount === 'edge_out' ? 'active' : ''}" data-wssysbookmount="edge_out">Край наружу</button>
+                  </div>
+                </div>` : ''}
               </div>
             </div>
 
@@ -22678,6 +22830,28 @@
                 <button type="button" class="alu-dir-btn ${wsSysState.openingDir !== 'Левое' ? 'active' : ''}" data-wssysdir="Правое">${(sysObj.id === 'shift' || sysObj.id === 'invisible') ? 'Вправо (откат на правую стену) ◨' : 'Правое (петли справа, ручка слева) ◨'}</button>
               </div>
             </div>` : ''}
+            ${sysObj.id === 'book' ? (() => {
+              const bm = wsSysGetBookPlacementMeta(wsSysState.leafW, wsSysState.wallThick);
+              return `
+            <div class="alu-field" style="margin-top:10px;">
+              <label>Направление складывания книжки (наружу / во внутрь)</label>
+              <div class="alu-dir-row">
+                <button type="button" class="alu-dir-btn ${bm.openSide === 'out' ? 'active' : ''}" data-wssysbookopen="out">▼ Наружу (на себя / в коридор)</button>
+                <button type="button" class="alu-dir-btn ${bm.openSide === 'in' ? 'active' : ''}" data-wssysbookopen="in">▲ Во внутрь (от себя / в комнату)</button>
+              </div>
+            </div>
+            <div class="alu-field" style="margin-top:10px;">
+              <label>Размещение книжки в проёме (по глубине стены)</label>
+              <div class="alu-dir-row cols-3">
+                <button type="button" class="alu-dir-btn ${bm.mount === 'edge_in' ? 'active' : ''}" data-wssysbookmount="edge_in">⬒ По краю внутрь</button>
+                <button type="button" class="alu-dir-btn ${bm.mount === 'center' ? 'active' : ''}" data-wssysbookmount="center">◫ По центру проёма</button>
+                <button type="button" class="alu-dir-btn ${bm.mount === 'edge_out' ? 'active' : ''}" data-wssysbookmount="edge_out">⬓ По краю наружу</button>
+              </div>
+              <div id="wsSysBookMountHint" style="font-size:11.5px;color:#93c5fd;margin-top:5px;">
+                Короб: <strong>${bm.mountLabel}</strong> • Складывание: <strong>${bm.openLabel}</strong> • Вылет сложенных створок за край стены: <strong>~${bm.protrusionMm} мм</strong> (при стене ${wsSysState.wallThick} мм).
+              </div>
+            </div>`;
+            })() : ''}
           </div>
 
           <div class="wssys-card">
@@ -22814,6 +22988,19 @@
         renderWsSysWorkspace();
         return;
       }
+      const bOpenBtn = e.target.closest('[data-wssysbookopen]');
+      if (bOpenBtn) {
+        wsSysState.bookOpenSide = bOpenBtn.dataset.wssysbookopen === 'in' ? 'in' : 'out';
+        renderWsSysWorkspace();
+        return;
+      }
+      const bMountBtn = e.target.closest('[data-wssysbookmount]');
+      if (bMountBtn) {
+        const mVal = bMountBtn.dataset.wssysbookmount;
+        wsSysState.bookMount = (mVal === 'edge_in' || mVal === 'edge_out') ? mVal : 'center';
+        renderWsSysWorkspace();
+        return;
+      }
       if (e.target.closest('#btnWsSysFlipDir')) {
         wsSysState.openingDir = wsSysState.openingDir === 'Левое' ? 'Правое' : 'Левое';
         renderWsSysWorkspace();
@@ -22869,6 +23056,10 @@
           `Полотно: ${r.leafW}×${r.leafH} мм (${r.req.splitDesc})`,
           `Покрытие: ${r.coating?.series || ''} ${r.coating?.color || r.coatingType || wsSysState.coatingType || ''}`.trim(),
           `Проём: ${r.openW}×${r.openH} мм, стена ${r.wallThick} мм (треб. ${r.req.minW}–${r.req.maxW} × ${r.req.minH}–${r.req.maxH} мм)`,
+          ...(r.sysObj.id === 'book' ? (() => {
+            const bm = wsSysGetBookPlacementMeta(r.leafW, r.wallThick);
+            return [`Книжка: ${r.isDouble ? 'Double' : wsSysState.openingDir}, складывание ${bm.openLabel} • размещение: ${bm.mountLabel} (вылет за стену ~${bm.protrusionMm} мм)`];
+          })() : []),
           `Световой проход: ~${r.req.clearW}×${r.req.clearH} мм`,
           '--- Комплектация ---',
           ...r.lines.map(l => `• ${l.name} (${l.qtyLabel}): ${fmtRub(l.retail)}`),
