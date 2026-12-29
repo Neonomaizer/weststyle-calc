@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.63';
+  const APP_VERSION = 'v3.64';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -194,6 +194,16 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.64',
+      date: '29.12.2026',
+      items: [
+        'WestStyle Алюминий — реалистичные ручки в «Конструкторе»: высота установки привязана к реальным 1000 мм от пола, длина нажимной рукоятки — к ~130 мм, замковый карман сужен и дополнен фаской и теневым разделением (чёрная фурнитура на чёрном профиле больше не сливается). Вместо искажённой 3/4-вырезки на 2D-фасаде рисуется чёткий фронтальный 3D-вектор ручки с розеткой, шейкой, бликом и корректной посадкой WC / цилиндра.',
+        'Перекраска реальных фото-ручек при наложении на HD-фото («Показать выбранную ручку на фото») получила нелинейное сохранение бликов для чёрного металла и реальные пропорции по мм.',
+        'Схемы коробов и погонажа: в карточках «HDF Simple», «Invisible Evo» и «Только полотно» добавлены наглядные SVG-сечения узлов стены, а реальные фото петель ALDEGHI / ALBOX вынесены мини-превью рядом с выбором количества петель. Под полями «Наличник телескоп., шт.» и «Добор» добавлена динамическая схема узла (обновляется вживую при изменении количества и ширины добора).',
+        '«Конструктор» Slim Door теперь визуально отличает короба: телескопические наличники с запилом 45° и петлями ALDEGHI для HDF Simple, скрытый короб с тонким теневым зазором и метками ALBOX для Invisible Evo и чистое полотно в контуре проёма для «Только полотно».'
+      ]
+    },
     {
       ver: 'v3.63',
       date: '29.12.2026',
@@ -13502,6 +13512,81 @@
       .alu-hw-card-title { font-size: 12px; font-weight: 800; line-height: 1.2; }
       .alu-hw-card-sub { font-size: 10.5px; color: #94a3b8; line-height: 1.2; }
       .alu-hw-card.active .alu-hw-card-sub { color: #bae6fd; }
+      .alu-hinge-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .alu-hinge-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        background: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3px;
+        flex-shrink: 0;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .alu-hinge-badge img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .alu-trim-node-card {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 12px;
+        border-radius: 11px;
+        border: 1px solid #283548;
+        background: #0b111b;
+      }
+      .alu-trim-node-svg {
+        flex: 0 0 auto;
+        width: 142px;
+        height: 76px;
+        border-radius: 8px;
+        background: #0f172a;
+        border: 1px solid #263244;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .alu-trim-node-info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 11.5px;
+        color: #cbd5e1;
+        line-height: 1.35;
+        min-width: 0;
+      }
+      .alu-trim-node-info strong { color: #f8fafc; font-size: 12px; }
+      .alu-trim-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: #94a3b8;
+      }
+      .alu-trim-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      @media (max-width: 560px) {
+        .alu-trim-node-card { flex-direction: column; align-items: stretch; }
+        .alu-trim-node-svg { width: 100%; height: 82px; }
+      }
 
       .alu-handle-head-row {
         display: flex;
@@ -16764,6 +16849,96 @@
     return `<svg viewBox="0 0 92 64" width="84" height="60"><rect x="6" y="4" width="80" height="10" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="6" y="14" width="80" height="6" fill="#38bdf8" opacity="0.28"/><rect x="28" y="14" width="36" height="8" rx="1.5" fill="#38bdf8"/><rect x="26" y="23" width="10" height="36" fill="#1e293b" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 2"/><rect x="56" y="23" width="10" height="36" fill="#1e293b" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 2"/><rect x="42" y="22" width="8" height="37" fill="#cbd5e1" stroke="#475569"/><path d="M38 41 H54" stroke="#34d399" stroke-width="2" stroke-linecap="round"/></svg>`;
   }
 
+  function aluGetBoxDiagramSvg(boxType) {
+    if (boxType === 'hdf_simple') {
+      // HDF Simple: стена + короб с уплотнителем + телескопические наличники с обеих сторон + петля ALDEGHI + полотно Slim
+      return `<svg viewBox="0 0 118 68" width="112" height="64" aria-label="Сечение короба HDF Simple">
+        <rect x="4" y="18" width="34" height="30" fill="#293548" stroke="#64748b" stroke-width="1.1"/>
+        <path d="M4 27 L13 18 M10 48 L38 20 M24 48 L38 34" stroke="rgba(148,163,184,0.32)" stroke-width="1.1"/>
+        <!-- Телескопический короб HDF -->
+        <path d="M38 18 H53 V48 H38 V18 Z" fill="#475569" stroke="#cbd5e1" stroke-width="1.2"/>
+        <!-- Передний и задний наличники -->
+        <path d="M29 12 H50 V18 H29 Z" fill="#fbbf24" stroke="#fde68a" stroke-width="0.9"/>
+        <path d="M29 48 H50 V54 H29 Z" fill="#fbbf24" stroke="#fde68a" stroke-width="0.9"/>
+        <!-- Добор пунктиром справа от коробки -->
+        <rect x="38" y="45" width="15" height="3" fill="#38bdf8" opacity="0.65"/>
+        <!-- Полотно Slim с остеклением -->
+        <rect x="55" y="16" width="52" height="12" rx="1.5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+        <rect x="61" y="20" width="40" height="4" fill="#7dd3fc" opacity="0.8"/>
+        <!-- Ось петли ALDEGHI -->
+        <circle cx="54" cy="18" r="3.4" fill="#fbbf24" stroke="#0f172a" stroke-width="1"/>
+        <text x="81" y="44" font-size="8.2" font-weight="700" fill="#cbd5e1" text-anchor="middle">КОРОБ +</text>
+        <text x="81" y="54" font-size="8.2" font-weight="700" fill="#fde68a" text-anchor="middle">НАЛИЧНИК</text>
+      </svg>`;
+    }
+    if (boxType === 'invisible_evo') {
+      // Invisible Evo: стена со штукатуркой заподлицо + скрытый алюминиевый короб + теневой зазор + петля ALBOX
+      return `<svg viewBox="0 0 118 68" width="112" height="64" aria-label="Сечение короба Invisible Evo">
+        <!-- Стена + слой штукатурки/ГКЛ заподлицо -->
+        <rect x="4" y="18" width="38" height="34" fill="#293548" stroke="#64748b" stroke-width="1.1"/>
+        <rect x="4" y="14" width="42" height="4" fill="#64748b"/>
+        <!-- Скрытый алюминиевый короб, утопленный в стену -->
+        <path d="M42 14 H53 V52 H42 V14 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/>
+        <line x1="42" y1="18" x2="48" y2="18" stroke="#38bdf8" stroke-width="1.2"/>
+        <rect x="48" y="14" width="5" height="6" fill="#0f172a"/>
+        <!-- Теневой зазор -->
+        <line x1="54.5" y1="13" x2="54.5" y2="27" stroke="#34d399" stroke-width="1.3" stroke-dasharray="2 2"/>
+        <!-- Полотно Slim заподлицо со стеной -->
+        <rect x="56" y="14" width="51" height="12" rx="1.5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2"/>
+        <rect x="62" y="18" width="39" height="4" fill="#7dd3fc" opacity="0.8"/>
+        <!-- Скрытая петля ALBOX -->
+        <rect x="51" y="21" width="5" height="5" rx="1" fill="#34d399" stroke="#0f172a" stroke-width="0.9"/>
+        <text x="82" y="42" font-size="8" font-weight="700" fill="#7dd3fc" text-anchor="middle">СКРЫТЫЙ</text>
+        <text x="82" y="52" font-size="8" font-weight="700" fill="#6ee7b7" text-anchor="middle">ЗАПОДЛИЦО</text>
+      </svg>`;
+    }
+    // Только полотно (без короба и петель)
+    return `<svg viewBox="0 0 118 68" width="112" height="64" aria-label="Только полотно">
+      <rect x="38" y="8" width="42" height="52" rx="2" fill="none" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <rect x="43" y="12" width="32" height="44" rx="1" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.6"/>
+      <rect x="47" y="16" width="24" height="36" fill="#7dd3fc" opacity="0.22" stroke="#7dd3fc" stroke-width="0.7"/>
+      <line x1="71" y1="34" x2="64" y2="34" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function aluGetTrimNodeSvg(casingQty, extObj, extQty) {
+    const hasCas = Math.max(0, Number(casingQty) || 0) > 0;
+    const hasExt = Boolean(extObj && Math.max(0, Number(extQty) || 0) > 0);
+    const extName = String(extObj?.name || '');
+    const mExtW = extName.match(/[×x*]\s*(\d{2,3})\s*[×x*]/i) || extName.match(/(90|100|110|120|130|150|160|170|180|200|220)/);
+    const extWidthMm = extObj?.isCustomM2 ? (Number(aluState.sdExtCustomW) || 220) : (mExtW ? Number(mExtW[1]) : 100);
+    const extPx = hasExt ? Math.max(16, Math.min(34, Math.round(extWidthMm * 0.17))) : 0;
+    const boxY = 18;
+    const boxH = 18;
+    const extY = boxY + boxH;
+    const wallH = boxH + extPx;
+    const botCasY = boxY + wallH;
+
+    return `<svg viewBox="0 0 144 82" width="136" height="76" aria-label="Узел короба, наличников и добора">
+      <!-- Стена слева -->
+      <rect x="8" y="${boxY}" width="32" height="${Math.min(52, wallH)}" fill="#253244" stroke="#64748b" stroke-width="1"/>
+      <path d="M8 ${boxY + 12} L20 ${boxY} M14 ${Math.min(70, botCasY)} L40 ${Math.max(boxY, botCasY - 26)}" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
+      <!-- Короб HDF Simple -->
+      <rect x="40" y="${boxY}" width="22" height="${boxH}" fill="#475569" stroke="#cbd5e1" stroke-width="1.2"/>
+      <!-- Добор (если выбран и qty > 0) -->
+      ${hasExt
+        ? `<rect x="40" y="${extY}" width="8" height="${Math.min(34, extPx)}" fill="#38bdf8" stroke="#bae6fd" stroke-width="1"/>
+           <text x="53" y="${extY + Math.min(34, extPx) / 2 + 3}" font-size="8.2" font-weight="700" fill="#7dd3fc">ДОБОР ${extWidthMm}</text>`
+        : `<rect x="40" y="${extY}" width="8" height="12" fill="none" stroke="rgba(148,163,184,0.35)" stroke-dasharray="2 2"/>
+           <text x="53" y="${extY + 9}" font-size="7.5" fill="#64748b">Без добора</text>`}
+      <!-- Верхний (фасадный) наличник -->
+      <rect x="30" y="${boxY - 6}" width="30" height="6" rx="1" fill="${hasCas ? '#fbbf24' : 'none'}" stroke="${hasCas ? '#fde68a' : '#475569'}" stroke-width="1" ${hasCas ? '' : 'stroke-dasharray="2 2"'}/>
+      <!-- Ответный наличник -->
+      <rect x="30" y="${Math.min(70, botCasY)}" width="30" height="6" rx="1" fill="${hasCas ? '#fbbf24' : 'none'}" stroke="${hasCas ? '#fde68a' : '#475569'}" stroke-width="1" ${hasCas ? '' : 'stroke-dasharray="2 2"'}/>
+      <!-- Полотно -->
+      <rect x="64" y="${boxY - 1}" width="56" height="11" rx="1.5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.1"/>
+      <rect x="70" y="${boxY + 2.5}" width="44" height="4" fill="#7dd3fc" opacity="0.72"/>
+      <!-- Подписи -->
+      <text x="102" y="13" font-size="7.5" font-weight="700" fill="${hasCas ? '#fde68a' : '#64748b'}" text-anchor="middle">${hasCas ? `НАЛИЧНИК ×${Math.max(0, Number(casingQty) || 0)}` : 'БЕЗ НАЛИЧНИКА'}</text>
+      <text x="102" y="75" font-size="7.3" fill="#94a3b8" text-anchor="middle">КОРОБ HDF SIMPLE</text>
+    </svg>`;
+  }
+
   async function loadRecoloredHandleCutout(imgPath, colorSpec) {
     if (!imgPath) return null;
     const cRgb = colorSpec?.rgb || [30, 32, 36];
@@ -16861,16 +17036,21 @@
     if (maxX <= minX || maxY <= minY) return null;
 
     // 3. Перекрашиваем металл ручки в выбранный цвет с сохранением 3D-светотени и бликов
+    const baseLum = 0.299 * cRgb[0] + 0.587 * cRgb[1] + 0.114 * cRgb[2];
+    const isDarkMetal = baseLum < 60;
     const lo = colorSpec?.lo || cRgb;
-    const mid = cRgb;
-    const hi = colorSpec?.hi || cRgb;
+    const mid = isDarkMetal ? [Math.min(255, cRgb[0] + 8), Math.min(255, cRgb[1] + 10), Math.min(255, cRgb[2] + 12)] : cRgb;
+    const hi = isDarkMetal
+      ? [Math.min(255, (colorSpec?.hi?.[0] || 72) + 38), Math.min(255, (colorSpec?.hi?.[1] || 76) + 40), Math.min(255, (colorSpec?.hi?.[2] || 84) + 46)]
+      : (colorSpec?.hi || cRgb);
     const spanL = Math.max(30, maxL - minL);
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const off = (y * pw + x) * 4;
         if (d[off + 3] < 24) continue;
         const lum = 0.299 * d[off] + 0.587 * d[off + 1] + 0.114 * d[off + 2];
-        const t = Math.max(0, Math.min(1, (lum - minL) / spanL));
+        const tRaw = Math.max(0, Math.min(1, (lum - minL) / spanL));
+        const t = isDarkMetal ? Math.pow(tRaw, 0.78) : tRaw;
         let nr, ng, nb;
         if (t < 0.5) {
           const u = t * 2;
@@ -18296,59 +18476,135 @@
     ALU_SCHEME_RAF = requestAnimationFrame(step);
   }
 
+  function aluGetHardwareShade(spec) {
+    const base = spec || ALU_PROFILE_RGB.black;
+    const [r, g, b] = base.rgb || [30, 32, 36];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (lum < 58) {
+      // Матовый чёрный металл с деликатной светлой гранью, чтобы не сливался с чёрной рамой Slim
+      return {
+        rgb: [36, 39, 46],
+        hi: [108, 114, 128],
+        lo: [11, 13, 16],
+        rim: 'rgba(203, 213, 225, 0.34)',
+        spec: 'rgba(255, 255, 255, 0.26)',
+        metallic: false
+      };
+    }
+    const [hr, hg, hb] = base.hi || [Math.min(255, r + 40), Math.min(255, g + 40), Math.min(255, b + 40)];
+    const [lr, lg, lb] = base.lo || [Math.max(0, r - 40), Math.max(0, g - 40), Math.max(0, b - 40)];
+    return {
+      rgb: [r, g, b],
+      hi: [hr, hg, hb],
+      lo: [lr, lg, lb],
+      rim: lum > 205 ? 'rgba(15, 23, 42, 0.28)' : 'rgba(255, 255, 255, 0.38)',
+      spec: 'rgba(255, 255, 255, 0.42)',
+      metallic: Boolean(base.metallic)
+    };
+  }
+
+  function aluRoundRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, rad);
+    else {
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    }
+  }
+
   function aluDrawHandleOnLeaf(ctx, lx, ly, lw, lh, side, handleSpec, profSpec) {
     if (!handleSpec || handleSpec.none) return;
-    const hCol = handleSpec.colorSpec || ALU_PROFILE_RGB.black;
+    const hCol = aluGetHardwareShade(handleSpec.colorSpec || ALU_PROFILE_RGB.black);
+    const pShade = aluGetHardwareShade(profSpec || ALU_PROFILE_RGB.black);
     const isLeft = side === 'left';
+    const dir = isLeft ? 1 : -1;
     const frameW = Math.max(5, Math.round(lw * 0.065));
-    const hx = isLeft ? (lx + frameW + 2) : (lx + lw - frameW - 2);
-    const hy = ly + lh * 0.50;
 
-    ctx.save();
-    // Тень под фурнитурой
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetX = isLeft ? 2 : -2;
-    ctx.shadowOffsetY = 2;
+    // Реальные миллиметровые пропорции полотна (по умолчанию 800×2000 мм)
+    const leafWmm = Math.max(400, Number(handleSpec.leafW) || 800);
+    const leafHmm = Math.max(1800, Number(handleSpec.leafH) || 2000);
+    const pxPerMmX = lw / leafWmm;
+    const pxPerMmY = lh / leafHmm;
 
+    // Высота ручки строго на реальных h = 1000 мм от пола (ограничена безопасным коридором)
+    const rawHy = ly + lh - 1000 * pxPerMmY;
+    const hy = Math.max(ly + lh * 0.30, Math.min(ly + lh * 0.68, rawHy));
+    const hasEsc = handleSpec.kind === 'lever' && Boolean(handleSpec.wc || handleSpec.cyl);
+    const escGapPx = Math.max(18, Math.round(88 * pxPerMmY));
+
+    // Узкий аккуратный замковый карман Slim (около ~44–48 мм шириной, не перекрывает стекло!)
+    let pocketCenterX = isLeft ? (lx + frameW + Math.max(6, Math.round(24 * pxPerMmX))) : (lx + lw - frameW - Math.max(6, Math.round(24 * pxPerMmX)));
     if (handleSpec.hasPocket) {
-      // Замковый карман в цвет алюминиевого профиля
-      const pw = Math.max(10, Math.round(lw * 0.095));
-      const ph = Math.max(44, Math.round(lh * 0.135));
-      const px = isLeft ? (lx + frameW - 1) : (lx + lw - frameW - pw + 1);
-      const py = hy - ph * 0.42;
-      ctx.shadowBlur = 2;
-      aluFillMetallicRect(ctx, px, py, pw, ph, profSpec, true);
-      ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+      const pw = Math.max(9, Math.min(18, Math.round(48 * pxPerMmX)));
+      const ph = hasEsc
+        ? Math.max(44, Math.min(82, escGapPx + Math.round(78 * pxPerMmY)))
+        : Math.max(30, Math.min(54, Math.round(145 * pxPerMmY)));
+      const px = isLeft ? (lx + frameW) : (lx + lw - frameW - pw);
+      const py = hasEsc
+        ? (hy - Math.round(ph * 0.27))
+        : (hy - Math.round(ph * 0.50));
+      pocketCenterX = px + pw * 0.5;
+
+      ctx.save();
+      // Тонкая контактная тень на стекле со стороны замкового кармана
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = dir * 1.5;
+      ctx.shadowOffsetY = 1.5;
+      aluFillMetallicRect(ctx, px, py, pw, ph, profSpec || ALU_PROFILE_RGB.black, true);
+      ctx.restore();
+
+      // Тонкая 1px разделительная линия от стоевой + фаска по краю кармана (чтобы чёрный карман не сливался с чёрным профилем)
+      ctx.save();
+      const seamX = isLeft ? px : (px + pw);
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(px, py, pw, ph);
+      ctx.beginPath(); ctx.moveTo(seamX, py); ctx.lineTo(seamX, py + ph); ctx.stroke();
+      ctx.strokeStyle = pShade.rim;
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+      ctx.restore();
     }
 
-    const dir = isLeft ? 1 : -1;
-    const cx = isLeft ? (lx + frameW + Math.max(5, lw * 0.045)) : (lx + lw - frameW - Math.max(5, lw * 0.045));
+    const cx = handleSpec.hasPocket
+      ? pocketCenterX
+      : (isLeft ? (lx + frameW + Math.max(5, Math.round(18 * pxPerMmX))) : (lx + lw - frameW - Math.max(5, Math.round(18 * pxPerMmX))));
 
-    // Если загружен реальный вырезанный и перекрашенный PNG/WebP ручки — рисуем ОРИГИНАЛЬНУЮ ручку!
-    if (handleSpec.cutout) {
+    // Реальная 3/4-вырезка используется только поверх реальных HD-фото (не в 2D-Конструкторе!)
+    if (!handleSpec.useVectorHandle && handleSpec.cutout) {
       const cIm = handleSpec.cutout;
       const asp = (cIm.width || 1) / Math.max(1, cIm.height || 1);
       let drawW, drawH, drawX, drawY;
       if (handleSpec.kind === 'lever') {
-        drawW = Math.max(26, Math.round(lw * 0.24));
-        drawH = Math.max(12, Math.round(drawW / Math.max(0.45, asp)));
-        drawX = isLeft ? (cx - Math.round(drawW * 0.22)) : (cx - Math.round(drawW * 0.78));
+        drawW = Math.max(24, Math.min(Math.round(lw * 0.22), Math.round(138 * pxPerMmX)));
+        drawH = Math.max(11, Math.round(drawW / Math.max(0.55, asp)));
+        drawX = isLeft ? (cx - Math.round(drawW * 0.18)) : (cx - Math.round(drawW * 0.82));
         drawY = Math.round(hy - drawH * 0.5);
       } else if (handleSpec.kind === 'round_pull') {
-        drawH = Math.max(22, Math.round(lw * 0.16));
-        drawW = Math.max(22, Math.round(drawH * asp));
-        drawX = isLeft ? (lx + frameW + 5) : (lx + lw - frameW - drawW - 5);
+        drawH = Math.max(18, Math.round(115 * pxPerMmY));
+        drawW = Math.max(18, Math.round(drawH * asp));
+        drawX = isLeft ? (lx + frameW + 4) : (lx + lw - frameW - drawW - 4);
         drawY = Math.round(hy - drawH / 2);
       } else {
-        drawH = Math.max(30, Math.round(lh * 0.11));
-        drawW = Math.max(10, Math.round(drawH * asp));
+        drawH = Math.max(28, Math.round(lh * 0.11));
+        drawW = Math.max(9, Math.round(drawH * asp));
         drawX = isLeft ? (lx + frameW + 3) : (lx + lw - frameW - drawW - 3);
         drawY = Math.round(hy - drawH / 2);
       }
       ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = dir * 1.5;
+      ctx.shadowOffsetY = 2;
       if (!isLeft && handleSpec.kind === 'lever') {
         ctx.translate(drawX + drawW / 2, drawY + drawH / 2);
         ctx.scale(-1, 1);
@@ -18358,92 +18614,293 @@
       }
       ctx.restore();
 
-      if (handleSpec.kind === 'lever' && (handleSpec.wc || handleSpec.cyl)) {
-        const esSize = Math.max(12, Math.round(lw * 0.105));
-        const ey = Math.round(hy + Math.max(20, drawH * 0.95));
+      if (hasEsc) {
+        const esSize = Math.max(10, Math.round(52 * pxPerMmX));
+        const ey = Math.round(hy + escGapPx);
         const esCut = handleSpec.wc ? handleSpec.wcCutout : handleSpec.cylCutout;
         if (esCut) {
           ctx.drawImage(esCut, Math.round(cx - esSize / 2), Math.round(ey - esSize / 2), esSize, esSize);
         } else {
           const rS = Math.round(esSize / 2);
+          ctx.save();
           if (handleSpec.rosette === 'square') {
-            aluFillMetallicRect(ctx, cx - rS, ey - rS, rS * 2, rS * 2, hCol, true);
+            aluRoundRectPath(ctx, cx - rS, ey - rS, rS * 2, rS * 2, 1.5);
           } else {
-            ctx.beginPath();
-            ctx.arc(cx, ey, rS, 0, Math.PI * 2);
-            ctx.fillStyle = `rgb(${hCol.rgb.join(',')})`;
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(cx, ey, rS, 0, Math.PI * 2);
           }
+          ctx.fillStyle = `rgb(${hCol.rgb.join(',')})`;
+          ctx.fill();
+          ctx.strokeStyle = hCol.rim;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.restore();
         }
       }
-      ctx.restore();
       return;
     }
 
-    if (handleSpec.kind === 'lever') {
-      const rSize = Math.max(6, Math.round(lw * 0.055));
-      // Розетка (квадратная или круглая)
-      if (handleSpec.rosette === 'square') {
-        aluFillMetallicRect(ctx, cx - rSize, hy - rSize, rSize * 2, rSize * 2, hCol, true);
-      } else {
-        ctx.beginPath();
-        ctx.arc(cx, hy, rSize, 0, Math.PI * 2);
-        const [r, g, b] = hCol.rgb;
-        ctx.fillStyle = `rgb(${r},${g},${b})`;
-        ctx.fill();
-      }
-      // Нажимная рукоятка
-      const barL = Math.max(20, Math.round(lw * 0.175));
-      const barH = Math.max(4, Math.round(rSize * 0.62));
-      const bx = dir > 0 ? (cx - 2) : (cx - barL + 2);
-      aluFillMetallicRect(ctx, bx, hy - barH / 2, barL, barH, hCol, false);
+    // Чёткий фронтальный 3D-вектор фурнитуры (для «Конструктора» и фоллбека)
+    ctx.save();
+    const hName = normToken(handleSpec.name || '');
 
-      // Завёртка WC или накладка на цилиндр под ручкой
-      if (handleSpec.wc || handleSpec.cyl) {
-        const ey = hy + rSize * 3.1;
+    if (handleSpec.kind === 'lever') {
+      const rHalf = Math.max(5.5, Math.min(11, Math.round(26 * pxPerMmX)));
+      const barL = Math.max(24, Math.min(Math.round(lw * 0.28), Math.round(132 * pxPerMmX)));
+      const isAngular = /meridian|umis|cube|line|quad|sharp|prisma|box|kubo|flat/.test(hName);
+      const isTapered = /stellar|flou|akcent|nova|grace|slim|aura|soft/.test(hName);
+      const barH = Math.max(4.4, Math.min(8.0, Math.round(rHalf * (isAngular ? 0.62 : 0.72))));
+
+      const drawRosette = (ryCenter, rad, drawMark) => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetX = dir * 1.2;
+        ctx.shadowOffsetY = 2;
+        const rg = ctx.createRadialGradient(cx - rad * 0.28, ryCenter - rad * 0.28, 1, cx, ryCenter, rad * 1.25);
+        rg.addColorStop(0, `rgb(${hCol.hi.join(',')})`);
+        rg.addColorStop(0.55, `rgb(${hCol.rgb.join(',')})`);
+        rg.addColorStop(1, `rgb(${hCol.lo.join(',')})`);
         if (handleSpec.rosette === 'square') {
-          aluFillMetallicRect(ctx, cx - rSize * 0.85, ey - rSize * 0.85, rSize * 1.7, rSize * 1.7, hCol, true);
+          aluRoundRectPath(ctx, cx - rad, ryCenter - rad, rad * 2, rad * 2, Math.max(1.5, rad * 0.16));
         } else {
           ctx.beginPath();
-          ctx.arc(cx, ey, rSize * 0.85, 0, Math.PI * 2);
-          ctx.fillStyle = `rgb(${hCol.rgb.join(',')})`;
-          ctx.fill();
+          ctx.arc(cx, ryCenter, rad, 0, Math.PI * 2);
         }
-        ctx.shadowBlur = 0;
-        if (handleSpec.wc) {
-          aluFillMetallicRect(ctx, cx - 2, ey - rSize * 0.6, 4, rSize * 1.2, hCol, true);
+        ctx.fillStyle = rg;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        if (handleSpec.rosette === 'square') {
+          aluRoundRectPath(ctx, cx - rad + 0.5, ryCenter - rad + 0.5, rad * 2 - 1, rad * 2 - 1, Math.max(1.2, rad * 0.14));
         } else {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
           ctx.beginPath();
-          ctx.arc(cx, ey - 1.5, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillRect(cx - 1.1, ey - 1.5, 2.2, 5);
+          ctx.arc(cx, ryCenter, rad - 0.5, 0, Math.PI * 2);
         }
+        ctx.strokeStyle = hCol.rim;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        // Внутренний вырез под шток или замок
+        if (drawMark === 'wc') {
+          const wg = ctx.createLinearGradient(cx - 2.5, ryCenter - rad * 0.65, cx + 2.5, ryCenter + rad * 0.65);
+          wg.addColorStop(0, `rgb(${hCol.hi.join(',')})`);
+          wg.addColorStop(0.5, `rgb(${hCol.rgb.join(',')})`);
+          wg.addColorStop(1, `rgb(${hCol.lo.join(',')})`);
+          aluRoundRectPath(ctx, cx - 2.1, ryCenter - rad * 0.62, 4.2, rad * 1.24, 1.8);
+          ctx.fillStyle = wg;
+          ctx.fill();
+          ctx.strokeStyle = hCol.rim;
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        } else if (drawMark === 'cyl') {
+          ctx.fillStyle = 'rgba(5, 8, 14, 0.88)';
+          ctx.beginPath();
+          ctx.arc(cx, ryCenter - 1.6, Math.max(1.9, rad * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(cx - 1.0, ryCenter - 1.4, 2.0, rad * 0.56);
+        }
+        ctx.restore();
+      };
+
+      // 1. Розетка
+      drawRosette(hy, rHalf, '');
+
+      // 2. Шейка (соединительный шток между розеткой и рукояткой)
+      const neckR = Math.max(2.6, Math.round(barH * 0.58));
+      const ng = ctx.createLinearGradient(cx, hy - neckR, cx, hy + neckR);
+      ng.addColorStop(0, `rgb(${hCol.hi.join(',')})`);
+      ng.addColorStop(0.55, `rgb(${hCol.rgb.join(',')})`);
+      ng.addColorStop(1, `rgb(${hCol.lo.join(',')})`);
+      ctx.beginPath();
+      ctx.arc(cx, hy, neckR, 0, Math.PI * 2);
+      ctx.fillStyle = ng;
+      ctx.fill();
+      ctx.strokeStyle = hCol.rim;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+
+      // 3. Нажимная рукоятка с мягкой тенью, фаской и верхним бликом
+      const xStart = cx - dir * (neckR * 0.7);
+      const xEnd = cx + dir * barL;
+      const xMin = Math.min(xStart, xEnd);
+      const xMax = Math.max(xStart, xEnd);
+      const wBar = xMax - xMin;
+      const endH = isTapered ? Math.max(barH * 0.82, 3.8) : barH;
+      const midH = isTapered ? (barH * 1.12) : barH;
+      const barRad = isAngular ? 1.2 : (endH * 0.48);
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+      ctx.shadowBlur = 5.5;
+      ctx.shadowOffsetX = dir * 1.4;
+      ctx.shadowOffsetY = 3.2;
+
+      const bg = ctx.createLinearGradient(0, hy - midH / 2, 0, hy + midH / 2);
+      bg.addColorStop(0.00, `rgb(${hCol.hi.join(',')})`);
+      bg.addColorStop(0.24, `rgb(${Math.round((hCol.hi[0] + hCol.rgb[0]) / 2)},${Math.round((hCol.hi[1] + hCol.rgb[1]) / 2)},${Math.round((hCol.hi[2] + hCol.rgb[2]) / 2)})`);
+      bg.addColorStop(0.62, `rgb(${hCol.rgb.join(',')})`);
+      bg.addColorStop(1.00, `rgb(${hCol.lo.join(',')})`);
+
+      if (isTapered) {
+        // Плавная эргономичная форма (как Stellar / Flou / Akcent)
+        const ctrlX = cx + dir * (barL * 0.48);
+        ctx.beginPath();
+        ctx.moveTo(xStart, hy - barH * 0.46);
+        ctx.quadraticCurveTo(ctrlX, hy - midH * 0.56, xEnd, hy - endH * 0.42);
+        ctx.quadraticCurveTo(xEnd + dir * 2.2, hy, xEnd, hy + endH * 0.46);
+        ctx.quadraticCurveTo(ctrlX, hy + midH * 0.58, xStart, hy + barH * 0.48);
+        ctx.closePath();
+      } else {
+        aluRoundRectPath(ctx, xMin, hy - barH / 2, wBar, barH, barRad);
+      }
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.restore();
+
+      // Контурная грань + тонкий верхний блик металла (эффект реального порошкового окраса/анодирования)
+      ctx.save();
+      ctx.strokeStyle = hCol.rim;
+      ctx.lineWidth = 0.8;
+      if (isTapered) {
+        const ctrlX = cx + dir * (barL * 0.48);
+        ctx.beginPath();
+        ctx.moveTo(xStart, hy - barH * 0.46);
+        ctx.quadraticCurveTo(ctrlX, hy - midH * 0.56, xEnd, hy - endH * 0.42);
+        ctx.quadraticCurveTo(xEnd + dir * 2.2, hy, xEnd, hy + endH * 0.46);
+        ctx.quadraticCurveTo(ctrlX, hy + midH * 0.58, xStart, hy + barH * 0.48);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.strokeStyle = hCol.spec;
+        ctx.lineWidth = 1.05;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(xStart + dir * 2, hy - barH * 0.25);
+        ctx.quadraticCurveTo(ctrlX, hy - midH * 0.34, xEnd - dir * 3, hy - endH * 0.20);
+        ctx.stroke();
+      } else {
+        aluRoundRectPath(ctx, xMin + 0.4, hy - barH / 2 + 0.4, wBar - 0.8, barH - 0.8, barRad);
+        ctx.stroke();
+        ctx.strokeStyle = hCol.spec;
+        ctx.lineWidth = 1.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(xMin + 2.5, hy - barH * 0.24);
+        ctx.lineTo(xMax - 2.5, hy - barH * 0.24);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4. Завёртка WC или накладка цилиндра (на реальном межосевом ~88 мм)
+      if (hasEsc) {
+        const escR = Math.max(4.8, Math.round(rHalf * 0.88));
+        drawRosette(hy + escGapPx, escR, handleSpec.wc ? 'wc' : 'cyl');
       }
     } else if (handleSpec.kind === 'profile') {
-      // Профильная ручка 400 / 600 / 800 / 1000 / 1200 мм (пропорционально высоте 2000 мм)
-      const ratio = Math.min(0.62, Math.max(0.18, (handleSpec.lenMm || 600) / 2100));
-      const ph = Math.round(lh * ratio);
-      const pw = Math.max(5, Math.round(lw * 0.036));
+      // Профильная торцевая ручка (400 / 600 / 800 / 1000 / 1200 мм в реальном масштабе высоты полотна)
+      const lenMm = handleSpec.lenMm || 600;
+      const ph = Math.max(38, Math.min(Math.round(lh * 0.65), Math.round(lenMm * pxPerMmY)));
+      const pw = Math.max(4.5, Math.min(8, Math.round(24 * pxPerMmX)));
       const px = isLeft ? (lx + frameW + 2) : (lx + lw - frameW - pw - 2);
-      aluFillMetallicRect(ctx, px, hy - ph / 2, pw, ph, hCol, true);
+      const py = Math.max(ly + 14, Math.min(ly + lh - ph - 14, hy - ph / 2));
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = dir * 1.5;
+      ctx.shadowOffsetY = 1.5;
+      aluRoundRectPath(ctx, px, py, pw, ph, 1.5);
+      const pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+      pg.addColorStop(0, `rgb(${hCol.lo.join(',')})`);
+      pg.addColorStop(0.32, `rgb(${hCol.hi.join(',')})`);
+      pg.addColorStop(0.65, `rgb(${hCol.rgb.join(',')})`);
+      pg.addColorStop(1, `rgb(${hCol.lo.join(',')})`);
+      ctx.fillStyle = pg;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = hCol.rim;
+      ctx.lineWidth = 0.8;
+      aluRoundRectPath(ctx, px + 0.4, py + 0.4, pw - 0.8, ph - 0.8, 1.2);
+      ctx.stroke();
     } else if (handleSpec.kind === 'round_pull') {
       // Круглая ручка InterioLin 110 / 135
-      const rad = Math.max(9, Math.round(lw * 0.068));
-      const px = isLeft ? (lx + frameW + rad + 6) : (lx + lw - frameW - rad - 6);
+      const dMm = /135/.test(hName) ? 135 : 110;
+      const rad = Math.max(9, Math.min(18, Math.round((dMm / 2) * pxPerMmX)));
+      const rcx = isLeft ? (lx + frameW + rad + 6) : (lx + lw - frameW - rad - 6);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
       ctx.beginPath();
-      ctx.arc(px, hy, rad, 0, Math.PI * 2);
+      ctx.arc(rcx, hy, rad, 0, Math.PI * 2);
+      const rg = ctx.createRadialGradient(rcx - rad * 0.3, hy - rad * 0.3, 1, rcx, hy, rad);
+      rg.addColorStop(0, `rgb(${hCol.hi.join(',')})`);
+      rg.addColorStop(0.65, `rgb(${hCol.rgb.join(',')})`);
+      rg.addColorStop(1, `rgb(${hCol.lo.join(',')})`);
+      ctx.fillStyle = rg;
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = hCol.rim;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(rcx, hy, rad, 0, Math.PI * 2); ctx.stroke();
+      // Внутренний вырез под пальцы
+      ctx.beginPath(); ctx.arc(rcx, hy, rad * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+      ctx.fill();
+    } else if (/halo/i.test(hName)) {
+      const rad = Math.max(10, Math.round(52 * pxPerMmX));
+      const rcx = isLeft ? (lx + frameW + rad + 4) : (lx + lw - frameW - rad - 4);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+      ctx.shadowBlur = 4;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = `rgb(${hCol.rgb.join(',')})`;
+      ctx.beginPath(); ctx.arc(rcx, hy, rad, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = hCol.rim;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(rcx, hy, rad + 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    } else if (/split/i.test(hName)) {
+      const pw = Math.max(8, Math.round(34 * pxPerMmX));
+      const ph = Math.max(30, Math.round(145 * pxPerMmY));
+      const px = isLeft ? (lx + frameW + 3) : (lx + lw - frameW - pw - 3);
+      const py = hy - ph / 2;
+      ctx.save();
+      aluRoundRectPath(ctx, px, py, pw, ph, 2.5);
       ctx.fillStyle = `rgb(${hCol.rgb.join(',')})`;
       ctx.fill();
-      ctx.strokeStyle = `rgb(${hCol.hi.join(',')})`;
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = hCol.rim;
+      ctx.lineWidth = 0.9;
       ctx.stroke();
+      aluRoundRectPath(ctx, px + 2.2, py + 4, Math.max(3, pw - 4.4), ph - 8, 1.4);
+      ctx.fillStyle = 'rgba(10, 14, 22, 0.65)';
+      ctx.fill();
+      ctx.restore();
     } else {
-      // Ручка-скоба / Slim P&D / HALO / Split / трапеция / с фиксацией
-      const ph = Math.max(26, Math.round(lh * 0.095));
-      const pw = Math.max(5, Math.round(lw * 0.038));
+      // Ручка-скоба / Slim P&D / трапеция / с фиксацией
+      const ph = Math.max(30, Math.round(180 * pxPerMmY));
+      const pw = Math.max(4.5, Math.round(24 * pxPerMmX));
       const px = isLeft ? (lx + frameW + 3) : (lx + lw - frameW - pw - 3);
-      aluFillMetallicRect(ctx, px, hy - ph / 2, pw, ph, hCol, true);
+      const py = hy - ph / 2;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = dir * 1.4;
+      ctx.shadowOffsetY = 1.6;
+      aluRoundRectPath(ctx, px, py, pw, ph, 2);
+      const pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+      pg.addColorStop(0, `rgb(${hCol.lo.join(',')})`);
+      pg.addColorStop(0.35, `rgb(${hCol.hi.join(',')})`);
+      pg.addColorStop(1, `rgb(${hCol.lo.join(',')})`);
+      ctx.fillStyle = pg;
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = hCol.rim;
+      ctx.lineWidth = 0.8;
+      aluRoundRectPath(ctx, px + 0.4, py + 0.4, pw - 0.8, ph - 0.8, 1.6);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -18517,10 +18974,19 @@
     ctx.restore();
   }
 
-  function aluBuildHandleSpecForCurrentSystem(profSpec) {
+  function aluBuildHandleSpecForCurrentSystem(profSpec, geom = null) {
     const db = DATABASES.weststyle_alu;
     const sys = aluGetCurrentSystem();
     if (!db || !sys) return { none: true };
+
+    const leafW = Math.max(400, Number(
+      geom?.w || geom?.activeW || geom?.leafW || geom?.hangLeafW ||
+      (aluState.system === 'slim_door' ? aluState.sdWidth : (aluState.system === 'slim_pd' ? aluState.pdActiveW : 800))
+    ) || 800);
+    const leafH = Math.max(1800, Number(
+      geom?.h || geom?.leafH ||
+      (aluState.system === 'slim_door' ? aluState.sdHeight : (aluState.system === 'slim_pd' ? aluState.pdActiveH : 2000))
+    ) || 2000);
 
     if (aluState.system === 'slim_door' || aluState.system === 'slim_pd') {
       const allH = aluGetAllSlimHandles();
@@ -18529,7 +18995,7 @@
       const hFam = allH.find(h => h.id === hId);
       const pocketOn = aluState.system === 'slim_door' ? (aluState.sdPocketExec !== 'none') : (aluState.pdPocketExec !== 'none');
       const openDir = aluState.system === 'slim_door' ? (aluState.sdOpeningDir || 'Правое') : (aluState.pdOpeningDir || 'Правое');
-      if (!hFam) return pocketOn ? { none: false, kind: 'none', hasPocket: true, openingDir: openDir } : { none: true, openingDir: openDir };
+      if (!hFam) return pocketOn ? { none: false, kind: 'none', hasPocket: true, openingDir: openDir, leafW, leafH } : { none: true, openingDir: openDir, leafW, leafH };
       const cObj = hFam.colors[cIdx] || hFam.colors[0];
       const lenMatch = String(hFam.name || '').match(/\b(400|600|800|1000|1200)\b/);
       return {
@@ -18546,12 +19012,14 @@
         wc: aluState.system === 'slim_door' && Boolean(aluState.sdWcTurn),
         cyl: aluState.system === 'slim_door' && Boolean(aluState.sdCylCover),
         openingDir: openDir,
+        leafW,
+        leafH,
         colorLabel: cObj?.color || '',
         colorSpec: resolveAluHandleColorRgb(cObj?.color || '', profSpec)
       };
     }
     if (aluState.system === 'slim_split') {
-      return { none: false, kind: 'pull', name: 'Ручка Split New', image: '', openingDir: 'Правое', colorSpec: profSpec };
+      return { none: false, kind: 'pull', name: 'Ручка Split New', image: '', openingDir: 'Правое', leafW, leafH, colorSpec: profSpec };
     }
     if (aluState.system === 'slim_book') {
       const hObj = sys.handles?.find(h => h.id === aluState.bkHandleId);
@@ -18564,6 +19032,8 @@
         kind: lenMatch ? 'profile' : 'pull',
         lenMm: lenMatch ? Number(lenMatch[1]) : 0,
         openingDir: 'Правое',
+        leafW,
+        leafH,
         colorSpec: profSpec
       };
     }
@@ -18578,6 +19048,8 @@
         image: aluFindInteriolinHandlePhoto(hObj?.name || ''),
         kind: isRound ? 'round_pull' : 'pull',
         openingDir: 'Правое',
+        leafW,
+        leafH,
         colorSpec: profSpec
       };
     }
@@ -18587,14 +19059,9 @@
   async function renderAluStudioConstructor(imgEl, res, profSpec, seq) {
     if (!imgEl || !res) return;
     const gSpec = parseAluGlassRenderSpec(res.glassObj);
-    const rawHandleSpec = aluBuildHandleSpecForCurrentSystem(profSpec);
-    const [hCut, wcCut, cylCut] = await Promise.all([
-      rawHandleSpec.image ? loadRecoloredHandleCutout(rawHandleSpec.image, rawHandleSpec.colorSpec) : Promise.resolve(null),
-      (rawHandleSpec.wc && rawHandleSpec.wcImage) ? loadRecoloredHandleCutout(rawHandleSpec.wcImage, rawHandleSpec.colorSpec) : Promise.resolve(null),
-      (rawHandleSpec.cyl && rawHandleSpec.cylImage) ? loadRecoloredHandleCutout(rawHandleSpec.cylImage, rawHandleSpec.colorSpec) : Promise.resolve(null)
-    ]);
+    const rawHandleSpec = aluBuildHandleSpecForCurrentSystem(profSpec, res.geom);
     if (seq !== ALU_RENDER_SEQ) return;
-    const handleSpec = { ...rawHandleSpec, cutout: hCut, wcCutout: wcCut, cylCutout: cylCut };
+    const handleSpec = { ...rawHandleSpec, useVectorHandle: true, cutout: null, wcCutout: null, cylCutout: null };
     const isIL = aluState.system === 'interiolin' || aluState.system === 'interiolin_evo';
     const optionId = aluState.system === 'slim_door' ? aluState.sdOptionId
       : (aluState.system === 'slim_pd' ? aluState.pdOptionId
@@ -18618,7 +19085,8 @@
       layoutSig = `evo_${aluState.evoExecId}`;
     }
 
-    const cacheKey = `studioV2|${aluState.system}|m${aluState.modelNum}|${layoutSig}|p${profSpec.rgb.join(',')}|g${res.glassObj?.id || ''}|o${optionId}|h${rawHandleSpec.id || rawHandleSpec.kind || 'n'}_${rawHandleSpec.colorLabel || ''}_${rawHandleSpec.wc ? 1 : 0}_${rawHandleSpec.cyl ? 1 : 0}_${rawHandleSpec.hasPocket ? 1 : 0}_${hCut ? 1 : 0}`;
+    const hngSig = aluState.system === 'slim_door' ? (res.geom?.hingesPerLeaf || 2) : 0;
+    const cacheKey = `studioV3|${aluState.system}|m${aluState.modelNum}|${layoutSig}|p${profSpec.rgb.join(',')}|g${res.glassObj?.id || ''}|o${optionId}|h${rawHandleSpec.id || rawHandleSpec.kind || 'n'}_${rawHandleSpec.colorLabel || ''}_${rawHandleSpec.wc ? 1 : 0}_${rawHandleSpec.cyl ? 1 : 0}_${rawHandleSpec.hasPocket ? 1 : 0}_${rawHandleSpec.leafW}x${rawHandleSpec.leafH}_hg${hngSig}`;
     if (ALU_RENDER_CACHE.has(cacheKey)) {
       if (seq === ALU_RENDER_SEQ) {
         imgEl.src = ALU_RENDER_CACHE.get(cacheKey);
@@ -18701,18 +19169,49 @@
 
     // 2. Внешний короб / наличник / верхний трек
     if (aluState.system === 'slim_door' && aluState.sdBoxType === 'hdf_simple') {
-      const cw = 18;
+      // Телескопический короб HDF Simple: наличники с запилом 45°, фаской и внутренним притвором
+      const cw = 22;
       ctx.save();
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-      ctx.shadowBlur = 14;
-      aluFillMetallicRect(ctx, startX - cw, startY - cw, totalW + cw * 2, totalH + cw, profSpec, true);
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 3;
+      aluFillMetallicRect(ctx, startX - cw, startY - cw, cw, totalH + cw, profSpec, true);
+      aluFillMetallicRect(ctx, startX + totalW, startY - cw, cw, totalH + cw, profSpec, true);
+      aluFillMetallicRect(ctx, startX - cw, startY - cw, totalW + cw * 2, cw, profSpec, false);
       ctx.restore();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(startX - 2, startY - 2, totalW + 4, totalH + 2);
+      // Внутренние линии запила под 45° на верхних углах наличника
+      ctx.save();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.50)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(startX - cw, startY - cw); ctx.lineTo(startX, startY);
+      ctx.moveTo(startX + totalW + cw, startY - cw); ctx.lineTo(startX + totalW, startY);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${profSpec.hi.join(',')}, 0.42)`;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(startX - cw + 0.5, startY - cw + 0.5, totalW + cw * 2 - 1, totalH + cw - 0.5);
+      // Тонкий теневой зазор между коробом и полотном
+      ctx.fillStyle = '#090d14';
+      ctx.fillRect(startX - 2.5, startY - 2.5, totalW + 5, totalH + 2.5);
+      ctx.restore();
     } else if (aluState.system === 'slim_door' && aluState.sdBoxType === 'invisible_evo') {
-      // Тонкий теневой зазор скрытого короба
-      ctx.fillStyle = '#1e293b';
+      // Скрытый короб Invisible Evo: полотно заподлицо со стеной + тонкий 4 px теневой зазор
+      ctx.save();
+      ctx.fillStyle = '#0c1118';
       ctx.fillRect(startX - 4, startY - 4, totalW + 8, totalH + 4);
+      // Тонкий металлический кант торца скрытого короба внутри зазора
+      ctx.strokeStyle = `rgba(${profSpec.hi.join(',')}, 0.36)`;
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(startX - 3.5, startY - 3.5, totalW + 7, totalH + 3.5);
+      ctx.restore();
+    } else if (aluState.system === 'slim_door' && aluState.sdBoxType === 'none') {
+      // Только полотно — лёгкий пунктирный контур проёма без короба
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.38)';
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(startX - 8, startY - 8, totalW + 16, totalH + 8);
+      ctx.restore();
     } else if (hasTrack) {
       // Верхний алюминиевый рельс / карниз (Split / Book / InterioLin / Evo)
       const trH = aluState.system === 'interiolin_evo' ? 30 : 22;
@@ -18748,6 +19247,30 @@
         const w2 = totalW - w1 - 4;
         aluDrawSingleLeaf(ctx, startX, startY, w1, totalH, { ...commonOpt, handleSpec, handleSide: 'right' });
         aluDrawSingleLeaf(ctx, startX + w1 + 4, startY, w2, totalH, { ...commonOpt, handleSpec: { none: true } });
+      }
+      // Аккуратные метки петель ALDEGHI / ALBOX на торце короба (только когда короб выбран)
+      if (aluState.sdBoxType !== 'none') {
+        const hCnt = Math.max(2, Math.min(4, Number(res.geom?.hingesPerLeaf) || 2));
+        const hFracs = hCnt === 2 ? [0.14, 0.86] : (hCnt === 3 ? [0.13, 0.50, 0.87] : [0.12, 0.37, 0.63, 0.88]);
+        const hingeXs = leavesCount === 2 ? [startX - 2, startX + totalW + 2] : [(sdSide === 'left' ? (startX + totalW + 2) : (startX - 2))];
+        const isEvoHng = aluState.sdBoxType === 'invisible_evo';
+        ctx.save();
+        for (const hx of hingeXs) {
+          for (const hf of hFracs) {
+            const hyH = Math.round(startY + totalH * hf);
+            if (isEvoHng) {
+              ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+              ctx.fillRect(hx - 2, hyH - 12, 4, 24);
+            } else {
+              ctx.fillStyle = `rgb(${profSpec.hi.join(',')})`;
+              ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+              ctx.lineWidth = 1;
+              ctx.fillRect(hx - 3.5, hyH - 14, 7, 28);
+              ctx.strokeRect(hx - 3.5, hyH - 14, 7, 28);
+            }
+          }
+        }
+        ctx.restore();
       }
     } else if (aluState.system === 'slim_pd') {
       const trH = transom ? Math.round(totalH * 0.20) : 0;
@@ -18942,7 +19465,7 @@
                 : (aluState.system === 'interiolin_evo' ? aluState.evoOptionId : 'none'))));
 
         const curProfSpec = resolveAluProfileSpec();
-        const curHandleSpec = aluBuildHandleSpecForCurrentSystem(curProfSpec);
+        const curHandleSpec = aluBuildHandleSpecForCurrentSystem(curProfSpec, res.geom);
         const execPhotos = hdPhotos.filter(p => aluPhotoMatchesOpening(p, curExecTitle, aluState.system));
 
         const maskBaseRec = (() => {
@@ -19156,9 +19679,23 @@
         gThumb.classList.remove('hidden');
       } else gThumb.classList.add('hidden');
     }
+    const trimWrap = document.getElementById('aluSdTrimNodeWrap');
+    if (trimWrap && aluState.system === 'slim_door' && aluState.sdBoxType === 'hdf_simple') {
+      const extListNow = aluGetCurrentSystem()?.extensions || [];
+      const extObjNow = extListNow.find(e => e.id === aluState.sdExtId) || null;
+      const casQ = Math.max(0, Number(aluState.sdCasingQty) || 0);
+      const extQ = Math.max(0, Number(aluState.sdExtQty) || 0);
+      trimWrap.innerHTML = `
+        <div class="alu-trim-node-svg">${aluGetTrimNodeSvg(casQ, extObjNow, extQ)}</div>
+        <div class="alu-trim-node-info">
+          <strong>Схема узла проёма (HDF Simple)</strong>
+          <span class="alu-trim-pill"><span class="alu-trim-dot" style="background:${casQ > 0 ? '#fbbf24' : '#475569'};"></span>${casQ > 0 ? `Наличник телескоп.: <b>${casQ} шт.</b> (накрытие 2 сторон)` : 'Без наличников'}</span>
+          <span class="alu-trim-pill"><span class="alu-trim-dot" style="background:${(extObjNow && extQ > 0) ? '#38bdf8' : '#475569'};"></span>${(extObjNow && extQ > 0) ? `${escapeFsHtml(extObjNow.name)} × <b>${extQ} шт.</b>` : 'Добор не выбран (стена равна коробу)'}</span>
+        </div>`;
+    }
     const hThumb = document.getElementById('aluHandleThumbWrap');
     if (hThumb) {
-      const hSpecNow = aluBuildHandleSpecForCurrentSystem(resolveAluProfileSpec());
+      const hSpecNow = aluBuildHandleSpecForCurrentSystem(resolveAluProfileSpec(), res.geom);
       const hImgPath = res.handleImg || hSpecNow?.image || '';
       if (hImgPath) {
         hThumb.innerHTML = `<img src="${encodeURI(hImgPath)}" loading="lazy" decoding="async" alt="Ручка" data-lb-cap="${escapeFsHtml(hSpecNow?.name || 'Выбранная ручка')}" /><span>${escapeFsHtml((hSpecNow?.name || 'Ручка').replace(/^Ручка\s+/i, ''))}</span>`;
@@ -19352,37 +19889,48 @@
             <label>Короб и тип петель</label>
             <div class="alu-hw-cards cols-3">
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'hdf_simple' ? 'active' : ''}" data-alusdbox="hdf_simple">
-                <span class="alu-hw-thumb-box">${hwImgs.hinge_aldeghi ? `<img src="${encodeURI(hwImgs.hinge_aldeghi)}" loading="lazy" decoding="async" alt="ALDEGHI" />` : ''}</span>
-                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">HDF Simple</span><span class="alu-hw-card-sub">Петли ALDEGHI (авто ${autoHngAld} шт.)</span></span>
+                <span class="alu-hw-thumb-box dark">${aluGetBoxDiagramSvg('hdf_simple')}</span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">HDF Simple</span><span class="alu-hw-card-sub">Короб + наличник • ALDEGHI (${autoHngAld} шт.)</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'invisible_evo' ? 'active' : ''}" data-alusdbox="invisible_evo">
-                <span class="alu-hw-thumb-box">${hwImgs.hinge_albox ? `<img src="${encodeURI(hwImgs.hinge_albox)}" loading="lazy" decoding="async" alt="ALBOX" />` : ''}</span>
-                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Invisible Evo</span><span class="alu-hw-card-sub">Скрытые ALBOX (авто ${autoHngAlb} шт.)</span></span>
+                <span class="alu-hw-thumb-box dark">${aluGetBoxDiagramSvg('invisible_evo')}</span>
+                <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Invisible Evo</span><span class="alu-hw-card-sub">Скрытый короб • ALBOX (${autoHngAlb} шт.)</span></span>
               </button>
               <button type="button" class="alu-hw-card ${aluState.sdBoxType === 'none' ? 'active' : ''}" data-alusdbox="none">
-                <span class="alu-hw-thumb-box dark"><span style="font-size:28px;color:#64748b;">▭</span></span>
+                <span class="alu-hw-thumb-box dark">${aluGetBoxDiagramSvg('none')}</span>
                 <span class="alu-hw-card-txt"><span class="alu-hw-card-title">Только полотно</span><span class="alu-hw-card-sub">Без короба и петель</span></span>
               </button>
             </div>
           </div>
-          ${aluState.sdBoxType !== 'none' ? `
+          ${aluState.sdBoxType !== 'none' ? (() => {
+            const activeHngImg = aluState.sdBoxType === 'invisible_evo' ? hwImgs.hinge_albox : hwImgs.hinge_aldeghi;
+            const activeHngName = aluState.sdBoxType === 'invisible_evo' ? 'ALBOX' : 'ALDEGHI';
+            return `
           <div class="alu-grid-2" style="margin-top:12px;">
             <div class="alu-field">
-              <label>Кол-во петель на 1 створку</label>
-              <select id="aluSdHingesOverride" class="select-control">
-                <option value="0" ${aluState.sdHingesOverride === 0 ? 'selected' : ''}>Автоподбор по матрице завода (${aluState.sdBoxType === 'invisible_evo' ? autoHngAlb : autoHngAld} шт.)</option>
-                <option value="2" ${aluState.sdHingesOverride === 2 ? 'selected' : ''}>2 петли</option>
-                <option value="3" ${aluState.sdHingesOverride === 3 ? 'selected' : ''}>3 петли</option>
-                <option value="4" ${aluState.sdHingesOverride === 4 ? 'selected' : ''}>4 петли</option>
-              </select>
+              <label>Кол-во петель на 1 створку (${activeHngName})</label>
+              <div class="alu-hinge-row">
+                ${activeHngImg ? `<span class="alu-hinge-badge" title="Петля ${activeHngName}"><img src="${encodeURI(activeHngImg)}" loading="lazy" decoding="async" alt="${activeHngName}" /></span>` : ''}
+                <select id="aluSdHingesOverride" class="select-control" style="flex:1;min-width:0;">
+                  <option value="0" ${aluState.sdHingesOverride === 0 ? 'selected' : ''}>Автоподбор по матрице завода (${aluState.sdBoxType === 'invisible_evo' ? autoHngAlb : autoHngAld} шт.)</option>
+                  <option value="2" ${aluState.sdHingesOverride === 2 ? 'selected' : ''}>2 петли</option>
+                  <option value="3" ${aluState.sdHingesOverride === 3 ? 'selected' : ''}>3 петли</option>
+                  <option value="4" ${aluState.sdHingesOverride === 4 ? 'selected' : ''}>4 петли</option>
+                </select>
+              </div>
             </div>
             ${aluState.sdBoxType === 'hdf_simple' ? `
             <div class="alu-field">
               <label>Наличник телескоп., шт.</label>
               <input type="number" id="aluSdCasingQty" class="input-control" min="0" max="20" step="1" value="${aluState.sdCasingQty}" />
             </div>` : '<div></div>'}
-          </div>` : ''}
-          ${aluState.sdBoxType === 'hdf_simple' ? `
+          </div>`;
+          })() : ''}
+          ${aluState.sdBoxType === 'hdf_simple' ? (() => {
+            const extObjInit = sys.extensions.find(e => e.id === aluState.sdExtId) || null;
+            const casQInit = Math.max(0, Number(aluState.sdCasingQty) || 0);
+            const extQInit = Math.max(0, Number(aluState.sdExtQty) || 0);
+            return `
           <div class="alu-grid-2" style="margin-top:10px;">
             <div class="alu-field">
               <label>Добор</label>
@@ -19395,7 +19943,16 @@
               <label>Кол-во доборов, шт.</label>
               <input type="number" id="aluSdExtQty" class="input-control" min="0" max="20" step="1" value="${aluState.sdExtQty}" />
             </div>
-          </div>` : ''}
+          </div>
+          <div id="aluSdTrimNodeWrap" class="alu-trim-node-card">
+            <div class="alu-trim-node-svg">${aluGetTrimNodeSvg(casQInit, extObjInit, extQInit)}</div>
+            <div class="alu-trim-node-info">
+              <strong>Схема узла проёма (HDF Simple)</strong>
+              <span class="alu-trim-pill"><span class="alu-trim-dot" style="background:${casQInit > 0 ? '#fbbf24' : '#475569'};"></span>${casQInit > 0 ? `Наличник телескоп.: <b>${casQInit} шт.</b> (накрытие 2 сторон)` : 'Без наличников'}</span>
+              <span class="alu-trim-pill"><span class="alu-trim-dot" style="background:${(extObjInit && extQInit > 0) ? '#38bdf8' : '#475569'};"></span>${(extObjInit && extQInit > 0) ? `${escapeFsHtml(extObjInit.name)} × <b>${extQInit} шт.</b>` : 'Добор не выбран (стена равна коробу)'}</span>
+            </div>
+          </div>`;
+          })() : ''}
         </div>
 
         <div class="alu-card">
