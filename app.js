@@ -4,7 +4,7 @@
       document.documentElement.style.backgroundColor = '#0b0f15';
     }
   } catch (_) {}
-  const APP_VERSION = 'v3.62';
+  const APP_VERSION = 'v3.63';
   const MASK_SYNC_API_URL = 'https://script.google.com/macros/s/AKfycbwuCbKPObNaKyzEmzPY5w_2oFoERgglhu6-hVW_H1MCdOLUxPtltAqrp4ixYnZ6eBZW/exec';
   const GLASS_MASKS_STORAGE_KEY = 'weststyle_glass_masks_v1';
   const FILM_RECIPES_STORAGE_KEY = 'weststyle_film_recipes_v1';
@@ -194,6 +194,15 @@
   }
 
   const APP_CHANGELOG = [
+    {
+      ver: 'v3.63',
+      date: '29.12.2026',
+      items: [
+        'BOOK (Книжка): залом центральной щели по умолчанию переведён ВО ВНУТРЬ дверного проёма, добавлен явный выбор направления залома («▲ Во внутрь» / «▼ Наружу») со стрелкой-индикатором на схеме и точным пересчётом вылета за стену.',
+        'Heft (2/3 + 1/3): добавлен выбор направления залома («▲ Во внутрь» / «▼ Наружу») и размещения коробки по глубине стены («Край внутрь» / «По центру» / «Край наружу») — исправлено зеркалирование замкового хвоста 2/3, вылеты рассчитываются отдельно внутрь и наружу.',
+        'Compack (90 / 180 / New 180): на виде сверху и фасаде добавлена детальная визуализация работы механизма по реальным фото — верхняя металлическая площадка в коробе, жёсткий поворотный рычаг постоянной длины на замковую створку, секторы траекторий с дуговыми стрелками (Фаза 1: загиб 0°→90°, Фаза 2: поворот на стену 90°→180°), индикатор угла и выбор открытия наружу / во внутрь.'
+      ]
+    },
     {
       ver: 'v3.62',
       date: '28.12.2026',
@@ -20352,8 +20361,11 @@
     bookMech: 'auto',        // auto | dk38 | dk42
     kubicaFinish: 'std',     // std (хром/чёрный/белый 2395) | gold (золото/никель 3060)
     bookRepairKit: false,
-    bookOpenSide: 'out',     // out (наружу) | in (во внутрь)
+    bookOpenSide: 'in',      // in (залом во внутрь проёма — стандарт) | out (наружу)
     bookMount: 'center',     // edge_in (по краю внутрь) | center (по центру проёма) | edge_out (по краю наружу)
+    heftOpenSide: 'in',      // in (залом во внутрь проёма) | out (наружу)
+    heftMount: 'center',     // edge_in | center | edge_out
+    compackOpenSide: 'out',  // out (наружу — стандарт) | in (во внутрь)
     setsQty: 1
   };
 
@@ -20364,24 +20376,67 @@
     return WS_SYSTEMS_CATALOG.find(s => s.id === (id || wsSysState.sysId)) || WS_SYSTEMS_CATALOG[0];
   }
 
-  function wsSysGetBookPlacementMeta(leafW, wallThickMm) {
-    const openSide = wsSysState.bookOpenSide === 'in' ? 'in' : 'out';
-    const mount = (wsSysState.bookMount === 'edge_in' || wsSysState.bookMount === 'edge_out') ? wsSysState.bookMount : 'center';
-    const halfLeafMm = Math.round((Number(leafW) || 800) / 2);
+  function wsSysGetFoldPlacementMeta(sysId, leafW, wallThickMm) {
+    const isHeft = sysId === 'heft';
+    const isCompack = String(sysId || '').startsWith('compack');
     const wMm = Math.max(60, Number(wallThickMm) || 120);
-    const boxDepthMm = 74;
-    let distToFaceMm = wMm / 2;
-    if ((mount === 'edge_in' && openSide === 'in') || (mount === 'edge_out' && openSide === 'out')) {
-      distToFaceMm = Math.min(wMm / 2, boxDepthMm / 2);
-    } else if ((mount === 'edge_in' && openSide === 'out') || (mount === 'edge_out' && openSide === 'in')) {
-      distToFaceMm = Math.max(wMm / 2, wMm - boxDepthMm / 2);
+    const leafMm = Number(leafW) || 800;
+
+    if (isCompack) {
+      const openSide = wsSysState.compackOpenSide === 'in' ? 'in' : 'out';
+      return {
+        openSide,
+        mount: openSide === 'in' ? 'edge_in' : 'edge_out',
+        isIn: openSide === 'in',
+        protrusionMm: Math.round(leafMm / 2),
+        protrusionInMm: openSide === 'in' ? Math.round(leafMm / 2) : 0,
+        protrusionOutMm: openSide === 'out' ? Math.round(leafMm / 2) : 0,
+        openLabel: openSide === 'in' ? 'во внутрь' : 'наружу',
+        mountLabel: openSide === 'in' ? 'по внутреннему краю' : 'по наружному краю'
+      };
     }
-    const protrusionMm = Math.max(0, Math.round(halfLeafMm - distToFaceMm));
+
+    const rawOpen = isHeft ? wsSysState.heftOpenSide : wsSysState.bookOpenSide;
+    const rawMount = isHeft ? wsSysState.heftMount : wsSysState.bookMount;
+    const openSide = rawOpen === 'out' ? 'out' : 'in';
+    const mount = (rawMount === 'edge_in' || rawMount === 'edge_out') ? rawMount : 'center';
+
+    const boxDepthMm = 74;
+    let distToInMm = wMm / 2;
+    let distToOutMm = wMm / 2;
+    if (mount === 'edge_in') {
+      distToInMm = Math.min(wMm / 2, boxDepthMm / 2);
+      distToOutMm = Math.max(wMm / 2, wMm - boxDepthMm / 2);
+    } else if (mount === 'edge_out') {
+      distToOutMm = Math.min(wMm / 2, boxDepthMm / 2);
+      distToInMm = Math.max(wMm / 2, wMm - boxDepthMm / 2);
+    }
+
+    let protrusionInMm = 0;
+    let protrusionOutMm = 0;
+    if (isHeft) {
+      // В Heft петлевая створка (1/3) складывается в сторону залома, а хвост замковой (1/3 за роликом) выходит в противоположную
+      const thirdMm = Math.round(leafMm / 3);
+      protrusionInMm = Math.max(0, Math.round(thirdMm - distToInMm));
+      protrusionOutMm = Math.max(0, Math.round(thirdMm - distToOutMm));
+    } else {
+      const halfMm = Math.round(leafMm / 2);
+      protrusionInMm = openSide === 'in' ? Math.max(0, Math.round(halfMm - distToInMm)) : 0;
+      protrusionOutMm = openSide === 'out' ? Math.max(0, Math.round(halfMm - distToOutMm)) : 0;
+    }
+
+    const protrusionMm = isHeft
+      ? Math.max(protrusionInMm, protrusionOutMm)
+      : (openSide === 'in' ? protrusionInMm : protrusionOutMm);
     const openLabel = openSide === 'in' ? 'во внутрь' : 'наружу';
     const mountLabel = mount === 'edge_in'
       ? 'по краю внутрь'
       : (mount === 'edge_out' ? 'по краю наружу' : 'по центру проёма');
-    return { openSide, mount, isIn: openSide === 'in', protrusionMm, openLabel, mountLabel };
+    return { openSide, mount, isIn: openSide === 'in', protrusionMm, protrusionInMm, protrusionOutMm, openLabel, mountLabel };
+  }
+
+  function wsSysGetBookPlacementMeta(leafW, wallThickMm) {
+    return wsSysGetFoldPlacementMeta('book', leafW, wallThickMm);
   }
 
   function wsSysNormModelKey(code) {
@@ -21713,8 +21768,12 @@
     ctx.fillText('ФАСАД • ПОЛОТНО, РАЗРЕЗ СТВОРОК И РАЗМЕРЫ (мм)', 32, planH + 34);
 
     const isBookSys = sysId === 'book';
-    const bookMeta = isBookSys ? wsSysGetBookPlacementMeta(res.leafW, res.wallThick) : null;
-    const isBookIn = Boolean(bookMeta && bookMeta.isIn);
+    const isHeftSys = sysId === 'heft';
+    const isCompackSys = sysId === 'compack_180' || sysId === 'compack_new_180' || sysId === 'compack_90';
+    const foldMeta = (isBookSys || isHeftSys || isCompackSys)
+      ? wsSysGetFoldPlacementMeta(sysId, res.leafW, res.wallThick)
+      : null;
+    const isFoldIn = Boolean(foldMeta && foldMeta.isIn);
 
     // Плашка направления открывания
     let dirExplain = isDouble
@@ -21722,9 +21781,12 @@
       : (isSliding
         ? (isLeft ? 'Левое: полотно откатывается ВЛЕВО на левую стену' : 'Правое: полотно откатывается ВПРАВО на правую стену')
         : (isLeft ? 'Левое: петли СЛЕВА • ручка СПРАВА • открывается влево' : 'Правое: петли СПРАВА • ручка СЛЕВА • открывается вправо'));
-    if (isBookSys && bookMeta) {
+    if ((isBookSys || isHeftSys) && foldMeta) {
       const sidePart = isDouble ? 'Двупольная' : (isLeft ? 'Левое (петли слева)' : 'Правое (петли справа)');
-      dirExplain = `${sidePart} • складывание: ${bookMeta.openLabel.toUpperCase()} • ${bookMeta.mountLabel}`;
+      dirExplain = `${sidePart} • залом: ${foldMeta.openLabel.toUpperCase()} • ${foldMeta.mountLabel}`;
+    } else if (isCompackSys && foldMeta) {
+      const sidePart = isDouble ? 'Двупольная' : (isLeft ? 'Левое (петли слева)' : 'Правое (петли справа)');
+      dirExplain = `${sidePart} • загиб и поворот ${sysId === 'compack_90' ? '90°' : '180°'}: ${foldMeta.openLabel.toUpperCase()}`;
     }
     ctx.save();
     ctx.font = '700 13.5px sans-serif';
@@ -21764,12 +21826,17 @@
     // =========================================================================
     // БЛОК А: ВИД СВЕРХУ (ТОЧНАЯ КИНЕМАТИКА ВСЕХ 8 СИСТЕМ — SINGLE И DOUBLE)
     // =========================================================================
-    const wallThick = isBookSys
+    const wallThick = (isBookSys || isHeftSys)
       ? Math.max(46, Math.min(78, Math.round((res.wallThick || 120) * 0.42)))
       : Math.max(32, Math.min(54, Math.round((res.wallThick || 120) * 0.30)));
-    const wallY = isBookSys
-      ? (isBookIn ? Math.round(274 - wallThick / 2) : Math.round(184 - (wallThick - 36) * 0.25))
-      : 186;
+    let wallY = 186;
+    if (isHeftSys) {
+      wallY = Math.round(244 - wallThick / 2);
+    } else if (isBookSys) {
+      wallY = isFoldIn ? Math.round(274 - wallThick / 2) : Math.round(184 - (wallThick - 36) * 0.25);
+    } else if (isCompackSys) {
+      wallY = isFoldIn ? 268 : 184;
+    }
     const openPxW = isDouble ? 430 : 270;
     const ox0 = Math.round((W - openPxW) / 2);
     const ox1 = ox0 + openPxW;
@@ -21838,6 +21905,7 @@
     };
 
     const facadeLeaves = [];
+    const compackFacadeArms = [];
     let curClearMm = 0;
 
     if (isSliding) {
@@ -21986,14 +22054,38 @@
       ctx.textAlign = 'center';
       ctx.fillText('⇕ ОТКРЫВАЕТСЯ В ОБЕ СТОРОНЫ', W / 2, wallY + wallThick + 124);
       curClearMm = Math.round(res.req.clearW * Math.sin(ang));
-    } else if (sysId === 'compack_180' || sysId === 'compack_new_180' || sysId === 'compack_90') {
+    } else if (isCompackSys) {
       drawJambBox(ox0, 12);
       drawJambBox(ox1 - 12, 12);
       const innerX0 = ox0 + 12, innerX1 = ox1 - 12, innerW = innerX1 - innerX0;
       const leafT = 12;
-      const pivY = wallY + wallThick + leafT / 2;
+      const cSign = isFoldIn ? -1 : 1;
+      const pivY = isFoldIn ? (wallY - leafT / 2) : (wallY + wallThick + leafT / 2);
       const dSep = leafT + 2;
       const is180 = sysId !== 'compack_90';
+
+      // Верхняя металлическая монтажная площадка механизма Compack в перекладине короба (как на фото)
+      const railY = isFoldIn ? (wallY - 5) : (wallY + wallThick - 1);
+      ctx.save();
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(innerX0, railY, innerW, 6);
+      ctx.strokeRect(innerX0, railY, innerW, 6);
+      ctx.restore();
+
+      // Подписи сторон стены: ВНУТРЬ (верх) и НАРУЖУ (низ)
+      ctx.save();
+      ctx.font = '800 12px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = isFoldIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+      ctx.fillText('▲ ВНУТРЬ (комната)', W - 46, wallY - 10);
+      ctx.fillStyle = !isFoldIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+      ctx.fillText('▼ НАРУЖУ (коридор)', W - 46, wallY + wallThick + 18);
+      ctx.restore();
+
+      let compackPhaseDeg = 0;
+      let compackPhaseName = 'Закрыто • рычаг Compack скрыт в коробе';
 
       const drawCompackUnit = (xLeft, span, foldToLeft) => {
         const l1 = span / 2;
@@ -22001,34 +22093,84 @@
         const dir = foldToLeft ? 1 : -1;
         const alphaMax = Math.acos(Math.min(0.9, (dSep / 2) / Math.max(20, l1)));
 
-        let p0x, p0y, pMidX, pMidY, pEndX, pEndY, phase2Q = 0;
-
-        if (is180) {
+        // Полупрозрачные секторы траекторий: Фаза 1 (загиб 0°→90°) и Фаза 2 (поворот на стену 90°→180°)
+        const drawSector = (a0, a1, ccw, fillCol, strokeCol) => {
           ctx.save();
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
-          ctx.setLineDash([6, 5]);
-          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(pivX, pivY, l1, 0, Math.PI, false);
+          ctx.moveTo(pivX, pivY);
+          ctx.arc(pivX, pivY, l1, a0, a1, ccw);
+          ctx.closePath();
+          ctx.fillStyle = fillCol;
+          ctx.fill();
+          ctx.strokeStyle = strokeCol;
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(pivX, pivY, l1, a0, a1, ccw);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
+        };
+        // Угол 0 = вправо, PI = влево, +PI/2 = вниз (наружу), -PI/2 = вверх (внутрь)
+        const startAng = dir > 0 ? 0 : Math.PI;
+        const midAng = cSign > 0 ? (Math.PI / 2) : (-Math.PI / 2);
+        const endAng = dir > 0 ? Math.PI : 0;
+        const ccw1 = (dir * cSign) < 0;
+        drawSector(startAng, midAng, ccw1, 'rgba(56, 189, 248, 0.065)', 'rgba(56, 189, 248, 0.36)');
+        if (is180) {
+          drawSector(midAng, endAng, ccw1, 'rgba(52, 211, 153, 0.085)', 'rgba(52, 211, 153, 0.44)');
+        }
 
+        // Дуговая стрелка направления движения на траектории
+        const drawArcArrow = (angMid, col) => {
+          const ax = pivX + Math.cos(angMid) * (l1 - 8);
+          const ay = pivY + Math.sin(angMid) * (l1 - 8);
+          const tanAng = angMid + (ccw1 ? -Math.PI / 2 : Math.PI / 2);
+          ctx.save();
+          ctx.translate(ax, ay);
+          ctx.rotate(tanAng);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(6, 0); ctx.lineTo(-5, -4.5); ctx.lineTo(-5, 4.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        const aMid1 = dir > 0 ? (cSign * Math.PI * 0.25) : (Math.PI - cSign * Math.PI * 0.25);
+        drawArcArrow(aMid1, 'rgba(56, 189, 248, 0.75)');
+        if (is180) {
+          const aMid2 = dir > 0 ? (cSign * Math.PI * 0.75) : (Math.PI - cSign * Math.PI * 0.75);
+          drawArcArrow(aMid2, 'rgba(52, 211, 153, 0.85)');
+        }
+
+        let p0x, p0y, pMidX, pMidY, pEndX, pEndY, phase2Q = 0;
+
+        if (is180) {
           if (t <= 0.55) {
             const p = t / 0.55;
             const a = p * alphaMax;
+            compackPhaseDeg = Math.round(p * 90);
+            compackPhaseName = t < 0.02
+              ? 'Закрыто • рычаг Compack скрыт в коробе'
+              : `Фаза 1: загиб створок (${compackPhaseDeg}°)`;
             p0x = pivX; p0y = pivY;
             pMidX = pivX + dir * l1 * Math.cos(a);
-            pMidY = pivY + l1 * Math.sin(a);
-            pEndX = pivX + dir * (2 * l1 * Math.cos(a));
-            pEndY = pivY;
+            pMidY = pivY + cSign * l1 * Math.sin(a);
+            const rawEndX = pivX + dir * (2 * l1 * Math.cos(a));
+            const rawEndY = pivY + cSign * 9.0 * Math.sin(Math.PI * p);
+            const vx = rawEndX - pMidX, vy = rawEndY - pMidY;
+            const vl = Math.hypot(vx, vy) || 1;
+            pEndX = pMidX + (vx / vl) * l1;
+            pEndY = pMidY + (vy / vl) * l1;
           } else {
             phase2Q = (t - 0.55) / 0.45;
             const beta = phase2Q * (Math.PI / 2);
+            compackPhaseDeg = Math.round(90 + phase2Q * 90);
+            compackPhaseName = `Фаза 2: поворот сложенной пары на стену (${compackPhaseDeg}°)`;
             const rotPt = (lx, ly) => {
               const rx = lx * Math.cos(beta) - ly * Math.sin(beta);
               const ry = lx * Math.sin(beta) + ly * Math.cos(beta);
-              return [pivX + dir * rx, pivY + ry];
+              return [pivX + dir * rx, pivY + cSign * ry];
             };
             p0x = pivX; p0y = pivY;
             [pMidX, pMidY] = rotPt(l1 * Math.cos(alphaMax), l1 * Math.sin(alphaMax));
@@ -22036,15 +22178,48 @@
           }
         } else {
           const a = t * alphaMax;
+          compackPhaseDeg = Math.round(t * 90);
+          compackPhaseName = t < 0.02
+            ? 'Закрыто • рычаг Compack скрыт в коробе'
+            : `Складывание Compack 90° (${compackPhaseDeg}°)`;
           p0x = pivX; p0y = pivY;
           pMidX = pivX + dir * l1 * Math.cos(a);
-          pMidY = pivY + l1 * Math.sin(a);
-          pEndX = pivX + dir * (2 * l1 * Math.cos(a));
-          pEndY = pivY;
+          pMidY = pivY + cSign * l1 * Math.sin(a);
+          const rawEndX = pivX + dir * (2 * l1 * Math.cos(a));
+          const rawEndY = pivY + cSign * 9.0 * Math.sin(Math.PI * t);
+          const vx = rawEndX - pMidX, vy = rawEndY - pMidY;
+          const vl = Math.hypot(vx, vy) || 1;
+          pEndX = pMidX + (vx / vl) * l1;
+          pEndY = pMidY + (vy / vl) * l1;
         }
+
+        // Жёсткий верхний поворотный рычаг Compack постоянной длины R = 0.60·L (как на фото механизма!)
+        const uArm = 0.44;
+        const armLen = 0.60 * l1;
+        const armLeafX = pMidX + uArm * (pEndX - pMidX);
+        const armLeafY = pMidY + uArm * (pEndY - pMidY);
+        const dyArm = armLeafY - pivY;
+        const dxArm = Math.sqrt(Math.max(1, armLen * armLen - dyArm * dyArm));
+        const armHdrX = Math.max(innerX0, Math.min(innerX1, armLeafX + dir * dxArm));
+        const armHdrY = pivY;
 
         drawLeafBar(p0x, p0y, pMidX, pMidY, leafT, '#cbd5e1', '#38bdf8');
         drawLeafBar(pMidX, pMidY, pEndX, pEndY, leafT, '#94a3b8', '#34d399');
+
+        // Рисуем сам верхний стальной рычаг поверх створок (чётко виден на всём ходе 0°→180°)
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 7.2;
+        ctx.beginPath(); ctx.moveTo(armHdrX, armHdrY); ctx.lineTo(armLeafX, armLeafY); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 4.0;
+        ctx.beginPath(); ctx.moveTo(armHdrX, armHdrY); ctx.lineTo(armLeafX, armLeafY); ctx.stroke();
+        // Каретка рычага в коробе и белая заглушка оси на верхней кромке замковой створки
+        drawPin(armHdrX, armHdrY, '#94a3b8', 4.8);
+        drawPin(armLeafX, armLeafY, '#f8fafc', 4.8);
+        ctx.restore();
+
         drawPin(p0x, p0y, '#fbbf24', 5.5);
         drawPin(pMidX, pMidY, '#fbbf24', 5.5);
         drawPin(pEndX, pEndY, '#34d399', 5.0);
@@ -22055,6 +22230,14 @@
         const z0 = (p0y - pivY) / Math.max(40, l1);
         const zMid = (pMidY - pivY) / Math.max(40, l1);
         const zEnd = (pEndY - pivY) / Math.max(40, l1);
+        const zAbsMid = Math.abs(zMid);
+
+        compackFacadeArms.push({
+          hdrU: (armHdrX - innerX0) / innerW,
+          leafU: (armLeafX - innerX0) / innerW,
+          leafZ: (armLeafY - pivY) / Math.max(40, l1),
+          active: t > 0.03
+        });
 
         const halfMm = Math.round(res.leafW / 2);
         const gapU = (1 - Math.min(1, t * 4)) * 0.008 * (isDouble ? 0.5 : 1);
@@ -22069,7 +22252,7 @@
           srcF1: foldToLeft ? 0.49 : 1.0,
           mirrorPhoto: foldToLeft,
           flip3D: phase2Q > 0.05,
-          shade: phase2Q > 0.05 ? 0.24 : (foldToLeft ? -0.05 * zMid : 0.20 * zMid),
+          shade: phase2Q > 0.05 ? 0.24 : (cSign < 0 ? 0.18 * zAbsMid : (foldToLeft ? -0.05 * zAbsMid : 0.20 * zAbsMid)),
           isLockLeaf: false,
           isHingeLeaf: true,
           dimLabel: `${halfMm}`,
@@ -22085,7 +22268,7 @@
           srcF1: foldToLeft ? 1.0 : 0.49,
           mirrorPhoto: foldToLeft,
           flip3D: false,
-          shade: phase2Q > 0.05 ? -0.03 : (foldToLeft ? 0.24 * zMid : -0.05 * zMid),
+          shade: phase2Q > 0.05 ? -0.03 : (cSign < 0 ? 0.26 * zAbsMid : (foldToLeft ? 0.24 * zAbsMid : -0.05 * zAbsMid)),
           isLockLeaf: true,
           handleAtEnd: foldToLeft ? 1 : 0,
           dimLabel: `${halfMm}`,
@@ -22105,61 +22288,74 @@
       } else {
         drawCompackUnit(innerX0, innerW, isLeft);
       }
+
+      // Живой бейдж текущей фазы и угла работы рычага Compack
+      ctx.save();
+      ctx.font = '700 12px ui-monospace, monospace';
+      const phW = ctx.measureText(compackPhaseName).width + 18;
+      const phX = 32;
+      const phY = planH - 56;
+      ctx.fillStyle = t > 0.55 && is180 ? 'rgba(16, 185, 129, 0.16)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.strokeStyle = t > 0.55 && is180 ? 'rgba(52, 211, 153, 0.55)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(phX, phY, phW, 22, 6);
+      else ctx.rect(phX, phY, phW, 22);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = t > 0.55 && is180 ? '#6ee7b7' : '#bae6fd';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(compackPhaseName, phX + 9, phY + 11);
+      ctx.restore();
+
       curClearMm = Math.round(res.req.clearW * Math.min(1, is180 ? (t / 0.65) : t));
     } else {
-      // BOOK (50/50 — с выбором размещения в проёме и открытия наружу/во внутрь) и HEFT (1/3 + 2/3)
-      const isHeft = sysId === 'heft';
+      // BOOK (50/50) и HEFT (1/3 + 2/3) — с выбором направления залома (во внутрь / наружу) и размещения короба в стене
+      const isHeft = isHeftSys;
       const innerX0 = ox0 + 12, innerX1 = ox1 - 12, innerW = innerX1 - innerX0;
-      let trackY = wallY + wallThick / 2;
+      const boxH = Math.min(wallThick, 22);
+      let boxY = wallY + Math.round((wallThick - boxH) / 2);
+      if (foldMeta?.mount === 'edge_in') boxY = wallY - 1;
+      else if (foldMeta?.mount === 'edge_out') boxY = wallY + wallThick - boxH + 1;
+      const trackY = boxY + boxH / 2;
 
-      if (isBookSys && bookMeta) {
-        const boxH = Math.min(wallThick, 22);
-        let boxY = wallY + Math.round((wallThick - boxH) / 2);
-        if (bookMeta.mount === 'edge_in') boxY = wallY - 1;
-        else if (bookMeta.mount === 'edge_out') boxY = wallY + wallThick - boxH + 1;
-        trackY = boxY + boxH / 2;
-
-        // Если стена толще короба, показываем добор пунктиром на оставшуюся глубину стены
-        if (wsSysState.withFraming && wallThick > boxH + 4) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
-          ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([4, 3]);
-          ctx.fillRect(ox0, wallY - 1, 12, wallThick + 2);
-          ctx.strokeRect(ox0, wallY - 1, 12, wallThick + 2);
-          ctx.fillRect(ox1 - 12, wallY - 1, 12, wallThick + 2);
-          ctx.strokeRect(ox1 - 12, wallY - 1, 12, wallThick + 2);
-          ctx.restore();
-        }
-        // Сам короб в выбранной позиции (край внутрь / по центру / край наружу)
+      // Если стена толще короба, показываем добор пунктиром на оставшуюся глубину стены
+      if (wsSysState.withFraming && wallThick > boxH + 4) {
         ctx.save();
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.30)';
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2.0;
-        ctx.fillRect(ox0, boxY, 12, boxH);
-        ctx.strokeRect(ox0, boxY, 12, boxH);
-        ctx.fillRect(ox1 - 12, boxY, 12, boxH);
-        ctx.strokeRect(ox1 - 12, boxY, 12, boxH);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.fillRect(ox0, wallY - 1, 12, wallThick + 2);
+        ctx.strokeRect(ox0, wallY - 1, 12, wallThick + 2);
+        ctx.fillRect(ox1 - 12, wallY - 1, 12, wallThick + 2);
+        ctx.strokeRect(ox1 - 12, wallY - 1, 12, wallThick + 2);
         ctx.restore();
-
-        // Подписи сторон стены: ВНУТРЬ (верх) и НАРУЖУ (низ)
-        ctx.save();
-        ctx.font = '800 12px ui-monospace, monospace';
-        ctx.textAlign = 'right';
-        ctx.fillStyle = isBookIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
-        ctx.fillText('▲ ВНУТРЬ (комната)', W - 46, wallY - 10);
-        ctx.fillStyle = !isBookIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
-        ctx.fillText('▼ НАРУЖУ (коридор)', W - 46, wallY + wallThick + 18);
-        ctx.restore();
-      } else {
-        drawJambBox(ox0, 12);
-        drawJambBox(ox1 - 12, 12);
       }
+      // Сам короб в выбранной позиции (край внутрь / по центру / край наружу)
+      ctx.save();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.30)';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.0;
+      ctx.fillRect(ox0, boxY, 12, boxH);
+      ctx.strokeRect(ox0, boxY, 12, boxH);
+      ctx.fillRect(ox1 - 12, boxY, 12, boxH);
+      ctx.strokeRect(ox1 - 12, boxY, 12, boxH);
+      ctx.restore();
+
+      // Подписи сторон стены: ВНУТРЬ (верх) и НАРУЖУ (низ)
+      ctx.save();
+      ctx.font = '800 12px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = isFoldIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+      ctx.fillText('▲ ВНУТРЬ (комната)', W - 46, wallY - 10);
+      ctx.fillStyle = !isFoldIn ? '#38bdf8' : 'rgba(148, 163, 184, 0.65)';
+      ctx.fillText('▼ НАРУЖУ (коридор)', W - 46, wallY + wallThick + 18);
+      ctx.restore();
 
       const leafT = 12;
       const dSep = leafT + 2;
-      const foldSign = (isBookSys && isBookIn) ? -1 : 1;
+      const foldSign = isFoldIn ? -1 : 1;
 
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 3.5;
@@ -22177,7 +22373,7 @@
         const rollerX = pivX + dir * (2 * l1 * Math.cos(a));
         const rollerY = trackY;
         const pEndX = isHeft ? (pivX + dir * (3 * l1 * Math.cos(a))) : rollerX;
-        const pEndY = isHeft ? (trackY - l1 * Math.sin(a)) : rollerY;
+        const pEndY = isHeft ? (trackY - foldSign * l1 * Math.sin(a)) : rollerY;
 
         drawLeafBar(pivX, trackY, pMidX, pMidY, leafT, '#cbd5e1', '#38bdf8');
         drawLeafBar(pMidX, pMidY, pEndX, pEndY, leafT, '#94a3b8', '#34d399');
@@ -22185,6 +22381,31 @@
         drawPin(pMidX, pMidY, '#fbbf24', 5.5);
         drawPin(rollerX, rollerY, '#38bdf8', 5.5);
         if (isHeft) drawPin(pEndX, pEndY, '#34d399', 4.5);
+
+        // Наглядный маркер направления залома центральной щели
+        if (!isDouble) {
+          ctx.save();
+          const tipY = pMidY + foldSign * 16;
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+          ctx.fillStyle = '#fde68a';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pMidX, pMidY + foldSign * 6);
+          ctx.lineTo(pMidX, tipY);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(pMidX, tipY + foldSign * 5);
+          ctx.lineTo(pMidX - 4, tipY - foldSign * 1);
+          ctx.lineTo(pMidX + 4, tipY - foldSign * 1);
+          ctx.closePath();
+          ctx.fill();
+          if (t < 0.12) {
+            ctx.font = '800 10.5px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(isFoldIn ? 'ЗАЛОМ ВНУТРЬ' : 'ЗАЛОМ НАРУЖУ', pMidX, tipY + foldSign * 16);
+          }
+          ctx.restore();
+        }
 
         const u0 = (pivX - innerX0) / innerW;
         const uMid = (pMidX - innerX0) / innerW;
@@ -22256,7 +22477,7 @@
         ctx.fillStyle = '#34d399';
         ctx.fillText(isLeft ? '◀ ОТКАТ ВЛЕВО' : 'ОТКАТ ВПРАВО ▶', isLeft ? (ox0 - 74) : (ox1 + 74), wallY - 10);
       } else {
-        const markerY = (isBookSys && isBookIn) ? (wallY + wallThick + 18) : (wallY - 10);
+        const markerY = ((isBookSys || isCompackSys) && isFoldIn) ? (wallY + wallThick + 18) : (wallY - 10);
         ctx.fillStyle = '#fbbf24';
         ctx.fillText('ПЕТЛИ', isLeft ? ox0 : ox1, markerY);
         ctx.fillStyle = '#34d399';
@@ -22265,18 +22486,25 @@
       ctx.restore();
     }
 
-    if (isBookSys && isBookIn) {
-      const dimY = wallY + wallThick + 62;
+    if ((isBookSys || isCompackSys) && isFoldIn) {
+      const dimY = wallY + wallThick + 60;
       aluDrawDimLine(ctx, ox0, dimY, ox1, dimY, `Проём: ${res.openW} мм (норма ${res.req.minW}–${res.req.maxW})`, res.openW >= res.req.minW && res.openW <= res.req.maxW ? '#7dd3fc' : '#f87171', 18, [ox0, wallY + wallThick], [ox1, wallY + wallThick]);
+    } else if (isHeftSys) {
+      aluDrawDimLine(ctx, ox0, 108, ox1, 108, `Проём: ${res.openW} мм (норма ${res.req.minW}–${res.req.maxW})`, res.openW >= res.req.minW && res.openW <= res.req.maxW ? '#7dd3fc' : '#f87171', -14, [ox0, wallY], [ox1, wallY]);
     } else {
       aluDrawDimLine(ctx, ox0, 126, ox1, 126, `Проём: ${res.openW} мм (норма ${res.req.minW}–${res.req.maxW})`, res.openW >= res.req.minW && res.openW <= res.req.maxW ? '#7dd3fc' : '#f87171', -18, [ox0, wallY], [ox1, wallY]);
     }
     aluDrawDimLine(ctx, 72, wallY, 72, wallY + wallThick, `Стена ${res.wallThick}`, '#fbbf24', -20, [36, wallY], [36, wallY + wallThick]);
 
-    const bookOutInfo = (isBookSys && bookMeta) ? ` • Вылет за стену: ~${bookMeta.protrusionMm} мм` : '';
+    let foldOutInfo = '';
+    if (isBookSys && foldMeta) {
+      foldOutInfo = ` • Вылет ${foldMeta.openLabel}: ~${foldMeta.protrusionMm} мм`;
+    } else if (isHeftSys && foldMeta) {
+      foldOutInfo = ` • Вылет внутрь ~${foldMeta.protrusionInMm} / наружу ~${foldMeta.protrusionOutMm} мм`;
+    }
     const passTxt = curClearMm > 0
-      ? `Текущий световой проход: ${curClearMm} мм (макс. ${res.req.clearW} мм)${bookOutInfo}`
-      : `Макс. световой проход: ${res.req.clearW} мм${bookOutInfo} • «▶ Открыть» для анимации`;
+      ? `Текущий световой проход: ${curClearMm} мм (макс. ${res.req.clearW} мм)${foldOutInfo}`
+      : `Макс. световой проход: ${res.req.clearW} мм${foldOutInfo} • «▶ Открыть» для анимации`;
     ctx.fillStyle = curClearMm > 0 ? '#34d399' : '#94a3b8';
     ctx.font = '700 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.textAlign = 'center';
@@ -22440,6 +22668,38 @@
       }
     }
 
+    // Верхний стальной рычаг и монтажная площадка Compack на фасаде (как на живых фото)
+    if (isCompackSys && compackFacadeArms.length) {
+      ctx.save();
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(bx, by - 7, bw, 6);
+      ctx.strokeRect(bx, by - 7, bw, 6);
+      for (const arm of compackFacadeArms) {
+        if (!arm.active) continue;
+        const xHdr = bx + arm.hdrU * bw;
+        const yHdr = by - 4;
+        const xLf = bx + arm.leafU * bw;
+        const popLf = Math.max(-10, Math.min(18, arm.leafZ * 16));
+        const yLf = by - popLf;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 7.5;
+        ctx.beginPath(); ctx.moveTo(xHdr, yHdr); ctx.lineTo(xLf, yLf); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(xHdr, yHdr); ctx.lineTo(xLf, yLf); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(xHdr, yHdr, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(xLf, yLf, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Размерные линии на фасаде (для одиночного отката выносим Проём H на свободную сторону!)
     const hOpenOk = res.openH >= res.req.minH && res.openH <= res.req.maxH;
     const hOpenCol = hOpenOk ? '#7dd3fc' : '#f87171';
@@ -22547,9 +22807,13 @@
     }
 
     const bmHintEl = document.getElementById('wsSysBookMountHint');
-    if (bmHintEl && res.sysObj.id === 'book') {
-      const bm = wsSysGetBookPlacementMeta(res.leafW, res.wallThick);
-      bmHintEl.innerHTML = `Короб: <strong>${bm.mountLabel}</strong> • Складывание: <strong>${bm.openLabel}</strong> • Вылет сложенных створок за край стены: <strong>~${bm.protrusionMm} мм</strong> (при стене ${res.wallThick} мм).`;
+    if (bmHintEl && (res.sysObj.id === 'book' || res.sysObj.id === 'heft')) {
+      const fm = wsSysGetFoldPlacementMeta(res.sysObj.id, res.leafW, res.wallThick);
+      if (res.sysObj.id === 'heft') {
+        bmHintEl.innerHTML = `Короб: <strong>${fm.mountLabel}</strong> • Залом 1/3: <strong>${fm.openLabel}</strong> • Вылет за стену: внутрь <strong>~${fm.protrusionInMm} мм</strong> / наружу <strong>~${fm.protrusionOutMm} мм</strong> (стена ${res.wallThick} мм).`;
+      } else {
+        bmHintEl.innerHTML = `Короб: <strong>${fm.mountLabel}</strong> • Залом центральной щели: <strong>${fm.openLabel}</strong> • Вылет сложенных створок за край стены: <strong>~${fm.protrusionMm} мм</strong> (стена ${res.wallThick} мм).`;
+      }
     }
 
     renderWsSysSchematic(res);
@@ -22718,20 +22982,30 @@
                     <button type="button" id="btnWsSysZoom" class="alu-anim-mini-btn">⛶ На весь экран</button>
                   </div>
                 </div>
-                ${sysObj.id === 'book' ? `
+                ${(sysObj.id === 'book' || sysObj.id === 'heft') ? (() => {
+                  const fm = wsSysGetFoldPlacementMeta(sysObj.id, wsSysState.leafW, wsSysState.wallThick);
+                  return `
                 <div class="wssys-book-quick-bar">
                   <div class="wssys-book-quick-grp">
-                    <span class="wssys-book-quick-lbl">Открытие:</span>
-                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookOpenSide !== 'in' ? 'active' : ''}" data-wssysbookopen="out">▼ Наружу</button>
-                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookOpenSide === 'in' ? 'active' : ''}" data-wssysbookopen="in">▲ Во внутрь</button>
+                    <span class="wssys-book-quick-lbl">Залом (щель):</span>
+                    <button type="button" class="alu-anim-mini-btn ${fm.openSide === 'in' ? 'active' : ''}" data-wssysfoldopen="in">▲ Во внутрь</button>
+                    <button type="button" class="alu-anim-mini-btn ${fm.openSide === 'out' ? 'active' : ''}" data-wssysfoldopen="out">▼ Наружу</button>
                   </div>
                   <div class="wssys-book-quick-grp">
                     <span class="wssys-book-quick-lbl">В стене:</span>
-                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookMount === 'edge_in' ? 'active' : ''}" data-wssysbookmount="edge_in">Край внутрь</button>
-                    <button type="button" class="alu-anim-mini-btn ${(wsSysState.bookMount !== 'edge_in' && wsSysState.bookMount !== 'edge_out') ? 'active' : ''}" data-wssysbookmount="center">По центру</button>
-                    <button type="button" class="alu-anim-mini-btn ${wsSysState.bookMount === 'edge_out' ? 'active' : ''}" data-wssysbookmount="edge_out">Край наружу</button>
+                    <button type="button" class="alu-anim-mini-btn ${fm.mount === 'edge_in' ? 'active' : ''}" data-wssysfoldmount="edge_in">Край внутрь</button>
+                    <button type="button" class="alu-anim-mini-btn ${fm.mount === 'center' ? 'active' : ''}" data-wssysfoldmount="center">По центру</button>
+                    <button type="button" class="alu-anim-mini-btn ${fm.mount === 'edge_out' ? 'active' : ''}" data-wssysfoldmount="edge_out">Край наружу</button>
                   </div>
-                </div>` : ''}
+                </div>`;
+                })() : (sysObj.id.startsWith('compack') ? `
+                <div class="wssys-book-quick-bar">
+                  <div class="wssys-book-quick-grp">
+                    <span class="wssys-book-quick-lbl">Открытие Compack:</span>
+                    <button type="button" class="alu-anim-mini-btn ${wsSysState.compackOpenSide !== 'in' ? 'active' : ''}" data-wssysfoldopen="out">▼ Наружу</button>
+                    <button type="button" class="alu-anim-mini-btn ${wsSysState.compackOpenSide === 'in' ? 'active' : ''}" data-wssysfoldopen="in">▲ Во внутрь</button>
+                  </div>
+                </div>` : '')}
               </div>
             </div>
 
@@ -22830,28 +23104,38 @@
                 <button type="button" class="alu-dir-btn ${wsSysState.openingDir !== 'Левое' ? 'active' : ''}" data-wssysdir="Правое">${(sysObj.id === 'shift' || sysObj.id === 'invisible') ? 'Вправо (откат на правую стену) ◨' : 'Правое (петли справа, ручка слева) ◨'}</button>
               </div>
             </div>` : ''}
-            ${sysObj.id === 'book' ? (() => {
-              const bm = wsSysGetBookPlacementMeta(wsSysState.leafW, wsSysState.wallThick);
+            ${(sysObj.id === 'book' || sysObj.id === 'heft') ? (() => {
+              const fm = wsSysGetFoldPlacementMeta(sysObj.id, wsSysState.leafW, wsSysState.wallThick);
+              const isHeft = sysObj.id === 'heft';
               return `
             <div class="alu-field" style="margin-top:10px;">
-              <label>Направление складывания книжки (наружу / во внутрь)</label>
+              <label>${isHeft ? 'Направление залома Heft (куда складывается петлевая створка 1/3)' : 'Направление залома книжки (куда ломается центральная щель)'}</label>
               <div class="alu-dir-row">
-                <button type="button" class="alu-dir-btn ${bm.openSide === 'out' ? 'active' : ''}" data-wssysbookopen="out">▼ Наружу (на себя / в коридор)</button>
-                <button type="button" class="alu-dir-btn ${bm.openSide === 'in' ? 'active' : ''}" data-wssysbookopen="in">▲ Во внутрь (от себя / в комнату)</button>
+                <button type="button" class="alu-dir-btn ${fm.openSide === 'in' ? 'active' : ''}" data-wssysfoldopen="in">▲ Во внутрь (залом в проём / комнату)</button>
+                <button type="button" class="alu-dir-btn ${fm.openSide === 'out' ? 'active' : ''}" data-wssysfoldopen="out">▼ Наружу (залом из проёма / коридор)</button>
               </div>
             </div>
             <div class="alu-field" style="margin-top:10px;">
-              <label>Размещение книжки в проёме (по глубине стены)</label>
+              <label>Размещение коробки в проёме (по глубине стены)</label>
               <div class="alu-dir-row cols-3">
-                <button type="button" class="alu-dir-btn ${bm.mount === 'edge_in' ? 'active' : ''}" data-wssysbookmount="edge_in">⬒ По краю внутрь</button>
-                <button type="button" class="alu-dir-btn ${bm.mount === 'center' ? 'active' : ''}" data-wssysbookmount="center">◫ По центру проёма</button>
-                <button type="button" class="alu-dir-btn ${bm.mount === 'edge_out' ? 'active' : ''}" data-wssysbookmount="edge_out">⬓ По краю наружу</button>
+                <button type="button" class="alu-dir-btn ${fm.mount === 'edge_in' ? 'active' : ''}" data-wssysfoldmount="edge_in">⬒ По краю внутрь</button>
+                <button type="button" class="alu-dir-btn ${fm.mount === 'center' ? 'active' : ''}" data-wssysfoldmount="center">◫ По центру проёма</button>
+                <button type="button" class="alu-dir-btn ${fm.mount === 'edge_out' ? 'active' : ''}" data-wssysfoldmount="edge_out">⬓ По краю наружу</button>
               </div>
               <div id="wsSysBookMountHint" style="font-size:11.5px;color:#93c5fd;margin-top:5px;">
-                Короб: <strong>${bm.mountLabel}</strong> • Складывание: <strong>${bm.openLabel}</strong> • Вылет сложенных створок за край стены: <strong>~${bm.protrusionMm} мм</strong> (при стене ${wsSysState.wallThick} мм).
+                ${isHeft
+                  ? `Короб: <strong>${fm.mountLabel}</strong> • Залом 1/3: <strong>${fm.openLabel}</strong> • Вылет за стену: внутрь <strong>~${fm.protrusionInMm} мм</strong> / наружу <strong>~${fm.protrusionOutMm} мм</strong> (стена ${wsSysState.wallThick} мм).`
+                  : `Короб: <strong>${fm.mountLabel}</strong> • Залом центральной щели: <strong>${fm.openLabel}</strong> • Вылет сложенных створок за край стены: <strong>~${fm.protrusionMm} мм</strong> (стена ${wsSysState.wallThick} мм).`}
               </div>
             </div>`;
-            })() : ''}
+            })() : (sysObj.id.startsWith('compack') ? `
+            <div class="alu-field" style="margin-top:10px;">
+              <label>Сторона складывания и поворота Compack (наружу / во внутрь)</label>
+              <div class="alu-dir-row">
+                <button type="button" class="alu-dir-btn ${wsSysState.compackOpenSide !== 'in' ? 'active' : ''}" data-wssysfoldopen="out">▼ Наружу (на себя / в коридор)</button>
+                <button type="button" class="alu-dir-btn ${wsSysState.compackOpenSide === 'in' ? 'active' : ''}" data-wssysfoldopen="in">▲ Во внутрь (от себя / в комнату)</button>
+              </div>
+            </div>` : '')}
           </div>
 
           <div class="wssys-card">
@@ -22988,16 +23272,22 @@
         renderWsSysWorkspace();
         return;
       }
-      const bOpenBtn = e.target.closest('[data-wssysbookopen]');
-      if (bOpenBtn) {
-        wsSysState.bookOpenSide = bOpenBtn.dataset.wssysbookopen === 'in' ? 'in' : 'out';
+      const fOpenBtn = e.target.closest('[data-wssysfoldopen]');
+      if (fOpenBtn) {
+        const side = fOpenBtn.dataset.wssysfoldopen === 'in' ? 'in' : 'out';
+        const curSysId = wsSysState.sysId;
+        if (curSysId === 'heft') wsSysState.heftOpenSide = side;
+        else if (String(curSysId).startsWith('compack')) wsSysState.compackOpenSide = side;
+        else wsSysState.bookOpenSide = side;
         renderWsSysWorkspace();
         return;
       }
-      const bMountBtn = e.target.closest('[data-wssysbookmount]');
-      if (bMountBtn) {
-        const mVal = bMountBtn.dataset.wssysbookmount;
-        wsSysState.bookMount = (mVal === 'edge_in' || mVal === 'edge_out') ? mVal : 'center';
+      const fMountBtn = e.target.closest('[data-wssysfoldmount]');
+      if (fMountBtn) {
+        const mVal = fMountBtn.dataset.wssysfoldmount;
+        const cleanM = (mVal === 'edge_in' || mVal === 'edge_out') ? mVal : 'center';
+        if (wsSysState.sysId === 'heft') wsSysState.heftMount = cleanM;
+        else wsSysState.bookMount = cleanM;
         renderWsSysWorkspace();
         return;
       }
@@ -23056,9 +23346,15 @@
           `Полотно: ${r.leafW}×${r.leafH} мм (${r.req.splitDesc})`,
           `Покрытие: ${r.coating?.series || ''} ${r.coating?.color || r.coatingType || wsSysState.coatingType || ''}`.trim(),
           `Проём: ${r.openW}×${r.openH} мм, стена ${r.wallThick} мм (треб. ${r.req.minW}–${r.req.maxW} × ${r.req.minH}–${r.req.maxH} мм)`,
-          ...(r.sysObj.id === 'book' ? (() => {
-            const bm = wsSysGetBookPlacementMeta(r.leafW, r.wallThick);
-            return [`Книжка: ${r.isDouble ? 'Double' : wsSysState.openingDir}, складывание ${bm.openLabel} • размещение: ${bm.mountLabel} (вылет за стену ~${bm.protrusionMm} мм)`];
+          ...((r.sysObj.id === 'book' || r.sysObj.id === 'heft' || r.sysObj.id.startsWith('compack')) ? (() => {
+            const fm = wsSysGetFoldPlacementMeta(r.sysObj.id, r.leafW, r.wallThick);
+            if (r.sysObj.id === 'heft') {
+              return [`Heft: ${r.isDouble ? 'Double' : wsSysState.openingDir}, залом ${fm.openLabel} • размещение: ${fm.mountLabel} (вылет внутрь ~${fm.protrusionInMm} / наружу ~${fm.protrusionOutMm} мм)`];
+            }
+            if (r.sysObj.id.startsWith('compack')) {
+              return [`Compack: ${r.isDouble ? 'Double' : wsSysState.openingDir}, складывание и поворот ${fm.openLabel}`];
+            }
+            return [`Книжка: ${r.isDouble ? 'Double' : wsSysState.openingDir}, залом ${fm.openLabel} • размещение: ${fm.mountLabel} (вылет за стену ~${fm.protrusionMm} мм)`];
           })() : []),
           `Световой проход: ~${r.req.clearW}×${r.req.clearH} мм`,
           '--- Комплектация ---',
